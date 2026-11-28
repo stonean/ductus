@@ -260,11 +260,20 @@ fn resolve_references_readout(
 }
 
 /// One readout line per resolution record, with the matched service's
-/// `description` appended for orientation when present.
+/// `description` appended for orientation when present. A record with a
+/// `target` names it after the spec, so a link to a scenario or a wrong root
+/// reads as that link and not as the spec's own.
 fn reference_line(record: &ResolutionRecord, services: &Services, project: &str) -> String {
-    let name = match &record.service {
+    let mut name = match &record.service {
         Some(service) => format!("{service}/{}", record.spec),
         None => record.spec.clone(),
+    };
+    let missing = match &record.target {
+        Some(target) => {
+            name = format!("{name} ({target})");
+            "target"
+        }
+        None => "target spec",
     };
     let body = match record.outcome {
         ReferenceOutcome::Ok => {
@@ -277,7 +286,7 @@ fn reference_line(record: &ResolutionRecord, services: &Services, project: &str)
         ReferenceOutcome::NotCheckedOut => format!("{name} → unknown (service not checked out)"),
         ReferenceOutcome::StatusUnreadable => format!("{name} → unknown (status unreadable)"),
         ReferenceOutcome::Broken => format!(
-            "{name} → broken reference (target spec missing; also reported by /{project}:analyze)"
+            "{name} → broken reference ({missing} missing; also reported by /{project}:analyze)"
         ),
     };
     match record
@@ -2046,6 +2055,47 @@ reason = "Deferred until v2 perf budget lands."
         assert!(
             rendered.contains(
                 "- api/999-gone → broken reference (target spec missing; also reported by /ductus:analyze) — Main API service"
+            ),
+            "{rendered}"
+        );
+    }
+
+    /// A reference carrying a `target` names it after the spec, so a link to a
+    /// scenario or a wrong root is not read as the spec's own, and a broken one
+    /// says its target, not its spec, is missing (spec 030, scenario
+    /// `malformed-and-scenario-links-are-reported`).
+    #[test]
+    fn a_reference_with_a_target_names_it_in_the_readout() {
+        let tmp = TempDir::new().unwrap();
+        std::fs::write(
+            tmp.path().join(".govern.toml"),
+            "[host]\nproject = \"ductus\"\n\n[services.api]\nrepo = \"https://github.com/acme/api\"\npath = \"checkouts/api\"\n",
+        )
+        .unwrap();
+        let scenarios = tmp.path().join("checkouts/api/specs/003-user/scenarios");
+        std::fs::create_dir_all(&scenarios).unwrap();
+        std::fs::write(
+            scenarios.join("edge.md"),
+            "---\nsection: \"S\"\n---\n\n# E\n",
+        )
+        .unwrap();
+        write_spec(
+            tmp.path(),
+            "001-consumer",
+            "status: in-progress\ndependencies: []\nreferences:\n  - service: api\n    spec: 003-user\n    target: specs/003-user/scenarios/edge.md\n  - service: api\n    spec: 003-user\n    target: docs/003-user/spec.md\n",
+            "*None — all resolved.*",
+        );
+        let result = run(&DashboardArgs::default(), tmp.path()).unwrap();
+        let rendered = &result.rendered_markdown;
+        assert!(
+            rendered.contains(
+                "- api/003-user (specs/003-user/scenarios/edge.md) → unknown (status unreadable)"
+            ),
+            "{rendered}"
+        );
+        assert!(
+            rendered.contains(
+                "- api/003-user (docs/003-user/spec.md) → broken reference (target missing; also reported by /ductus:analyze)"
             ),
             "{rendered}"
         );

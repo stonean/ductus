@@ -1,0 +1,3 @@
+{"service":"api","spec":"003-user","outcome":"ok","status":"done"}
+{"service":"api","spec":"003-user","target":"specs/003-user/scenarios/edge.md","outcome":"status-unreadable","status":null}
+{"service":"api","spec":"003-user","target":"docs/003-user/spec.md","outcome":"broken","status":null}

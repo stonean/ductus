@@ -6,7 +6,7 @@ See [030 — Cross-Service References](../specs/030-cross-service-references/spe
 
 ## Documenting a reference in a spec
 
-You author a reference by writing a **normal inline markdown link** in the spec **body** — nothing goes in the frontmatter, and there is no special syntax. The link's href must be an **absolute `http(s)` URL** whose path contains the target spec's `/specs/NNN-slug/` segment in the other service's repo:
+You author a reference by writing a **normal inline markdown link** in the spec **body** — nothing goes in the frontmatter, and there is no special syntax. The link's href must be an **absolute `http(s)` URL** whose path contains the target spec's `NNN-slug` directory under the other service's spec root (`specs/` by default) in its repo:
 
 ```markdown
 Tokens follow the contract in
@@ -24,6 +24,7 @@ references:
 ## What the generator keys on
 
 - **`NNN-slug` is the identity.** Everything in the URL before a `/blob/<ref>/` or `/tree/<ref>/` branch segment is the repo, matched against `.ductus/config.toml [services]` to resolve the alias; the branch is ignored, so two links to the same spec on different branches collapse to one reference. A URL matching no registered service is still recorded, with `service: null` (the `unregistered` outcome below).
+- **Which links count as a spec.** Where the service is registered and checked out, a link counts when its path holds a feature-directory segment (`NNN-slug`) directly under that checkout's spec root, whatever follows it, or under any one other segment before a `spec.md` or `spec-and-plan.md`. A link to the spec's `spec.md`, `spec-and-plan.md` or directory is the `{service, spec}` entry above. Any other counting link, a scenario or a plan, a mistyped file name or a wrong root segment, also carries `target`, its path in the service's repo after the branch ref (`target: specs/014-auth-tokens/scenarios/expiry.md`), so it resolves by that path; two links to one scenario are one entry, and a spec and its scenario are two. A link to the service that holds no feature-directory segment, such as its README or a source file, is plain navigation and stays out. Where the checkout is absent, or the repo unregistered, the spec root cannot be read, so only the `spec.md`-anchored shape counts and no entry carries `target`; the scenario and wrong-root entries therefore appear once the service is checked out.
 - **Absolute URL, not a sibling link.** `[label](../014-auth-tokens/spec.md)` is a *sibling* link and becomes a **dependency** (a different generator, the blocking `dependencies:` graph) — never a cross-service reference. Use the full canonical URL precisely so the two stay distinct.
 - **Opt-outs are honored.** A link is **not** harvested if it sits under a `## See also` heading, inside a fenced code block, or on a blockquote (`>`) line. These are the same navigational opt-outs `dependencies:` honors — use them for "see also" links you don't want to register. (`## References` is deliberately *not* an opt-out: it is the formal body-authored section, and links under it are meant to register.)
 
@@ -49,7 +50,7 @@ The registry is **required for status resolution, optional for referencing** —
 | `ok` | Registered, checkout reachable, target spec resolves — surfaces the linked lifecycle status |
 | `unregistered` | The repo matches no `[services]` entry — a plain navigational link; run `/link` to register the service |
 | `not-checked-out` | Registered, but the local `path` is missing or unusable — `unknown`, never reported as broken |
-| `broken` | Registered and reachable, but the target spec does not resolve (renamed, moved, deleted, or mistyped) — an `/analyze` finding |
-| `status-unreadable` | The target exists but its `status` cannot be read — `unknown`, the defect is upstream's |
+| `broken` | Registered and reachable, but the target does not resolve: the spec was renamed, moved, deleted or mistyped, or the link's own path (a wrong root segment, a mistyped file name) does not exist — an `/analyze` finding |
+| `status-unreadable` | The target exists but its `status` cannot be read, or the link is to another existing file such as a scenario or a plan — `unknown`, the defect is upstream's |
 
 Status resolution runs only where the linked service is already checked out locally; `ductus` never fetches or clones a repo. The target spec is resolved under the **linked service's own** `[paths] specs-root`, read from that checkout's `.ductus/config.toml` — each service may configure its own spec root.

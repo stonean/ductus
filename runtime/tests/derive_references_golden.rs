@@ -170,9 +170,12 @@ fn registered_service_with_matching_root_agrees() {
 }
 
 #[test]
-fn reachable_checkout_rejects_the_wrong_root_segment() {
+fn reachable_checkout_harvests_the_wrong_root_segment_with_a_target() {
     // The referenced service renamed its root to `governance` (spec 040), so
-    // a `specs/` URL for it is not a reference to that service.
+    // a `specs/` URL for it is aimed at one of its specs by a path that does
+    // not exist: the link is harvested with its path as `target`, and
+    // `resolve-references` reports it `broken` (spec 030, scenario
+    // `malformed-and-scenario-links-are-reported`).
     let specs = [SpecFile {
         slug: "001-a",
         body: "---\nstatus: done\ndependencies: []\n---\n\n\
@@ -180,18 +183,126 @@ fn reachable_checkout_rejects_the_wrong_root_segment() {
                [right](https://github.com/acme/api/governance/004-order/spec.md)\n",
     }];
     let (_, body) = assert_golden(
-        "wrong-root-rejected",
+        "wrong-root-harvested",
         &specs,
         Some(CONFIG_CHECKED_OUT),
         &[("checkouts/api", "governance")],
     );
-    assert!(body.contains("spec: 004-order"), "{body}");
-    // Scoped to the harvested block: the rejected link's slug still appears
-    // in the body prose, which is not evidence it became a reference.
     assert!(
-        !body.contains("spec: 003-user"),
-        "wrong-root link harvested: {body}"
+        body.contains("    spec: 003-user\n    target: specs/003-user/spec.md\n"),
+        "{body}"
     );
+    assert!(
+        body.contains("    spec: 004-order\n---\n"),
+        "the right-root link gained a target: {body}"
+    );
+}
+
+#[test]
+fn a_scenario_link_is_harvested_with_its_path_after_the_branch_ref() {
+    // The scenario link is its own entry beside the spec's, written twice and
+    // recorded once; the anchor and the branch ref are not the target's.
+    let specs = [SpecFile {
+        slug: "001-a",
+        body: "---\nstatus: done\ndependencies: []\n---\n\n\
+               [s](https://github.com/acme/api/blob/main/specs/003-user/scenarios/edge.md#behavior)\n\
+               [again](https://github.com/acme/api/specs/003-user/scenarios/edge.md)\n\
+               [spec](https://github.com/acme/api/specs/003-user/spec.md)\n",
+    }];
+    let (_, body) = assert_golden(
+        "scenario-link",
+        &specs,
+        Some(CONFIG_CHECKED_OUT),
+        &[("checkouts/api", "specs")],
+    );
+    assert_eq!(body.matches("spec: 003-user").count(), 2, "{body}");
+    assert_eq!(body.matches("target:").count(), 1, "{body}");
+    assert!(
+        body.contains("target: specs/003-user/scenarios/edge.md\n"),
+        "{body}"
+    );
+}
+
+#[test]
+fn a_mistyped_file_name_is_harvested_so_it_can_be_broken() {
+    let specs = [SpecFile {
+        slug: "001-a",
+        body: "---\nstatus: done\ndependencies: []\n---\n\n\
+               [typo](https://github.com/acme/api/specs/003-user/specc.md)\n",
+    }];
+    let (_, body) = assert_golden(
+        "mistyped-file",
+        &specs,
+        Some(CONFIG_CHECKED_OUT),
+        &[("checkouts/api", "specs")],
+    );
+    assert!(body.contains("target: specs/003-user/specc.md\n"), "{body}");
+}
+
+#[test]
+fn a_bare_directory_link_is_the_specs_own_entry() {
+    // With and without the trailing `/`, and beside the `spec.md` link: one
+    // entry, `{service, spec}` with no `target`, as a `spec.md` link makes.
+    let specs = [SpecFile {
+        slug: "001-a",
+        body: "---\nstatus: done\ndependencies: []\n---\n\n\
+               [d](https://github.com/acme/api/tree/main/specs/003-user)\n\
+               [e](https://github.com/acme/api/specs/003-user/)\n\
+               [f](https://github.com/acme/api/specs/003-user/spec.md#goals)\n",
+    }];
+    let (_, body) = assert_golden(
+        "directory-link",
+        &specs,
+        Some(CONFIG_CHECKED_OUT),
+        &[("checkouts/api", "specs")],
+    );
+    assert_eq!(body.matches("spec: 003-user").count(), 1, "{body}");
+    assert!(!body.contains("target:"), "{body}");
+}
+
+#[test]
+fn a_link_with_no_feature_directory_stays_out_of_the_index() {
+    let specs = [SpecFile {
+        slug: "001-a",
+        body: "---\nstatus: done\ndependencies: []\n---\n\n\
+               [readme](https://github.com/acme/api/blob/main/README.md)\n\
+               [root](https://github.com/acme/api/specs/README.md)\n\
+               [src](https://github.com/acme/api/blob/main/src/main.rs)\n\
+               [other](https://github.com/acme/api/src/003-user/notes.md)\n",
+    }];
+    let (_, body) = assert_golden(
+        "no-feature-dir",
+        &specs,
+        Some(CONFIG_CHECKED_OUT),
+        &[("checkouts/api", "specs")],
+    );
+    assert!(
+        !body.contains("references:"),
+        "a navigational link was harvested: {body}"
+    );
+}
+
+#[test]
+fn an_unreachable_checkout_harvests_only_the_anchored_shape() {
+    // The root cannot be read, so a scenario link has no ground to be called
+    // aimed at a spec, and no `target` is written for the one that is.
+    let specs = [SpecFile {
+        slug: "001-a",
+        body: "---\nstatus: done\ndependencies: []\n---\n\n\
+               [s](https://github.com/acme/api/specs/003-user/scenarios/edge.md)\n\
+               [d](https://github.com/acme/api/specs/004-order)\n\
+               [w](https://github.com/acme/api/anything/005-cart/spec.md)\n",
+    }];
+    let (_, body) = assert_golden(
+        "unreachable-anchored-only",
+        &specs,
+        Some(CONFIG_NOT_CHECKED_OUT),
+        &[],
+    );
+    assert!(body.contains("spec: 005-cart"), "{body}");
+    assert!(!body.contains("spec: 003-user"), "{body}");
+    assert!(!body.contains("spec: 004-order"), "{body}");
+    assert!(!body.contains("target:"), "{body}");
 }
 
 #[test]

@@ -4,6 +4,9 @@ status: done
 dependencies: []
 references:
   - service: api
+    spec: 003-user
+    target: specs/003-user/spec.md
+  - service: api
     spec: 004-order
 ---
 

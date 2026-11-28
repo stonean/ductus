@@ -36,7 +36,7 @@ Constraints:
 
 ## Cross-service reference
 
-Parsed from an inline body link whose href is a canonical spec URL. Not persisted in this raw form; it is the parse intermediate the harvester produces.
+Parsed from an inline body link whose href is a canonical spec URL, or, on a registered service whose checkout is reachable, any link whose path holds a feature-directory segment (`NNN-slug`) directly under its spec root or under any one segment before a `spec.md` or `spec-and-plan.md`; a link to such a service holding none is navigation and is not harvested. Not persisted in this raw form; it is the parse intermediate the harvester produces.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -44,6 +44,7 @@ Parsed from an inline body link whose href is a canonical spec URL. Not persiste
 | `repo` | string | Repository portion of the URL, matched against `[services].repo`. |
 | `spec-slug` | string | The `NNN-slug` segment identifying the target spec. The stable identity. |
 | `branch-ref` | string (ignored) | Any `/blob/<ref>/` segment. Recorded for navigation only; **never** part of identity or resolution. |
+| `path` | string | The link's path in the service's repo after the branch ref, anchor and query dropped. Becomes `target` unless the link is the spec's own file or directory. |
 
 ## References index (`references:` frontmatter)
 
@@ -54,6 +55,7 @@ A derived list on the consumer spec's frontmatter, parallel to `dependencies:` a
 | `references` | no | list of entries | Empty or absent when the spec has no cross-service references. |
 | `references[].service` | yes | string | The matched registry alias. |
 | `references[].spec` | yes | string | The target `NNN-slug`. |
+| `references[].target` | no | string | The link's path in the service's repo after the branch ref, anchor and query dropped (`specs/003-user/scenarios/edge.md`). Written only when the link is neither the spec's own `spec.md` or `spec-and-plan.md` under the checkout's spec root nor a bare link to its directory, so every other entry stays `{service, spec}`. Entries are unique on service, spec and target. |
 
 A reference whose repo matches no registry entry is still recorded (so `/{project}:status` can show it as `unregistered`); the `service` field is null/omitted in that case.
 
@@ -66,8 +68,8 @@ Produced by the `resolve-references` primitive for each reference. The outcome i
 | `ok` | Registered, reachable, target resolves, `status` readable and in-set | the linked lifecycle status |
 | `unregistered` | href repo matches no `[services]` entry — referencing without the registry | — (not attempted) |
 | `not-checked-out` | Registered, but `path` is missing or not a usable checkout | — (`unknown`, informational) |
-| `broken` | Registered + reachable, but the target spec does not exist or the URL is malformed | — (`/{project}:analyze` Advisory finding) |
-| `status-unreadable` | Target file exists but `status` is missing / malformed / out-of-set / a scenario | — (`unknown`, surfaced) |
+| `broken` | Registered + reachable, but the target does not exist: the spec, or the link's `target` path (a wrong root segment, a mistyped file name, a mistyped slug); a `target` that leaves the checkout (`..`, an absolute path or a link) is `broken` and never read | — (`/{project}:analyze` Advisory finding) |
+| `status-unreadable` | Target file exists but `status` is missing / malformed / out-of-set, or the link's `target` is another existing file there (a scenario, a plan) | — (`unknown`, surfaced) |
 
 The allowed `status` values are the lifecycle set declared in constitution §text-first-artifacts: `draft`, `clarified`, `planned`, `in-progress`, `done`.
 
@@ -77,6 +79,7 @@ The allowed `status` values are the lifecycle set declared in constitution §tex
 | --- | --- | --- |
 | `service` | string \| null | Matched alias, or null when `unregistered`. |
 | `spec` | string | Target `NNN-slug`. |
+| `target` | string | The entry's `target`; absent when the entry has none, never `null`, so a record without one serializes as it did before the field existed. |
 | `outcome` | enum | One of the outcomes above. |
 | `status` | string \| null | Linked lifecycle status; non-null only when `outcome` is `ok`. |
 

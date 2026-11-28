@@ -9,12 +9,14 @@
 //! `read_text` / `split_frontmatter` and the allowed-status set that
 //! `validate-frontmatter` enforces.
 //!
-//! The index stores `{service, spec}` pairs (the raw URL is not persisted),
-//! so URL-level distinctions collapse here: a malformed URL that yielded no
-//! valid spec was never harvested, and a resolved-but-absent target surfaces
-//! as `broken`; a link to a scenario is not harvested either, since the
-//! harvester takes only a `spec.md` or `spec-and-plan.md` target. Schema is
-//! canonical in
+//! The index stores `{service, spec}` pairs, plus a `target` path for a link
+//! that is not the spec's own file or directory (the raw URL is not
+//! persisted), so URL-level distinctions collapse here to those two. An entry
+//! with a `target` resolves by that path in the checkout: another existing
+//! file, a scenario or a plan, is `status-unreadable`, and a path that does not
+//! exist, a wrong root segment or a mistyped file name, is `broken`. An entry
+//! without one is the spec's own `spec.md`, `spec-and-plan.md` or directory,
+//! and a resolved-but-absent spec surfaces as `broken`. Schema is canonical in
 //! `specs/030-cross-service-references/data-model.md`.
 
 use std::path::Path;
@@ -43,12 +45,16 @@ struct ConsumerFrontmatter {
 }
 
 /// One `references:` index entry. `service` is null for an `unregistered`
-/// reference (the harvester matched no registry repo).
+/// reference (the harvester matched no registry repo). `target` is the link's
+/// path in the service's repo, present only when the link is neither the
+/// spec's own `spec.md` or `spec-and-plan.md` nor a bare link to its directory.
 #[derive(Debug, Deserialize)]
 struct IndexEntry {
     #[serde(default)]
     service: Option<String>,
     spec: String,
+    #[serde(default)]
+    target: Option<String>,
 }
 
 /// Execute the `resolve-references` primitive.
@@ -136,6 +142,7 @@ pub(crate) fn resolve(args: &ResolveReferencesArgs, repo: &Path) -> Result<Resol
             Ok(ResolutionRecord {
                 service: entry.service.clone(),
                 spec: entry.spec.clone(),
+                target: entry.target.clone(),
                 outcome,
                 status,
             })
@@ -245,6 +252,13 @@ fn classify(
 
     // Reachable checkout: the target spec either resolves or is provably broken.
     let specs_dir = paths::specs_dir(&checkout)?;
+    // A `target` that is not the spec's own file or directory resolves by its
+    // own path (scenario `malformed-and-scenario-links-are-reported`).
+    if let Some(target) = &entry.target
+        && !is_own_spec(&specs_dir, &checkout, &entry.spec, target)
+    {
+        return Ok((classify_target(&checkout, target), None));
+    }
     // `spec` is committed frontmatter text turned into a path: an absolute or
     // `..` value, or a link on the way leaving the spec root, names a file the
     // checkout does not hold. Refused before any read, so the target does not
@@ -261,6 +275,34 @@ fn classify(
         Some(status) => (ReferenceOutcome::Ok, Some(status)),
         None => (ReferenceOutcome::StatusUnreadable, None),
     })
+}
+
+/// Whether `target`, a path in the checkout, is the spec's own `spec.md` or
+/// `spec-and-plan.md` or its directory, which resolve by the spec's status.
+fn is_own_spec(specs_dir: &Path, checkout: &Path, spec: &str, target: &str) -> bool {
+    let target = checkout.join(target.trim_end_matches('/'));
+    let dir = specs_dir.join(spec);
+    [
+        dir.clone(),
+        dir.join("spec.md"),
+        dir.join("spec-and-plan.md"),
+    ]
+    .contains(&target)
+}
+
+/// Classify a reference by its `target`, a path in the reachable `checkout`
+/// that is not the spec's own file or directory: a path that leaves the
+/// checkout, by `..`, an absolute path or a link, or that does not exist is
+/// `broken` and never read; another file there holds no status.
+fn classify_target(checkout: &Path, target: &str) -> ReferenceOutcome {
+    if super::validate_contained(checkout, target).is_err() {
+        return ReferenceOutcome::Broken;
+    }
+    if checkout.join(target).exists() {
+        ReferenceOutcome::StatusUnreadable
+    } else {
+        ReferenceOutcome::Broken
+    }
 }
 
 /// Read a reachable target spec's `status`, returning `Some(status)` only when
@@ -741,5 +783,157 @@ mod tests {
             );
             assert_eq!(resolved.references[0].status, None, "{spec}");
         }
+    }
+
+    /// The consumer's one reference carrying `target`, resolved.
+    fn resolve_target(repo: &Path, target: &str) -> ResolutionRecord {
+        seed_consumer(
+            repo,
+            API_TOML,
+            &format!("references:\n  - service: api\n    spec: 003-user\n    target: {target}\n"),
+        );
+        run_consumer(repo).references.remove(0)
+    }
+
+    /// An entry with a `target` that is another existing file, a scenario, a
+    /// plan or a directory, holds no status: `status-unreadable`, never the
+    /// spec's status (AC8; scenario `malformed-and-scenario-links-are-reported`).
+    #[test]
+    fn a_target_that_is_another_existing_file_is_status_unreadable() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        write_checkout_spec(
+            repo,
+            "checkouts/api",
+            "003-user",
+            "---\nstatus: done\n---\n# U\n",
+        );
+        write_file(
+            &repo.join("checkouts/api/specs/003-user/scenarios/edge.md"),
+            "---\nsection: \"S\"\n---\n# E\n",
+        );
+        write_file(
+            &repo.join("checkouts/api/docs/003-user/spec.md"),
+            "# elsewhere\n",
+        );
+        for target in [
+            "specs/003-user/scenarios/edge.md",
+            "specs/003-user/scenarios",
+            "docs/003-user/spec.md",
+        ] {
+            let rec = resolve_target(repo, target);
+            assert_eq!(rec.outcome, ReferenceOutcome::StatusUnreadable, "{target}");
+            assert_eq!(rec.status, None, "{target}");
+            assert_eq!(rec.target.as_deref(), Some(target));
+        }
+    }
+
+    /// A `target` that does not exist, a wrong root segment, a mistyped file
+    /// name or a mistyped slug, is `broken`, distinct from an unknown status
+    /// (AC7).
+    #[test]
+    fn a_target_that_does_not_exist_is_broken() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        write_checkout_spec(
+            repo,
+            "checkouts/api",
+            "003-user",
+            "---\nstatus: done\n---\n# U\n",
+        );
+        for target in [
+            "wrong/003-user/spec.md",
+            "specs/003-user/specc.md",
+            "specs/003-usr/scenarios/edge.md",
+        ] {
+            let rec = resolve_target(repo, target);
+            assert_eq!(rec.outcome, ReferenceOutcome::Broken, "{target}");
+            assert_eq!(rec.status, None, "{target}");
+        }
+    }
+
+    /// A `target` naming the spec's own file or directory gives that spec's
+    /// status, as an entry without one does.
+    #[test]
+    fn a_target_naming_the_specs_own_file_or_directory_gives_its_status() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        write_checkout_spec(
+            repo,
+            "checkouts/api",
+            "003-user",
+            "---\nstatus: planned\n---\n# U\n",
+        );
+        for target in [
+            "specs/003-user/spec.md",
+            "specs/003-user",
+            "specs/003-user/",
+            "specs/003-user/spec-and-plan.md",
+        ] {
+            let rec = resolve_target(repo, target);
+            assert_eq!(rec.outcome, ReferenceOutcome::Ok, "{target}");
+            assert_eq!(rec.status.as_deref(), Some("planned"), "{target}");
+        }
+    }
+
+    /// A `target` that leaves the checkout, by `..`, an absolute path or a
+    /// link, is `broken` and never read, as a `spec` that leaves the spec root
+    /// is.
+    #[test]
+    fn a_target_that_leaves_the_checkout_is_broken_and_unread() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        write_checkout_spec(
+            repo,
+            "checkouts/api",
+            "003-user",
+            "---\nstatus: done\n---\n# U\n",
+        );
+        write_file(&repo.join("checkouts/outside.md"), "# outside\n");
+        let outside = tempfile::tempdir().unwrap();
+        write_file(&outside.path().join("x.md"), "# outside\n");
+        let mut targets = vec![
+            "../outside.md".to_string(),
+            "specs/../../outside.md".to_string(),
+            outside.path().join("x.md").to_string_lossy().into_owned(),
+        ];
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(
+                outside.path(),
+                repo.join("checkouts/api/specs/003-user/out"),
+            )
+            .unwrap();
+            targets.push("specs/003-user/out/x.md".to_string());
+        }
+        for target in targets {
+            let rec = resolve_target(repo, &target);
+            assert_eq!(rec.outcome, ReferenceOutcome::Broken, "{target}");
+            assert_eq!(rec.status, None, "{target}");
+        }
+    }
+
+    /// A record whose entry has no `target` serializes as it always has: no
+    /// `target` key, not `target: null`.
+    #[test]
+    fn a_record_without_a_target_serializes_without_the_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        seed_consumer(
+            repo,
+            API_TOML,
+            "references:\n  - service: api\n    spec: 003-user\n",
+        );
+        write_checkout_spec(
+            repo,
+            "checkouts/api",
+            "003-user",
+            "---\nstatus: done\n---\n# U\n",
+        );
+        let rec = run_consumer(repo).references.remove(0);
+        assert_eq!(
+            serde_json::to_string(&rec).unwrap(),
+            r#"{"service":"api","spec":"003-user","outcome":"ok","status":"done"}"#
+        );
     }
 }

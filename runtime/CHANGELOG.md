@@ -237,6 +237,31 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Changed
 
+- **BREAKING: `derive-references` harvests a link to a registered, checked-out
+  service that is aimed at one of its specs by a path other than `spec.md`, and
+  `resolve-references` classifies it by that path (spec 030, scenario
+  `malformed-and-scenario-links-are-reported`; the agent's recommendation,
+  adopted by the operator, 2026-11-28).** A link whose path holds a
+  feature-directory segment directly under the checkout's spec root, with any
+  tail or none, or under any one segment before `spec.md` or
+  `spec-and-plan.md`, now enters the `references:` index: a link to a
+  scenario or a plan, a mistyped file name, a bare directory, and a link
+  under a root the service does not have, which was dropped before. A link
+  with no feature-directory segment, such as a README, stays out. Such an
+  entry gains an optional `target`, the link's path in the service's repo
+  after the branch ref, written only when the link is not the spec's own
+  `spec.md` or `spec-and-plan.md` under that root or a bare link to its
+  directory; every other entry, and every record without one, is unchanged
+  byte for byte, with no `target: null`. Entries deduplicate on service, spec
+  and target. `resolve-references` resolves an entry with a `target` by that
+  path in the checkout: the spec's file or directory gives its status,
+  another existing file is `status-unreadable`, a missing path is `broken`,
+  and one leaving the checkout is `broken` and never read; `dashboard` names
+  the target in its readout. Unregistered and not-checked-out links keep the
+  `spec.md`-anchored rule. Breaking for an adopter whose body links such a
+  path: `derive-references --dry-run` reports drift until it re-derives, the
+  index grows, and a link that resolves to nothing becomes an Advisory
+  broken-reference finding.
 - **BREAKING: `write-review` refuses a finding or an observation on a file
   the run's scope does not hold (spec 086, AC1).** It writes nothing and names
   the argument and the file; an observation naming no file is accepted.

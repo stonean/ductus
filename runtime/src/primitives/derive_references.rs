@@ -67,12 +67,24 @@
 //! a referenced service may rename its own root (spec 040). Two tiers:
 //!
 //! * **Checkout reachable** — the service is registered and its local `path`
-//!   resolves, so the matcher reads that checkout's own `[paths] specs-root`
-//!   and accepts only that exact segment.
+//!   resolves, so the matcher reads that checkout's own `[paths] specs-root`.
+//!   A link is aimed at one of its specs when a feature-directory segment
+//!   (`NNN-slug`) sits directly under that root, with any tail or none, or
+//!   under any one other segment with a `spec.md` or `spec-and-plan.md` tail.
+//!   Such a link is harvested whatever it names, and resolves by its path
+//!   (`resolve-references`): a wrong root segment, a mistyped file name and a
+//!   scenario each get an outcome rather than dropping from the index. Its
+//!   entry carries `target`, the link's path in the service's repo after the
+//!   branch ref, unless the link is the spec's own `spec.md` or
+//!   `spec-and-plan.md` under that root or a bare link to its directory, which
+//!   stay `{service, spec}`. A link holding no feature-directory segment is
+//!   navigation and stays out (spec 030, scenario
+//!   `malformed-and-scenario-links-are-reported`).
 //! * **Checkout unreachable** — a registered service that is not checked out,
 //!   or an unregistered repo, has an unknowable root, so any single
-//!   `[A-Za-z0-9_-]` segment is accepted. The `/spec.md` anchor is what keeps
-//!   an `owner/repo` pair that looks like `NNN-slug` from false-matching.
+//!   `[A-Za-z0-9_-]` segment is accepted, and only before `/spec.md` or
+//!   `/spec-and-plan.md`; the entry never carries `target`. The anchor is what
+//!   keeps an `owner/repo` pair that looks like `NNN-slug` from false-matching.
 //!
 //! An unregistered repo is still harvested, with `service: null` — the
 //! `unregistered` outcome surfaces later, at resolution time, rather than the
@@ -93,8 +105,10 @@ use crate::schema::primitives::{DeriveReferencesArgs, DeriveReferencesResult, Li
 use crate::schema::services;
 
 /// One harvested reference: the resolved service alias (`None` for an
-/// unregistered repo) and the referenced `NNN-slug`.
-type Reference = (Option<String>, String);
+/// unregistered repo), the referenced `NNN-slug`, and the link's `target`, its
+/// path in the service's repo, which only a link that is not the spec's own
+/// file or directory carries (`None` otherwise).
+type Reference = (Option<String>, String, Option<String>);
 
 /// A registered service as the matcher needs it: alias, plus the spec-root
 /// segment to require (`None` when the checkout is unreachable).
@@ -427,42 +441,6 @@ fn strip_branch_ref(before: &str) -> &str {
     }
 }
 
-/// Locate the `/<root>/NNN-slug/spec(-and-plan).md` segment in a URL.
-///
-/// Returns `(byte offset of the segment, root segment, slug)`. Leftmost match
-/// wins, matching the shell's `match()` semantics. Content after `.md` (an
-/// anchor, a query) is permitted and ignored.
-fn find_spec_segment(url: &str) -> Option<(usize, String, String)> {
-    for (idx, _) in url.char_indices().filter(|&(_, c)| c == '/') {
-        let rest = &url[idx + 1..];
-        // <root>/
-        let root_end = rest.find('/')?;
-        let root_seg = &rest[..root_end];
-        if root_seg.is_empty()
-            || !root_seg
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        {
-            continue;
-        }
-        let after_root = &rest[root_end + 1..];
-        // NNN-slug/
-        let Some(slug_end) = after_root.find('/') else {
-            continue;
-        };
-        let slug = &after_root[..slug_end];
-        if !is_spec_slug(slug) {
-            continue;
-        }
-        let tail = &after_root[slug_end + 1..];
-        // Longest filename alternative first, mirroring awk's leftmost-longest.
-        if tail.starts_with("spec-and-plan.md") || tail.starts_with("spec.md") {
-            return Some((idx, root_seg.to_string(), slug.to_string()));
-        }
-    }
-    None
-}
-
 /// Whether `slug` names a feature directory in either form spec 051
 /// defines.
 ///
@@ -482,25 +460,81 @@ fn is_spec_slug(slug: &str) -> bool {
 }
 
 /// The reference a link target is, when it is one.
+///
+/// Walks the link's `/<root>/NNN-slug` positions left to right and returns the
+/// first that is aimed at a spec. Where the link's repo is a registered
+/// service whose checkout is reachable, that is a feature-directory segment
+/// directly under the checkout's own spec root with any tail or none, or under
+/// any other single segment with a `spec.md` or `spec-and-plan.md` tail; the
+/// link then resolves by its path, so a wrong root, a mistyped file name and a
+/// scenario each get an outcome, and carries a `target` unless it is the
+/// spec's own file or directory. Anywhere else, only the `spec.md`-anchored
+/// shape is aimed at a spec, since the spec root cannot be read. Content after
+/// the file or directory (an anchor, a query) is permitted and ignored.
 fn reference_of(url: &str, registry: &BTreeMap<String, RegisteredService>) -> Option<Reference> {
-    let (offset, root_seg, slug) = find_spec_segment(url)?;
-    let repo = services::normalize_repo(strip_branch_ref(&url[..offset]));
-    let service = match registry.get(&repo) {
-        Some(entry) => {
-            // Reachable checkout: only that service's real root
-            // matches. Unreachable: any segment.
-            if let Some(required) = &entry.specs_root
-                && *required != root_seg
-            {
-                return None;
-            }
-            Some(entry.alias.clone())
+    for (idx, _) in url.char_indices().filter(|&(_, c)| c == '/') {
+        let rest = &url[idx + 1..];
+        // <root>/
+        let root_end = rest.find('/')?;
+        let root_seg = &rest[..root_end];
+        if root_seg.is_empty()
+            || !root_seg
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        {
+            continue;
         }
-        // Unregistered: root unknowable, accept any segment. Still
-        // harvested, so it never silently drops from the index.
-        None => None,
-    };
-    Some((service, slug))
+        let after_root = &rest[root_end + 1..];
+        // NNN-slug, ended by a `/`, an anchor, a query or the end of the link.
+        let slug_end = after_root.find(['/', '#', '?']).unwrap_or(after_root.len());
+        let slug = &after_root[..slug_end];
+        if !is_spec_slug(slug) {
+            continue;
+        }
+        let tail = &after_root[slug_end..];
+        // Longest filename alternative first, mirroring awk's leftmost-longest.
+        let anchored = tail.strip_prefix('/').is_some_and(|tail| {
+            tail.starts_with("spec-and-plan.md") || tail.starts_with("spec.md")
+        });
+        let repo = services::normalize_repo(strip_branch_ref(&url[..idx]));
+        match registry.get(&repo) {
+            Some(RegisteredService {
+                alias,
+                specs_root: Some(root),
+            }) if root_seg == root || anchored => {
+                let file_end = tail.find(['#', '?']).unwrap_or(tail.len());
+                let path = &rest[..root_end + 1 + slug_end + file_end];
+                let target = (!is_own_spec(path, root, slug))
+                    .then(|| path.trim_end_matches('/').to_string());
+                return Some((Some(alias.clone()), slug.to_string(), target));
+            }
+            // Reachable, but neither under its root nor spec-anchored: a link
+            // that is not aimed at one of its specs.
+            Some(RegisteredService {
+                specs_root: Some(_),
+                ..
+            }) => {}
+            Some(entry) if anchored => {
+                return Some((Some(entry.alias.clone()), slug.to_string(), None));
+            }
+            // Unregistered: root unknowable, accept any segment. Still
+            // harvested, so it never silently drops from the index.
+            None if anchored => return Some((None, slug.to_string(), None)),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Whether `path`, a link's path from its spec-root segment, is the spec's
+/// own `spec.md` or `spec-and-plan.md` or a bare link to its directory, with
+/// or without the trailing `/`.
+fn is_own_spec(path: &str, root: &str, slug: &str) -> bool {
+    path.trim_end_matches('/')
+        .strip_prefix(root)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .and_then(|rest| rest.strip_prefix(slug))
+        .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))
 }
 
 /// Harvest the sorted, deduplicated cross-service references from a body.
@@ -514,7 +548,9 @@ fn harvest(content: &str, registry: &BTreeMap<String, RegisteredService>) -> Vec
             }
         }
     }
-    // Sort by slug, then service — the shell's ordering.
+    // Sort by slug, then service — the shell's ordering. The sort is stable
+    // and the set's order is service, slug, then target, so entries equal on
+    // those two keep target order, a spec's own entry (no target) first.
     let mut records: Vec<Reference> = seen.into_iter().collect();
     records.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
     records
@@ -567,12 +603,15 @@ fn build_block(records: &[Reference]) -> Option<Vec<String>> {
         return None;
     }
     let mut lines = vec!["references:".to_string()];
-    for (service, slug) in records {
+    for (service, slug, target) in records {
         match service {
             Some(alias) => lines.push(format!("  - service: {alias}")),
             None => lines.push("  - service: null".to_string()),
         }
         lines.push(format!("    spec: {slug}"));
+        if let Some(target) = target {
+            lines.push(format!("    target: {target}"));
+        }
     }
     Some(lines)
 }
@@ -900,7 +939,7 @@ mod tests {
         assert_eq!(harvest(&with_branch, &reg), harvest(&without, &reg));
         assert_eq!(
             harvest(&without, &reg),
-            vec![(Some("api".to_string()), "003-user".to_string())]
+            vec![(Some("api".to_string()), "003-user".to_string(), None)]
         );
     }
 
@@ -910,24 +949,206 @@ mod tests {
         let content = spec("[x](https://h/o/other/specs/003-user/spec.md)");
         assert_eq!(
             harvest(&content, &reg),
-            vec![(None, "003-user".to_string())]
+            vec![(None, "003-user".to_string(), None)]
+        );
+    }
+
+    /// The harvest of one body, as `(service, spec, target)` rows.
+    fn rows(body: &str, reg: &BTreeMap<String, RegisteredService>) -> Vec<Reference> {
+        harvest(&spec(body), reg)
+    }
+
+    fn api(slug: &str, target: Option<&str>) -> Reference {
+        (
+            Some("api".to_string()),
+            slug.to_string(),
+            target.map(str::to_string),
+        )
+    }
+
+    #[test]
+    fn a_reachable_checkout_matches_its_own_spec_root_without_a_target() {
+        let reg = registry(&[("https://h/o/api", "api", Some("governance"))]);
+        assert_eq!(
+            rows("[x](https://h/o/api/governance/003-user/spec.md)", &reg),
+            vec![api("003-user", None)]
+        );
+    }
+
+    /// A link of the `spec.md`-anchored shape under another root is harvested
+    /// with its path as `target`, so it resolves `broken` (scenario
+    /// `malformed-and-scenario-links-are-reported`).
+    #[test]
+    fn a_wrong_root_link_is_harvested_with_its_path_as_target() {
+        let reg = registry(&[("https://h/o/api", "api", Some("governance"))]);
+        assert_eq!(
+            rows("[x](https://h/o/api/specs/003-user/spec.md)", &reg),
+            vec![api("003-user", Some("specs/003-user/spec.md"))]
         );
     }
 
     #[test]
-    fn a_reachable_checkout_requires_its_own_spec_root() {
-        // Registered with a known root of `governance`: a `specs/` URL for
-        // that service is not a reference to it.
-        let reg = registry(&[("https://h/o/api", "api", Some("governance"))]);
-        let matching = spec("[x](https://h/o/api/governance/003-user/spec.md)");
+    fn a_mistyped_file_name_and_a_wrong_extension_are_harvested_under_the_root() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
         assert_eq!(
-            harvest(&matching, &reg),
-            vec![(Some("api".to_string()), "003-user".to_string())]
+            rows(
+                "[a](https://h/o/api/specs/003-user/specc.md) [b](https://h/o/api/specs/004-b/spec.mdx)",
+                &reg
+            ),
+            vec![
+                api("003-user", Some("specs/003-user/specc.md")),
+                api("004-b", Some("specs/004-b/spec.mdx")),
+            ]
         );
-        let wrong_root = spec("[x](https://h/o/api/specs/003-user/spec.md)");
+    }
+
+    /// A scenario or a plan under the root carries its path, after the branch
+    /// ref, with an anchor and a query dropped.
+    #[test]
+    fn a_scenario_link_carries_its_path_after_the_branch_ref() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        for url in [
+            "https://h/o/api/specs/003-user/scenarios/edge.md",
+            "https://h/o/api/blob/main/specs/003-user/scenarios/edge.md#behavior",
+            "https://h/o/api/tree/v2/specs/003-user/scenarios/edge.md?plain=1",
+        ] {
+            assert_eq!(
+                rows(&format!("[x]({url})"), &reg),
+                vec![api("003-user", Some("specs/003-user/scenarios/edge.md"))],
+                "{url}"
+            );
+        }
         assert_eq!(
-            harvest(&wrong_root, &reg),
-            [] as [(Option<String>, String); 0]
+            rows("[p](https://h/o/api/specs/003-user/plan.md)", &reg),
+            vec![api("003-user", Some("specs/003-user/plan.md"))]
+        );
+    }
+
+    /// The spec's own file or directory, with or without the trailing `/`, an
+    /// anchor or a query, is the entry a `spec.md` link always made: no
+    /// `target`, one entry however it is spelled.
+    #[test]
+    fn a_link_to_the_specs_own_file_or_directory_carries_no_target() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        for url in [
+            "https://h/o/api/specs/003-user/spec.md",
+            "https://h/o/api/specs/003-user/spec.md#goals",
+            "https://h/o/api/specs/003-user/spec-and-plan.md",
+            "https://h/o/api/specs/003-user",
+            "https://h/o/api/specs/003-user/",
+            "https://h/o/api/blob/main/specs/003-user#goals",
+            "https://h/o/api/tree/main/specs/003-user/?x=1",
+        ] {
+            assert_eq!(
+                rows(&format!("[x]({url})"), &reg),
+                vec![api("003-user", None)],
+                "{url}"
+            );
+        }
+        let all = "[a](https://h/o/api/specs/003-user/spec.md) \
+                   [b](https://h/o/api/specs/003-user) \
+                   [c](https://h/o/api/specs/003-user/)";
+        assert_eq!(rows(all, &reg), vec![api("003-user", None)]);
+    }
+
+    /// A directory under the spec that is not the spec's own keeps its path,
+    /// without the trailing `/`.
+    #[test]
+    fn a_link_to_another_directory_keeps_its_path_without_the_trailing_slash() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        assert_eq!(
+            rows("[x](https://h/o/api/specs/003-user/scenarios/)", &reg),
+            vec![api("003-user", Some("specs/003-user/scenarios"))]
+        );
+    }
+
+    /// A link to a registered, reachable repo with no feature-directory
+    /// segment under its root, or one not spec-anchored under another segment,
+    /// is navigation and stays out.
+    #[test]
+    fn a_link_with_no_feature_directory_under_the_root_stays_out() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        for url in [
+            "https://h/o/api/README.md",
+            "https://h/o/api/blob/main/src/main.rs",
+            "https://h/o/api/specs/README.md",
+            "https://h/o/api/specs/",
+            "https://h/o/api/specs/templates/spec.md",
+            "https://h/o/api/src/003-user/notes.md",
+            "https://h/o/api/src/003-user",
+        ] {
+            assert_eq!(
+                rows(&format!("[x]({url})"), &reg),
+                [] as [Reference; 0],
+                "{url}"
+            );
+        }
+    }
+
+    /// Without a readable root only the `spec.md`-anchored shape is aimed at
+    /// a spec, and its entry never carries a `target`.
+    #[test]
+    fn an_unreachable_or_unregistered_repo_keeps_the_anchored_rule_and_no_target() {
+        let unreachable = registry(&[("https://h/o/api", "api", None)]);
+        let none = registry(&[]);
+        for reg in [&unreachable, &none] {
+            for url in [
+                "https://h/o/api/specs/003-user/scenarios/edge.md",
+                "https://h/o/api/specs/003-user",
+                "https://h/o/api/specs/003-user/specc.md",
+            ] {
+                assert_eq!(
+                    rows(&format!("[x]({url})"), reg),
+                    [] as [Reference; 0],
+                    "{url}"
+                );
+            }
+        }
+        assert_eq!(
+            rows("[x](https://h/o/api/wrong/003-user/spec.md)", &unreachable),
+            vec![api("003-user", None)]
+        );
+        assert_eq!(
+            rows("[x](https://h/o/api/wrong/003-user/spec.md)", &none),
+            vec![(None, "003-user".to_string(), None)]
+        );
+    }
+
+    /// A branch-scoped directory is a feature directory too.
+    #[test]
+    fn a_branch_scoped_directory_is_aimed_at_a_spec() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        assert_eq!(
+            rows(
+                "[x](https://h/o/api/specs/feat-x.1-thing/scenarios/e.md)",
+                &reg
+            ),
+            vec![api(
+                "feat-x.1-thing",
+                Some("specs/feat-x.1-thing/scenarios/e.md")
+            )]
+        );
+    }
+
+    /// Entries deduplicate on service, spec and target: two links to one
+    /// scenario are one entry, a spec and its scenario are two, ordered by
+    /// slug, then service, then target with a spec's own entry first.
+    #[test]
+    fn entries_deduplicate_on_service_spec_and_target() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        let body = "[a](https://h/o/api/specs/003-user/scenarios/edge.md) \
+                    [b](https://h/o/api/blob/main/specs/003-user/scenarios/edge.md#x) \
+                    [c](https://h/o/api/specs/003-user/scenarios/other.md) \
+                    [d](https://h/o/api/specs/003-user/spec.md) \
+                    [e](https://h/o/api/specs/002-first/spec.md)";
+        assert_eq!(
+            rows(body, &reg),
+            vec![
+                api("002-first", None),
+                api("003-user", None),
+                api("003-user", Some("specs/003-user/scenarios/edge.md")),
+                api("003-user", Some("specs/003-user/scenarios/other.md")),
+            ]
         );
     }
 
@@ -938,7 +1159,7 @@ mod tests {
             let content = spec(&format!("[x](https://h/o/api/{root}/003-user/spec.md)"));
             assert_eq!(
                 harvest(&content, &reg),
-                vec![(Some("api".to_string()), "003-user".to_string())],
+                vec![(Some("api".to_string()), "003-user".to_string(), None)],
                 "root segment {root} should have matched"
             );
         }
@@ -948,14 +1169,14 @@ mod tests {
     fn a_backticked_link_is_an_example_not_a_reference() {
         let reg = registry(&[]);
         let content = spec("Use `[x](https://h/o/other/specs/003-user/spec.md)` in your body.");
-        assert_eq!(harvest(&content, &reg), [] as [(Option<String>, String); 0]);
+        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
     }
 
     #[test]
     fn relative_sibling_links_are_never_references() {
         let reg = registry(&[]);
         let content = spec("[b](../002-b/spec.md) and [c](specs/003-c/spec.md)");
-        assert_eq!(harvest(&content, &reg), [] as [(Option<String>, String); 0]);
+        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
     }
 
     #[test]
@@ -963,7 +1184,7 @@ mod tests {
         // The `/spec.md` anchor is what prevents this.
         let reg = registry(&[]);
         let content = spec("[x](https://h/o/123-thing/README.md)");
-        assert_eq!(harvest(&content, &reg), [] as [(Option<String>, String); 0]);
+        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
     }
 
     #[test]
@@ -972,7 +1193,7 @@ mod tests {
         let content = spec("[x](https://h/o/other/specs/003-user/spec-and-plan.md)");
         assert_eq!(
             harvest(&content, &reg),
-            vec![(None, "003-user".to_string())]
+            vec![(None, "003-user".to_string(), None)]
         );
     }
 
@@ -982,7 +1203,7 @@ mod tests {
         let content = spec("[x](https://h/o/other/specs/003-user/spec.md#goals)");
         assert_eq!(
             harvest(&content, &reg),
-            vec![(None, "003-user".to_string())]
+            vec![(None, "003-user".to_string(), None)]
         );
     }
 
@@ -997,8 +1218,8 @@ mod tests {
         assert_eq!(
             harvest(&content, &reg),
             vec![
-                (Some("api".to_string()), "003-a".to_string()),
-                (Some("api".to_string()), "004-b".to_string()),
+                (Some("api".to_string()), "003-a".to_string(), None),
+                (Some("api".to_string()), "004-b".to_string(), None),
             ]
         );
     }
@@ -1006,7 +1227,10 @@ mod tests {
     #[test]
     fn block_is_inserted_after_dependencies() {
         let content = "---\nstatus: done\ndependencies: [001-a]\nnext-criterion: 2\n---\nbody\n";
-        let out = splice_references(content, &[(Some("api".to_string()), "003-u".to_string())]);
+        let out = splice_references(
+            content,
+            &[(Some("api".to_string()), "003-u".to_string(), None)],
+        );
         let expected = "---\nstatus: done\ndependencies: [001-a]\nreferences:\n  - service: api\n    spec: 003-u\nnext-criterion: 2\n---\nbody\n";
         assert_eq!(out, expected);
     }
@@ -1015,9 +1239,32 @@ mod tests {
     /// after the entry's last continuation line, never between the key and
     /// its items, for the indented and the column-zero form alike. The
     /// `dependencies:` lines stay byte-identical (spec 030).
+    /// An entry writes `target` after `spec`, and one without writes exactly
+    /// `service` and `spec`.
+    #[test]
+    fn a_target_is_written_after_spec_and_only_when_present() {
+        let content = "---\nstatus: done\ndependencies: []\n---\nbody\n";
+        let out = splice_references(
+            content,
+            &[
+                (Some("api".to_string()), "003-u".to_string(), None),
+                (
+                    Some("api".to_string()),
+                    "003-u".to_string(),
+                    Some("specs/003-u/scenarios/e.md".to_string()),
+                ),
+            ],
+        );
+        assert_eq!(
+            out,
+            "---\nstatus: done\ndependencies: []\nreferences:\n  - service: api\n    spec: 003-u\n  - service: api\n    spec: 003-u\n    target: specs/003-u/scenarios/e.md\n---\nbody\n"
+        );
+        assert!(frontmatter_parses(&out));
+    }
+
     #[test]
     fn block_is_inserted_after_a_block_form_dependencies_entry() {
-        let records = [(Some("api".to_string()), "003-u".to_string())];
+        let records = [(Some("api".to_string()), "003-u".to_string(), None)];
         for items in ["  - 002-b\n  - 004-d\n", "- 002-b\n- 004-d\n"] {
             let content =
                 format!("---\nstatus: done\ndependencies:\n{items}next-criterion: 2\n---\nbody\n");
@@ -1041,7 +1288,7 @@ mod tests {
     /// whole.
     #[test]
     fn blank_lines_inside_a_block_stay_with_their_key() {
-        let records = [(Some("api".to_string()), "003-u".to_string())];
+        let records = [(Some("api".to_string()), "003-u".to_string(), None)];
         let block = "references:\n  - service: api\n    spec: 003-u\n";
         for items in [
             "\n  - 002-b\n\n  - 004-d\n",
@@ -1073,7 +1320,7 @@ mod tests {
     fn a_column_zero_references_block_is_replaced_whole() {
         let content = "---\nstatus: done\ndependencies: []\nreferences:\n- service: null\n  spec: 003-old\nnext-criterion: 2\n---\nbody\n";
         assert_eq!(
-            splice_references(content, &[(None, "004-new".to_string())]),
+            splice_references(content, &[(None, "004-new".to_string(), None)]),
             "---\nstatus: done\ndependencies: []\nreferences:\n  - service: null\n    spec: 004-new\nnext-criterion: 2\n---\nbody\n"
         );
         assert_eq!(
@@ -1262,7 +1509,7 @@ mod tests {
     #[test]
     fn block_goes_before_the_closing_fence_when_there_is_no_dependencies_key() {
         let content = "---\nstatus: done\n---\nbody\n";
-        let out = splice_references(content, &[(None, "003-u".to_string())]);
+        let out = splice_references(content, &[(None, "003-u".to_string(), None)]);
         let expected =
             "---\nstatus: done\nreferences:\n  - service: null\n    spec: 003-u\n---\nbody\n";
         assert_eq!(out, expected);
@@ -1287,7 +1534,7 @@ mod tests {
 
     #[test]
     fn splice_is_idempotent() {
-        let records = vec![(Some("api".to_string()), "003-u".to_string())];
+        let records = vec![(Some("api".to_string()), "003-u".to_string(), None)];
         let content = "---\nstatus: done\ndependencies: []\n---\nbody\n";
         let once = splice_references(content, &records);
         assert_eq!(splice_references(&once, &records), once);
@@ -1303,7 +1550,7 @@ mod tests {
     #[test]
     fn splice_preserves_crlf() {
         let content = "---\r\nstatus: done\r\ndependencies: []\r\n---\r\nbody\r\n";
-        let out = splice_references(content, &[(None, "003-u".to_string())]);
+        let out = splice_references(content, &[(None, "003-u".to_string(), None)]);
         assert!(out.contains("references:\r\n"));
         assert!(!out.contains("references:\n\n"));
     }
@@ -1316,7 +1563,7 @@ mod tests {
              > [quoted](https://h/o/other/specs/004-b/spec.md)\n\n\
              ## See also\n\n[nav](https://h/o/other/specs/005-c/spec.md)\n",
         );
-        assert_eq!(harvest(&content, &reg), [] as [(Option<String>, String); 0]);
+        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
     }
 
     /// A malformed `[artifacts] read-size-bytes` halts a writing call before

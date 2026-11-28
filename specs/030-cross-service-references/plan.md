@@ -24,7 +24,7 @@ A `[services.<alias>]` table with two string fields: `repo` (canonical URL, the 
 
 ### D2 — Reference syntax and harvesting
 
-A reference is a standard markdown link whose href is the linked spec's canonical repo URL (settled in the spec). The `derive-references` primitive harvests body links to another repository's spec into a derived `references:` frontmatter field, keyed `{service, spec-slug}`, ignoring the URL's branch ref: `service` is the alias of the registered `[services]` entry whose repo the link's host and repo match, or null when none does (scenario `referenced-service-spec-root`). It honors the same exclusions as `derive-dependencies` (fenced blocks, blockquotes, `## See also`), from the one scanner both use.
+A reference is a standard markdown link whose href is the linked spec's canonical repo URL (settled in the spec). The `derive-references` primitive harvests body links to another repository's spec into a derived `references:` frontmatter field, keyed `{service, spec-slug}` and, for a link that is not the spec's own file or directory, its `target` path (scenario `malformed-and-scenario-links-are-reported`), ignoring the URL's branch ref: `service` is the alias of the registered `[services]` entry whose repo the link's host and repo match, or null when none does (scenario `referenced-service-spec-root`). It honors the same exclusions as `derive-dependencies` (fenced blocks, blockquotes, `## See also`), from the one scanner both use.
 
 A **separate** primitive (not an extension of `derive-dependencies`) keeps informative references cleanly partitioned from the blocking sibling-dependency graph — they must never share an index or enter the cycle check. Each edits only its own frontmatter field; neither clobbers the other.
 
@@ -32,7 +32,7 @@ The index lives as a **committed, derived `references:` frontmatter field**, par
 
 ### D3 — Runtime primitive: `resolve-references`
 
-A new primitive in `runtime/src/primitives/resolve_references.rs` following the established pattern (`run(args, repo) -> Result<…>`, outcomes as data, `PrimitiveError` reserved for operational failures). Input: the consumer feature plus repo root. For each entry in the consumer's `references:` index it resolves the service via `[services]` and emits a resolution record `{ service, spec, outcome, status? }`. Beside the records it returns `duplicate-repos`, each repo the registry holds under two or more aliases, with them, empty when none, since a link to such a repo resolves through one alias silently.
+A new primitive in `runtime/src/primitives/resolve_references.rs` following the established pattern (`run(args, repo) -> Result<…>`, outcomes as data, `PrimitiveError` reserved for operational failures). Input: the consumer feature plus repo root. For each entry in the consumer's `references:` index it resolves the service via `[services]` and emits a resolution record `{ service, spec, target?, outcome, status? }`. Beside the records it returns `duplicate-repos`, each repo the registry holds under two or more aliases, with them, empty when none, since a link to such a repo resolves through one alias silently.
 
 The outcome is decided by deterministic predicates — no prose read for intent:
 
@@ -41,8 +41,8 @@ The outcome is decided by deterministic predicates — no prose read for intent:
 | `ok` | service registered, checkout path exists, target `spec.md` exists, `status` present and in the allowed set → record the status |
 | `unregistered` | href repo matches no `[services]` entry |
 | `not-checked-out` | registered, but `path` missing / not a usable checkout |
-| `broken` | registered + reachable, but the target spec does not exist (renamed/deleted/mistyped) or the URL is malformed |
-| `status-unreadable` | target file exists but `status` is missing / malformed YAML / out of the allowed set / a scenario (no status) |
+| `broken` | registered + reachable, but the target does not exist: the spec (renamed/deleted/mistyped), or the link's `target` path (a wrong root segment, a mistyped file name), or a `target` that leaves the checkout |
+| `status-unreadable` | target file exists but `status` is missing / malformed YAML / out of the allowed set / the link's `target` is another existing file, a scenario or a plan (no status) |
 
 It reuses the `validate-frontmatter` machinery (`read_text`, `split_frontmatter`, `ALLOWED_STATUSES`) against the resolved external path. Registered in `primitives/mod.rs`, exposed in `mcp/server.rs`, types in `schema/primitives.rs`. Its result is bounded by `[artifacts] read-size-bytes`, past which both lists move to the file `lists-file` names (`bounded_lists::place`); `dashboard`, which renders every reference, reads the unbounded `resolve`.
 

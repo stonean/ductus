@@ -314,7 +314,7 @@ Required on **spec files**, **scenario files**, and the two **audit records** (`
 | --- | --- | --- | --- |
 | `status` | yes | string | `draft`, `clarified`, `planned`, `in-progress`, or `done` |
 | `dependencies` | yes | list of spec slugs | **Generated** by `derive-dependencies` from body links to sibling specs, except under `## See also` |
-| `references` | no | list of `{service, spec}` | **Generated** by `derive-references`; navigation only |
+| `references` | no | list of `{service, spec}`, optional `target` | **Generated** by `derive-references`; navigation only |
 | `next-criterion` | no | integer | **Maintained by the labelling pass**; never lowered, and absent means no criterion has been labelled yet |
 | `cross-spec-impact` | no | list of spec slugs | **Hand-authored** obligations under §cross-spec-impact |
 | `retired-rules` | no | list of rule IDs | **Hand-authored**; removed rules it records retiring |

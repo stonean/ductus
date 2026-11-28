@@ -14,6 +14,6 @@ Tasks derived from the [plan](plan.md). Complete in order. Tests are first-class
 
 ## 17. A malformed or scenario link to a registered service is classified
 
-- [ ] Implement the behavior described in `scenarios/malformed-and-scenario-links-are-reported.md`
+- [x] Implement the behavior described in `scenarios/malformed-and-scenario-links-are-reported.md`
 
 - **Done when**: the scenario's described behavior is correctly implemented and tested.

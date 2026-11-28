@@ -10,8 +10,13 @@ halting on a registry it cannot read (M5); and the bound on
 field and duplicate-alias refusals (M7, M9 to M11), the read-back (M8), the
 append's seam and line endings (M12 to M14), escaping (M15, M16), the empty
 description (M17), its warnings (M18, M19), the guarded write (M20), the
-active file (M21) and `created` (M22). M1 and M2 are task 14's, M3 to M6 task
-15's, M7 to M22 task 16's.
+active file (M21) and `created` (M22); and the harvest and resolution of a link
+that is not the spec's own file (spec 030, scenario
+`malformed-and-scenario-links-are-reported`): which links a reachable checkout
+harvests (M23 to M25, M31), the `target` it writes (M26 to M30), the dedup and
+its block (M32, M33), its resolution (M34 to M36), the record (M37, M38) and
+the readout (M39). M1 and M2 are task 14's, M3 to M6 task 15's, M7 to M22 task
+16's, M23 to M39 task 17's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -178,5 +183,124 @@ MUTATIONS = [
         '        created: existing.is_none(),',
         '        created: false,',
         'register_service::tests::creates_the_config_when_none_exists',
+    ),
+    (
+        'M23 a reachable checkout harvests only the spec-anchored shape, even under its own root',
+        'src/primitives/derive_references.rs',
+        '            }) if root_seg == root || anchored => {',
+        '            }) if anchored => {',
+        'derive_references::tests::a_link_to_the_specs_own_file_or_directory_carries_no_target derive_references::tests::a_scenario_link_carries_its_path_after_the_branch_ref',
+    ),
+    (
+        'M24 a reachable checkout harvests only links under its own root',
+        'src/primitives/derive_references.rs',
+        '            }) if root_seg == root || anchored => {',
+        '            }) if root_seg == root => {',
+        'derive_references::tests::a_wrong_root_link_is_harvested_with_its_path_as_target',
+    ),
+    (
+        'M25 a reachable checkout harvests every link whatever its path',
+        'src/primitives/derive_references.rs',
+        '            }) if root_seg == root || anchored => {',
+        '            }) => {',
+        'derive_references::tests::a_link_with_no_feature_directory_under_the_root_stays_out',
+    ),
+    (
+        "M26 the spec's own file or directory carries a target",
+        'src/primitives/derive_references.rs',
+        "                let target = (!is_own_spec(path, root, slug))\n                    .then(|| path.trim_end_matches('/').to_string());",
+        "                let target = Some(path.trim_end_matches('/').to_string());",
+        'derive_references::tests::a_link_to_the_specs_own_file_or_directory_carries_no_target',
+    ),
+    (
+        'M27 a target keeps the anchor and query of its link',
+        'src/primitives/derive_references.rs',
+        "                let file_end = tail.find(['#', '?']).unwrap_or(tail.len());",
+        '                let file_end = tail.len();',
+        'derive_references::tests::a_scenario_link_carries_its_path_after_the_branch_ref',
+    ),
+    (
+        'M28 a target keeps its trailing slash',
+        'src/primitives/derive_references.rs',
+        "                    .then(|| path.trim_end_matches('/').to_string());",
+        '                    .then(|| path.to_string());',
+        'derive_references::tests::a_link_to_another_directory_keeps_its_path_without_the_trailing_slash',
+    ),
+    (
+        "M29 a bare link to the spec's directory is not its own entry",
+        'src/primitives/derive_references.rs',
+        '        .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))',
+        '        .is_some_and(|rest| matches!(rest, "/spec.md" | "/spec-and-plan.md"))',
+        'derive_references::tests::a_link_to_the_specs_own_file_or_directory_carries_no_target',
+    ),
+    (
+        "M30 a link to the spec's spec-and-plan.md is not its own entry",
+        'src/primitives/derive_references.rs',
+        '        .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))',
+        '        .is_some_and(|rest| matches!(rest, "" | "/spec.md"))',
+        'derive_references::tests::a_link_to_the_specs_own_file_or_directory_carries_no_target',
+    ),
+    (
+        'M31 a registered service that is not checked out harvests a link that is not spec-anchored',
+        'src/primitives/derive_references.rs',
+        '            Some(entry) if anchored => {',
+        '            Some(entry) => {',
+        'derive_references::tests::an_unreachable_or_unregistered_repo_keeps_the_anchored_rule_and_no_target',
+    ),
+    (
+        'M32 entries deduplicate on service and spec, not target',
+        'src/primitives/derive_references.rs',
+        '                seen.insert(reference);',
+        '                if !seen\n                    .iter()\n                    .any(|seen| seen.0 == reference.0 && seen.1 == reference.1)\n                {\n                    seen.insert(reference);\n                }',
+        'derive_references::tests::entries_deduplicate_on_service_spec_and_target',
+    ),
+    (
+        'M33 the references block never writes a target',
+        'src/primitives/derive_references.rs',
+        '            lines.push(format!("    target: {target}"));',
+        '            let _ = target;',
+        'derive_references::tests::a_target_is_written_after_spec_and_only_when_present',
+    ),
+    (
+        'M34 a target that does not exist is status-unreadable',
+        'src/primitives/resolve_references.rs',
+        '    if checkout.join(target).exists() {',
+        '    if true {',
+        'resolve_references::tests::a_target_that_does_not_exist_is_broken',
+    ),
+    (
+        'M35 a target that leaves the checkout is read',
+        'src/primitives/resolve_references.rs',
+        '    if super::validate_contained(checkout, target).is_err() {',
+        '    if false {',
+        'resolve_references::tests::a_target_that_leaves_the_checkout_is_broken_and_unread',
+    ),
+    (
+        "M36 a target naming the spec's own file or directory is not resolved by its status",
+        'src/primitives/resolve_references.rs',
+        '        && !is_own_spec(&specs_dir, &checkout, &entry.spec, target)\n',
+        '',
+        'resolve_references::tests::a_target_naming_the_specs_own_file_or_directory_gives_its_status',
+    ),
+    (
+        "M37 a resolution record drops its entry's target",
+        'src/primitives/resolve_references.rs',
+        '                target: entry.target.clone(),',
+        '                target: None,',
+        'resolve_references::tests::a_target_that_is_another_existing_file_is_status_unreadable',
+    ),
+    (
+        'M38 a record without a target serializes target: null',
+        'src/schema/primitives.rs',
+        '    /// directory, so such a record serializes as it always has.\n    #[serde(default, skip_serializing_if = "Option::is_none")]\n    pub target: Option<String>,',
+        '    /// directory, so such a record serializes as it always has.\n    #[serde(default)]\n    pub target: Option<String>,',
+        'resolve_references::tests::a_record_without_a_target_serializes_without_the_key',
+    ),
+    (
+        'M39 the readout does not name a target',
+        'src/primitives/dashboard.rs',
+        '            name = format!("{name} ({target})");',
+        '            let _ = target;',
+        'dashboard::tests::a_reference_with_a_target_names_it_in_the_readout',
     ),
 ]

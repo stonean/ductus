@@ -6597,13 +6597,16 @@ pub enum ReferenceOutcome {
     /// Registered, but the service's local `path` is missing or not a usable
     /// checkout. Informational unknown, never reported as broken.
     NotCheckedOut,
-    /// Registered and reachable, but the target spec does not resolve
-    /// (renamed / moved / deleted / mistyped upstream, or a malformed URL that
-    /// yielded no such spec), or its `spec` value leaves the checkout's spec
-    /// root and is not read. A provable defect — an analyze finding.
+    /// Registered and reachable, but the target does not resolve: the spec is
+    /// renamed / moved / deleted / mistyped upstream, or the link's `target`
+    /// path (a wrong root segment, a mistyped file name) does not exist in the
+    /// checkout, or its `spec` value leaves the checkout's spec root or its
+    /// `target` leaves the checkout and is not read. A provable defect — an
+    /// analyze finding.
     Broken,
-    /// The target file exists but its `status` cannot be read (no frontmatter,
-    /// malformed YAML, missing or out-of-set `status`). Surfaced, never silent;
+    /// The target file exists but holds no readable `status`: no frontmatter,
+    /// malformed YAML, missing or out-of-set `status`, or a link `target` that
+    /// is another existing file, a scenario or a plan. Surfaced, never silent;
     /// the defect is upstream's.
     StatusUnreadable,
 }
@@ -6617,6 +6620,11 @@ pub struct ResolutionRecord {
     pub service: Option<String>,
     /// Target `NNN-slug` (the stable reference identity).
     pub spec: String,
+    /// The link's path in the service's repo after the branch ref, carried
+    /// from the index entry; absent when the link is the spec's own file or
+    /// directory, so such a record serializes as it always has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
     /// Classified outcome.
     pub outcome: ReferenceOutcome,
     /// Linked lifecycle status; non-null only when `outcome` is `ok`.
