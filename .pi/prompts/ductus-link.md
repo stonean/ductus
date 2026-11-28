@@ -21,14 +21,14 @@ This command does not require a session target — it edits the project-level `[
 
 - Read and write only the config file — the newest of `.ductus/config.toml`, `.govern/config.toml`, or the legacy root `.govern.toml` that exists (the active-file rule, specs 042 and 049). Do NOT modify any spec, plan, scenario, source file, or session state.
 - Do NOT fetch the repo URL or reach across the network. The local checkout `path` is the only state read at resolution time, and that resolution belongs to `/ductus:status` and `/ductus:analyze`, not to this command.
-- Removal and edits of an existing entry stay hand-edits to `.ductus/config.toml`.
+- Removal and edits of an existing entry stay hand-edits to the active config file.
 - Reference: §text-first-artifacts, §runtime-boundary, and [030 `data-model.md`](https://github.com/stonean/ductus/blob/main/specs/030-cross-service-references/data-model.md) — the canonical source for the `[services]` schema (constitution loaded by `/ductus:target`; do not re-read).
 
 ## Instructions
 
 > **For agent runtimes**: the Invoke steps below call the ductus runtime's MCP tools; without the server, stop and say to restart or re-run `/ductus` (§runtime-host-integration).
 
-The host prompts for and validates each field, and the register-service primitive writes the `[services.<alias>]` block; `--list` reads `.ductus/config.toml` with the host's file tools. Under `ductus exec link` a pre-supplied field is an `alias=`, `repo=`, `path=` or `description=` argument, step 2's `registerService` request names the fields left to prompt for, and the walk writes the host's answer through register-service itself; `--list` has no exec form. The full procedure — argument forms, per-field validation, the additive write, and `--list` — is in the **Procedure** reference below.
+The host prompts for and validates each field, and the register-service primitive writes the `[services.<alias>]` block; `--list` reads the active config file with the host's file tools. Under `ductus exec link` a pre-supplied field is an `alias=`, `repo=`, `path=` or `description=` argument, step 2's `registerService` request names the fields left to prompt for, and the walk writes the host's answer through register-service itself; `--list` has no exec form. The full procedure — argument forms, per-field validation, the additive write, and `--list` — is in the **Procedure** reference below.
 
 <!-- audit:ignore-promotion -->
 1. Parse the arguments. With `--list`, run the **List the registry** branch (read-only) and stop. With three positional values (alias, repo, path) plus an optional `--description <text>`, take them as pre-supplied field values, validate them, and prompt only for anything missing or invalid. With no arguments, collect every field interactively.
@@ -61,7 +61,7 @@ Prompt one field at a time, the same one-at-a-time interaction `/ductus:clarify`
 
 Per field, as entered:
 
-- **alias** — a valid bare TOML key (letters, digits, hyphens, underscores; no whitespace, dots, or quotes) and **not already present** as a `[services.<alias>]` table in `.ductus/config.toml`. A collision is **rejected** with no write — changing an existing entry is a hand-edit. This is the duplicate-alias rejection.
+- **alias** — a valid bare TOML key (letters, digits, hyphens, underscores; no whitespace, dots, or quotes) and **not already present** as a `[services.<alias>]` table in the active config file. A collision is **rejected** with no write — changing an existing entry is a hand-edit. This is the duplicate-alias rejection.
 - **repo** — URL-shaped (a scheme such as `https://` and a host). Recorded verbatim; it is identity and navigation only and is never fetched. If the same repo is already registered under another alias, compared as resolution compares it, with a trailing `/` and `.git` removed, **warn** — a duplicate repo makes the match ambiguous (a registry finding) — but allow the write.
 - **path** — the local checkout location, relative to the repo root or absolute, recorded exactly as written, and **rejected** when empty, since every reader of the registry halts on an empty one, which would resolve to this repository. If it does not currently resolve to a directory, **warn** but do **not** block: a missing checkout is the valid `not-checked-out` state, surfaced at resolution time, not a config error.
 - **description** — free text, optional, informational only; no behavior depends on it.
@@ -78,7 +78,7 @@ The `register-service` primitive performs it, so a host walking this command and
 
 ### List the registry
 
-- Read `.ductus/config.toml`. If `[services]` is absent or empty, report that no services are registered and show the register form (`/ductus:link <alias> <repo> <path>`).
+- Read the active config file (Scope Boundaries). If `[services]` is absent or empty, report that no services are registered and show the register form (`/ductus:link <alias> <repo> <path>`).
 - Otherwise, for each registered service show its alias, `repo`, `path`, the `description` when present, and a resolution-health line: **resolves** when the `path` exists as a checkout, **not checked out** when it is missing or unusable. Listing reads only the registry and the existence of each local `path` — it does not read linked specs or touch the network.
 
 ### Notes

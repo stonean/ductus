@@ -12,8 +12,9 @@
 //! The index stores `{service, spec}` pairs (the raw URL is not persisted),
 //! so URL-level distinctions collapse here: a malformed URL that yielded no
 //! valid spec was never harvested, and a resolved-but-absent target surfaces
-//! as `broken`; a scenario link was normalized to its feature slug at harvest
-//! time. Schema is canonical in
+//! as `broken`; a link to a scenario is not harvested either, since the
+//! harvester takes only a `spec.md` or `spec-and-plan.md` target. Schema is
+//! canonical in
 //! `specs/030-cross-service-references/data-model.md`.
 
 use std::path::Path;

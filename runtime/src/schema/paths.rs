@@ -197,12 +197,12 @@ pub(crate) fn session_path_for_write(repo: &Path) -> PathBuf {
 }
 
 /// Resolve the config file to *write*: the active file, same rule as
-/// [`session_path_for_write`]. No runtime primitive writes the config file
-/// itself — config writes are host-driven (the bootstrap's `[migrations]` /
-/// `[project]` writes, `/ductus:review`'s `[review]` flag, and
-/// the `merge-managed-block` host-block call, whose target path the caller
-/// supplies) — so this resolver is the canonical statement of the rule those
-/// callers mirror: a pre-migration write lands on the older file rather than
+/// [`session_path_for_write`]. `register-service` writes the config file
+/// through it (spec 030); every other config write is host-driven (the
+/// bootstrap's `[migrations]` / `[project]` writes, `/ductus:review`'s
+/// `[review]` flag, and the `merge-managed-block` host-block call, whose
+/// target path the caller supplies), so this resolver is the canonical
+/// statement of the rule those writers follow: a pre-migration write lands on the older file rather than
 /// creating a partial `.ductus/config.toml` that new-wins-on-read would let
 /// strand the older file's other sections (spec 042 §Transition and
 /// fallback).
