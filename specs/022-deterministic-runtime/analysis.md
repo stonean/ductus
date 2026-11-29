@@ -1,15 +1,15 @@
 ---
 spec: 022-deterministic-runtime
-last-run: 2026-11-29T21:08:57Z
-analyzed-against: 1a1605adfe535f4aa286ebb7b1871940b46b869b
+last-run: 2026-11-29T22:00:38Z
+analyzed-against: c542ff8f4e4532d01cced992b8028ca647a6373e
 hard-fail: 0
 blocking-findings: 0
 advisory: 12
-unexamined: 85
+unexamined: 84
 analyzed-digest:
-  data-model.md: abc0d786caf624de859345f5458ec414e02d7b586d245cf33704c1a335864aeb
-  plan.md: 66e5d5502dccf45fa5e262e6d2fe29654fdd5136cedde0401dc4a6ed68f55e53
-  review.md: 854ab8c0c0619c531f97974feb20db7cd29bb957683281227642afc3e802299a
+  data-model.md: ac8b099becad3b76267f84ece5f09c118e26ac9e4aabc7587d8957505a27db26
+  plan.md: 2029bca498b259cf98948b5c373698e2f749bdb99b99c72f39813c5dd7f2fe98
+  review.md: 34811826fbd6a2887f1c0bd788cb1828cef3e7bfad806c6e66d2b7f54a7b57f9
   scenarios/a-closed-stdout-is-a-quiet-exit.md: bdbf9b74de48542168e7cac7bc0f5890eed478fde5957c1bd08738b569354957
   scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md: 00cb6c412c88bdb50b23684ae40437eef930fe0954d902ac8892deb5952bcd0e
   scenarios/a-done-when-clause-reads-to-its-end.md: b2d6b2ab8cbd208eec3ac811edc662c296792d51ec7ab1e0c49ec2c8acb045e9
@@ -81,7 +81,7 @@ analyzed-digest:
   scenarios/specify-routes-before-scaffolding.md: 9f37f7640d2ae26e3a6b2e95999d40583605bb2dbfd5e8916d1b1ace2c164ad2
   scenarios/the-cli-surface-nothing-pins.md: 634128f508bb6cc3d94913216ce5aefa3571a93bae2e2d45ecb8a0accf22dcc6
   scenarios/the-constitutions-registry-validates-its-values.md: 161cf85126b357e1c7fe6e63be2de5d80e96842a26acb3ed299af55f4bd92acc
-  scenarios/the-pi-command-candidate.md: c655ffc925ab3018ffd1bacbbc505d45b0bf1f5f1f836d781560d6d0e8238a31
+  scenarios/the-pi-command-candidate.md: f07b64cb92bfd93f572374ff9f7f173cbca8b727559e3b7d633209957236136e
   scenarios/unchecked-done-when-clause-tally.md: a599283d598b98880175f236aa7f42455e88669e9b01f818d22d45fad7f5767a
   scenarios/unreadable-scenario-is-reported.md: 28c763fee22e177c50586f69989911128438c23964e1fa4831f628ae366792ae
   scenarios/waiver-processing-order.md: 0adb750e651d94ac8bcf06dd0dfbba84cd937c09817035e913ec08b77687f8e8
@@ -94,7 +94,7 @@ analyzed-digest:
   tasks.md: 7d8b18889dca7384ba863f2d5af492c9a768e7554c6ca32ce97d0b264553dde0
 unexamined-by-reason:
   anchor-target-unjudgeable: 3
-  never-existed: 14
+  never-existed: 13
   not-a-live-claim: 10
   root-absent: 52
   ships-to-adopter: 6
@@ -114,7 +114,7 @@ rule-digest:
 section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#022 — Deterministic Runtime Data Model": 8bc35f991053c7d0
-  "data-model.md#A refused write — the guarded read-modify-writes": a06046ea19545865
+  "data-model.md#A refused write — the guarded read-modify-writes": 429bf030580a8a5f
   "data-model.md#Command-file candidates — `Host::command_file_candidates`": 1e69948eb5713926
   "data-model.md#Envelope": 51c069403ccedae6
   "data-model.md#Extension-point schemas (initial release)": 17631f89b0379cae
@@ -166,12 +166,12 @@ section-digest:
   "plan.md#Atomic writes: tempfile in same directory, then `std::fs::rename`": 8577c0ab1834554e
   "plan.md#Bootstrap completion-message pointer": 855364db192e57f6
   "plan.md#CLI surface shape": 49a23bbb7e809a90
-  "plan.md#Compare before persist": 17245791c9c68110
+  "plan.md#Compare before persist": 04093b7db86fef24
   "plan.md#Dependency pinning, provenance, and upgrades": 39b8e07a0100a25a
-  "plan.md#Dependency selection": a4866810f99fb957
+  "plan.md#Dependency selection": 8031a38e45ef0ab7
   "plan.md#Error semantics and exit codes": 724ddad1ddb5a409
   "plan.md#Fixture-based integration testing": ad94ac1ddb93d732
-  "plan.md#Interpreter: synchronous walk + stdio JSON for asynchronous seams": 6dd6bb29f2af7c37
+  "plan.md#Interpreter: synchronous walk + stdio JSON for asynchronous seams": 5c3f4ea8ebb4683c
   "plan.md#JSON-over-stdio framing: line-delimited JSON, one message per line": f993c5d13a65c273
   "plan.md#Known limitations": c85bd7cc068fadc3
   "plan.md#MCP surface: one tool per primitive, no orchestration tools": a2e50c48193f4c76
@@ -705,7 +705,7 @@ section-digest:
   "scenarios/the-constitutions-registry-validates-its-values.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/the-constitutions-registry-validates-its-values.md#The-constitutions-registry-validates-its-values": 83436a898f3e93d8
   "scenarios/the-pi-command-candidate.md": 24fa40bf71f310f7
-  "scenarios/the-pi-command-candidate.md#Behavior": f1f6636df389d2b5
+  "scenarios/the-pi-command-candidate.md#Behavior": 2aa182fb70d0cd32
   "scenarios/the-pi-command-candidate.md#Context": 36b8fa239d02f028
   "scenarios/the-pi-command-candidate.md#Edge Cases": 9a6ebb90d777122d
   "scenarios/the-pi-command-candidate.md#Open Questions": 9fc5979d590cdb97
@@ -841,7 +841,7 @@ rule-verdicts:
   BE-TXN-004: {verdict: addressed, cite: "plan.md#Compare before persist"}
   CFG-CONST-001: {verdict: addressed, cite: "plan.md#Compare before persist"}
   CFG-CONST-002: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
-  CFG-CONST-003: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
+  CFG-CONST-003: {verdict: addressed, cite: "plan.md#Compare before persist"}
   CFG-ENV-001: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   CFG-ENV-002: {verdict: addressed, cite: "plan.md#Affected Files"}
   CFG-ENV-003: {verdict: addressed, cite: "scenarios/the-constitutions-registry-validates-its-values.md#Behavior"}
@@ -856,11 +856,11 @@ rule-verdicts:
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/open-questions-are-any-list-item.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "data-model.md#`derive-routing-candidates` — the homes proposed work could already have"}
   SEC-DEPS-001: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
-rules-judged: 305
-rules-carried: 1
+rules-judged: 304
+rules-carried: 2
 blocking: false
 dispositions:
-  fixed: 3
+  fixed: 0
   deferred: 0
   waived: 12
   undispositioned: 0
@@ -931,7 +931,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 12 advisory; not blocking. 85 unexamined target(s). Dispositions: 3 fixed, 0 deferred, 12 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 12 advisory; not blocking. 84 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 12 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -945,8 +945,8 @@ decisions:
 
 - scenario-consistency — scenario done-when-authoring-forms.md has no task in tasks.md and never had one in its history; append the task that implements it — `specs/022-deterministic-runtime/scenarios/done-when-authoring-forms.md` — **waived**: written after the fact for behavior shipped in the same commit (959d897d, fix(022): recognize all done-when authoring forms in read-tasks); implemented and tested, read_tasks.rs recognizes_all_done_when_authoring_forms (operator decision, 2026-10-16)
 - scenario-consistency — scenario scenario-question-parser-fix.md has no task in tasks.md and never had one in its history; append the task that implements it — `specs/022-deterministic-runtime/scenarios/scenario-question-parser-fix.md` — **waived**: written after the fact to record shipped scenario-open-question work (f43818d1); implemented and tested, read_spec.rs parse_open_questions with commented_out_example_questions_are_not_counted, fenced_questions_are_not_counted and every_placeholder_is_skipped_even_as_a_bullet (operator decision, 2026-10-16)
-- artifact-size — `specs/022-deterministic-runtime/plan.md` is 112791 bytes, 3 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/plan.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
-- artifact-size — `specs/022-deterministic-runtime/data-model.md` is 68864 bytes, 2 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/data-model.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
+- artifact-size — `specs/022-deterministic-runtime/plan.md` is 113253 bytes, 3 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/plan.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
+- artifact-size — `specs/022-deterministic-runtime/data-model.md` is 69038 bytes, 2 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/data-model.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
 - grounding — Motivation: "A `/ductus:analyze` invocation against a single feature takes 2–4 minutes of LLM wall-clock time today" is stated as a measured fact of the existing system with no source, command or assumption marker. — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation measured when the spec was written, describing the problem the runtime was built to solve rather than current behavior
 - grounding — Motivation: "`/ductus:analyze` — 11 of 13 check sections are mechanical" is an unsourced count about the existing command (no citation to the sections counted). — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation measured when the spec was written; analyze's sections have since been restructured, and the claim records the case for the runtime, not current behavior
 - grounding — Motivation: "`/ductus:implement`'s per-task gate cycle is the same order of magnitude" is an unsourced comparative claim about current behavior. — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation stated when the spec was written, comparing implement's gate cycle with the 2–4 minutes beside it: it describes the problem the runtime was built to solve rather than current behavior, the class of the stored 2–4 minutes waiver (decided by the rule)
@@ -971,13 +971,11 @@ decisions:
 ## Unexamined targets
 
 - anchor-target-unjudgeable: 3
-- never-existed: 14
+- never-existed: 13
 - not-a-live-claim: 10
 - root-absent: 52
 - ships-to-adopter: 6
 
 ## Fixed in this run
 
-- plan-consistency — Technical Decision "Per-command parity testing: golden envelope streams" states how (byte-for-byte golden comparison, no per-command bound) but no reason for choosing it. — `specs/022-deterministic-runtime/plan.md` — **fixed**
-- scenario-consistency — scenarios/the-pi-command-candidate.md: No `## Context` section: an untitled paragraph before `## Behavior` stands in for it, so the section the constitution requires is absent. — `specs/022-deterministic-runtime/scenarios/the-pi-command-candidate.md` — **fixed** (decided by the rule)
-- scenario-consistency — scenarios/commands-dir-parameterization.md: Behavior holds three undecided 'design picks to evaluate' (options 1-3, 'assuming Option 1') though the question is resolved; it should state the resolved [host]/session-file resolution behavior, not the option survey. — `specs/022-deterministic-runtime/scenarios/commands-dir-parameterization.md` — **fixed** (decided by the rule)
+*None.*
