@@ -1,36 +1,36 @@
 ---
 spec: 022-deterministic-runtime
-last-run: 2026-11-24T02:01:44Z
-analyzed-against: b6049de9b134e02f4b513acc935b5fa3443a9159
+last-run: 2026-11-29T21:08:57Z
+analyzed-against: 1a1605adfe535f4aa286ebb7b1871940b46b869b
 hard-fail: 0
 blocking-findings: 0
-advisory: 13
-unexamined: 87
+advisory: 12
+unexamined: 85
 analyzed-digest:
-  data-model.md: 437737233ec00de17e0a10511716960d084a428445aa44302f4ec8f6f006e045
-  plan.md: 9acf3df3ee1b59c648614235accd88180d4d607d04f8aa50c7690b1588a22714
-  review.md: 277268ff8b54b985f87e36072ed1c2c567f36db201ecce37195375f28a0506fe
+  data-model.md: abc0d786caf624de859345f5458ec414e02d7b586d245cf33704c1a335864aeb
+  plan.md: 66e5d5502dccf45fa5e262e6d2fe29654fdd5136cedde0401dc4a6ed68f55e53
+  review.md: 854ab8c0c0619c531f97974feb20db7cd29bb957683281227642afc3e802299a
   scenarios/a-closed-stdout-is-a-quiet-exit.md: bdbf9b74de48542168e7cac7bc0f5890eed478fde5957c1bd08738b569354957
-  scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md: f3c4072fc69ebfa829d92ae21c7043b7e3aa2a4be3db175b7df56204882e6fb4
+  scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md: 00cb6c412c88bdb50b23684ae40437eef930fe0954d902ac8892deb5952bcd0e
   scenarios/a-done-when-clause-reads-to-its-end.md: b2d6b2ab8cbd208eec3ac811edc662c296792d51ec7ab1e0c49ec2c8acb045e9
   scenarios/a-path-argument-resolves-inside-its-base.md: 503e9dd4b66563bb317c4deaf4e9cee88275c3c5e3a71a50628704f208a4ac3d
   scenarios/an-unsubstituted-placeholder-is-not-a-clean-run.md: 5fec39041378aa1786a94cf59eb1676dd33b7f15b5371815ac92d1e8382c4c72
   scenarios/append-inbox-comment-aware-write.md: 5df79036e979479b03037efd26f74d513c2ef128e579e33e198e4cf8b885366a
-  scenarios/append-primitive-marker-normalization.md: 26c5064dcdf3f697885faac80332207d079bfd7db2d14c0769254da21e5e4246
+  scenarios/append-primitive-marker-normalization.md: aa922dff3db4f31a446feb60070b0e1ca512716bfc873f1a0643a1825c7c7090
   scenarios/append-task-honours-slug-with-explicit-body.md: 4e52f43a5f6463d13e9509b34ff017ffb72eec230e8636beb2bc39dace87bc86
   scenarios/apply-manifest-substitution-contract.md: d207e610fe23640c400a4e08205172c699555fde5852c9de1e4405cf1ca72a60
   scenarios/apply-manifest.md: 60f4987e9a73e25827e88e90078295dff5ed59863de94af820f1b510b4a24a61
   scenarios/archive-network-hardening.md: 127616981fb074c9e21ef54b4f58d74413f1fdc31af349529601b8dbc096a512
-  scenarios/ask-consolidation.md: a406d0280d7fabf622c43e18b41268b3bcf1d43147325a033369fa1977767b4a
+  scenarios/ask-consolidation.md: f38151340837ed512437efa70d5daeda136bc1f7ac5028873f59b2144127bf3f
   scenarios/check-stuck-tasks-md-advancement.md: aaabecc62d10bbdde0c532dadc61cde5fa6b88e3792680389b26eb8b4b95d5b7
   scenarios/clarify-command-acceleration.md: 5f2a753c0a3aeffc1883225f19d7a352053bd8ef6968adb2c381312cec907a31
   scenarios/cli-config-dir-per-contributor.md: adc1a63bfb7c786e70a81a303b64cc19c974a91035fcb288a59ef149dda1e268
-  scenarios/commands-dir-parameterization.md: 9e170f99b9d80d6b3657af6f3f14b14dde362cab2b1b05733c78a33939b47422
+  scenarios/commands-dir-parameterization.md: 9f77756828c739e38d002b6b67cbfd60f3378c717d2358c6215979f8fa53ab04
   scenarios/config-readers-name-unknown-keys.md: 569aec4b2acbb964f737bb9499a4fecc7dfc1807aad5a4db0ad360d4da6e5fff
   scenarios/config-resolution-single-probe.md: a487eec0a7cce706acd911511115140073284ca5b35409ec24cf4f2546b38724
   scenarios/config-sourced-paths-and-the-traversal-boundary.md: 3ed48e5af4e6a0ca019f9f7ae961771a01e94e595c02ae7c614258b42d777873
   scenarios/constitution-excerpts-as-skill-resources.md: 5a6ae02f06a19969028216a89f7855ca020cbdc983fac62ccbedf95fd7400e2f
-  scenarios/coverage-expansion-primitives.md: 8fbe190c64b21c9f0edf92d764bdf9138d4f122830eea60df726d526859578d6
+  scenarios/coverage-expansion-primitives.md: e7e8d84c235adbae463b4abed4042649ac898da6c0be568f6b58b72ba059fd61
   scenarios/coverage-residue-cleanup.md: 0c6315ac8f0f041f624b0a389bbfca855d9886bb06703cef4ee5ffd513770d17
   scenarios/criterion-label-assignment.md: 57e455a91d0b76c6a3a5bdea80288300c246d00d53425730be88896e89c25305
   scenarios/dashboard-primitive.md: df9303f3a1872924761448ba4dc99eed173e01f2f7b8d7a6f1dca4c2b6e85bb5
@@ -44,11 +44,12 @@ analyzed-digest:
   scenarios/fetch-archive-dns-rebinding.md: e876d9e0d27d6757b024b9f9ff885f8cb0baa56d5886939cae487a591d362af8
   scenarios/fetch-archive-names-its-timeout.md: d45c28473624ee40fb8f6bdf93961bf28947f8d0e05413c7e713f2b307d911a2
   scenarios/framework-list-dedup.md: e01884c811f286768f80cf0a616088c569bb1961ab07db670b47e843f39d91fd
-  scenarios/govern-bootstrap.md: 5ffb4022ff53b32e9288a4f15fff7cd3441a2cea1bf42f07fbd080c264529089
-  scenarios/groom-command-acceleration.md: dd6052b3d7ee1b1f8528913b82eabfbaf6debe4de51043824b2fcd5d040ed27e
+  scenarios/govern-bootstrap.md: 14e0f52d3a8b71adb7d2b85b0bda38a33f849088feb6503d03d4fd9acae85ca4
+  scenarios/groom-command-acceleration.md: 77b77c0cbd40f49e0a203834693b3b06b479d50aa438f503a9425f3fe2c04ed0
   scenarios/host-protocol-conformance.md: 6e17ebe8c14b713320a249729de266c2126161ba61ba21416b558628bb13bf0d
-  scenarios/implement-completion-gate.md: d094ebf57e1f453690a6dc01fd28282df377b3c4362daf90f95f76183d635292
+  scenarios/implement-completion-gate.md: 426e520df42224929b0988b9dbee323783c4c1ecb181da33b513c10f6ec7c2b0
   scenarios/installed-files-are-not-group-writable.md: ca14be0b2cca81724fdb32c2757e67374c375b542eacf7d86baf175da2c30cbc
+  scenarios/link-registration-is-an-extension-point.md: 8bf9e32de9dc6553d1472229fecf9b0a87fd681aed43fe30205624dbf3e8de18
   scenarios/lint-markdown-lints-only-what-it-is-given.md: 92efe81c7326ae4daa08f1f40596afe6221a30433a45ccc7998ab5fadff28ddf
   scenarios/lint-markdown-tool-resolution.md: 79a8b063c83b9de05358a3aa25eab94c9ce930737b73d29638c57f9b6ab8f6af
   scenarios/mark-task-backtick-headings.md: a405d3e4b08ef15de8037541c05a93f70a5553f4a72407b917aed4e50ba20507
@@ -61,41 +62,41 @@ analyzed-digest:
   scenarios/numbered-heading-grammar-single-source.md: 359d35403e9b3f853e4a7cbcca71f3fc032ad556406bae6a584272c6bcd97862
   scenarios/open-questions-are-any-list-item.md: e91d7466be00bcd396959c274dfce64c1d94d0e913b761b7e991da0bf611d6d7
   scenarios/parser-nested-list-continuation.md: 60eb9129494668bb18045e94e9c6b208353a9a1195ef384cf2aeb6d2482ce139
-  scenarios/parser-walker-conventions.md: b53b0ffcadc43ec54c18f6b473b84021cddef418bf6481227b87f06a6acf08cb
+  scenarios/parser-walker-conventions.md: 9585e6bdfc470bd13b9ee644a73a04c51a48fcb5a407f70bf8cdc3d6b4f38414
   scenarios/primitive-robustness-hardening.md: 7cdf3dcf99c06332244540b196c97b13783184f7b9fba989108dd98f84524ae5
   scenarios/project-directory-resolution-chain.md: d43223e3f037960a24f5660a9944aae0fe02df5f1da10257477926a63cfb5a82
-  scenarios/resolve-references-cli-exec-wiring.md: 51d572e34ffca5314a4a7af140296fbc1c34008a46a4fd7a65216eae522aa957
+  scenarios/resolve-references-cli-exec-wiring.md: 3684cf9f6da7b3cd90643582ddd6470c752eedff28157f0bb7cf74304978a48b
   scenarios/review-exec-wiring.md: 9dbf0c621deaa58d40d16d09c289abdd5cb31ab5555f2036088e1d8f04d76515
-  scenarios/review-runtime-acceleration.md: da34f1758c2f36f99ac4de278eb6cc7797393955b06e26218d9456d19f8137db
-  scenarios/review-scope-parse-fidelity.md: f970155028f105cc7441f1597113df13592fc0e0b0fceee80b60787e420ef2ac
-  scenarios/routing-ranks-by-claimed-path.md: 02d02c9c3f34bba5f42e71b8024c31299d9e2de47d8bd59abcfe189d499f9aee
+  scenarios/review-runtime-acceleration.md: 1239d9960d46b1d5967f6b7c4d75348d7622dfb3f9af54b8f079701686b31984
+  scenarios/review-scope-parse-fidelity.md: 14a6808a1ed5df42f0b6eb78e74c77fbe2a92d2cfd9fc1704ad786eb03a47739
+  scenarios/routing-ranks-by-claimed-path.md: 2e07048d970bc9b42b73539965204aa5c629ddd9d26421871338ee4f54ecd13d
   scenarios/runtime-primitive-structural-bugs.md: 7fb973b4c5ef5c0268df24996c585f9bf70465f4f7e36ad237d129894f5fd366
-  scenarios/runtime-review-019-hardening.md: dd72b20cb886ee804141895d169ebb90eb5c548df260fb02cb1643dd2a6f777a
-  scenarios/scaffolding-primitives.md: c3495b99e2f440822fed57cb08ba0cd668e9093fd786ad37e616a8508417c699
-  scenarios/scenario-open-question-signal.md: 92ec638cae624784afd957acecbd10ecb060ae3a2dcf4a864253c865ab50d6b0
+  scenarios/runtime-review-019-hardening.md: b05ed1a9dc79172077bff4c692d93e53d3d9b0b9d432521ae94a7d2ddc6a3df5
+  scenarios/scaffolding-primitives.md: 83f1b49366c4605cb08f89fd30d162b2920e4b1033368d12da158b5bb4d8a1cb
+  scenarios/scenario-open-question-signal.md: da90da6b660351c0622308ebc7361dc4ceb7fc961967737c701b240d0f5b1a9a
   scenarios/scenario-question-parser-fix.md: bdcaf5f9bb7d0ff795d6e3a6a5045a79afc63b55d8ce4b3331f807c337bf2ada
   scenarios/severity-is-a-closed-set-not-a-string.md: d4ea4d23382e2968d72df879d89c7617ffe0b1a8f4049430a25cf70d5f1bd25f
   scenarios/skipscanner-inline-code-exemption.md: 20cf003798a71e271115f0425b78f4d61c52cd2e56e42311d52ccf3660133348
-  scenarios/spec-side-parser-hardening.md: c32c2f69ce6d17a120ea927ceec6b87bf79350b46ae217c78023780778de71fc
-  scenarios/specify-routes-before-scaffolding.md: 3a7175eb0c526bdb844a8161b99d9790b17acd1817e6646f9addd9dd93c38b56
+  scenarios/spec-side-parser-hardening.md: 668ff16a2ef33a9833a7d4c6d42713e67e3fb6e976e9fc300fcef9cf3f97c69d
+  scenarios/specify-routes-before-scaffolding.md: 9f37f7640d2ae26e3a6b2e95999d40583605bb2dbfd5e8916d1b1ace2c164ad2
   scenarios/the-cli-surface-nothing-pins.md: 634128f508bb6cc3d94913216ce5aefa3571a93bae2e2d45ecb8a0accf22dcc6
   scenarios/the-constitutions-registry-validates-its-values.md: 161cf85126b357e1c7fe6e63be2de5d80e96842a26acb3ed299af55f4bd92acc
-  scenarios/the-pi-command-candidate.md: 577baec752506c60c08e56bbff45ff33e8e21f06d1763d73b7fe9e3170de41d0
+  scenarios/the-pi-command-candidate.md: c655ffc925ab3018ffd1bacbbc505d45b0bf1f5f1f836d781560d6d0e8238a31
   scenarios/unchecked-done-when-clause-tally.md: a599283d598b98880175f236aa7f42455e88669e9b01f818d22d45fad7f5767a
   scenarios/unreadable-scenario-is-reported.md: 28c763fee22e177c50586f69989911128438c23964e1fa4831f628ae366792ae
   scenarios/waiver-processing-order.md: 0adb750e651d94ac8bcf06dd0dfbba84cd937c09817035e913ec08b77687f8e8
   scenarios/write-boundary-path-normalization.md: aea2703ee38d7a2ab5806444dd12f99370bfee540bafd8935c9f20d43bd86dee
-  scenarios/write-session-primitive.md: 56779f1f97b3622d04b44e61e3c05653afa8f3010014f0699b3f234a630f7db5
+  scenarios/write-session-primitive.md: 14b4018aef76a67eaccfb3cb9436a2a0420c9543bbe7392cb728ae4c382a8b22
   scenarios/writecode-boundary-derivation.md: 44bbce7e22a35dd58048811c3441f633e2e14f37e48dcdeac089c42276a639cd
   scenarios/writecode-payload-bundling.md: f7d9803245a4ce80944bce99df469356646005d213816a1cf9dda26a64537b41
   scenarios/writecode-payload-canonicalize-paths.md: 635d30397102d2ab90aed011a4499395c13b469d281126fc944b9930fc16522f
-  spec.md: 7384692858bfd8b7ccc6d56833d842713d6bb9321c0d6ecf0c72715ea784645a
-  tasks.md: 3c583427c993563625eba2f8b411d9c13c09ea5bf2d4a5d3b0c42cbffa76cc80
+  spec.md: 9d4ace8e266ce52873c8640efd1fdbf782abce3ec4a2dfb0bbf2843f620a0293
+  tasks.md: 7d8b18889dca7384ba863f2d5af492c9a768e7554c6ca32ce97d0b264553dde0
 unexamined-by-reason:
   anchor-target-unjudgeable: 3
-  never-existed: 12
-  not-a-live-claim: 11
-  root-absent: 55
+  never-existed: 14
+  not-a-live-claim: 10
+  root-absent: 52
   ships-to-adopter: 6
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
@@ -113,18 +114,18 @@ rule-digest:
 section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#022 — Deterministic Runtime Data Model": 8bc35f991053c7d0
-  "data-model.md#A refused write — the ten guarded read-modify-writes": 3b338ffa7ae89cb2
+  "data-model.md#A refused write — the guarded read-modify-writes": a06046ea19545865
   "data-model.md#Command-file candidates — `Host::command_file_candidates`": 1e69948eb5713926
   "data-model.md#Envelope": 51c069403ccedae6
-  "data-model.md#Extension-point schemas (initial release)": 78976ed790f8967e
-  "data-model.md#Inbound (host → runtime) messages": 6696a15de1550f64
+  "data-model.md#Extension-point schemas (initial release)": 17631f89b0379cae
+  "data-model.md#Inbound (host → runtime) messages": f65da370264506d2
   "data-model.md#JSON-over-stdio protocol": ccbe6020bb7cc2ab
   "data-model.md#Notes": 6c1743351dbeb285
-  "data-model.md#Outbound (runtime → host) messages": 58dc6303d76ba597
+  "data-model.md#Outbound (runtime → host) messages": fbccc82f6f2130be
   "data-model.md#Per-project file resolution": 6840b672bb6ac93e
   "data-model.md#Primitive request/response schemas": 413cf54dac024302
-  "data-model.md#Procedure AST": a4e252f4f5a10cd7
-  "data-model.md#Request bodies past the read size": 0be983b23c1e212e
+  "data-model.md#Procedure AST": 41f69a3c69099c2f
+  "data-model.md#Request bodies past the read size": 372f8d89a23f90b2
   "data-model.md#Severity tiers — three closed sets, not one": ff4bc2433ce7d4d4
   "data-model.md#Versioning of these schemas": 0e86b067ee7ae612
   "data-model.md#`append-inbox` — append one bullet to the inbox": cff5cbfd2b050ecf
@@ -146,51 +147,52 @@ section-digest:
   "data-model.md#`performReview`": 2b0f5888a7b1c1b5
   "data-model.md#`read-spec` — parse spec frontmatter and body sections": af4f0f04f5e62892
   "data-model.md#`read-tasks` — parse tasks.md into structured task list": e8910f8d478cc7bb
+  "data-model.md#`registerService` (follow-on)": b4385e6b0373f1fb
   "data-model.md#`remove-inbox-item` — remove one bullet from the inbox": 849aec195149ffaa
   "data-model.md#`render-status` — the pipeline view (spec 080)": 20487741dd677a38
   "data-model.md#`resolve-feature` — resolve an identifier to a feature directory": 5d840aa4d23859b0
-  "data-model.md#`routeFold` (follow-on)": e8ebd51ed5692d2f
-  "data-model.md#`routeInboxItem` (follow-on)": 457217bbb81ed7da
+  "data-model.md#`routeFold` (follow-on)": 00e5f6ce29170100
+  "data-model.md#`routeInboxItem` (follow-on)": 52eebea80030abfd
   "data-model.md#`routeInboxItem` — `candidates` request field (addendum)": d229219c69ad712c
   "data-model.md#`run-generator` — invoke a bash generator in `--dry-run`": f9c03b7b2afd9144
   "data-model.md#`set-status` — update spec frontmatter status field": a4fac6779c319cf3
-  "data-model.md#`verifyCriteria` (follow-on)": 8392cdf80358a6d9
+  "data-model.md#`verifyCriteria` (follow-on)": ded7e087b8cf4cfc
   "data-model.md#`writeCode`": 056e7c13687ab099
-  "data-model.md#`writeSpecBody`": c33c6d38a65e5cc7
+  "data-model.md#`writeSpecBody`": c1a7aba175d1c537
   "plan.md": e3b0c44298fc1c14
   "plan.md#022 — Deterministic Runtime Plan": eaf90dc4c15758bf
-  "plan.md#Affected Files": 9b537490896b0a1f
-  "plan.md#Agent reach: what ductus installs grants only what its steps need": 9a602f60f168c16f
+  "plan.md#Affected Files": 5e84a4bc730d90e1
+  "plan.md#Agent reach: what ductus installs grants only what its steps need": 3db8295f56685a57
   "plan.md#Atomic writes: tempfile in same directory, then `std::fs::rename`": 8577c0ab1834554e
-  "plan.md#Bootstrap completion-message pointer": c7312a0c4cf81f78
+  "plan.md#Bootstrap completion-message pointer": 855364db192e57f6
   "plan.md#CLI surface shape": 49a23bbb7e809a90
-  "plan.md#Compare before persist": e90400bb41db5d6f
+  "plan.md#Compare before persist": 17245791c9c68110
   "plan.md#Dependency pinning, provenance, and upgrades": 39b8e07a0100a25a
-  "plan.md#Dependency selection": 12c048e9622289b4
-  "plan.md#Error semantics and exit codes": 71612265f005af08
+  "plan.md#Dependency selection": a4866810f99fb957
+  "plan.md#Error semantics and exit codes": 724ddad1ddb5a409
   "plan.md#Fixture-based integration testing": ad94ac1ddb93d732
-  "plan.md#Interpreter: synchronous walk + stdio JSON for asynchronous seams": 3493259fc2e17065
+  "plan.md#Interpreter: synchronous walk + stdio JSON for asynchronous seams": 6dd6bb29f2af7c37
   "plan.md#JSON-over-stdio framing: line-delimited JSON, one message per line": f993c5d13a65c273
   "plan.md#Known limitations": c85bd7cc068fadc3
-  "plan.md#MCP surface: one tool per primitive, no orchestration tools": 99a8db54f0dcb11d
+  "plan.md#MCP surface: one tool per primitive, no orchestration tools": a2e50c48193f4c76
   "plan.md#No data persistence outside session file + markdown": 307e5c96972a59a0
-  "plan.md#Overview": 26f48b92d53a70d1
+  "plan.md#Overview": 9189ad6e1aeed476
   "plan.md#Parseability check: a step in `framework-checks.yml`": 62549c162c539fa1
   "plan.md#Parser strategy: pulldown-cmark events + hand-walked structural recognizer": ccff74394e9220fb
-  "plan.md#Path arguments: a lexical screen, then canonical containment": d20d99c02d8ff266
-  "plan.md#Per-command parity testing: golden envelope streams": 3cccb90105b7d0a4
+  "plan.md#Path arguments: a lexical screen, then canonical containment": f97c92702ef149a1
+  "plan.md#Per-command parity testing: golden envelope streams": e512f75bce33c3aa
   "plan.md#Project layout: single Rust crate at `runtime/`": eaf04fbc65c41669
   "plan.md#README placement: root `README.md` Runtime section": 6199dc184bbef09e
   "plan.md#Release workflow": 8770fc7a8775c53e
   "plan.md#Slash command frontmatter: no runtime field": c916d17e9ff73933
   "plan.md#Slash command rewrites: order and rewrite shape": 2d6808ad57e3b19f
   "plan.md#Technical Decisions": ad85a1d406c0b799
-  "plan.md#This repository's generator scripts stay bash": 824a0be212340212
+  "plan.md#This repository's generator scripts stay bash": 05cef77134d63969
   "plan.md#Trade-offs": 2674206fc8b69760
   "plan.md#Versioning: built-in from `Cargo.toml`": 91b7a8ec148418fc
   "plan.md#`fetch-archive` transport": ffe0b183d92ba060
   "plan.md#`framework/runtime-tools.txt` is the manifest": 68ce6f44dea15c85
-  "plan.md#`runtime.yml` CI workflow": 07788a5abaa7f88d
+  "plan.md#`runtime.yml` CI workflow": f93acee43d2982ac
   "scenarios/a-closed-stdout-is-a-quiet-exit.md": 6260d2e0860b5319
   "scenarios/a-closed-stdout-is-a-quiet-exit.md#A-closed-stdout-is-a-quiet-exit": 6e4fd7403bf7adfb
   "scenarios/a-closed-stdout-is-a-quiet-exit.md#Behavior": 119565c018064a66
@@ -200,9 +202,9 @@ section-digest:
   "scenarios/a-closed-stdout-is-a-quiet-exit.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md": 9c2b5be431a4c855
   "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#A-confirmed-gate-authorizes-the-writes-after-it": b41820ce32d9e5d4
-  "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Behavior": ff06032d6e59a153
-  "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Context": cd7c38883827ca0e
-  "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Edge Cases": 43b0f564f8f50f59
+  "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Behavior": 353a8e754123fcce
+  "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Context": 3f461dae4ee3b03d
+  "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Edge Cases": c356438fab30f7e0
   "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Open Questions": 9fc5979d590cdb97
   "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/a-done-when-clause-reads-to-its-end.md": 6260d2e0860b5319
@@ -235,9 +237,9 @@ section-digest:
   "scenarios/append-inbox-comment-aware-write.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/append-primitive-marker-normalization.md": f4036d4aa3763d17
   "scenarios/append-primitive-marker-normalization.md#Append-primitive-marker-normalization": bf12604562486056
-  "scenarios/append-primitive-marker-normalization.md#Behavior": a364276d00bc9ff3
-  "scenarios/append-primitive-marker-normalization.md#Context": 282c95fe67ae6920
-  "scenarios/append-primitive-marker-normalization.md#Edge Cases": 9da1a490975e215c
+  "scenarios/append-primitive-marker-normalization.md#Behavior": 0db56ce5b4d07c0f
+  "scenarios/append-primitive-marker-normalization.md#Context": b39b3d1391d8204b
+  "scenarios/append-primitive-marker-normalization.md#Edge Cases": 5cce2c27ff6c7613
   "scenarios/append-primitive-marker-normalization.md#Open Questions": 9fc5979d590cdb97
   "scenarios/append-primitive-marker-normalization.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/append-task-honours-slug-with-explicit-body.md": 6260d2e0860b5319
@@ -269,8 +271,8 @@ section-digest:
   "scenarios/archive-network-hardening.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/ask-consolidation.md": f4036d4aa3763d17
   "scenarios/ask-consolidation.md#Ask-consolidation — primitives for `/amend`'s scenario branch": 9e1c689e5c51369c
-  "scenarios/ask-consolidation.md#Behavior": 0b851b04e20024fd
-  "scenarios/ask-consolidation.md#Context": b8bc2c9b00c28d9f
+  "scenarios/ask-consolidation.md#Behavior": 48a00fc81dde1883
+  "scenarios/ask-consolidation.md#Context": bfd0aeff982967a2
   "scenarios/ask-consolidation.md#Edge Cases": e971840f9a0324d6
   "scenarios/ask-consolidation.md#Open Questions": 9fc5979d590cdb97
   "scenarios/ask-consolidation.md#Resolved Questions": 0a7ef7543c1efc33
@@ -296,13 +298,12 @@ section-digest:
   "scenarios/cli-config-dir-per-contributor.md#Open Questions": 9fc5979d590cdb97
   "scenarios/cli-config-dir-per-contributor.md#Resolved Questions": 94cd5195f61d8631
   "scenarios/commands-dir-parameterization.md": f4036d4aa3763d17
-  "scenarios/commands-dir-parameterization.md#Behavior": de349596ea2b74bd
+  "scenarios/commands-dir-parameterization.md#Behavior": 279fa0c372424cb5
   "scenarios/commands-dir-parameterization.md#Commands-dir parameterization": 15944a76ed14a806
   "scenarios/commands-dir-parameterization.md#Context": 8ddb491b02fd1d24
-  "scenarios/commands-dir-parameterization.md#Design picks to evaluate": 8849b07989625418
   "scenarios/commands-dir-parameterization.md#Edge Cases": d811f40ba62642b3
-  "scenarios/commands-dir-parameterization.md#Implementation shape (assuming Option 1)": 1f1906e9d89b4f68
-  "scenarios/commands-dir-parameterization.md#Open Questions": 9d780cc6d46f6c54
+  "scenarios/commands-dir-parameterization.md#Implementation shape": 427bdeb9711c9561
+  "scenarios/commands-dir-parameterization.md#Open Questions": 9fc5979d590cdb97
   "scenarios/commands-dir-parameterization.md#Resolved Questions": 691e88d50578df7c
   "scenarios/commands-dir-parameterization.md#Scope": 469c8ca3638386ae
   "scenarios/config-readers-name-unknown-keys.md": f4036d4aa3763d17
@@ -334,12 +335,12 @@ section-digest:
   "scenarios/constitution-excerpts-as-skill-resources.md#Open Questions": 20edda8881516e4e
   "scenarios/constitution-excerpts-as-skill-resources.md#Resolved Questions": b7367946e3300a88
   "scenarios/coverage-expansion-primitives.md": f4036d4aa3763d17
-  "scenarios/coverage-expansion-primitives.md#Behavior": 18121fd838a2f29d
+  "scenarios/coverage-expansion-primitives.md#Behavior": d9eff63ae346019b
   "scenarios/coverage-expansion-primitives.md#Context": e56fc5b45fab65a9
   "scenarios/coverage-expansion-primitives.md#Coverage-expansion-primitives": 0666b59cd53e64aa
-  "scenarios/coverage-expansion-primitives.md#Edge Cases": 4db8ecc498afa2df
+  "scenarios/coverage-expansion-primitives.md#Edge Cases": db595aa86533c041
   "scenarios/coverage-expansion-primitives.md#Open Questions": 20edda8881516e4e
-  "scenarios/coverage-expansion-primitives.md#Resolved Questions": 4556512fc84cb801
+  "scenarios/coverage-expansion-primitives.md#Resolved Questions": 93eec881016c3079
   "scenarios/coverage-residue-cleanup.md": f4036d4aa3763d17
   "scenarios/coverage-residue-cleanup.md#Behavior": 7abfeed06a2b542e
   "scenarios/coverage-residue-cleanup.md#Context": c57385ea840f9be4
@@ -437,14 +438,14 @@ section-digest:
   "scenarios/framework-list-dedup.md#Part B — `merge-managed-block` cross-boundary dedup (existing primitive, line-prefix style)": 278ca0b89989a1cc
   "scenarios/framework-list-dedup.md#Resolved Questions": 7e3d3bb284ce16bc
   "scenarios/govern-bootstrap.md": f4036d4aa3763d17
-  "scenarios/govern-bootstrap.md#Behavior": 84627372a63f69d9
-  "scenarios/govern-bootstrap.md#Context": 9ed5d9dfd2f43d21
+  "scenarios/govern-bootstrap.md#Behavior": 6a2de2cedbde4c64
+  "scenarios/govern-bootstrap.md#Context": d7b57b02584f787d
   "scenarios/govern-bootstrap.md#Ductus bootstrap": 81a306507fdec762
-  "scenarios/govern-bootstrap.md#Edge Cases": a99720e4f1dea32f
+  "scenarios/govern-bootstrap.md#Edge Cases": d042e28d40d8f7fb
   "scenarios/govern-bootstrap.md#Open Questions": 9fc5979d590cdb97
   "scenarios/govern-bootstrap.md#Resolved Questions": de223b10b9c179f9
   "scenarios/groom-command-acceleration.md": f4036d4aa3763d17
-  "scenarios/groom-command-acceleration.md#Behavior": 119a992c5fde442b
+  "scenarios/groom-command-acceleration.md#Behavior": fa0a8deb2ab2748d
   "scenarios/groom-command-acceleration.md#Context": b30e3627aa3dfbec
   "scenarios/groom-command-acceleration.md#Edge Cases": d547269465a1f078
   "scenarios/groom-command-acceleration.md#Groom-command-acceleration": a5a3f2e61b8ef398
@@ -458,10 +459,10 @@ section-digest:
   "scenarios/host-protocol-conformance.md#Open Questions": 9fc5979d590cdb97
   "scenarios/host-protocol-conformance.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/implement-completion-gate.md": f4036d4aa3763d17
-  "scenarios/implement-completion-gate.md#Behavior": 017b76edece8524a
+  "scenarios/implement-completion-gate.md#Behavior": 948b10b23d139f68
   "scenarios/implement-completion-gate.md#Context": bb47350b11c5f09a
-  "scenarios/implement-completion-gate.md#Edge Cases": 88e015607f3bf5ca
-  "scenarios/implement-completion-gate.md#Implement-completion-gate": 61ca97eacb61a88a
+  "scenarios/implement-completion-gate.md#Edge Cases": f3c842c11d1cceb3
+  "scenarios/implement-completion-gate.md#Implement-completion-gate": 204cc0472f557d41
   "scenarios/implement-completion-gate.md#Open Questions": 9fc5979d590cdb97
   "scenarios/implement-completion-gate.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/installed-files-are-not-group-writable.md": f4036d4aa3763d17
@@ -471,6 +472,13 @@ section-digest:
   "scenarios/installed-files-are-not-group-writable.md#Installed-files-are-not-group-writable": b8cd56b0a97d4d90
   "scenarios/installed-files-are-not-group-writable.md#Open Questions": 9fc5979d590cdb97
   "scenarios/installed-files-are-not-group-writable.md#Resolved Questions": b5f7b98fb3491576
+  "scenarios/link-registration-is-an-extension-point.md": 037db3ce16126339
+  "scenarios/link-registration-is-an-extension-point.md#Behavior": d4eb70acc7a1bf75
+  "scenarios/link-registration-is-an-extension-point.md#Context": 235445d7c59f1fd6
+  "scenarios/link-registration-is-an-extension-point.md#Edge Cases": 1a92c160be10ba94
+  "scenarios/link-registration-is-an-extension-point.md#Link-registration-is-an-extension-point": f612a819ab587051
+  "scenarios/link-registration-is-an-extension-point.md#Open Questions": 20edda8881516e4e
+  "scenarios/link-registration-is-an-extension-point.md#Resolved Questions": 5e0e12d3ec21e9a1
   "scenarios/lint-markdown-lints-only-what-it-is-given.md": 6260d2e0860b5319
   "scenarios/lint-markdown-lints-only-what-it-is-given.md#Behavior": a4a06aced7357c98
   "scenarios/lint-markdown-lints-only-what-it-is-given.md#Context": c0a0ee2fd9acd249
@@ -557,8 +565,8 @@ section-digest:
   "scenarios/parser-nested-list-continuation.md#Resolved Questions": ab3f3391b5a16689
   "scenarios/parser-walker-conventions.md": f4036d4aa3763d17
   "scenarios/parser-walker-conventions.md#Behavior": fd90f4fc59717264
-  "scenarios/parser-walker-conventions.md#Context": 1c7d135c06db836d
-  "scenarios/parser-walker-conventions.md#Edge Cases": e2159f70f74d6cf5
+  "scenarios/parser-walker-conventions.md#Context": bbf00d212f4b2928
+  "scenarios/parser-walker-conventions.md#Edge Cases": de63c25be8056ee1
   "scenarios/parser-walker-conventions.md#Open Questions": 9fc5979d590cdb97
   "scenarios/parser-walker-conventions.md#Parser-walker-conventions": 63897e4efc6f205c
   "scenarios/parser-walker-conventions.md#Resolved Questions": b5f7b98fb3491576
@@ -577,8 +585,8 @@ section-digest:
   "scenarios/project-directory-resolution-chain.md#Project-directory-resolution-chain": 71aa789a7b9edfd9
   "scenarios/resolve-references-cli-exec-wiring.md": f4036d4aa3763d17
   "scenarios/resolve-references-cli-exec-wiring.md#Behavior": 646a63f6de437bd2
-  "scenarios/resolve-references-cli-exec-wiring.md#Context": 048bc0459520f08c
-  "scenarios/resolve-references-cli-exec-wiring.md#Edge Cases": 74c68756835f4010
+  "scenarios/resolve-references-cli-exec-wiring.md#Context": 622d02c3bf7b748c
+  "scenarios/resolve-references-cli-exec-wiring.md#Edge Cases": 2f6024e14d22a93f
   "scenarios/resolve-references-cli-exec-wiring.md#Open Questions": 9fc5979d590cdb97
   "scenarios/resolve-references-cli-exec-wiring.md#Resolve-references-cli-exec-wiring": ca94d59a9530614d
   "scenarios/resolve-references-cli-exec-wiring.md#Resolved Questions": b5f7b98fb3491576
@@ -593,23 +601,23 @@ section-digest:
   "scenarios/review-runtime-acceleration.md#Behavior": 29ab98cdbf8ff7c1
   "scenarios/review-runtime-acceleration.md#Content-ingestion convention (one payload, not multiple large params)": a3eab0b8bdfbb593
   "scenarios/review-runtime-acceleration.md#Context": 28af659b6895dd98
-  "scenarios/review-runtime-acceleration.md#Edge Cases": 1abd2a0b0c06fcac
+  "scenarios/review-runtime-acceleration.md#Edge Cases": 53b52e32e4d9c468
   "scenarios/review-runtime-acceleration.md#Extension point": 08d851a8c5a3f95b
   "scenarios/review-runtime-acceleration.md#Open Questions": 20edda8881516e4e
-  "scenarios/review-runtime-acceleration.md#Primitives": 28d0f8de1f4973fd
-  "scenarios/review-runtime-acceleration.md#Prose-convention tightening (#3 / #4 — applies to every rewritten command)": 8f133da97315f286
-  "scenarios/review-runtime-acceleration.md#Resolved Questions": 05cdacc1312ce36d
+  "scenarios/review-runtime-acceleration.md#Primitives": d369137f009abec6
+  "scenarios/review-runtime-acceleration.md#Prose-convention tightening (#3 / #4 — applies to every rewritten command)": d99d76cd01262003
+  "scenarios/review-runtime-acceleration.md#Resolved Questions": c8580a1d9f4599a0
   "scenarios/review-runtime-acceleration.md#Review-runtime-acceleration — primitives + `performReview` for `/ductus:review`": 10b59c3c23b568fb
-  "scenarios/review-runtime-acceleration.md#Tests (comprehensive — concrete and testable per the constitution; never depend on human diligence)": eda653f81f037017
+  "scenarios/review-runtime-acceleration.md#Tests (comprehensive — concrete and testable per the constitution; never depend on human diligence)": 8ac85c87940c74ca
   "scenarios/review-scope-parse-fidelity.md": f4036d4aa3763d17
-  "scenarios/review-scope-parse-fidelity.md#Behavior": 363f218725788e31
+  "scenarios/review-scope-parse-fidelity.md#Behavior": e04691431f5be789
   "scenarios/review-scope-parse-fidelity.md#Context": bafdd8f1cdf30308
   "scenarios/review-scope-parse-fidelity.md#Edge Cases": f019b681389dba3a
   "scenarios/review-scope-parse-fidelity.md#Open Questions": 9fc5979d590cdb97
   "scenarios/review-scope-parse-fidelity.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/review-scope-parse-fidelity.md#Review-scope-parse-fidelity": 55fe3d5d5db00dca
   "scenarios/routing-ranks-by-claimed-path.md": f4036d4aa3763d17
-  "scenarios/routing-ranks-by-claimed-path.md#Behavior": 533a817ba1ec43a3
+  "scenarios/routing-ranks-by-claimed-path.md#Behavior": 9d664579ed0addc9
   "scenarios/routing-ranks-by-claimed-path.md#Context": 264d6a51e68eb877
   "scenarios/routing-ranks-by-claimed-path.md#Edge Cases": 2045dab175432f00
   "scenarios/routing-ranks-by-claimed-path.md#Open Questions": 9fc5979d590cdb97
@@ -629,23 +637,23 @@ section-digest:
   "scenarios/runtime-review-019-hardening.md": f4036d4aa3763d17
   "scenarios/runtime-review-019-hardening.md#Behavior": 6316c3ba286032ff
   "scenarios/runtime-review-019-hardening.md#Context": 1ff2cd57ec68b83c
-  "scenarios/runtime-review-019-hardening.md#Edge Cases": b84e90618d1c0fc2
+  "scenarios/runtime-review-019-hardening.md#Edge Cases": cbd5f6fb70d2ef18
   "scenarios/runtime-review-019-hardening.md#Open Questions": 9fc5979d590cdb97
   "scenarios/runtime-review-019-hardening.md#Resolved Questions": 140717fec5f57ecc
   "scenarios/runtime-review-019-hardening.md#Runtime-review-019-hardening": e44b4facb747c4d7
   "scenarios/scaffolding-primitives.md": f4036d4aa3763d17
-  "scenarios/scaffolding-primitives.md#Behavior": 1d3206b76d038438
+  "scenarios/scaffolding-primitives.md#Behavior": 811e81af21976dfc
   "scenarios/scaffolding-primitives.md#Context": ecdf902029489574
   "scenarios/scaffolding-primitives.md#Edge Cases": 1ee46fb4422e7ad0
   "scenarios/scaffolding-primitives.md#Open Questions": 9fc5979d590cdb97
   "scenarios/scaffolding-primitives.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/scaffolding-primitives.md#Scaffolding-primitives": 1560e589a58868f2
   "scenarios/scenario-open-question-signal.md": f4036d4aa3763d17
-  "scenarios/scenario-open-question-signal.md#Behavior": 3d0e37512c9832ef
+  "scenarios/scenario-open-question-signal.md#Behavior": cdd349e83cc53ff4
   "scenarios/scenario-open-question-signal.md#Context": 29b298a473df6563
-  "scenarios/scenario-open-question-signal.md#Edge Cases": 3a7d7de2bf1a27b4
+  "scenarios/scenario-open-question-signal.md#Edge Cases": 48287de206b1e7bf
   "scenarios/scenario-open-question-signal.md#Open Questions": 20edda8881516e4e
-  "scenarios/scenario-open-question-signal.md#Resolved Questions": fe1717cbcb01232b
+  "scenarios/scenario-open-question-signal.md#Resolved Questions": 87381cb8c3b5fe5f
   "scenarios/scenario-open-question-signal.md#Scenario-open-question-signal": b43f06f251de4575
   "scenarios/scenario-question-parser-fix.md": f4036d4aa3763d17
   "scenarios/scenario-question-parser-fix.md#Behavior": 29c9e4ff8a95953e
@@ -669,7 +677,7 @@ section-digest:
   "scenarios/skipscanner-inline-code-exemption.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/skipscanner-inline-code-exemption.md#Skipscanner-inline-code-exemption": da57fbccfa088eec
   "scenarios/spec-side-parser-hardening.md": f4036d4aa3763d17
-  "scenarios/spec-side-parser-hardening.md#Behavior": c380493beb8b2713
+  "scenarios/spec-side-parser-hardening.md#Behavior": d20071511bf8a7f6
   "scenarios/spec-side-parser-hardening.md#Context": 7b58f34b8b6fb9bb
   "scenarios/spec-side-parser-hardening.md#Edge Cases": f4e92a9a3452f26e
   "scenarios/spec-side-parser-hardening.md#Open Questions": 9fc5979d590cdb97
@@ -678,9 +686,9 @@ section-digest:
   "scenarios/specify-routes-before-scaffolding.md": f4036d4aa3763d17
   "scenarios/specify-routes-before-scaffolding.md#Behavior": 9046ca505bc86d9b
   "scenarios/specify-routes-before-scaffolding.md#Context": 0b47293c6bf33e98
-  "scenarios/specify-routes-before-scaffolding.md#Edge Cases": dd606d9bc0b31f71
+  "scenarios/specify-routes-before-scaffolding.md#Edge Cases": 90edc084ac9039f1
   "scenarios/specify-routes-before-scaffolding.md#Open Questions": 9fc5979d590cdb97
-  "scenarios/specify-routes-before-scaffolding.md#Resolved Questions": 50275682ee23c431
+  "scenarios/specify-routes-before-scaffolding.md#Resolved Questions": b091a3f2d5b531dd
   "scenarios/specify-routes-before-scaffolding.md#Specify-routes-before-scaffolding": c6dbdd6c9b5d5b82
   "scenarios/the-cli-surface-nothing-pins.md": f4036d4aa3763d17
   "scenarios/the-cli-surface-nothing-pins.md#Behavior": 517f873b45f0e6c7
@@ -698,10 +706,11 @@ section-digest:
   "scenarios/the-constitutions-registry-validates-its-values.md#The-constitutions-registry-validates-its-values": 83436a898f3e93d8
   "scenarios/the-pi-command-candidate.md": 24fa40bf71f310f7
   "scenarios/the-pi-command-candidate.md#Behavior": f1f6636df389d2b5
+  "scenarios/the-pi-command-candidate.md#Context": 36b8fa239d02f028
   "scenarios/the-pi-command-candidate.md#Edge Cases": 9a6ebb90d777122d
   "scenarios/the-pi-command-candidate.md#Open Questions": 9fc5979d590cdb97
   "scenarios/the-pi-command-candidate.md#Resolved Questions": b5f7b98fb3491576
-  "scenarios/the-pi-command-candidate.md#The-pi-command-candidate": 9053fa3687d87cbb
+  "scenarios/the-pi-command-candidate.md#The-pi-command-candidate": 8ce4802fb2a12b8f
   "scenarios/unchecked-done-when-clause-tally.md": f4036d4aa3763d17
   "scenarios/unchecked-done-when-clause-tally.md#Behavior": d4557a50790a733e
   "scenarios/unchecked-done-when-clause-tally.md#Context": 4b29159d55568799
@@ -732,7 +741,7 @@ section-digest:
   "scenarios/write-boundary-path-normalization.md#Write-boundary-path-normalization": 18432baab9cb2c3b
   "scenarios/write-session-primitive.md": 6260d2e0860b5319
   "scenarios/write-session-primitive.md#Behavior": 100132e56aee4461
-  "scenarios/write-session-primitive.md#Context": 650f29ef2c7f82e2
+  "scenarios/write-session-primitive.md#Context": 057c8cd2ff017ac2
   "scenarios/write-session-primitive.md#Edge Cases": 83553e909e19ed52
   "scenarios/write-session-primitive.md#Open Questions": 9fc5979d590cdb97
   "scenarios/write-session-primitive.md#Resolved Questions": 37a991886b047c84
@@ -759,26 +768,26 @@ section-digest:
   "scenarios/writecode-payload-canonicalize-paths.md#Open Questions": 9fc5979d590cdb97
   "scenarios/writecode-payload-canonicalize-paths.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/writecode-payload-canonicalize-paths.md#Writecode-payload-canonicalize-paths": bb1b2ff6b957301a
-  "spec.md": a67065a1e6935f14
-  "spec.md#022 — Deterministic Runtime": c52a480d46ea0470
-  "spec.md#Acceptance Criteria": 46b262a35cf198fc
+  "spec.md": 834df61be356de98
+  "spec.md#022 — Deterministic Runtime": aeaa466b088efd9d
+  "spec.md#Acceptance Criteria": 0358da377c14f046
   "spec.md#Applicable Rules": 342f760d52e6dc6f
   "spec.md#Architecture": 2d87a83033453ad1
-  "spec.md#Bash script relationships": ef70febae7dad974
-  "spec.md#CI integration": 44343a53c0e9c29d
+  "spec.md#Bash script relationships": 958a5846496b692d
+  "spec.md#CI integration": 5a81553583bc97d5
   "spec.md#Follow-on scenarios": 080847bfe94edae0
   "spec.md#Initial release — six commands": 40da364488900954
-  "spec.md#Install policy": a6542933189dad83
-  "spec.md#LLM extension points": 37eb6e7820bfc988
-  "spec.md#MCP server": 8e523001d4a874ca
+  "spec.md#Install policy": cbbfed1054805a4c
+  "spec.md#LLM extension points": 71f5c064ca3ba574
+  "spec.md#MCP server": 19f5a6c583823fe8
   "spec.md#Motivation": 2ad3ef0972b670ba
-  "spec.md#Non-Goals": 0a83e5a344baf055
+  "spec.md#Non-Goals": ba35f284b7e99061
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Parseable slash command procedures": ae9d43b5af52aa43
-  "spec.md#Per-rewrite checklist": ce1c9aaeb68d7613
-  "spec.md#Resolved Questions": 1921a9072f102456
+  "spec.md#Parseable slash command procedures": afb4e3b80aea2d83
+  "spec.md#Per-rewrite checklist": 5cbe3f6396168074
+  "spec.md#Resolved Questions": 6efa1a772dbad8cc
   "spec.md#Slash command rewiring": 27e47c5f99a0b0b8
-  "spec.md#Subprocess interpreter": 44435834d84eeeea
+  "spec.md#Subprocess interpreter": 814024ea6d513c09
   "spec.md#Surface choice by adopter": 1f379cdd9fdf941f
   "spec.md#Surfaces": 473807f7c4c2d2ac
   "spec.md#The interpreter": a4cc8522c0949f1b
@@ -787,10 +796,11 @@ section-digest:
 rule-verdicts:
   BE-ASYNC-001: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
   BE-AUTHZ-001: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
+  BE-AUTHZ-003: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
   BE-AUTHZ-004: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
-  BE-AUTHZ-007: {verdict: addressed, cite: "data-model.md#Primitive request/response schemas"}
-  BE-COMPAT-001: {verdict: addressed, cite: "data-model.md#`derive-routing-candidates` — the homes proposed work could already have"}
-  BE-COORD-002: {verdict: addressed, cite: "plan.md#Release workflow"}
+  BE-AUTHZ-007: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
+  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#Compare before persist"}
+  BE-COORD-002: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
   BE-DATA-001: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   BE-DATA-011: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   BE-DEPS-001: {verdict: addressed, cite: "plan.md#Dependency pinning, provenance, and upgrades"}
@@ -815,46 +825,44 @@ rule-verdicts:
   BE-LOCK-002: {verdict: addressed, cite: "plan.md#Compare before persist"}
   BE-LOG-002: {verdict: addressed, cite: "plan.md#Dependency selection"}
   BE-LOG-005: {verdict: addressed, cite: "data-model.md#Notes"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#Request bodies past the read size"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
   BE-PAYLOAD-002: {verdict: addressed, cite: "data-model.md#`read-spec` — parse spec frontmatter and body sections"}
   BE-PAYLOAD-004: {verdict: finding, tier: should, at: "plan.md#`fetch-archive` transport", message: "fetch-archive's download (up to MAX_FETCH_BYTES, 256 MiB) and extract-archive's read (up to MAX_EXTRACT_BYTES, 2 GiB) are large bodies, but the plan never states they are streamed in bounded chunks and names no chunk or buffer size constant."}
   BE-RACE-001: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
   BE-RACE-002: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
-  BE-RACE-003: {verdict: addressed, cite: "data-model.md#`create-feature` — scaffold the next feature directory"}
+  BE-RACE-003: {verdict: addressed, cite: "plan.md#Compare before persist"}
   BE-REPR-001: {verdict: addressed, cite: "data-model.md#Notes"}
-  BE-REPR-002: {verdict: finding, tier: should, at: "data-model.md#Outbound (runtime → host) messages", message: "The data model names no casing convention for enum values and mixes two: extension-point values are camelCase (writeCode, assessSpecQuality) while message types, severities, error codes and outcomes are lower-kebab-case."}
+  BE-REPR-002: {verdict: finding, tier: should, at: "data-model.md#Outbound (runtime → host) messages", message: "The protocol's JSON contract names no casing convention for enum values and specs/system.md declares none; field names are kebab-case throughout, but enum values mix camelCase (extension-point identifiers like writeCode), lower-kebab-case (message types, severities, error codes, outcomes) and upper-case (ReReadSeverity MUST/SHOULD/NOTE)."}
   BE-RETRY-001: {verdict: addressed, cite: "plan.md#Release workflow"}
   BE-RETRY-003: {verdict: addressed, cite: "plan.md#Release workflow"}
   BE-SCHEMA-002: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
   BE-TIMEOUT-001: {verdict: waived, reason: "`ductus exec`'s waits for an `llm-response` or a `gate-response` are on the host that spawned the runtime and holds both of its pipes, and a gate waits on a person, so no bound fits either wait; the walk ends when the host closes stdin, which `read_envelope` reports as the end of input (owner decision, 2026-11-19)", decided-by: "andy@stone.dev", decided-at: "2026-11-19T17:20:03Z"}
-  BE-TIMEOUT-002: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
   BE-TXN-002: {verdict: addressed, cite: "plan.md#Compare before persist"}
   BE-TXN-004: {verdict: addressed, cite: "plan.md#Compare before persist"}
-  CFG-CONST-001: {verdict: addressed, cite: "data-model.md#Per-project file resolution"}
+  CFG-CONST-001: {verdict: addressed, cite: "plan.md#Compare before persist"}
   CFG-CONST-002: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   CFG-CONST-003: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   CFG-ENV-001: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
-  CFG-ENV-002: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
+  CFG-ENV-002: {verdict: addressed, cite: "plan.md#Affected Files"}
   CFG-ENV-003: {verdict: addressed, cite: "scenarios/the-constitutions-registry-validates-its-values.md#Behavior"}
-  CFG-ENV-004: {verdict: addressed, cite: "plan.md#Release workflow"}
+  CFG-ENV-004: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
   CFG-ENV-006: {verdict: addressed, cite: "plan.md#Dependency selection"}
-  CFG-ENV-007: {verdict: addressed, cite: "data-model.md#Per-project file resolution"}
-  CFG-ENV-008: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
+  CFG-ENV-007: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
+  CFG-ENV-008: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   CFG-ENV-009: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   CFG-ENV-010: {verdict: addressed, cite: "plan.md#Versioning: built-in from `Cargo.toml`"}
-  CFG-ENV-012: {verdict: addressed, cite: "scenarios/review-runtime-acceleration.md#Primitives"}
+  CFG-ENV-012: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
   QUAL-CLAIM-001: {verdict: addressed, cite: "scenarios/routing-ranks-by-claimed-path.md#Edge Cases"}
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/open-questions-are-any-list-item.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "data-model.md#`derive-routing-candidates` — the homes proposed work could already have"}
-  QUAL-STUB-001: {verdict: addressed, cite: "scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md#Behavior"}
-  QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   SEC-DEPS-001: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
-  SEC-LOG-001: {verdict: addressed, cite: "plan.md#Dependency selection"}
+rules-judged: 305
+rules-carried: 1
 blocking: false
 dispositions:
-  fixed: 4
+  fixed: 3
   deferred: 0
-  waived: 13
+  waived: 12
   undispositioned: 0
 decisions:
   - key: grounding — spec.md says a single-feature /ductus:analyze takes 2-4 minutes of LLM wall-clock time today
@@ -902,25 +910,20 @@ decisions:
     reason: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did
     decided-at: 2026-11-22T02:11:15Z
     decided-by: rule
-  - key: "rule-assessment — BE-REPR-002: The data model names no casing convention for enum values and mixes two: extension-point values are camelCase (writeCode, assessSpecQuality) while message types, severities, error codes and outcomes are lower-kebab-case."
+  - key: "grounding — Motivation: \"`/ductus:implement`'s per-task gate cycle is the same order of magnitude\" is an unsourced comparative claim about current behavior."
     outcome: waived
-    reason: "SHOULD tier and advisory: the two casings are two closed sets with their own readers, extension-point names camelCase as the `<!-- llm:… -->` markers in command sources spell them (`assessSpecQuality`, `writeCode`) and message types, severities and codes lower-kebab-case; renaming either is a breaking change to the exec protocol for no reader, and `specs/system.md` declares no convention to follow"
-    decided-at: 2026-11-22T02:11:15Z
+    reason: "a motivation stated when the spec was written, comparing implement's gate cycle with the 2–4 minutes beside it: it describes the problem the runtime was built to solve rather than current behavior, the class of the stored 2–4 minutes waiver"
+    decided-at: 2026-11-29T21:08:57Z
     decided-by: rule
-  - key: grounding — Motivation states that most of the analyze/implement time is spent on parsing, checkbox walking and similar non-semantic work, an unmeasured claim about current behavior.
+  - key: "rule-assessment — BE-REPR-002: The protocol's JSON contract names no casing convention for enum values and specs/system.md declares none; field names are kebab-case throughout, but enum values mix camelCase (extension-point identifiers like writeCode), lower-kebab-case (message types, severities, error codes, outcomes) and upper-case (ReReadSeverity MUST/SHOULD/NOTE)."
     outcome: waived
-    reason: a motivation stated when the spec was written, describing the problem the runtime was built to solve rather than current behavior, the class of the stored 2-4 minutes waiver beside it
-    decided-at: 2026-11-22T22:29:02Z
+    reason: "SHOULD tier and advisory: each casing is a closed set with its own readers, which `data-model.md` names shape by shape: extension-point names camelCase as the `<!-- llm:… -->` markers in command sources spell them (`assessSpecQuality`, `writeCode`), message types, severities, error codes and outcomes lower-kebab-case, and `ReReadSeverity`'s `MUST`, `SHOULD` and `NOTE` the severity bar a fix round's brief states; renaming any of them is a breaking change to the exec protocol for no reader, and `specs/system.md` declares no convention to follow"
+    decided-at: 2026-11-29T21:08:57Z
     decided-by: rule
-  - key: grounding — Surfaces, Subprocess interpreter, estimates host integration at a few hundred lines of code, stated unhedged with no source.
+  - key: "scenario-consistency — specs/022-deterministic-runtime/scenarios/review-exec-wiring.md: behavior"
     outcome: waived
-    reason: "advisory and no chore: a design-time estimate of a third-party host's integration effort, recorded where the surface is described; it states no current behavior, and grounding it would be a measurement of an integration this repository does not have, not an edit"
-    decided-at: 2026-11-22T22:29:02Z
-    decided-by: rule
-  - key: "grounding — Technical Decisions, Dependency selection: states that `rmcp` requires the `tokio` async runtime, an external-crate fact carrying no citation."
-    outcome: waived
-    reason: The rationale for a 2026-05 dependency choice, recorded in the plan's dependency list; no current behavior rests on the claim, and the lockfile shows the dependency it names.
-    decided-at: 2026-11-24T02:01:44Z
+    reason: "advisory and no chore: stating the merge policy means reading the walker's implemented merge in `runtime/src/interpreter/mod.rs`, which an analysis does not read, and writes a requirement into the scenario; its Edge Cases already bound the policy, never clobbering a seeded key such as `write-boundary`"
+    decided-at: 2026-11-29T21:08:57Z
     decided-by: rule
 ---
 
@@ -928,7 +931,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 13 advisory; not blocking. 87 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 13 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 12 advisory; not blocking. 85 unexamined target(s). Dispositions: 3 fixed, 0 deferred, 12 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -942,17 +945,16 @@ decisions:
 
 - scenario-consistency — scenario done-when-authoring-forms.md has no task in tasks.md and never had one in its history; append the task that implements it — `specs/022-deterministic-runtime/scenarios/done-when-authoring-forms.md` — **waived**: written after the fact for behavior shipped in the same commit (959d897d, fix(022): recognize all done-when authoring forms in read-tasks); implemented and tested, read_tasks.rs recognizes_all_done_when_authoring_forms (operator decision, 2026-10-16)
 - scenario-consistency — scenario scenario-question-parser-fix.md has no task in tasks.md and never had one in its history; append the task that implements it — `specs/022-deterministic-runtime/scenarios/scenario-question-parser-fix.md` — **waived**: written after the fact to record shipped scenario-open-question work (f43818d1); implemented and tested, read_spec.rs parse_open_questions with commented_out_example_questions_are_not_counted, fenced_questions_are_not_counted and every_placeholder_is_skipped_even_as_a_bullet (operator decision, 2026-10-16)
-- artifact-size — `specs/022-deterministic-runtime/plan.md` is 110694 bytes, 3 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/plan.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
-- artifact-size — `specs/022-deterministic-runtime/data-model.md` is 65023 bytes, 2 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/data-model.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
-- grounding — Motivation states as fact that a `/ductus:analyze` run against one feature takes 2-4 minutes of LLM wall-clock time today, with no measurement, command or assumption marker. — `spec.md` — **waived**: a motivation measured when the spec was written, describing the problem the runtime was built to solve rather than current behavior
-- grounding — Motivation states as fact that `/ductus:analyze` has 13 check sections of which 11 are mechanical, an enumeration with no citation to the command or its reference. — `spec.md` — **waived**: a motivation measured when the spec was written; analyze's sections have since been restructured, and the claim records the case for the runtime, not current behavior
-- grounding — Resolved Questions, Implementation language: claims `rmcp` is the most mature MCP SDK and the reference implementation, with no citation or assumption marker. — `spec.md` — **waived**: the rationale for a 2026-05 dependency choice, recorded in a Resolved Question and the plan's dependency list
-- grounding — Technical Decisions, Dependency selection: states that `rmcp` requires the `tokio` async runtime, an external-crate fact carrying no citation. — `plan.md` — **waived**: The rationale for a 2026-05 dependency choice, recorded in the plan's dependency list; no current behavior rests on the claim, and the lockfile shows the dependency it names. (decided by the rule)
-- grounding — Known limitations: states that tables, footnotes and definition lists are off by default in `pulldown-cmark` and that the parser opts into tables only, with no citation of the crate's options or the parser's call site. — `plan.md` — **waived**: rationale for a rejected alternative in Trade-offs; no current behavior rests on it
-- grounding — Motivation states that most of the analyze/implement time is spent on parsing, checkbox walking and similar non-semantic work, an unmeasured claim about current behavior. — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation stated when the spec was written, describing the problem the runtime was built to solve rather than current behavior, the class of the stored 2-4 minutes waiver beside it (decided by the rule)
-- grounding — Surfaces, Subprocess interpreter, estimates host integration at a few hundred lines of code, stated unhedged with no source. — `specs/022-deterministic-runtime/spec.md` — **waived**: advisory and no chore: a design-time estimate of a third-party host's integration effort, recorded where the surface is described; it states no current behavior, and grounding it would be a measurement of an integration this repository does not have, not an edit (decided by the rule)
-- rule-assessment — BE-REPR-002: The data model names no casing convention for enum values and mixes two: extension-point values are camelCase (writeCode, assessSpecQuality) while message types, severities, error codes and outcomes are lower-kebab-case. — `specs/022-deterministic-runtime/data-model.md` — **waived**: SHOULD tier and advisory: the two casings are two closed sets with their own readers, extension-point names camelCase as the `<!-- llm:… -->` markers in command sources spell them (`assessSpecQuality`, `writeCode`) and message types, severities and codes lower-kebab-case; renaming either is a breaking change to the exec protocol for no reader, and `specs/system.md` declares no convention to follow (decided by the rule)
+- artifact-size — `specs/022-deterministic-runtime/plan.md` is 112791 bytes, 3 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/plan.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
+- artifact-size — `specs/022-deterministic-runtime/data-model.md` is 68864 bytes, 2 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/data-model.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
+- grounding — Motivation: "A `/ductus:analyze` invocation against a single feature takes 2–4 minutes of LLM wall-clock time today" is stated as a measured fact of the existing system with no source, command or assumption marker. — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation measured when the spec was written, describing the problem the runtime was built to solve rather than current behavior
+- grounding — Motivation: "`/ductus:analyze` — 11 of 13 check sections are mechanical" is an unsourced count about the existing command (no citation to the sections counted). — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation measured when the spec was written; analyze's sections have since been restructured, and the claim records the case for the runtime, not current behavior
+- grounding — Motivation: "`/ductus:implement`'s per-task gate cycle is the same order of magnitude" is an unsourced comparative claim about current behavior. — `specs/022-deterministic-runtime/spec.md` — **waived**: a motivation stated when the spec was written, comparing implement's gate cycle with the 2–4 minutes beside it: it describes the problem the runtime was built to solve rather than current behavior, the class of the stored 2–4 minutes waiver (decided by the rule)
+- grounding — Resolved Questions, Implementation language: "Anthropic's `rmcp` crate is the most mature MCP SDK and is the reference implementation" is an external-system claim with no citation or assumption marker. — `specs/022-deterministic-runtime/spec.md` — **waived**: the rationale for a 2026-05 dependency choice, recorded in a Resolved Question and the plan's dependency list
+- grounding — Known limitations, `pulldown-cmark` edge cases: "tables, footnotes, definition lists are off by default" and "the procedure parser opts into tables" are stated as fact about an external crate and the parser with no file-and-symbol or documentation citation. — `specs/022-deterministic-runtime/plan.md` — **waived**: rationale for a rejected alternative in Trade-offs; no current behavior rests on it
+- rule-assessment — BE-REPR-002: The protocol's JSON contract names no casing convention for enum values and specs/system.md declares none; field names are kebab-case throughout, but enum values mix camelCase (extension-point identifiers like writeCode), lower-kebab-case (message types, severities, error codes, outcomes) and upper-case (ReReadSeverity MUST/SHOULD/NOTE). — `specs/022-deterministic-runtime/data-model.md` — **waived**: SHOULD tier and advisory: each casing is a closed set with its own readers, which `data-model.md` names shape by shape: extension-point names camelCase as the `<!-- llm:… -->` markers in command sources spell them (`assessSpecQuality`, `writeCode`), message types, severities, error codes and outcomes lower-kebab-case, and `ReReadSeverity`'s `MUST`, `SHOULD` and `NOTE` the severity bar a fix round's brief states; renaming any of them is a breaking change to the exec protocol for no reader, and `specs/system.md` declares no convention to follow (decided by the rule)
 - rule-assessment — BE-PAYLOAD-004: fetch-archive's download (up to MAX_FETCH_BYTES, 256 MiB) and extract-archive's read (up to MAX_EXTRACT_BYTES, 2 GiB) are large bodies, but the plan never states they are streamed in bounded chunks and names no chunk or buffer size constant. — `specs/022-deterministic-runtime/plan.md` — **waived**: SHOULD tier and advisory: the rule guards per-request memory in a service holding many bodies at once, while the runtime is one local process that fetches and extracts one release archive per bootstrap run, with MAX_FETCH_BYTES capping the download and MAX_EXTRACT_BYTES and MAX_EXTRACT_ENTRIES the extraction (decided by the rule)
+- scenario-consistency — scenarios/review-exec-wiring.md: Behavior directs the implementer to 'define the merge policy explicitly' (merge keys, overwrite vs preserve) rather than stating the policy, so the required result-merge behavior is left unspecified. — `specs/022-deterministic-runtime/scenarios/review-exec-wiring.md` — **waived**: advisory and no chore: stating the merge policy means reading the walker's implemented merge in `runtime/src/interpreter/mod.rs`, which an analysis does not read, and writes a requirement into the scenario; its Edge Cases already bound the policy, never clobbering a seeded key such as `write-boundary` (decided by the rule)
 
 ## Deferred to other specs
 
@@ -969,14 +971,13 @@ decisions:
 ## Unexamined targets
 
 - anchor-target-unjudgeable: 3
-- never-existed: 12
-- not-a-live-claim: 11
-- root-absent: 55
+- never-existed: 14
+- not-a-live-claim: 10
+- root-absent: 52
 - ships-to-adopter: 6
 
 ## Fixed in this run
 
-- integrity — Technical Decisions, Error semantics and exit codes: the mapping of exit codes 2, 3 and 64-78 carries no rationale of its own and only says 'Already resolved in the spec', which resolves 0, 1-127 and 128+ but not those codes. — `plan.md` — **fixed**
-- rule-assessment — BE-PAYLOAD-001: The addendum adds an `unclaimed-paths` list to the `routeInboxItem` request, but the Request bodies past the read size table moves only `available-specs` and `candidates` for that point, so the new list stays inline in an over-size request. — `specs/022-deterministic-runtime/data-model.md` — **fixed**
-- rule-assessment — BE-DEPS-005: BE-DEPS-005 (c): the plan names no place where a new dependency's name is checked (allowlist, lockfile-diff review step or tool); (b) lockfile checksums and pip --require-hashes are stated, (a) has no private packages — `specs/022-deterministic-runtime/plan.md` — **fixed**
-- rule-assessment — BE-COMPAT-001: Task 62 modifies existing primitives (derive-routing-candidates gains a path-claim source ranked ahead of every other, plus named-paths/unclaimed-paths members; routeInboxItem's request gains unclaimed-paths) and no changed section classifies the change as additive or breaking. — `specs/022-deterministic-runtime/scenarios/routing-ranks-by-claimed-path.md` — **fixed**
+- plan-consistency — Technical Decision "Per-command parity testing: golden envelope streams" states how (byte-for-byte golden comparison, no per-command bound) but no reason for choosing it. — `specs/022-deterministic-runtime/plan.md` — **fixed**
+- scenario-consistency — scenarios/the-pi-command-candidate.md: No `## Context` section: an untitled paragraph before `## Behavior` stands in for it, so the section the constitution requires is absent. — `specs/022-deterministic-runtime/scenarios/the-pi-command-candidate.md` — **fixed** (decided by the rule)
+- scenario-consistency — scenarios/commands-dir-parameterization.md: Behavior holds three undecided 'design picks to evaluate' (options 1-3, 'assuming Option 1') though the question is resolved; it should state the resolved [host]/session-file resolution behavior, not the option survey. — `specs/022-deterministic-runtime/scenarios/commands-dir-parameterization.md` — **fixed** (decided by the rule)
