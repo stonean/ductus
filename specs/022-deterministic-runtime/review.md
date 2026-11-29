@@ -1,13 +1,13 @@
 ---
 spec: 022-deterministic-runtime
-last-run: 2026-11-29T22:36:52Z
-reviewed-against: fb4099e9a925f005d1794791b6dd12ff1873aa6d
-diff-base: c542ff8f4e4532d01cced992b8028ca647a6373e
+last-run: 2026-11-29T23:44:09Z
+reviewed-against: 342dc31a1f9de02e253bfe90e1a16fcb86c20f09
+diff-base: c8de4a094dace63636c50e484fd999ca3fc2d1f8
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 3
-scope: 12
+examined: 1
+scope: 10
 unread:
   - runtime/CHANGELOG.md
   - runtime/src/interpreter/mod.rs
@@ -18,7 +18,7 @@ unread:
   - runtime/src/schema/primitives.rs
   - scripts/mutation/scope-attribution.py
   - specs/022-deterministic-runtime/plan.md
-excluded: 0
+excluded: 6
 contract-breaks: 0
 skipped-passes: []
 fix-rounds: 0
@@ -159,7 +159,7 @@ blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 58
+  waived: 56
   undispositioned: 0
 decisions:
   - key: "reliability: dropping a timed-out client joins its runtime thread, so a slow connect-time lookup can hold a fetch past FETCH_TIMEOUT — `runtime/src/primitives/fetch_archive.rs`"
@@ -1198,11 +1198,11 @@ decisions:
 
 ## Summary
 
-A review of 022's window from `c542ff8f`, where its last review ended (`base-source: last-review`), whose commits are `b46ea904` (the analysis), `866d4602` (the `done` transition) and the lockfile chore that updates `ipnet` from 2.12.2 to 2.12.3 before the 0.65.0 release (the operator's decision, 2026-11-29), 3 examined and none unclaimed, run in a clean worktree at its head. Two passes parts, each running all five passes over the five loaded rule files read whole (231,962 bytes): one read `runtime/Cargo.lock` whole, 265 packages each from crates.io with a checksum and no git or path source, and ran `scripts/check-runtime-currency.sh`, which reports every family current; the other read `spec.md` and `analysis.md` through their diff from `476b38d9`, where it had read both whole, and checked the analysis record's counts and digests against the tree. A criteria part judged every criterion again on this tree. The nine entries the last review left unread join this scope unchanged since `c542ff8f`, so they are listed unread again: no line of theirs moved in this window, and the 55 stored decisions on them, each checked by that review against its site, fire again under their stored outcome. `specs/errors.md` does not exist and `specs/system.md` names no part bearing on this code. No MUST or SHOULD, no observation, and the 3 stored decisions on the files read still hold. Checks at the head: `cargo fmt --check`, `cargo clippy --all-targets --locked -D warnings` and `cargo build --release --locked` are clean, and `cargo test --locked --no-fail-fast` passed 4,175 with 0 failed. All 22 criteria are judged met; AC18 rests on `analysis.md`, written at `c542ff8f`, with no design subject changed after it.
+A review of 022's window from `c8de4a09`, where its last review ended (`base-source: last-review`): of its 5 commits, the `chore(022)` setting the adopter CI template's `DUCTUS_VERSION` and `DUCTUS_SHA256` to the published 0.65.0 release is 022's, and the other 4 (the release, the project record, a sentence in 084's plan and `developing-ductus.md`) leave its scope, 3 of them claimed by no spec, run in a clean worktree at its head. One passes part ran all five passes over the five loaded rule files read whole (231,962 bytes) and read `framework/templates/ci/adopter-generators.yml` whole; the pinned sha is the one `ductus-v0.65.0`'s `ductus-x86_64-unknown-linux-gnu.tar.gz.sha256` sidecar publishes and the downloaded archive's own, and the install step downloads that asset and verifies it against the pin before extracting it. A criteria part judged every criterion again on this tree. The nine entries left unread since `c542ff8f` stay listed unread: none of their lines moved in this window but `runtime/CHANGELOG.md`'s, where the release renamed `[Unreleased]` to `[0.65.0]` and added its summary and two entries, and the one stored decision there, on an exec error-location entry left unmarked as BREAKING, still describes that entry as it stands; the 55 stored decisions on the nine fire again under their stored outcome, and the 1 on the template still holds. `specs/errors.md` does not exist and `specs/system.md` names no part bearing on this code. No MUST, SHOULD or observation. All 22 criteria are judged met: `ductus --version` prints 0.65.0, and the published release carries the four targets, each with its sha256 sidecar.
 
 0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-0 of 3 commits in the window no spec claimed.
+3 of 5 commits in the window no spec claimed.
 
 22 of 22 acceptance criteria judged met.
 
@@ -1228,7 +1228,7 @@ A review of 022's window from `c542ff8f`, where its last review ended (`base-sou
 
 ## Acceptance criteria
 
-- AC1 — met: `runtime/src/main.rs` `Command::Mcp` and `Command::Exec` are the two surfaces of the one binary (`ductus --version` is 0.64.0); `mcp` tests in `runtime/tests/mcp.rs` and `exec_drives_a_deterministic_procedure_to_complete` pass in the cargo log.
+- AC1 — met: `runtime/src/main.rs` `Command::Mcp` and `Command::Exec` are the two surfaces of the one binary (`ductus --version` is 0.65.0); `mcp` tests in `runtime/tests/mcp.rs` and `exec_drives_a_deterministic_procedure_to_complete` pass in the cargo log.
 - AC2 — met: `lists_every_manifest_tool_and_canonical_set` in `runtime/tests/mcp.rs` holds served tools set-equal to `PRIMITIVE_REGISTRY` less `CLI_ONLY_PRIMITIVES` (`run-generator`) and to `framework/runtime-tools.txt`; `the_manifest_names_the_cli_only_primitives` ok.
 - AC3 — met: `runtime/README.md` documents the closed envelope set and points at `specs/022-deterministic-runtime/data-model.md`; `exec_emits_terminal_error_envelope_on_unparseable_command_file` in `runtime/tests/exec_subprocess.rs` and the goldens in `runtime/tests/parity.rs` pass.
 - AC4 — met: Driven `ductus parse --check` exits 0 on `framework/commands/{status,target,analyze,implement,plan,specify}.md`; the three not-rewritten commands are moot as clarify, review and groom now also parse (exit 0).
@@ -1239,11 +1239,11 @@ A review of 022's window from `c542ff8f`, where its last review ended (`base-sou
 - AC10 — met: `framework/runtime-tools.txt` is held set-equal to the served tools by `lists_every_manifest_tool_and_canonical_set` (ok); driven `bash scripts/lint-tool-coverage.sh` exits 0 (17 files, 16 naming a tool, 16 with the pointer).
 - AC11 — met: `.github/workflows/runtime.yml` runs `cargo build --release --locked` and `cargo test --release --locked` with no `continue-on-error`; `dispatch_handles_every_registry_primitive` in `runtime/src/interpreter/mod.rs` and `every_registry_name_has_a_case` in `runtime/tests/result_sizes.rs` cover every primitive; the full log shows 0 failed of 4175 at fb4099e9.
 - AC13 — met: `mark_task`, `mark_criterion` and `set_status` write through `guarded::write_guarded` to `write_atomic_bytes` in `runtime/src/primitives/mod.rs` (tempfile plus rename); `mark_task_rename_is_atomic_under_parallel_reads`, `mark_criterion_` and `set_status_rename_is_atomic_under_parallel_reads` in `runtime/tests/atomic_writes.rs` ok.
-- AC14 — met: `ductus --version` prints `ductus 0.64.0`; `emit_exec_parse_error` in `runtime/src/main.rs` emits a `parse-error` envelope with `runtime-version` and a version-mismatch note, proven by `exec_emits_terminal_error_envelope_on_unparseable_command_file` (ok).
-- AC15 — met: `.github/workflows/runtime-release.yml` builds the four named targets with `.sha256` sidecars and no Windows target; `README.md` `## The runtime` explains acquisition and the pinned release asset (no manual install step, since `/ductus` acquires it).
+- AC14 — met: `ductus --version` prints `ductus 0.65.0`, matching `runtime/Cargo.toml`; `emit_exec_parse_error` in `runtime/src/main.rs` carries the version and a mismatch note, proven by `exec_emits_terminal_error_envelope_on_unparseable_command_file` (ok at fb4099e9).
+- AC15 — met: `gh release view ductus-v0.65.0` lists the four targets (aarch64 and x86_64 apple-darwin, aarch64 and x86_64 unknown-linux-gnu) each with a `.sha256` sidecar and no Windows asset; `README.md` `## The runtime` covers acquisition.
 - AC16 — met: `framework/bootstrap/ductus-procedure.md` closing output points at the `The runtime` section of the README (steps 7 and the Tip); the optionality clause is history per the criterion's own text.
 - AC17 — met: grep of `framework/commands/*.md` for `cargo install`, `brew install`, `curl`, `install the runtime` finds none; the only missing-server text is the `For agent runtimes` stop-and-restart line, not an install nag; `scripts/lint-tool-coverage.sh` exits 0.
-- AC18 — met: `specs/022-deterministic-runtime/analysis.md` at c542ff8f records `hard-fail: 0`, `blocking-findings: 0`, `blocking: false`, no `unjudged-rules`; after it only `runtime/Cargo.lock`, `analysis.md` and the `spec.md` status line changed, so no design subject moved.
+- AC18 — met: `specs/022-deterministic-runtime/analysis.md` at c542ff8f records `hard-fail: 0`, `blocking-findings: 0`, `blocking: false`, no `unjudged-rules`; since then only `review.md`, the `spec.md` status line and runtime release files changed, so no design subject moved.
 - AC19 — met: Driven `markdownlint-cli2` on `framework/commands/*.md` and `specs/022-deterministic-runtime/**/*.md` with the project config reports 0 issues (949 files linted).
 - AC20 — met: `validate_substitution_key` in `runtime/src/primitives/apply_manifest.rs` rejects only empty or brace-carrying keys before any write; `placeholder_shaped_substitution_key_is_rejected_with_zero_writes` and `empty_substitution_key_is_rejected` ok; `runtime/CHANGELOG.md` has `[0.43.0]` as the breaking entry.
 - AC21 — met: `substitutions_applied` is `Option<u32>` skipped when `None` per entry with `entries_substituted` in aggregate (`runtime/src/schema/primitives.rs`, `substitution_counts_separate_examined_from_unexamined` ok); the bare-key contract is stated in the module docs, `framework/bootstrap/ductus.md`, `framework/bootstrap/govern.md` and counts surface in `framework/bootstrap/ductus-procedure.md`.
@@ -1308,9 +1308,7 @@ A review of 022's window from `c542ff8f`, where its last review ended (`base-sou
 - convention: `first_review_reads`extends`scope`with each plan entry without the containment judgement`hold_in_scope`and`join_unread`make, so a plan entry such as`../outside/x.rs`joins a first review's`scope`and its`examined`denominator while the same entry is kept out when a record lists it in`unread`. — `runtime/src/primitives/compute_review_scope.rs` — **waived**: each scope entry is read through its consumer's own contained reader, so no read leaves the project; judging containment in `first_review_reads` changes which entries a first review counts, a requirement change, not a chore (decided by the rule)
 - bug: `parse_atx_heading`strips every trailing`#`from a heading with`trim_end_matches('#')`, so a heading ending in an unspaced`#`such as`### 3. Port to C#`reads as`3. Port to C`, where`CommonMark`closes a heading only on a`#` run after a space. — `runtime/src/primitives/mod.rs` — **waived**: no heading in this repository ends in an unspaced `#`, and `append_task.rs` `pending_task_matching` and its test `dedup_title_matches_a_title_ending_in_a_hash` rely on the trim; adopting CommonMark's closing-sequence rule is a requirement change across both, not a chore (decided by the rule)
 - other: `parse_entry_removal`repeats`parse_plan_removal`'s split-on-first-colon grammar for the CLI`--remove <digest>:<...>`form, and only the latter has a test (`a_cli_removal_splits_at_the_first_colon`), so`prune-project`'s`--remove` form is pinned by no test — `runtime/src/schema/primitives.rs` — **waived**: the two parse different forms, a CLI flag value and a list entry, so sharing them is a refactor, and a test of the CLI `--remove` form is new coverage, not a chore (decided by the rule)
-- other — c01b86e0 (rmcp 3.5.1 to 3.7.0, tokio 1.54.1, typed-path 0.12.3 to 0.13.0, 23 packages) records only that cargo build --release --locked is clean; the other lockfile commits in the window each record clippy and the test suite. The pre-commit hook runs both when runtime/ is staged, and every later bump in the window records them. — `runtime/Cargo.lock` — **waived**: A commit-message evidence gap on a lockfile-only change the hook gated; the lockfile at HEAD is exercised by every later gated commit, and no dependency pin policy (BE-DEPS-002) is broken. (decided by the rule)
-- `framework/constitution.md` §runtime-host-integration and spec 022 AC2 call every tool a bare `<verb>-<noun>` name, but `dashboard` (an MCP tool and primitive) is a single noun; the convention is stated as universal. — `specs/022-deterministic-runtime/spec.md` — **waived**: The substance (a bare name that each host prefixes) holds for all 77 tools; `dashboard` is shipped and renaming it is a breaking change out of proportion. It is the pipeline's own machinery, so waived per AGENTS.md. (decided by the rule)
-- other: spec.md's 'Subprocess interpreter' bullets now carry `request-id` on the four request and response messages, but its `complete` and `error` bullets still omit `runtime-version` (and `error`'s `location`), which `ProtocolMessage` always emits — `specs/022-deterministic-runtime/spec.md` — **waived**: Outbound fields are ones a host reads and does not have to send, and a host that ignores them still works, unlike the `request-id` an inbound message must carry. The data model is the protocol's documentation and gives all of them. (decided by the rule)
+- other: the template's version check is close to redundant, since the sha256 pin already fixes the bytes — `framework/templates/ci/adopter-generators.yml` — **waived**: Scenario the-adopter-ci-template-can-run requires it, and it catches a mispackaged release the hash cannot.
 
 ## Skipped passes
 
@@ -1318,7 +1316,12 @@ A review of 022's window from `c542ff8f`, where its last review ended (`base-sou
 
 ## Excluded from scope
 
-*None.*
+- `.ductus/docs/agents/developing-ductus.md`
+- `runtime/Cargo.lock`
+- `runtime/Cargo.toml`
+- `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
+- `specs/review.md`
+- `version`
 
 ## Unexamined governance
 
