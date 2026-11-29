@@ -490,8 +490,24 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
-- **`derive-references` reads a link on a branch ref holding `/` as its
-  registered service's (spec 030, task 19; 030's fourth review,
+- **BREAKING: `derive-references` reads a link to a registered repo by its
+  path from the repo (spec 030, task 20; the agent's recommendation, adopted
+  by the operator, 2026-11-29).** Each `/<root>/NNN-slug` position of a link
+  was matched to a service on its own, so a link to a registered repo with
+  directories before the spec shape (`…/api/docs/specs/003-user/spec.md`)
+  read as unregistered, `service: null`, and a branch ref could take in a
+  position inside the repo. A link's service is now the longest registered
+  repo it starts with, decided once, and its path must begin with the spec
+  shape right after the repo or, past a branch ref, after the ref's first
+  segment: no URL tells a ref holding `/` from a directory after a
+  one-segment ref, so `…/blob/main/docs/specs/003-user/spec.md` reads as that
+  spec on the branch `main/docs`. A link whose path begins otherwise is
+  navigation and enters no index; an unregistered repo's link keeps the
+  anchored shape anywhere. Breaking for an adopter whose index holds a
+  `service: null` entry for such a link: `derive-references` reports drift
+  until it re-derives, and the entry goes.
+- **BREAKING: `derive-references` reads a link on a branch ref holding `/`
+  as its registered service's (spec 030, task 19; 030's fourth review,
   2026-11-28).** The repo a link named was found by dropping a one-segment
   `/blob/<ref>`, `/tree/<ref>` or `/-/blob|tree/<ref>`, so a link on
   `release/1.2` or `feature/x` read as unregistered: it was recorded with
@@ -500,8 +516,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   repo, followed by its path or by one of the four markers and a ref of any
   number of segments, at a segment boundary, the longest registered repo
   winning; nothing guesses where the ref ends. Such a link derives the entry
-  the same link on a one-segment ref derives, so an index holding a
-  `service: null` entry for one drifts until it re-derives.
+  the same link on a one-segment ref derives. Breaking for an adopter whose
+  index holds a `service: null` entry for such a link: `derive-references`
+  reports drift until it re-derives.
 - **`derive-references` keeps, on a run that cannot read a registered
   service's checkout, the entries the spec's `references:` block holds for
   that service, and names each spec it did not examine (spec 030, scenario

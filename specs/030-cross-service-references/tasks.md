@@ -1,5 +1,5 @@
 ---
-next-task: 20
+next-task: 21
 ---
 
 # 030 — Cross-Service References Tasks
@@ -18,7 +18,7 @@ Tasks derived from the [plan](plan.md). Complete in order. Tests are first-class
 
 - **Done when**: the scenario's described behavior is correctly implemented and tested.
 
-## 18. A run that cannot read a service's checkout keeps its committed entries
+## 18. A run that cannot read a service's checkout keeps the entries its block holds
 
 - [x] Implement the behavior described in `scenarios/unreachable-services-keep-their-entries.md`
 
@@ -30,3 +30,10 @@ Tasks derived from the [plan](plan.md). Complete in order. Tests are first-class
 - [x] A test that fails without the fix, a mutant in `scripts/mutation/cross-service-references.py`, and a `runtime/CHANGELOG.md` entry
 
 - **Done when**: a link to a registered service on a branch ref holding a slash derives the entry the same link on a one-segment ref derives, and its test fails without the fix.
+
+## 20. A link to a registered repo is read by its path from the repo
+
+- [x] `derive-references` decides a link's service once, by the longest registered repo the link starts with, and reads its path from the repo: the path after the repo and any branch ref begins with the spec shape, and a branch ref holding `/` ends where that shape begins, as the scenario `malformed-and-scenario-links-are-reported` and the data model state. Each `/<root>/NNN-slug` position is matched to a service on its own, so a link to a registered repo with directories before the spec shape (`…/api/docs/specs/003-user/spec.md`) reads as `service: null` (030's fifth-review preparation, 2026-11-29; the agent's recommendation, adopted by the operator, 2026-11-29)
+- [x] A test that fails without the fix, mutants in `scripts/mutation/cross-service-references.py`, and a `runtime/CHANGELOG.md` entry
+
+- **Done when**: a link to a registered repo derives an entry only from a path that begins with the spec shape after the repo and any branch ref, and never `service: null`, and its test fails without the fix.

@@ -68,8 +68,9 @@
 //!
 //! * **Checkout reachable** — the service is registered and its local `path`
 //!   resolves, so the matcher reads that checkout's own `[paths] specs-root`.
-//!   A link is aimed at one of its specs when a feature-directory segment
-//!   (`NNN-slug`) sits directly under that root, with any tail or none, or
+//!   A link is aimed at one of its specs when its path, after the repo and
+//!   any branch ref ([`link_service`]), begins with a feature-directory
+//!   segment (`NNN-slug`) directly under that root, with any tail or none, or
 //!   under any one other segment with a `spec.md` or `spec-and-plan.md` tail.
 //!   Such a link is harvested whatever it names, and resolves by its path
 //!   (`resolve-references`): a wrong root segment, a mistyped file name and a
@@ -83,7 +84,9 @@
 //! * **Checkout unreachable** — a registered service that is not checked out,
 //!   or an unregistered repo, has an unknowable root, so any single
 //!   `[A-Za-z0-9_-]` segment is accepted, and only before `/spec.md` or
-//!   `/spec-and-plan.md`; a link derives no `target` there. The anchor is what
+//!   `/spec-and-plan.md`: at the start of a registered service's path, and
+//!   anywhere in an unregistered repo's link, whose repo cannot be told from
+//!   its path. A link derives no `target` there. The anchor is what
 //!   keeps an `owner/repo` pair that looks like `NNN-slug` from false-matching.
 //!
 //! An unregistered repo is still harvested, with `service: null` — the
@@ -103,7 +106,7 @@
 //! `not-examined` (spec 030, scenario `unreachable-services-keep-their-entries`).
 //! Every other entry derives from the body and the registry alone. Every tier,
 //! the kept entries and `not-examined` read a link's service through one step,
-//! [`service_at`].
+//! [`link_service`].
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -447,44 +450,84 @@ fn load_registry(repo: &Path) -> Result<BTreeMap<String, RegisteredService>> {
     Ok(registry)
 }
 
-/// The registered service `url` is a link to when its text up to `idx`, a `/`
-/// in it or its end, names that service's repo ([`names_repo`]): the one step
-/// the harvest's tiers, the entries it keeps and its not-examined list read a
-/// link's service through. Where two registered repos name it, the longer
-/// wins, so the answer never depends on the registry's order.
-fn service_at<'r>(
-    url: &str,
-    idx: usize,
-    registry: &'r BTreeMap<String, RegisteredService>,
-) -> Option<&'r RegisteredService> {
-    let before = &url[..idx];
-    registry
-        .iter()
-        .filter(|(repo, _)| names_repo(before, repo))
-        .max_by_key(|(repo, _)| repo.len())
-        .map(|(_, service)| service)
+/// A link to a registered service, and where its path may begin.
+struct LinkService<'r> {
+    service: &'r RegisteredService,
+    /// The `/` the link's path begins after: the one ending the repo, or,
+    /// past a branch ref, the one ending the ref's first segment, after which
+    /// any `/` may end the ref.
+    path_from: usize,
+    /// Whether a branch ref follows the repo.
+    has_ref: bool,
 }
 
-/// Whether `before`, a link's text up to a `/` or its end, names `repo`, a
-/// registered repo as [`services::normalize_repo`] keys it: the repo itself,
-/// with or without a trailing `.git` or `/`, or the repo followed by
-/// `/blob/`, `/tree/`, `/-/blob/` or `/-/tree/` and a branch ref of any number
-/// of segments (`release/1.2`). Nothing guesses where the ref ends: the walk
-/// tries every `/` of the link, so the ref ends wherever the path after it is
-/// aimed at a spec. The repo ends at a segment boundary, so `…/api-docs` does
-/// not name `…/api`. The branch is never part of a reference's identity.
-fn names_repo(before: &str, repo: &str) -> bool {
-    let Some(rest) = before.strip_prefix(repo) else {
-        return false;
-    };
-    let rest = rest.strip_prefix(".git").unwrap_or(rest);
-    rest.trim_end_matches('/').is_empty()
-        || ["/blob/", "/tree/", "/-/blob/", "/-/tree/"]
-            .iter()
-            .any(|marker| {
-                rest.strip_prefix(marker)
-                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty())
-            })
+impl LinkService<'_> {
+    /// Whether the link's path may begin after the `/` at `idx`: right after
+    /// the repo, or, past a branch ref, at any `/` beyond the ref's first
+    /// segment, so a ref holding `/` ends where the spec shape begins.
+    fn admits(&self, idx: usize) -> bool {
+        if self.has_ref {
+            idx >= self.path_from
+        } else {
+            idx == self.path_from
+        }
+    }
+}
+
+/// The registered service `url` is a link to, and where its path may begin:
+/// the longest registered repo the link starts with, as
+/// [`services::normalize_repo`] keys it, with or without a trailing `.git`,
+/// ending at a segment boundary, so `…/api-docs` is not `…/api`. After it,
+/// `/blob/`, `/tree/`, `/-/blob/` or `/-/tree/` opens a branch ref of any
+/// number of segments (`release/1.2`); nothing guesses where the ref ends,
+/// and no URL tells a ref holding `/` from a directory after a one-segment
+/// ref. The one step the harvest's tiers, the entries it keeps and its
+/// not-examined list read a link's service through, and the branch is never
+/// part of a reference's identity.
+fn link_service<'r>(
+    url: &str,
+    registry: &'r BTreeMap<String, RegisteredService>,
+) -> Option<LinkService<'r>> {
+    registry
+        .iter()
+        .filter_map(|(repo, service)| {
+            let rest = url.strip_prefix(repo.as_str())?;
+            let rest = rest.strip_prefix(".git").unwrap_or(rest);
+            if !(rest.is_empty() || rest.starts_with(['/', '#', '?'])) {
+                return None;
+            }
+            let at = url.len() - rest.len();
+            let ref_start = ["/blob/", "/tree/", "/-/blob/", "/-/tree/"]
+                .iter()
+                .find(|marker| rest.starts_with(**marker))
+                .map(|marker| at + marker.len());
+            // The ref's text runs to an anchor or a query, and its first
+            // segment ends at its first `/`; a ref with no `/` names no path.
+            let ref_end = ref_start.map(|start| {
+                url[start..]
+                    .find(['#', '?'])
+                    .map_or(url.len(), |end| start + end)
+            });
+            let link = match (ref_start, ref_end) {
+                (Some(start), Some(end)) if end > start && !url[start..].starts_with('/') => {
+                    LinkService {
+                        service,
+                        path_from: url[start..end]
+                            .find('/')
+                            .map_or(url.len(), |seg| start + seg),
+                        has_ref: true,
+                    }
+                }
+                _ => LinkService {
+                    service,
+                    path_from: at,
+                    has_ref: false,
+                },
+            };
+            Some((repo.len(), link))
+        })
+        .max_by_key(|(len, _)| *len)
+        .map(|(_, link)| link)
 }
 
 /// Whether `slug` names a feature directory in either form spec 051
@@ -574,6 +617,7 @@ fn slug_positions(url: &str) -> impl Iterator<Item = SlugPosition<'_>> {
 /// shape is aimed at a spec, since the spec root cannot be read. Content after
 /// the file or directory (an anchor, a query) is permitted and ignored.
 fn reference_of(url: &str, registry: &BTreeMap<String, RegisteredService>) -> Option<Reference> {
+    let link = link_service(url, registry);
     for SlugPosition {
         idx,
         root_seg,
@@ -582,7 +626,13 @@ fn reference_of(url: &str, registry: &BTreeMap<String, RegisteredService>) -> Op
         path,
     } in slug_positions(url)
     {
-        match service_at(url, idx, registry) {
+        // A registered service's link is read by its path from the repo: a
+        // position inside the repo, or before a branch ref's first segment
+        // ends, is not where that path begins.
+        if link.as_ref().is_some_and(|link| !link.admits(idx)) {
+            continue;
+        }
+        match link.as_ref().map(|link| link.service) {
             Some(RegisteredService {
                 alias,
                 specs_root: Some(root),
@@ -630,12 +680,15 @@ fn covers(url: &str, entry: &Reference, registry: &BTreeMap<String, RegisteredSe
     let (Some(alias), spec, target) = entry else {
         return false;
     };
-    slug_positions(url).any(|position| {
-        position.slug == spec
-            && matches!(
-                service_at(url, position.idx, registry),
-                Some(RegisteredService { alias: held, specs_root: None }) if held == alias
-            )
+    let Some(link) = link_service(url, registry) else {
+        return false;
+    };
+    matches!(
+        link.service,
+        RegisteredService { alias: held, specs_root: None } if held == alias
+    ) && slug_positions(url).any(|position| {
+        link.admits(position.idx)
+            && position.slug == spec
             && match target {
                 Some(target) => position.path.trim_end_matches('/') == target,
                 None => is_own_spec(position.path, position.root_seg, spec),
@@ -643,24 +696,19 @@ fn covers(url: &str, entry: &Reference, registry: &BTreeMap<String, RegisteredSe
     })
 }
 
-/// Each registered service whose checkout the run cannot read that `url` is
-/// a link to, whatever its path: every `/` in the link, and its end before any
-/// anchor or query, is tried as the end of the service's repo.
-fn unread_services<'r>(
+/// The registered service whose checkout the run cannot read that `url` is a
+/// link to, whatever its path.
+fn unread_service<'r>(
     url: &str,
     registry: &'r BTreeMap<String, RegisteredService>,
-) -> impl Iterator<Item = &'r str> {
-    url.char_indices()
-        .filter(|&(_, c)| c == '/')
-        .map(|(idx, _)| idx)
-        .chain([url.find(['#', '?']).unwrap_or(url.len())])
-        .filter_map(move |end| match service_at(url, end, registry) {
-            Some(RegisteredService {
-                alias,
-                specs_root: None,
-            }) => Some(alias.as_str()),
-            _ => None,
-        })
+) -> Option<&'r str> {
+    match link_service(url, registry)?.service {
+        RegisteredService {
+            alias,
+            specs_root: None,
+        } => Some(alias.as_str()),
+        RegisteredService { .. } => None,
+    }
 }
 
 /// What one spec's body derives: its references, sorted and deduplicated,
@@ -689,7 +737,7 @@ fn harvest(
     for line in harvestable_lines(content) {
         let scrubbed = strip_inline_code(line.text);
         for url in absolute_link_urls(&scrubbed) {
-            unread.extend(unread_services(url, registry).map(str::to_string));
+            unread.extend(unread_service(url, registry).map(str::to_string));
             let mut kept = held
                 .iter()
                 .filter(|entry| covers(url, entry, registry))
@@ -1147,36 +1195,90 @@ mod tests {
         assert_eq!(services::normalize_repo("https://h/o/r"), "https://h/o/r");
     }
 
-    /// A link's text names a repo bare, with a trailing `.git` or `/`, or
-    /// before a branch ref in each of the four forms, whatever segments the
-    /// ref holds; another repo whose name it starts, a path in the repo and a
-    /// marker with no ref do not (spec 030, task 19).
+    /// A link is to the longest registered repo it starts with at a segment
+    /// boundary, with or without `.git`, and its path begins right after the
+    /// repo or, past a branch ref in each of the four forms, after the ref's
+    /// first segment; another repo whose name the link starts is not it (spec
+    /// 030, tasks 19 and 20).
     #[test]
-    fn names_a_repo_bare_or_before_a_branch_ref_of_any_segments() {
-        for before in [
+    fn a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it() {
+        let reg = registry(&[("https://h/o/r", "r", None)]);
+        let at = |url: &str| link_service(url, &reg).map(|link| (link.path_from, link.has_ref));
+        let base = "https://h/o/r".len();
+        for url in [
             "https://h/o/r",
-            "https://h/o/r/",
-            "https://h/o/r.git",
-            "https://h/o/r/blob/main",
-            "https://h/o/r/tree/v2/",
-            "https://h/o/r/-/blob/feature-x",
-            "https://h/o/r/blob/release/1.2",
-            "https://h/o/r/-/tree/feature/x",
-            "https://h/o/r.git/blob/main",
+            "https://h/o/r/specs/x",
+            "https://h/o/r#readme",
         ] {
-            assert!(names_repo(before, "https://h/o/r"), "{before}");
+            assert_eq!(at(url), Some((base, false)), "{url}");
         }
-        for before in [
-            "https://h/o/r-docs",
-            "https://h/o/rr/blob/main",
-            "https://h/o/r/docs",
-            "https://h/o/r/blob",
-            "https://h/o/r/blob/",
-            "https://h/o/r/-/tree/",
+        assert_eq!(at("https://h/o/r.git/specs/x"), Some((base + 4, false)));
+        for marker in ["/blob/", "/tree/", "/-/blob/", "/-/tree/"] {
+            let url = format!("https://h/o/r{marker}release/1.2/specs/x");
+            assert_eq!(
+                at(&url),
+                Some((base + marker.len() + "release".len(), true)),
+                "{url}"
+            );
+        }
+        // A ref with no `/` names no path, and an empty one is no ref.
+        let refonly = "https://h/o/r/blob/main#a/b";
+        assert_eq!(at(refonly), Some((refonly.len(), true)));
+        assert_eq!(at("https://h/o/r/blob//specs/x"), Some((base, false)));
+        for url in [
+            "https://h/o/r-docs/specs/x",
+            "https://h/o/rr/blob/main/specs/x",
+            "https://h/o/r.github.io/x",
             "https://h/o",
         ] {
-            assert!(!names_repo(before, "https://h/o/r"), "{before}");
+            assert_eq!(at(url), None, "{url}");
         }
+    }
+
+    /// A link to a registered repo is read by its path from the repo: a path
+    /// with directories before the spec shape is navigation, never
+    /// `service: null`, and a branch ref holding `/` ends where the shape
+    /// begins, so `blob/main/docs/specs/…` reads as the branch `main/docs`. An
+    /// unregistered repo's link, whose repo cannot be told from its path, keeps
+    /// the anchored shape anywhere (spec 030, task 20).
+    #[test]
+    fn a_link_to_a_registered_repo_is_read_by_its_path_from_the_repo() {
+        let reachable = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        let unreachable = registry(&[("https://h/o/api", "api", None)]);
+        for reg in [&reachable, &unreachable] {
+            for url in [
+                "https://h/o/api/docs/specs/003-user/spec.md",
+                "https://h/o/api/a/b/003-user/spec.md",
+                "https://h/o/api/blob/003-user/spec.md",
+            ] {
+                assert_eq!(
+                    rows(&format!("[x]({url})"), reg),
+                    [] as [Reference; 0],
+                    "{url}"
+                );
+            }
+        }
+        assert_eq!(
+            rows(
+                "[x](https://h/o/api/blob/main/docs/specs/003-user/spec.md)",
+                &reachable
+            ),
+            vec![api("003-user", None)]
+        );
+        assert_eq!(
+            rows(
+                "[x](https://h/o/api/blob/main/a/b/003-user/spec.md)",
+                &reachable
+            ),
+            vec![api("003-user", Some("b/003-user/spec.md"))]
+        );
+        assert_eq!(
+            rows(
+                "[x](https://h/o/other/docs/specs/003-user/spec.md)",
+                &registry(&[])
+            ),
+            vec![(None, "003-user".to_string(), None)]
+        );
     }
 
     /// A link on a branch ref holding `/` derives the entries the same link

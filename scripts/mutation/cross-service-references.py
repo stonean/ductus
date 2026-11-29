@@ -18,10 +18,11 @@ its block (M32, M33), its resolution (M34 to M36), the record (M37, M38) and
 the readout (M39, M40); and the entries a run that cannot read a service's
 checkout keeps (scenario `unreachable-services-keep-their-entries`): the keep
 (M41, M42, M52), which held entries cover a link (M43 to M47), and the
-not-examined list (M48 to M51, M53, M54); and the repo a link names, whatever
-segments its branch ref holds (M55 to M60). M1 and M2 are task 14's, M3 to M6
-task 15's, M7 to M22 task 16's, M23 to M39 task 17's, M40 the fourth review's,
-M41 to M54 task 18's and M55 to M60 task 19's.
+not-examined list (M48, M49, M51, M53, M54) and its reader (M72); and the
+repo a link is to and where its path begins, whatever segments its branch ref
+holds (M61 to M71). M1 and M2 are task 14's, M3 to M6 task 15's, M7 to M22
+task 16's, M23 to M39 task 17's, M40 the fourth review's, M41 to M54 task
+18's, and M61 to M72 tasks 19's and 20's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -332,15 +333,15 @@ MUTATIONS = [
     (
         'M43 a held entry for a service whose checkout the run reads is kept',
         'src/primitives/derive_references.rs',
-        '                Some(RegisteredService { alias: held, specs_root: None }) if held == alias',
-        '                Some(RegisteredService { alias: held, .. }) if held == alias',
+        '        RegisteredService { alias: held, specs_root: None } if held == alias',
+        '        RegisteredService { alias: held, .. } if held == alias',
         'derive_references::tests::a_reachable_service_derives_from_its_links_beside_an_unreachable_one_kept',
     ),
     (
         "M44 a held entry is kept under an alias that is not its service's",
         'src/primitives/derive_references.rs',
-        '                Some(RegisteredService { alias: held, specs_root: None }) if held == alias',
-        '                Some(RegisteredService { specs_root: None, .. })',
+        '        RegisteredService { alias: held, specs_root: None } if held == alias',
+        '        RegisteredService { specs_root: None, .. }',
         'derive_references::tests::only_an_entry_under_an_unreachable_services_current_alias_is_kept',
     ),
     (
@@ -360,29 +361,22 @@ MUTATIONS = [
     (
         'M47 a held entry covers a link whatever spec it names',
         'src/primitives/derive_references.rs',
-        '        position.slug == spec\n            && matches!(',
-        '        matches!(',
+        '            && position.slug == spec\n',
+        '',
         'derive_references::tests::an_uncovered_entry_is_removed_and_an_uncovered_link_takes_the_anchored_rule',
     ),
     (
         'M48 a spec holding a link to a service whose checkout the run cannot read is never named not examined',
         'src/primitives/derive_references.rs',
-        '            unread.extend(unread_services(url, registry).map(str::to_string));\n',
+        '            unread.extend(unread_service(url, registry).map(str::to_string));\n',
         '',
         'derive_references::tests::every_link_to_an_unreachable_service_names_it_unread',
     ),
     (
         'M49 a service whose checkout the run reads is named not examined',
         'src/primitives/derive_references.rs',
-        '                specs_root: None,\n            }) => Some(alias.as_str()),',
-        '                ..\n            }) => Some(alias.as_str()),',
-        'derive_references::tests::every_link_to_an_unreachable_service_names_it_unread',
-    ),
-    (
-        "M50 a link's end is not tried as the end of a service's repo",
-        'src/primitives/derive_references.rs',
-        "        .chain([url.find(['#', '?']).unwrap_or(url.len())])\n",
-        '',
+        '            specs_root: None,\n        } => Some(alias.as_str()),',
+        '            ..\n        } => Some(alias.as_str()),',
         'derive_references::tests::every_link_to_an_unreachable_service_names_it_unread',
     ),
     (
@@ -414,45 +408,87 @@ MUTATIONS = [
         'derive_references::tests::a_not_examined_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size',
     ),
     (
-        'M55 a branch ref holding a / does not name its repo',
+        'M61 a branch ref holding a / ends at its first segment',
         'src/primitives/derive_references.rs',
-        "                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty())",
-        "                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty() && !branch_ref.trim_end_matches('/').contains('/'))",
-        'derive_references::tests::a_branch_ref_holding_a_slash_derives_what_a_one_segment_ref_does derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+        '            idx >= self.path_from',
+        '            idx == self.path_from',
+        'derive_references::tests::a_branch_ref_holding_a_slash_derives_what_a_one_segment_ref_does',
     ),
     (
-        'M56 any text after a registered repo names it',
+        'M62 any text after a registered repo starts a link to it',
         'src/primitives/derive_references.rs',
-        "    rest.trim_end_matches('/').is_empty()\n        || [",
-        '    true\n        || [',
-        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
-    ),
-    (
-        'M57 a link to the repo with a .git suffix does not name it',
-        'src/primitives/derive_references.rs',
-        '    let rest = rest.strip_prefix(".git").unwrap_or(rest);\n',
+        "            if !(rest.is_empty() || rest.starts_with(['/', '#', '?'])) {\n                return None;\n            }\n",
         '',
-        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+        'derive_references::tests::a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it',
     ),
     (
-        'M58 the shortest registered repo naming a link wins',
+        'M63 a link to the repo with a .git suffix is not to it',
         'src/primitives/derive_references.rs',
-        '        .max_by_key(|(repo, _)| repo.len())',
-        '        .min_by_key(|(repo, _)| repo.len())',
+        '            let rest = rest.strip_prefix(".git").unwrap_or(rest);\n',
+        '',
+        'derive_references::tests::a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it',
+    ),
+    (
+        'M64 the shortest registered repo a link starts with wins',
+        'src/primitives/derive_references.rs',
+        '        .max_by_key(|(len, _)| *len)',
+        '        .min_by_key(|(len, _)| *len)',
         'derive_references::tests::the_longest_registered_repo_naming_a_link_wins',
     ),
     (
-        'M59 a branch-ref marker with no ref names the repo',
+        "M65 GitLab's /-/blob/ and /-/tree/ open no branch ref",
         'src/primitives/derive_references.rs',
-        "                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty())",
-        '                    .is_some()',
-        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+        '            let ref_start = ["/blob/", "/tree/", "/-/blob/", "/-/tree/"]',
+        '            let ref_start = ["/blob/", "/tree/"]',
+        'derive_references::tests::a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it',
     ),
     (
-        "M60 GitLab's /-/blob/ and /-/tree/ forms do not name the repo",
+        "M66 a registered service's link is read at any position, not by its path from the repo",
         'src/primitives/derive_references.rs',
-        '        || ["/blob/", "/tree/", "/-/blob/", "/-/tree/"]',
-        '        || ["/blob/", "/tree/"]',
-        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+        '        if link.as_ref().is_some_and(|link| !link.admits(idx)) {\n            continue;\n        }\n',
+        '',
+        'derive_references::tests::a_link_to_a_registered_repo_is_read_by_its_path_from_the_repo',
+    ),
+    (
+        'M67 a link with no branch ref may begin its path past the repo',
+        'src/primitives/derive_references.rs',
+        '            idx == self.path_from',
+        '            idx >= self.path_from',
+        'derive_references::tests::a_link_to_a_registered_repo_is_read_by_its_path_from_the_repo',
+    ),
+    (
+        'M68 an empty branch ref is read as a ref',
+        'src/primitives/derive_references.rs',
+        "                (Some(start), Some(end)) if end > start && !url[start..].starts_with('/') => {",
+        '                (Some(start), Some(end)) if end > start => {',
+        'derive_references::tests::a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it',
+    ),
+    (
+        "M69 a branch ref's text runs past an anchor",
+        'src/primitives/derive_references.rs',
+        "                url[start..]\n                    .find(['#', '?'])\n                    .map_or(url.len(), |end| start + end)",
+        '                url.len()',
+        'derive_references::tests::a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it',
+    ),
+    (
+        'M70 a branch ref with no / begins its path after its marker',
+        'src/primitives/derive_references.rs',
+        '                            .map_or(url.len(), |seg| start + seg),',
+        '                            .map_or(start, |seg| start + seg),',
+        'derive_references::tests::a_link_is_to_the_repo_it_starts_with_and_its_path_begins_after_it',
+    ),
+    (
+        'M71 a link past a branch-ref marker is read as holding no ref',
+        'src/primitives/derive_references.rs',
+        '                        has_ref: true,',
+        '                        has_ref: false,',
+        'derive_references::tests::a_branch_ref_holding_a_slash_derives_what_a_one_segment_ref_does',
+    ),
+    (
+        "M72 a held entry's target is dropped as it is read",
+        'src/primitives/derive_references.rs',
+        '        .map(|entry| (entry.service, entry.spec, entry.target))',
+        '        .map(|entry| (entry.service, entry.spec, None))',
+        'derive_references::tests::the_held_block_is_read_as_resolve_references_reads_it',
     ),
 ]

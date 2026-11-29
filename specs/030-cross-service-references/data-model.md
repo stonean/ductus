@@ -36,14 +36,14 @@ Constraints:
 
 ## Cross-service reference
 
-Parsed from an inline body link whose href is a canonical spec URL, or, on a registered service whose checkout is reachable, any link whose path holds a feature-directory segment (`NNN-slug`) directly under its spec root or under any one segment before a `spec.md` or `spec-and-plan.md`; a link to such a service holding none is navigation and is not harvested. Not persisted in this raw form; it is the parse intermediate the harvester produces.
+Parsed from an inline body link whose href is a canonical spec URL, or, on a registered service whose checkout is reachable, any link whose path, after the repo and any branch ref, begins with a feature-directory segment (`NNN-slug`) directly under its spec root or under any one segment before a `spec.md` or `spec-and-plan.md`; a link to such a service whose path begins otherwise is navigation and is not harvested. Not persisted in this raw form; it is the parse intermediate the harvester produces.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `raw-url` | string | The link href as written in the body. |
-| `repo` | string | Repository portion of the URL, matched against `[services].repo`. |
+| `repo` | string | The longest registered `[services].repo` the URL starts with, at a segment boundary; a URL starting with none is unregistered. |
 | `spec-slug` | string | The `NNN-slug` segment identifying the target spec. The stable identity. |
-| `branch-ref` | string (ignored) | Any `/blob/<ref>/`, `/tree/<ref>/`, `/-/blob/<ref>/` or `/-/tree/<ref>/` segment after the repo, whatever segments `<ref>` holds (`release/1.2`). Recorded for navigation only; **never** part of identity or resolution. |
+| `branch-ref` | string (ignored) | Any `/blob/<ref>/`, `/tree/<ref>/`, `/-/blob/<ref>/` or `/-/tree/<ref>/` segment after the repo, whatever segments `<ref>` holds (`release/1.2`), ending where the path begins. Recorded for navigation only; **never** part of identity or resolution. |
 | `path` | string | The link's path in the service's repo after the branch ref, anchor and query dropped. Becomes `target` unless the link is the spec's own file or directory. |
 
 ## References index (`references:` frontmatter)

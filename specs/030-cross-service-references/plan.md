@@ -83,7 +83,7 @@ The command adds surface: a source under `framework/commands/`, wiring through t
 | `runtime/src/schema/primitives.rs` | Modify | Args/Result types + outcome enum, and `derive-references`' `not-examined` list |
 | `runtime/src/main.rs` | Modify | The CLI gate tests' `derive-references` result |
 | `runtime/src/schema/services.rs` | Create | `[services]` registry type (`repo`/`path`/`description`) + parser |
-| `runtime/src/primitives/derive_references.rs` | Modify | The harvest reads the validated registry, keeps the held entries for a service whose checkout it cannot read, and lists the specs it did not examine |
+| `runtime/src/primitives/derive_references.rs` | Modify | The harvest reads the validated registry, reads a link's service by the repo it starts with and its path from there, keeps the held entries for a service whose checkout it cannot read, and lists the specs it did not examine |
 | `framework/commands/link.md` | Create | `/{project}:link` registration command source |
 | `runtime/src/primitives/register_service.rs` | Create | `register-service` primitive: `link.md`'s **Additive write** |
 | `runtime/tests/crlf_preservation.rs` | Modify | `register-service` keeps a CRLF config's line endings |
