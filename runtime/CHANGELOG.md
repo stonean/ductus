@@ -2,7 +2,25 @@
 
 All notable changes to the `ductus` deterministic runtime are recorded here. The runtime ships in lockstep with the framework per [§runtime-boundary](../framework/constitution.md#runtime-boundary); release tags use the `ductus-v<MAJOR>.<MINOR>.<PATCH>` scheme (was `gvrn-v*` before 0.28.0, and `runtime-v*` before 0.2.0 — see those entries below). Entries below 0.28.0 name the runtime `gvrn` because that is what was published under those tags.
 
-## [Unreleased]
+## [0.65.0] — 2026-11-29
+
+A minor release with breaking changes: 22 of the 64 entries below are marked
+BREAKING, under Changed, Removed and Fixed. Code no spec claims is reviewed
+under one project record, `{specs-root}/review.md`, which a new pre-push hook
+and the adopter CI template hold code to, and a `done` spec reopens only while
+it owes work, which one primitive, `check-owed-work`, decides (spec 084).
+`/{project}:link` registers a service through `register-service`, and
+`ductus exec link` walks the command to its end (specs 030 and 022);
+`derive-references` and `resolve-references` change how they read a link to a
+registered repository, in six breaking entries. `prune-review` reduces a review
+record between reviews, and a first review reads what its spec's commits
+changed (spec 086); a project file's parts are measured and moved into (spec
+087); an analysis record carries a digest of each section and says how many
+rules it judged (spec 088); and `check-audit-records` reads every `done` spec's
+records (spec 085). The lockfile moves 15 dependencies, `rmcp` 3.12.0 among
+them, and the build moves to Rust 1.100.1; the MSRV stays 1.89. The entries
+for the lockfile and the toolchain were added with this release; the others
+were written as their changes landed.
 
 ### Added
 
@@ -471,6 +489,22 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   deletion owes the spec no review. Every other uncommitted path still joins,
   so an unplanned edit is still read. Breaking for a consumer reading a spec's
   scope or `review-owed` while another open spec's planned files are dirty.
+- **Lockfile, net from 0.64.0 to the release head: 15 dependencies change version, 5 are added and 8 removed, and no advisory is open.**
+  Counted as the `[[package]]` name and version pairs of `runtime/Cargo.lock`
+  at `ductus-v0.64.0` against the release commit (`git diff ductus-v0.64.0
+  HEAD -- runtime/Cargo.lock`), the crate's own version aside; the lockfile's
+  268 package entries become 265. `rmcp` 3.11.0 to 3.12.0 depends on `jiff`,
+  which joins with `jiff-core`, `jiff-static`, `portable-atomic` and
+  `portable-atomic-util`; `chrono`, which stays at 0.4.45, no longer depends on
+  `iana-time-zone`, which leaves with `iana-time-zone-haiku`,
+  `android_system_properties` and five `windows-*` crates. The other version
+  changes are `cc`, `clap`, `clap_builder`, `constant_time_eq`, `crc32fast`,
+  `find-msvc-tools`, `hyper`, `ipnet`, `rmcp-macros`, `sha2`, `toml`,
+  `toml_parser`, `zip` and `zlib-rs`, each the highest compatible with Rust
+  1.89. `scripts/check-runtime-currency.sh` scanned 265 crates and found no
+  advisory, and the manifest's dependencies are unchanged.
+- **Built with Rust 1.100.1**, up from 1.100.0. The pinned toolchain and every
+  workflow's `dtolnay/rust-toolchain` input moved together; MSRV stays 1.89.
 
 ### Removed
 
