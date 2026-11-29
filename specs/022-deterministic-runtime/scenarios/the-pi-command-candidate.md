@@ -4,6 +4,8 @@ section: "Per-project file resolution"
 
 # The-pi-command-candidate
 
+## Context
+
 The pi host support feature ([064](../../064-pi-host-support/spec.md), 064) adds an agent layout. Its command files are pi prompt templates: flat, non-recursive, installed at `.pi/prompts/{project}-{name}.md` — a second shape alongside the directory-shaped `claude-style` layout `Host::command_file_candidates` already resolves. This scenario records the pi candidate in the runtime's command-resolution contract.
 
 ## Behavior

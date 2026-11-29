@@ -22,26 +22,14 @@ Surfaced 2026-05-24 during the `.ductus/session.toml` consolidation sweep on spe
 
 ## Behavior
 
-The runtime needs to know two values at command-resolution time: the host's config-dir name (`{cli-config-dir}`) and the project's slash-command namespace (`{project}`). The same two values are already substituted into generated command files at install time, so the question is where the *runtime* reads them from at exec time.
-
-### Design picks to evaluate
-
-This scenario is the place to choose the source-of-truth shape during implementation. Three options, ordered by recommended preference:
-
-**Option 1 — `.ductus/config.toml` config block (recommended).** The project root already carries `.ductus/config.toml` (per spec 022.40 the session file consolidated onto `.ductus/session.toml`, but `.ductus/config.toml` proper still owns project-level config like `pins`). Add a top-level block:
+The runtime needs to know two values at command-resolution time: the host's config-dir name (`{cli-config-dir}`) and the project's slash-command namespace (`{project}`). The same two values are substituted into generated command files at install time. The runtime reads `project` at exec time from a `[host]` block in the resolved config file, which `/ductus`'s bootstrap writes at install time, and `cli-config-dir` from the per-contributor session file, never committed (see `cli-config-dir-per-contributor`), as the Resolved Question records:
 
 ```toml
 [host]
 project = "ductus"
 ```
 
-`/ductus`'s bootstrap writes the value at install time (it already knows it — it substitutes it into every generated file). The runtime reads it at exec time via a small loader. Adopters who hand-roll their `.ductus/config.toml` get a clear, version-controlled config surface. A missing value falls back to the directory name of the repo, preserving today's behavior in the source-of-truth repo. `cli-config-dir` is per-contributor and is not committed here — see `cli-config-dir-per-contributor`.
-
-**Option 2 — environment variables.** `DUCTUS_CLI_CONFIG_DIR` and `DUCTUS_PROJECT`, honored by both callsites. Adopters set them in their shell profile or CI env. Lightest-touch implementation but invisible at the repo level — onboarding a new contributor requires knowing to set them, which violates "everything the runtime needs is in the repo."
-
-**Option 3 — CLI flag (`ductus --cli-config-dir=.pi --project=acme exec ...`).** Maximally explicit but forces every caller (including `/ductus:*` slash command bodies) to pass both flags on every invocation. Heaviest ergonomic cost; rejected.
-
-### Implementation shape (assuming Option 1)
+### Implementation shape
 
 1. Add `Host { cli_config_dir: String, project: String }` to the runtime's config loader. Default values: `cli_config_dir = ".claude"`, `project` = the repo's directory basename.
 2. Both callsites call `Host::load`, which reads `project` from the resolved config file's `[host]` block; `cli_config_dir` comes from the per-contributor session file instead — see `cli-config-dir-per-contributor`.
@@ -63,7 +51,7 @@ The hardcoded path is a runtime-only concern.
 
 ## Open Questions
 
-*None — captured during scenario authoring; design picks surfaced as options for the implementation choice.*
+*None — captured during scenario authoring.*
 
 ## Resolved Questions
 
