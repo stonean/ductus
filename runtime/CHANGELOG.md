@@ -509,10 +509,12 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 - **BREAKING: `append-task` refuses a task with no text (spec 022, scenario
   `append-primitive-marker-normalization`; 022's review, 2026-11-29).** A
   `body` item that was only a list marker (`- [ ]`) wrote a bare `- [ ]` line
-  holding nothing after the marker, and an empty `title` or `done-when` was accepted. Each is now an
-  `InvalidArgument` naming the argument, nothing written. A caller that
-  passed an empty `title` or `done-when`, or a marker-only `body` item, and
-  got a task, now gets that error and no task.
+  holding nothing after the marker, an empty `body` with no `slug` wrote a
+  task with no checkbox item at all, and an empty `title` or `done-when` was
+  accepted. Each is now an `InvalidArgument` naming the argument, nothing
+  written. A caller that passed an empty `title` or `done-when`, a
+  marker-only `body` item, or an empty `body` with no `slug`, and got a task,
+  now gets that error and no task.
 - **`create-scenario`'s conflict error names the project-relative path
   (spec 022; 022's review, 2026-11-29).** It printed the absolute path;
   `scenario already exists: <feature-path>/scenarios/<slug>.md` is the

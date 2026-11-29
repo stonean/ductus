@@ -29,7 +29,9 @@ use crate::schema::primitives::{AppendTaskArgs, AppendTaskResult};
 /// Returns [`PrimitiveError::InvalidArgument`] when `title`, `done-when`,
 /// or a `body` item carries an embedded newline (structure injection into
 /// `tasks.md`) or has no text (an empty `title` or `done-when`, or an item
-/// that is nothing but its marker), [`PrimitiveError::FeaturePathNotFound`] when the resolved
+/// that is nothing but its marker), or when `body` is empty and no `slug` is
+/// supplied, which would leave the task with no item,
+/// [`PrimitiveError::FeaturePathNotFound`] when the resolved
 /// feature directory does not exist, [`PrimitiveError::MalformedTasks`] when
 /// the `next-task:` counter is not a positive integer, its frontmatter never
 /// closes, or no number or counter can follow the highest `u32::MAX` one, or
@@ -47,45 +49,7 @@ pub fn run(args: &AppendTaskArgs, repo: &Path) -> Result<AppendTaskResult> {
         &repo.join(&args.feature_path),
         &args.feature_path,
     )?;
-    // Text arguments are interpolated verbatim into tasks.md line
-    // templates; an embedded newline would smuggle extra markdown
-    // structure (phantom headings, checkboxes, Done-when lines) past the
-    // renderer. Reject rather than flatten — the caller sees exactly
-    // which argument to fix (scenario primitive-robustness-hardening).
-    validate_single_line("title", &args.title)?;
-    validate_single_line("done-when", &args.done_when)?;
-    validate_not_empty("title", &args.title)?;
-    validate_not_empty("done-when", &args.done_when)?;
-    if let Some(items) = &args.body {
-        for (idx, item) in items.iter().enumerate() {
-            let argument = format!("body[{idx}]");
-            validate_single_line(&argument, item)?;
-            // The item as rendered: a bare marker (`- [ ]`) is no item.
-            validate_not_empty(&argument, &strip_bullet_marker(item))?;
-        }
-    }
-    // BE-INPUT-001: the `slug` argument is interpolated verbatim into the
-    // default-body `scenarios/{slug}.md` line, but the other text arguments
-    // above were the only ones screened. Validate it against the slug-grammar
-    // allowlist (BE-INPUT-002) — mirroring `create-scenario` — so a slug like
-    // `x\n## 99. Phantom` cannot smuggle a path segment or a phantom task
-    // heading into tasks.md. Runs before the feature-dir check so the refusal
-    // never touches disk.
-    if let Some(slug) = &args.slug {
-        validate_slug(slug)?;
-    }
-    // Q1 resolution: when body is omitted, slug is required. Refuse cleanly
-    // rather than silently doubling the slug from the title (the bug the
-    // 022/runtime-primitive-structural-bugs scenario closed).
-    if args.body.is_none() && args.slug.is_none() {
-        return Err(PrimitiveError::MissingArgument {
-            primitive: "append-task".into(),
-            argument: "slug".into(),
-            reason:
-                "the default body needs a slug to fill scenarios/{slug}.md; pass either 'slug' or an explicit 'body'"
-                    .into(),
-        });
-    }
+    validate_task_args(args)?;
     let feature_dir = repo.join(&args.feature_path);
     if !feature_dir.is_dir() {
         return Err(PrimitiveError::FeaturePathNotFound {
@@ -309,6 +273,62 @@ fn pending_task_matching(existing: &str, title: &str, items: &[String]) -> Optio
         .map(|section| section.number)
 }
 
+/// Refuse a text argument that would break `tasks.md`'s structure or render
+/// a line, a title or a task with nothing in it, before anything is read.
+fn validate_task_args(args: &AppendTaskArgs) -> Result<()> {
+    // Text arguments are interpolated verbatim into tasks.md line
+    // templates; an embedded newline would smuggle extra markdown
+    // structure (phantom headings, checkboxes, Done-when lines) past the
+    // renderer. Reject rather than flatten — the caller sees exactly
+    // which argument to fix (scenario primitive-robustness-hardening).
+    validate_single_line("title", &args.title)?;
+    validate_single_line("done-when", &args.done_when)?;
+    validate_not_empty("title", &args.title)?;
+    validate_not_empty("done-when", &args.done_when)?;
+    if let Some(items) = &args.body {
+        for (idx, item) in items.iter().enumerate() {
+            let argument = format!("body[{idx}]");
+            validate_single_line(&argument, item)?;
+            // The item as rendered: a bare marker (`- [ ]`) is no item.
+            validate_not_empty(&argument, &strip_bullet_marker(item))?;
+        }
+    }
+    // BE-INPUT-001: the `slug` argument is interpolated verbatim into the
+    // default-body `scenarios/{slug}.md` line, but the other text arguments
+    // above were the only ones screened. Validate it against the slug-grammar
+    // allowlist (BE-INPUT-002) — mirroring `create-scenario` — so a slug like
+    // `x\n## 99. Phantom` cannot smuggle a path segment or a phantom task
+    // heading into tasks.md. Runs before the feature-dir check so the refusal
+    // never touches disk.
+    if let Some(slug) = &args.slug {
+        validate_slug(slug)?;
+    }
+    // Q1 resolution: when body is omitted, slug is required. Refuse cleanly
+    // rather than silently doubling the slug from the title (the bug the
+    // 022/runtime-primitive-structural-bugs scenario closed).
+    if args.body.is_none() && args.slug.is_none() {
+        return Err(PrimitiveError::MissingArgument {
+            primitive: "append-task".into(),
+            argument: "slug".into(),
+            reason:
+                "the default body needs a slug to fill scenarios/{slug}.md; pass either 'slug' or an explicit 'body'"
+                    .into(),
+        });
+    }
+    // An empty `body` with no `slug` renders no item either. The task would
+    // carry no checkbox, so the completion gate, which counts unchecked boxes,
+    // would read its owed work as done.
+    if args.slug.is_none() && args.body.as_ref().is_some_and(Vec::is_empty) {
+        return Err(PrimitiveError::InvalidArgument {
+            primitive: "append-task".into(),
+            argument: "body".into(),
+            reason: "is empty and no slug is supplied, so the task would have no item; pass a body item or a slug"
+                .into(),
+        });
+    }
+    Ok(())
+}
+
 /// Reject a single-line text argument that carries an embedded newline
 /// (`\n` or `\r`). The renderer interpolates these values into one-line
 /// templates; a newline injects task structure.
@@ -374,9 +394,10 @@ fn render_task_block(number: u32, args: &AppendTaskArgs, heading_level: u8) -> S
     for item in task_items(args) {
         let _ = writeln!(out, "- [ ] {item}");
     }
-    // The `(None, None)` case renders no items and is unreachable — run()
-    // refuses that combination before calling this function, so the
-    // invariant is enforced by the caller, not by a panic in render code.
+    // A block with no item is unreachable: run() refuses no `body` with no
+    // `slug`, and an empty `body` with no `slug`, before calling this
+    // function, so the invariant is enforced by the caller, not by a panic in
+    // render code.
     out.push('\n');
     let _ = writeln!(out, "- **Done when**: {}", args.done_when.trim());
     out
@@ -1271,6 +1292,30 @@ mod tests {
         assert!(
             body.contains("- [ ] Implement the behavior described in `scenarios/only-scenario.md`"),
             "{body}"
+        );
+    }
+
+    #[test]
+    fn an_empty_body_without_a_slug_is_refused() {
+        // It would render a task with no checkbox, whose owed work the
+        // completion gate, counting unchecked boxes, reads as done.
+        let tmp = tempdir().unwrap();
+        make_feature_with_spec(tmp.path(), "specs/042-foo", "042 — Foo");
+        let tasks_path = tmp.path().join("specs/042-foo/tasks.md");
+        fs::write(&tasks_path, "# 042 — Foo Tasks\n").unwrap();
+        let original = fs::read_to_string(&tasks_path).unwrap();
+        let mut a = args("specs/042-foo", "Empty body", "it is done.");
+        a.slug = None;
+        a.body = Some(Vec::new());
+        let err = run(&a, tmp.path()).unwrap_err();
+        assert!(
+            matches!(&err, PrimitiveError::InvalidArgument { argument, .. } if argument == "body"),
+            "expected InvalidArgument for body, got {err:?}"
+        );
+        assert_eq!(
+            fs::read_to_string(&tasks_path).unwrap(),
+            original,
+            "tasks.md must be untouched"
         );
     }
 

@@ -25,8 +25,8 @@ The behaviours and the tests that hold them:
   M6  `await_gate_response`'s other-request warning uses `eprintln!` again.
   M7  `await_gate_response`'s other-envelope warning uses `eprintln!` again.
   M8  `run_exec`'s command-not-found line uses `eprintln!` again.
-  M9  `report_broken_links`' first line uses `eprintln!` again.
-  M10 `report_cycles`' first line uses `eprintln!` again.
+  M9  `report_broken_links`' lines use `eprintln!` again.
+  M10 `report_cycles`' lines use `eprintln!` again.
   M11 `read_envelope` decodes a line that is not UTF-8 lossily.
   M12 `read_envelope` fails the walk on a line that is not UTF-8.
 
@@ -101,14 +101,14 @@ MUTATIONS = [
         '--test exec_stderr_gone exec_keeps_its_exit_and_error_envelope',
     ),
     (
-        "M9 report_broken_links' first line panics on a broken stderr",
+        "M9 report_broken_links' lines panic on a broken stderr",
         'src/main.rs',
         'fn report_broken_links(result: &primitives::check_corpus_links::CorpusLinks) {\n    for line in broken_link_lines(result) {\n        warn(format_args!("{line}"));\n',
         'fn report_broken_links(result: &primitives::check_corpus_links::CorpusLinks) {\n    for line in broken_link_lines(result) {\n        eprintln!("{line}");\n',
         '--test exec_stderr_gone check_corpus_links_keeps_its_exit_and_result',
     ),
     (
-        "M10 report_cycles' first line panics on a broken stderr",
+        "M10 report_cycles' lines panic on a broken stderr",
         'src/main.rs',
         'fn report_cycles(cycles: &[Vec<String>]) {\n    for line in cycle_lines(cycles) {\n        warn(format_args!("{line}"));\n',
         'fn report_cycles(cycles: &[Vec<String>]) {\n    for line in cycle_lines(cycles) {\n        eprintln!("{line}");\n',

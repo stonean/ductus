@@ -14,7 +14,7 @@ Registering one is seven sites, and three of them are found only by tests; remov
 - a tool or a `# cli-only:` line in `framework/runtime-tools.txt`
 - a case in `runtime/tests/result_sizes.rs`' `case`, which measures its result, or a not-measured row with its reason; `every_registry_name_has_a_case` fails without one
 
-**A result with two shapes** returns one struct with two flattened `Option` halves, and the halves must never share a key. rmcp 3.11.0 strips a non-object output schema and its structured result for a peer on an older protocol (`strip_non_object_output_for_legacy_peer`), which rules out an untagged enum's `anyOf` root (`prune-tasks`, `prune-plan`), and serde's flatten consumes a shared key even when that half fails. Keep a round-trip test per shape.
+**A result with two shapes** returns one struct with two flattened `Option` halves, and the halves must never share a key. rmcp 3.12.0 strips a non-object output schema and its structured result for a peer on an older protocol (`strip_non_object_output_for_legacy_peer`), which rules out an untagged enum's `anyOf` root (`prune-tasks`, `prune-plan`), and serde's flatten consumes a shared key even when that half fails. Keep a round-trip test per shape.
 
 ## Adding a slash command
 

@@ -5067,7 +5067,8 @@ pub struct AppendTaskArgs {
     /// caller-supplied leading marker (`- `, `- [ ] `, `- [x] `) is stripped
     /// so it cannot double. When omitted, the primitive emits a single default
     /// `- [ ] Implement the behavior described in scenarios/{slug}.md`
-    /// line using the explicit `slug` argument below.
+    /// line using the explicit `slug` argument below. An empty list with no
+    /// `slug` is refused, since the task would carry no item.
     #[arg(long)]
     pub body: Option<Vec<String>>,
     /// Scenario slug rendered as the `scenarios/{slug}.md` pointer line.

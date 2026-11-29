@@ -1045,9 +1045,11 @@ fn emit_exec_error(code: &str, message: &str) {
     }
 }
 
-/// The walker's seed context: the shared session file's keys, with the four
-/// target keys (`feature`, `path`, `scenario`, `scenario-path`) replaced by
-/// the resolution of the process acting as `identity` (spec 062).
+/// The walker's seed context: the shared session file's keys. When the process
+/// acting as `identity` has a record of its own, the five target keys
+/// [`SESSION_TARGET_KEYS`] names (`feature`, `path`, `scenario`,
+/// `scenario-path` and the `set-at` stamp) are dropped, and the first four are
+/// replaced by that process's resolution (spec 062).
 ///
 /// The default file resolves through `paths::session_path` — the newest
 /// existing of `.ductus/session.toml` (spec 049), `.govern/session.toml`
