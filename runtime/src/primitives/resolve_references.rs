@@ -260,12 +260,12 @@ fn classify(
     // missing/unusable path can prove nothing, so it is `not-checked-out`,
     // never `broken`.
     let checkout = resolve_path(repo, &service.path);
-    if !checkout.is_dir() {
+    let Some(specs_root) = usable_checkout(&checkout)? else {
         return Ok((ReferenceOutcome::NotCheckedOut, None));
-    }
+    };
 
     // Reachable checkout: the target spec either resolves or is provably broken.
-    let specs_dir = paths::specs_dir(&checkout)?;
+    let specs_dir = checkout.join(specs_root);
     // A `target` that is not the spec's own file or directory resolves by its
     // own path (scenario `malformed-and-scenario-links-are-reported`).
     if let Some(target) = &entry.target
@@ -280,10 +280,15 @@ fn classify(
     if super::validate_contained(&specs_dir, &format!("{}/spec.md", entry.spec)).is_err() {
         return Ok((ReferenceOutcome::Broken, None));
     }
-    let target = specs_dir.join(&entry.spec).join("spec.md");
-    if !target.is_file() {
+    // The spec's own file, `spec.md` before the single-file `spec-and-plan.md`.
+    let dir = specs_dir.join(&entry.spec);
+    let Some(target) = SPEC_FILES
+        .into_iter()
+        .map(|name| dir.join(name))
+        .find(|path| path.is_file())
+    else {
         return Ok((ReferenceOutcome::Broken, None));
-    }
+    };
 
     Ok(match read_target_status(&target) {
         Some(status) => (ReferenceOutcome::Ok, Some(status)),
@@ -291,17 +296,35 @@ fn classify(
     })
 }
 
+/// The file names a spec's own file takes in its directory, `spec.md` and the
+/// single-file `spec-and-plan.md`, in the order a resolution reads them: the
+/// one list the harvest and the resolution decide a spec's own file by.
+pub(crate) const SPEC_FILES: [&str; 2] = ["spec.md", "spec-and-plan.md"];
+
+/// The spec root of a usable checkout at `checkout`: a directory holding the
+/// spec root its own config names (`specs` by default). Anything else, an
+/// empty directory such as an uninitialised submodule leaves included, is no
+/// checkout, so nothing about a link to it can be proven: a run reads it as
+/// one not checked out, in `resolve-references` and `derive-references` alike.
+///
+/// # Errors
+///
+/// What [`paths::Paths::load`] returns for a checkout config that cannot be
+/// read or parsed, or a `specs-root` it rejects.
+pub(crate) fn usable_checkout(checkout: &Path) -> Result<Option<String>> {
+    if !checkout.is_dir() {
+        return Ok(None);
+    }
+    let root = paths::Paths::load(checkout)?.specs_root;
+    Ok(checkout.join(&root).is_dir().then_some(root))
+}
+
 /// Whether `target`, a path in the checkout, is the spec's own `spec.md` or
 /// `spec-and-plan.md` or its directory, which resolve by the spec's status.
 fn is_own_spec(specs_dir: &Path, checkout: &Path, spec: &str, target: &str) -> bool {
     let target = checkout.join(target.trim_end_matches('/'));
     let dir = specs_dir.join(spec);
-    [
-        dir.clone(),
-        dir.join("spec.md"),
-        dir.join("spec-and-plan.md"),
-    ]
-    .contains(&target)
+    target == dir || SPEC_FILES.into_iter().any(|name| dir.join(name) == target)
 }
 
 /// Classify a reference by its `target`, a path in the reachable `checkout`
@@ -483,6 +506,75 @@ mod tests {
 
         let rec = &run_consumer(repo).references[0];
         assert_eq!(rec.outcome, ReferenceOutcome::NotCheckedOut);
+        assert_eq!(rec.status, None);
+    }
+
+    /// A directory at the registered `path` that holds no spec root, an
+    /// empty one as an uninitialised submodule leaves, one holding other
+    /// files, or one whose config names a root it does not hold, is no usable
+    /// checkout: `not-checked-out`, never `broken` (AC6).
+    #[test]
+    fn a_directory_holding_no_spec_root_is_not_checked_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        seed_consumer(
+            repo,
+            API_TOML,
+            "references:\n  - service: api\n    spec: 003-user\n",
+        );
+        let checkout = repo.join("checkouts/api");
+        std::fs::create_dir_all(&checkout).unwrap();
+        let empty = &run_consumer(repo).references[0];
+        assert_eq!(empty.outcome, ReferenceOutcome::NotCheckedOut, "empty");
+        write_file(&checkout.join("README.md"), "# api\n");
+        write_file(&checkout.join("src/main.rs"), "fn main() {}\n");
+        let other = &run_consumer(repo).references[0];
+        assert_eq!(
+            other.outcome,
+            ReferenceOutcome::NotCheckedOut,
+            "other files"
+        );
+        write_file(
+            &checkout.join(".ductus/config.toml"),
+            "[paths]\nspecs-root = \"governance\"\n",
+        );
+        write_checkout_spec(
+            repo,
+            "checkouts/api",
+            "003-user",
+            "---\nstatus: done\n---\n",
+        );
+        let elsewhere = &run_consumer(repo).references[0];
+        assert_eq!(
+            elsewhere.outcome,
+            ReferenceOutcome::NotCheckedOut,
+            "a root the config names and the checkout does not hold"
+        );
+        std::fs::create_dir_all(checkout.join("governance")).unwrap();
+        let held = &run_consumer(repo).references[0];
+        assert_eq!(held.outcome, ReferenceOutcome::Broken, "its root, no spec");
+    }
+
+    /// A spec in the single-file form, `spec-and-plan.md` with no `spec.md`,
+    /// resolves by its own status, and is `status-unreadable` when that file
+    /// holds none (AC4, AC8; scenario `malformed-and-scenario-links-are-reported`).
+    #[test]
+    fn a_spec_and_plan_spec_resolves_by_its_own_status() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        seed_consumer(
+            repo,
+            API_TOML,
+            "references:\n  - service: api\n    spec: 003-user\n",
+        );
+        let file = repo.join("checkouts/api/specs/003-user/spec-and-plan.md");
+        write_file(&file, "---\nstatus: done\n---\n# U\n");
+        let rec = &run_consumer(repo).references[0];
+        assert_eq!(rec.outcome, ReferenceOutcome::Ok);
+        assert_eq!(rec.status.as_deref(), Some("done"));
+        write_file(&file, "# U, no frontmatter\n");
+        let rec = &run_consumer(repo).references[0];
+        assert_eq!(rec.outcome, ReferenceOutcome::StatusUnreadable);
         assert_eq!(rec.status, None);
     }
 

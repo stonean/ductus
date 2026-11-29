@@ -65,6 +65,8 @@ fn build_fixture(
             &dir.join(rel).join(".ductus/config.toml"),
             &format!("[paths]\nspecs-root = \"{root}\"\n"),
         );
+        // A usable checkout holds the spec root its config names.
+        fs::create_dir_all(dir.join(rel).join(root)).unwrap();
     }
     for spec in specs {
         write(
@@ -152,10 +154,6 @@ const CONFIG_NOT_CHECKED_OUT: &str = "\
 repo = \"https://github.com/acme/api\"
 path = \"checkouts/absent\"
 ";
-
-fn spec_with(body: &str) -> String {
-    format!("---\nstatus: done\ndependencies: []\n---\n\n{body}\n")
-}
 
 #[test]
 fn registered_service_with_matching_root_agrees() {
@@ -777,7 +775,6 @@ fn dependencies_frontmatter_is_never_touched() {
     run_primitive(dir.path(), &["--write"]);
     let body = fs::read_to_string(dir.path().join("specs/001-a/spec.md")).unwrap();
     assert!(body.contains("dependencies: [002-b, 003-c]"), "{body}");
-    let _ = spec_with("");
 }
 
 #[test]

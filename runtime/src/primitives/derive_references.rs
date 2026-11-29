@@ -112,12 +112,15 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::primitives::resolve_references::{held_entries, load_services};
+use crate::primitives::resolve_references::{
+    SPEC_FILES, held_entries, load_services, usable_checkout,
+};
 use crate::primitives::spec_links::{
     continues_key, flow_value_end, frontmatter_parses, harvestable_lines,
     has_unterminated_frontmatter, is_frontmatter_fence,
 };
-use crate::primitives::{PrimitiveError, ReadSnapshot, Result, inline_code_spans};
+use crate::primitives::write_review::yaml_string;
+use crate::primitives::{PrimitiveError, ReadSnapshot, Result, inline_code_spans, resolve_path};
 use crate::schema::paths;
 use crate::schema::primitives::{
     DeriveReferencesArgs, DeriveReferencesResult, ListsForm, NotExamined,
@@ -430,18 +433,10 @@ fn load_registry(repo: &Path) -> Result<BTreeMap<String, RegisteredService>> {
         // committed config, and only the fixed name `.ductus/config.toml` is
         // read from it, for its `specs-root`; a project base would defeat the
         // feature.
-        let candidate = Path::new(&entry.path);
-        let resolved = if candidate.is_absolute() {
-            candidate.to_path_buf()
-        } else {
-            repo.join(candidate)
-        };
-        let checkout = resolved.is_dir().then_some(resolved);
-        // Reachable checkout → require that checkout's own root. Unreachable
-        // → `None`, the permissive tier.
-        let specs_root = checkout
-            .map(|dir| paths::Paths::load(&dir).map(|layout| layout.specs_root))
-            .transpose()?;
+        // Reachable checkout, one holding the spec root its own config names,
+        // as `resolve-references` decides it → require that root. Unreachable,
+        // an empty directory included → `None`, the permissive tier.
+        let specs_root = usable_checkout(&resolve_path(repo, &entry.path))?;
         registry.insert(
             services::normalize_repo(&entry.repo),
             RegisteredService { alias, specs_root },
@@ -592,10 +587,9 @@ fn slug_positions(url: &str) -> impl Iterator<Item = SlugPosition<'_>> {
                 return None;
             }
             let tail = &after_root[slug_end..];
-            // Longest filename alternative first, mirroring awk's leftmost-longest.
-            let anchored = tail.strip_prefix('/').is_some_and(|tail| {
-                tail.starts_with("spec-and-plan.md") || tail.starts_with("spec.md")
-            });
+            let anchored = tail
+                .strip_prefix('/')
+                .is_some_and(|tail| SPEC_FILES.into_iter().any(|name| tail.starts_with(name)));
             let file_end = tail.find(['#', '?']).unwrap_or(tail.len());
             Some(SlugPosition {
                 idx,
@@ -670,7 +664,12 @@ fn is_own_spec(path: &str, root: &str, slug: &str) -> bool {
         .strip_prefix(root)
         .and_then(|rest| rest.strip_prefix('/'))
         .and_then(|rest| rest.strip_prefix(slug))
-        .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))
+        .is_some_and(|rest| {
+            rest.is_empty()
+                || rest
+                    .strip_prefix('/')
+                    .is_some_and(|name| SPEC_FILES.contains(&name))
+        })
 }
 
 /// Whether `entry`, held in the spec's `references:` block, covers `url`: the
@@ -816,14 +815,16 @@ fn build_block(records: &[Reference]) -> Option<Vec<String>> {
         return None;
     }
     let mut lines = vec!["references:".to_string()];
+    // Each value is quoted where a plain scalar would not read back as the
+    // same string: an alias `null` or `42`, a `target` ending in `:`.
     for (service, slug, target) in records {
         match service {
-            Some(alias) => lines.push(format!("  - service: {alias}")),
+            Some(alias) => lines.push(format!("  - service: {}", yaml_string(alias))),
             None => lines.push("  - service: null".to_string()),
         }
-        lines.push(format!("    spec: {slug}"));
+        lines.push(format!("    spec: {}", yaml_string(slug)));
         if let Some(target) = target {
-            lines.push(format!("    target: {target}"));
+            lines.push(format!("    target: {}", yaml_string(target)));
         }
     }
     Some(lines)
@@ -1810,6 +1811,64 @@ mod tests {
             );
             assert_eq!(std::fs::read_to_string(&path).unwrap(), derived, "{label}");
         }
+    }
+
+    /// A registered path that is no usable checkout, an empty directory or
+    /// one without the spec root its config names, reads as unreachable, as
+    /// `resolve-references` reads it, so a run there keeps the held block
+    /// rather than deriving against a default root (AC6).
+    #[test]
+    fn a_directory_holding_no_spec_root_is_no_reachable_checkout() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(
+            tmp.path().join(".ductus/config.toml"),
+            "[services.api]\nrepo = \"https://github.com/acme/api\"\npath = \"checkouts/api\"\n",
+        )
+        .unwrap();
+        let checkout = tmp.path().join("checkouts/api");
+        let root_of = |repo: &Path| {
+            load_registry(repo).unwrap()[&services::normalize_repo("https://github.com/acme/api")]
+                .specs_root
+                .clone()
+        };
+        assert_eq!(root_of(tmp.path()), None, "missing");
+        std::fs::create_dir_all(&checkout).unwrap();
+        assert_eq!(root_of(tmp.path()), None, "empty");
+        std::fs::create_dir_all(checkout.join(".ductus")).unwrap();
+        std::fs::write(
+            checkout.join(".ductus/config.toml"),
+            "[paths]\nspecs-root = \"governance\"\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(checkout.join("specs")).unwrap();
+        assert_eq!(root_of(tmp.path()), None, "a root it does not hold");
+        std::fs::create_dir_all(checkout.join("governance")).unwrap();
+        assert_eq!(root_of(tmp.path()), Some("governance".to_string()));
+    }
+
+    /// A value a plain scalar would not read back, an alias `null` or `42`
+    /// or a `target` ending in `:`, is quoted, so the block parses and the
+    /// next run reads back the entries it wrote.
+    #[test]
+    fn a_value_a_plain_scalar_would_retype_is_quoted_and_reads_back() {
+        let records: Vec<Reference> = vec![
+            (Some("null".into()), "003-user".into(), None),
+            (Some("42".into()), "004-order".into(), None),
+            (
+                Some("api".into()),
+                "003-user".into(),
+                Some("specs/003-user/scenarios/edge.md:".into()),
+            ),
+        ];
+        let spliced = splice_references(&spec("body"), &records);
+        assert!(spliced.contains("  - service: \"null\"\n"), "{spliced}");
+        assert!(
+            spliced.contains("    target: \"specs/003-user/scenarios/edge.md:\"\n"),
+            "{spliced}"
+        );
+        assert!(spliced.contains("  - service: api\n"), "{spliced}");
+        assert_eq!(held_references(&spliced), records);
     }
 
     #[test]

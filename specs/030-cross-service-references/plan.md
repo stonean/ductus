@@ -38,9 +38,9 @@ The outcome is decided by deterministic predicates — no prose read for intent:
 
 | Outcome | Predicate |
 | --- | --- |
-| `ok` | service registered, checkout path exists, target `spec.md` exists, `status` present and in the allowed set → record the status |
+| `ok` | service registered, checkout usable (a directory holding its configured spec root), the spec's `spec.md`, or else its `spec-and-plan.md`, exists, `status` present and in the allowed set → record the status |
 | `unregistered` | href repo matches no `[services]` entry |
-| `not-checked-out` | registered, but `path` missing / not a usable checkout |
+| `not-checked-out` | registered, but `path` missing / not a usable checkout (no directory holding the spec root its own config names) |
 | `broken` | registered + reachable, but the target does not exist: the spec (renamed/deleted/mistyped), or the link's `target` path (a wrong root segment, a mistyped file name), or a `target` that leaves the checkout |
 | `status-unreadable` | target file exists but `status` is missing / malformed YAML / out of the allowed set / the link's `target` is another existing file, a scenario or a plan (no status) |
 
@@ -100,6 +100,8 @@ The command adds surface: a source under `framework/commands/`, wiring through t
 | `runtime/tests/cross_service.rs` | Create | Pins `resolve-references`' records to the goldens |
 | `runtime/tests/derive_references_golden.rs` | Modify | Pins `derive-references`' output to its goldens |
 | `runtime/tests/golden/derive-generators/refs-directory-link.md`, `runtime/tests/golden/derive-generators/refs-mistyped-file.md`, `runtime/tests/golden/derive-generators/refs-no-feature-dir.md`, `runtime/tests/golden/derive-generators/refs-scenario-link.md`, `runtime/tests/golden/derive-generators/refs-unreachable-anchored-only.md`, `runtime/tests/golden/derive-generators/refs-wrong-root-harvested.md` | Create | Goldens for the links the scenario `malformed-and-scenario-links-are-reported` harvests or leaves out |
+| `runtime/tests/golden/derive-generators/refs-branch-refs.md` | Modify | The golden for links on branch refs, a ref holding `/` included |
+| `scripts/mutation/owner-reviews-067.py` | Modify | Re-anchor 067's mutant on `derive_references.rs` |
 | `runtime/src/primitives/dashboard.rs` | Modify | The References readout, naming a reference's `target` |
 | `runtime/src/schema/descriptions.rs` | Modify | The `derive-references` and `resolve-references` descriptions |
 | `framework/reference/analyze.md` | Modify | Step 13's outcome mapping, a `target` path's outcomes included |

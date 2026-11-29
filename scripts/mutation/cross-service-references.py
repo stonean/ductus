@@ -20,10 +20,14 @@ checkout keeps (scenario `unreachable-services-keep-their-entries`): the keep
 (M41, M42, M52), which held entries cover a link (M43 to M47), and the
 not-examined list (M48, M49, M51, M53, M54) and its reader (M72); and the
 repo a link is to and where its path begins, whatever segments its branch ref
-holds (M61 to M71), its path ending at a query or an anchor (M73). M1 and M2
+holds (M61 to M71), its path ending at a query or an anchor (M73); and the
+fifth review's fixes: a spec holding only `spec-and-plan.md` resolving by its
+status (M74), a usable checkout holding its spec root, in the resolution
+and the harvest (M75, M76), and the derived block quoting a value a plain
+scalar would not read back (M77, M78). M1 and M2
 are task 14's, M3 to M6 task 15's, M7 to M22 task 16's, M23 to M39 task 17's,
 M40 the fourth review's, M41 to M54 task 18's, M61 to M72 tasks 19's and 20's,
-and M73 task 21's.
+M73 task 21's, and M74 to M78 the fifth review's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -236,15 +240,15 @@ MUTATIONS = [
     (
         "M29 a bare link to the spec's directory is not its own entry",
         'src/primitives/derive_references.rs',
-        '        .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))',
-        '        .is_some_and(|rest| matches!(rest, "/spec.md" | "/spec-and-plan.md"))',
+        '            rest.is_empty()\n                || rest\n',
+        '            rest\n',
         'derive_references::tests::a_link_to_the_specs_own_file_or_directory_carries_no_target',
     ),
     (
         "M30 a link to the spec's spec-and-plan.md is not its own entry",
-        'src/primitives/derive_references.rs',
-        '        .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))',
-        '        .is_some_and(|rest| matches!(rest, "" | "/spec.md"))',
+        'src/primitives/resolve_references.rs',
+        'pub(crate) const SPEC_FILES: [&str; 2] = ["spec.md", "spec-and-plan.md"];',
+        'pub(crate) const SPEC_FILES: [&str; 1] = ["spec.md"];',
         'derive_references::tests::a_link_to_the_specs_own_file_or_directory_carries_no_target',
     ),
     (
@@ -264,7 +268,7 @@ MUTATIONS = [
     (
         'M33 the references block never writes a target',
         'src/primitives/derive_references.rs',
-        '            lines.push(format!("    target: {target}"));',
+        '            lines.push(format!("    target: {}", yaml_string(target)));',
         '            let _ = target;',
         'derive_references::tests::a_target_is_written_after_spec_and_only_when_present',
     ),
@@ -498,5 +502,40 @@ MUTATIONS = [
         "        .filter(move |&(idx, c)| c == '/' && idx < path_end)",
         "        .filter(move |&(_, c)| c == '/')",
         'derive_references::tests::no_position_after_a_links_query_or_anchor_derives_an_entry',
+    ),
+    (
+        'M74 a spec holding only spec-and-plan.md is not resolved by its status',
+        'src/primitives/resolve_references.rs',
+        '    let Some(target) = SPEC_FILES\n        .into_iter()\n',
+        '    let Some(target) = ["spec.md"]\n        .into_iter()\n',
+        'resolve_references::tests::a_spec_and_plan_spec_resolves_by_its_own_status',
+    ),
+    (
+        'M75 a directory holding no spec root is a usable checkout',
+        'src/primitives/resolve_references.rs',
+        '    Ok(checkout.join(&root).is_dir().then_some(root))\n',
+        '    Ok(Some(root))\n',
+        'resolve_references::tests::a_directory_holding_no_spec_root_is_not_checked_out',
+    ),
+    (
+        'M76 derive-references reads any directory as a reachable checkout',
+        'src/primitives/derive_references.rs',
+        '        let specs_root = usable_checkout(&resolve_path(repo, &entry.path))?;\n',
+        '        let resolved = resolve_path(repo, &entry.path);\n        let specs_root = resolved\n            .is_dir()\n            .then(|| paths::Paths::load(&resolved).map(|layout| layout.specs_root))\n            .transpose()?;\n',
+        'derive_references::tests::a_directory_holding_no_spec_root_is_no_reachable_checkout',
+    ),
+    (
+        'M77 a service alias is written bare',
+        'src/primitives/derive_references.rs',
+        '            Some(alias) => lines.push(format!("  - service: {}", yaml_string(alias))),\n',
+        '            Some(alias) => lines.push(format!("  - service: {alias}")),\n',
+        'derive_references::tests::a_value_a_plain_scalar_would_retype_is_quoted_and_reads_back',
+    ),
+    (
+        'M78 a target is written bare',
+        'src/primitives/derive_references.rs',
+        '            lines.push(format!("    target: {}", yaml_string(target)));\n',
+        '            lines.push(format!("    target: {target}"));\n',
+        'derive_references::tests::a_value_a_plain_scalar_would_retype_is_quoted_and_reads_back',
     ),
 ]

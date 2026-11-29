@@ -31,7 +31,7 @@ Constraints:
 
 - `repo` values should be unique across entries; a duplicate `repo` under two aliases is a registry-validation finding (the match becomes ambiguous): `resolve-references` reports it as its description states (`ductus resolve-references --help`), and `/{project}:analyze` reports it as an Advisory finding.
 - **Identity is the normalized `repo`, not the literal string.** Matching strips a trailing `/` and a trailing `.git`, so `https://h/o/r`, `https://h/o/r/` and `https://h/o/r.git` are one service (`services::normalize_repo`). Uniqueness above is therefore a claim about the *normalized* value. Two aliases whose `repo` values differ only by those suffixes are the same service: the harvester keys the registry by the normalized URL, so the alias that sorts last wins and references harvest under it. `Services::duplicate_repos` groups by the same function, which is how `duplicate-repos` reports that shape (`ductus resolve-references --help`).
-- `path` is not required to exist on disk — a missing path yields the `not-checked-out` outcome at resolution time, not a config error.
+- `path` is not required to exist on disk — a missing path, or a directory that is no usable checkout (one not holding the spec root its own config names, `specs` by default), yields the `not-checked-out` outcome at resolution time, not a config error.
 - An entry whose `repo` or `path` is absent or empty, an empty value counting as absent, halts every reader of the registry, naming the alias, the field and the file, and so does a config that does not parse (`CFG-ENV-003`, `CFG-ENV-008`). A key other than the three above is named in a warning and never halts.
 
 ## Cross-service reference
@@ -67,7 +67,7 @@ Produced by the `resolve-references` primitive for each reference. The outcome i
 | --- | --- | --- |
 | `ok` | Registered, reachable, target resolves, `status` readable and in-set | the linked lifecycle status |
 | `unregistered` | href repo matches no `[services]` entry — referencing without the registry | — (not attempted) |
-| `not-checked-out` | Registered, but `path` is missing or not a usable checkout | — (`unknown`, informational) |
+| `not-checked-out` | Registered, but `path` is missing or not a usable checkout: a directory holding the spec root its own config names, `specs` by default | — (`unknown`, informational) |
 | `broken` | Registered + reachable, but the target does not exist: the spec, or the link's `target` path (a wrong root segment, a mistyped file name, a mistyped slug); a `target` that leaves the checkout (`..`, an absolute path or a link) is `broken` and never read | — (`/{project}:analyze` Advisory finding) |
 | `status-unreadable` | Target file exists but `status` is missing / malformed / out-of-set, or the link's `target` is another existing file there (a scenario, a plan) | — (`unknown`, surfaced) |
 

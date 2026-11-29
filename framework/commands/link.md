@@ -79,7 +79,7 @@ The `register-service` primitive performs it, so a host walking this command and
 ### List the registry
 
 - Read the active config file (Scope Boundaries). If `[services]` is absent or empty, report that no services are registered and show the register form (`/{project}:link <alias> <repo> <path>`).
-- Otherwise, for each registered service show its alias, `repo`, `path`, the `description` when present, and a resolution-health line: **resolves** when the `path` exists as a checkout, **not checked out** when it is missing or unusable. Listing reads only the registry and the existence of each local `path` — it does not read linked specs or touch the network.
+- Otherwise, for each registered service show its alias, `repo`, `path`, the `description` when present, and a resolution-health line: **resolves** when the `path` is a usable checkout, a directory holding the spec root its own config names (`specs` by default), **not checked out** when it is missing or unusable. Listing reads only the registry, each local `path` and the config it holds — it does not read linked specs or touch the network.
 
 ### Notes
 

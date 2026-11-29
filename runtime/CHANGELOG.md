@@ -241,13 +241,13 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   service that is aimed at one of its specs by a path other than `spec.md`, and
   `resolve-references` classifies it by that path (spec 030, scenario
   `malformed-and-scenario-links-are-reported`; the agent's recommendation,
-  adopted by the operator, 2026-11-28).** A link whose path holds a
-  feature-directory segment directly under the checkout's spec root, with any
-  tail or none, or under any one segment before `spec.md` or
+  adopted by the operator, 2026-11-28).** A link whose path, after the repo
+  and any branch ref, begins with a feature-directory segment directly under
+  the checkout's spec root, with any tail or none, or under any one segment before `spec.md` or
   `spec-and-plan.md`, now enters the `references:` index: a link to a
   scenario or a plan, a mistyped file name, a bare directory, and a link
   under a root the service does not have, which was dropped before. A link
-  with no feature-directory segment, such as a README, stays out. Such an
+  whose path begins otherwise, such as a README, stays out. Such an
   entry gains an optional `target`, the link's path in the service's repo
   after the branch ref, written only when the link is not the spec's own
   `spec.md` or `spec-and-plan.md` under that root or a bare link to its
@@ -490,6 +490,36 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
+- **BREAKING: `resolve-references` and `derive-references` read a registered
+  path holding no spec root as a service not checked out (spec 030; 030's
+  fifth review, 2026-11-29; the agent's recommendation, adopted by the
+  operator).** A checkout was any directory at the registered `path`, so an
+  empty one, as an uninitialised submodule leaves, resolved every reference
+  `broken`, an analyze finding, and `derive-references` harvested against the
+  default root `specs`, rewriting the `references:` block a run with the
+  checkout derived. A usable checkout is now a directory holding the spec root
+  its own config names, `specs` by default; any other is `not-checked-out`,
+  `unknown (service not checked out)`, and a `derive-references` run there
+  keeps the block's entries and names the spec in `not-examined`. Breaking for
+  an adopter whose block was derived against such a directory: its entries can
+  differ from those a run with the checkout derives, which reports the drift.
+- **`resolve-references` resolves a spec in the single-file form by its own
+  status (spec 030, scenario `malformed-and-scenario-links-are-reported`;
+  030's fifth review, 2026-11-29).** An entry with no `target`, and one naming
+  the spec's own file, read the spec's `spec.md` alone, so a linked spec
+  holding only `spec-and-plan.md` was `broken`, an analyze finding, with its
+  status unread. It now reads `spec.md`, else `spec-and-plan.md`: `ok` with
+  its status, or `status-unreadable` when that file holds none. The harvest
+  and the resolution decide a spec's own file by one list.
+- **BREAKING: `derive-references` quotes a value a plain YAML scalar would not
+  read back (spec 030; 030's fifth review, 2026-11-29).** A `service` alias,
+  a `spec` and a `target` were written bare, so a link whose path ends in `:`
+  derived a block that did not parse, reported `unwritable` with advice to
+  edit a derived key by hand, and an alias `null` read back as no service,
+  `unregistered`. Such a value is now double-quoted, as `write-review` quotes
+  its own; every other entry is unchanged byte for byte. Breaking for an
+  adopter with an alias a plain scalar retypes, such as `42` or `true`:
+  `derive-references` reports drift until it re-derives.
 - **BREAKING: `derive-references` reads no path segment in a link's query or
   anchor (spec 030, task 21).** Every `/` of a link was tried as a path
   segment, so `…/blob/main/README.md?file=/specs/003-user/spec.md` derived
