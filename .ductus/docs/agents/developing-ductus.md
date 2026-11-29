@@ -127,6 +127,8 @@ A criterion saying a rule file's claims match the current text of the documents 
 
 On 2026-11-27 050's review, 37 entries and 1.89 MB read whole, took seven passes parts of about 500 KB with the rule files, `primitives.rs` and `write_review.rs` each split at an item boundary across two parts, finishing at 305K to 434K tokens with their re-runs over the fix diff, and two criteria parts at 125K to 168K (the agent's recommendation, adopted by the operator). `runtime/CHANGELOG.md`'s released history stays unread there, as published notes that stay as written.
 
+On 2026-11-29 022's review, 29 entries and 2.59 MB read whole (the operator's decision), took nine passes parts by behaviour of about 550 KB with the rule files, finishing at 325K to 450K tokens with their re-runs over the fix diff, and one criteria part at 220K to 241K. Give the passes the stored decisions on in-scope files as `process-decisions` reports them, run with every part's fired keys and `--since`, never by a path regex over the keys: 18 keys carrying a line suffix or another form were missed that way, and 10 more joined the scope through the run's own fixes, each expiring until its part was sent back.
+
 **When one commit reopens several specs, review their shared window once in depth and let each later review read only what changed since.** It also reads its artifacts and deliverable; its Summary says so. Carry the newest record's in-scope, still-holding `decisions:` with byte-identical text and disposition. Reviewers use `git show`.
 
 In one shared tree:

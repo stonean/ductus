@@ -14,7 +14,7 @@
 #                     release (moving it is a Cargo.toml and code change).
 #   3. toolchain    — runtime/rust-toolchain.toml pins an older channel than
 #                     the latest stable Rust.
-#   4. advisories   — `cargo audit` reports a vulnerability (runtime/audit.toml
+#   4. advisories   — `cargo audit` reports a vulnerability (runtime/.cargo/audit.toml
 #                     still governs what is ignored).
 #   5. pins         — a CI input the lockfile does not cover has fallen behind
 #                     what its upstream publishes, or is not pinned at all

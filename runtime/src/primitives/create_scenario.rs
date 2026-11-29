@@ -45,7 +45,9 @@ pub fn run(args: &CreateScenarioArgs, repo: &Path) -> Result<CreateScenarioResul
     let dest = scenarios_dir.join(format!("{}.md", args.slug));
     let body = render(args);
     if !write_new_atomic(&dest, &body)? {
-        return Err(PrimitiveError::ScenarioConflict { path: dest });
+        return Err(PrimitiveError::ScenarioConflict {
+            path: PathBuf::from(rel_path(&dest, repo)),
+        });
     }
     Ok(CreateScenarioResult {
         created: rel_path(&dest, repo),
@@ -185,7 +187,13 @@ mod tests {
         let err = run(&args("specs/042-foo", "dupe", None), tmp.path()).unwrap_err();
         match err {
             PrimitiveError::ScenarioConflict { path } => {
-                assert!(path.ends_with("specs/042-foo/scenarios/dupe.md"));
+                // The project-relative path, as the success arm reports it,
+                // never the absolute one.
+                assert_eq!(path, PathBuf::from("specs/042-foo/scenarios/dupe.md"));
+                assert_eq!(
+                    PrimitiveError::ScenarioConflict { path }.to_string(),
+                    "scenario already exists: specs/042-foo/scenarios/dupe.md"
+                );
             }
             other => panic!("expected ScenarioConflict, got {other:?}"),
         }

@@ -151,8 +151,8 @@ MUTATIONS = [
     (
         'M19 a path through a link outside the project is probed and held in review scope',
         'src/primitives/compute_review_scope.rs',
-        '        !super::leaves_project(repo, path) && repo.join(path).symlink_metadata().is_ok()\n',
-        '        repo.join(path).symlink_metadata().is_ok()\n',
+        '    for path in paths.filter(|path| still_on_disk(repo, path)) {\n',
+        '    for path in paths.filter(|path| repo.join(path).symlink_metadata().is_ok()) {\n',
         'compute_review_scope::tests::a_path_through_a_link_outside_the_project_is_not_held_in_scope',
     ),
     (

@@ -220,7 +220,7 @@ jobs:
   # Dependency vulnerability scan (BE-DEPS-001). Fails on any RUSTSEC
   # advisory affecting the resolved Cargo.lock graph; a deliberate
   # exception requires an `[advisories] ignore` entry in
-  # runtime/audit.toml with a justification comment naming the RUSTSEC
+  # runtime/.cargo/audit.toml with a justification comment naming the RUSTSEC
   # id and the revisit condition.
   audit:
     name: cargo audit (ubuntu-latest)

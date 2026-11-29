@@ -66,7 +66,7 @@ Three pieces, each independently testable.
 Slash command markdown files in `framework/commands/*.md` are rewritten so the existing Instructions section IS the procedure — no separate Procedure block, no twin maintenance. The runtime parses the prose directly, using these conventions:
 
 - **Numbered steps** (`1.`, `2.`, ...) are procedure steps. Sub-numbering (`1.1`, `1.2`) marks sub-steps.
-- **Backtick-quoted primitive names** inside a step (e.g., `` `read-spec` ``, `` `mark-task` ``, `` `derive-boundary` ``) are primitive calls. The full primitive set is enumerated in [The primitive library](#the-primitive-library) below.
+- **Backtick-quoted primitive names** inside a step (e.g., `` `read-spec` ``, `` `mark-task` ``, `` `derive-boundary` ``) are primitive calls. [The primitive library](#the-primitive-library) below summarizes the primitives; the set is `PRIMITIVE_REGISTRY` in `runtime/src/schema/registry.rs`.
 - **HTML-comment extension-point markers** (e.g., `<!-- llm:writeCode -->`, `<!-- llm:askClarifyQuestion -->`) mark the seams where the runtime invokes the LLM. The named identifier matches an entry in [LLM extension points](#llm-extension-points).
 
 A reader walking the prose finds the conventions unobtrusive and the prose human-readable. The runtime reads the same prose and extracts structure. There is no second source of truth to drift from.
@@ -114,7 +114,7 @@ The runtime binary exposes two interfaces to the pipeline. Agent hosts pick whic
 
 ### MCP server
 
-Invoked as `ductus mcp`. Exposes every primitive in [The primitive library](#the-primitive-library) but `run-generator` as an MCP tool (task 14). Any MCP-capable agent host (Claude Code, Pi, future hosts) connects without per-host integration code. The LLM walks the slash command prose as the orchestrator and calls MCP primitives for each operation that has one. Wall-clock improvement is moderate — each primitive call is assumed (not measured here) to take microseconds instead of LLM-cognitive-seconds — but the LLM's decide-which-primitive-and-read-the-result orchestration loop remains.
+Invoked as `ductus mcp`. Exposes every primitive in `PRIMITIVE_REGISTRY` (`runtime/src/schema/registry.rs`; [The primitive library](#the-primitive-library) summarizes them) but `run-generator` as an MCP tool (task 14). Any MCP-capable agent host (Claude Code, Pi, future hosts) connects without per-host integration code. The LLM walks the slash command prose as the orchestrator and calls MCP primitives for each operation that has one. Wall-clock improvement is moderate — each primitive call is assumed (not measured here) to take microseconds instead of LLM-cognitive-seconds — but the LLM's decide-which-primitive-and-read-the-result orchestration loop remains.
 
 This surface satisfies §runtime-boundary principle 5 ("MCP is the seam"). It is the universal-compatibility face of the runtime.
 
@@ -212,7 +212,7 @@ Each command's rewrite:
 
 - Preserves the command's existing behavior — same primitives invoked, same gates, same order.
 - Adopts strict numbered-step format with sub-numbering for sub-steps.
-- Quotes every primitive call in backticks, using a name from [The primitive library](#the-primitive-library).
+- Quotes every primitive call in backticks, using a name from `PRIMITIVE_REGISTRY` (`runtime/src/schema/registry.rs`; [The primitive library](#the-primitive-library) summarizes them).
 - Marks every LLM seam with an HTML-comment extension-point marker, using a name from [LLM extension points](#llm-extension-points).
 - Passes the parseability check after the edit.
 

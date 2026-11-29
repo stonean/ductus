@@ -766,9 +766,7 @@ fn hold_in_scope<'a>(
 ) {
     // A path that leaves the project, by a `..`, an absolute form or a link,
     // is not probed: it stays where it was (`BE-INPUT-004`).
-    for path in paths.filter(|path| {
-        !super::leaves_project(repo, path) && repo.join(path).symlink_metadata().is_ok()
-    }) {
+    for path in paths.filter(|path| still_on_disk(repo, path)) {
         excluded.remove(path);
         scope.insert(path.clone());
     }

@@ -103,15 +103,15 @@ MUTATIONS = [
     (
         "M9 report_broken_links' first line panics on a broken stderr",
         'src/main.rs',
-        '        warn(format_args!(\n            "broken link: {}:{} -> `{}` — {}",\n            link.path, link.line, link.target, link.guidance\n        ));\n',
-        '        eprintln!(\n            "broken link: {}:{} -> `{}` — {}",\n            link.path, link.line, link.target, link.guidance\n        );\n',
+        'fn report_broken_links(result: &primitives::check_corpus_links::CorpusLinks) {\n    for line in broken_link_lines(result) {\n        warn(format_args!("{line}"));\n',
+        'fn report_broken_links(result: &primitives::check_corpus_links::CorpusLinks) {\n    for line in broken_link_lines(result) {\n        eprintln!("{line}");\n',
         '--test exec_stderr_gone check_corpus_links_keeps_its_exit_and_result',
     ),
     (
         "M10 report_cycles' first line panics on a broken stderr",
         'src/main.rs',
-        '            warn(format_args!("cycle: {} -> {first}", cycle.join(" -> ")));\n',
-        '            eprintln!("cycle: {} -> {first}", cycle.join(" -> "));\n',
+        'fn report_cycles(cycles: &[Vec<String>]) {\n    for line in cycle_lines(cycles) {\n        warn(format_args!("{line}"));\n',
+        'fn report_cycles(cycles: &[Vec<String>]) {\n    for line in cycle_lines(cycles) {\n        eprintln!("{line}");\n',
         '--test exec_stderr_gone derive_dependencies_keeps_its_exit_and_result',
     ),
     (

@@ -980,6 +980,8 @@ fn exec_link_walks_to_its_end_and_writes_the_registered_service() {
     .unwrap();
     write_procedure_repo(tmp.path(), "link", &command);
     fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+    // The checkout exists, so the registration warns of nothing.
+    fs::create_dir_all(tmp.path().join("api")).unwrap();
     let before = "[paths]\nspecs-root = \"specs\"\n\n[services.web]\nrepo = \"https://github.com/acme/web\"\npath = \"../web\"\n";
     fs::write(tmp.path().join(".ductus/config.toml"), before).unwrap();
     fs::write(
@@ -1004,7 +1006,7 @@ fn exec_link_walks_to_its_end_and_writes_the_registered_service() {
     let mut stdin = child.stdin.take().unwrap();
     stdin
         .write_all(
-            b"{\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"alias\":\"api\",\"repo\":\"https://github.com/acme/api\",\"path\":\"../api\",\"description\":\"owns the data models\"}}\n",
+            b"{\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"alias\":\"api\",\"repo\":\"https://github.com/acme/api\",\"path\":\"api\",\"description\":\"owns the data models\"}}\n",
         )
         .unwrap();
     drop(stdin);
@@ -1051,8 +1053,93 @@ fn exec_link_walks_to_its_end_and_writes_the_registered_service() {
     assert_eq!(
         fs::read_to_string(tmp.path().join(".ductus/config.toml")).unwrap(),
         format!(
-            "{before}\n[services.api]\nrepo = \"https://github.com/acme/api\"\npath = \"../api\"\ndescription = \"owns the data models\"\n"
+            "{before}\n[services.api]\nrepo = \"https://github.com/acme/api\"\npath = \"api\"\ndescription = \"owns the data models\"\n"
         )
+    );
+}
+
+/// A registration's warnings never refuse it, and under `exec` each reaches
+/// the stream as one `progress` envelope naming `register-service` and the
+/// step, before the walk completes (scenario
+/// `link-registration-is-an-extension-point`: a duplicate repo is "warned and
+/// allowed"). Here the repo is another alias's and the path has no directory,
+/// and the registration is still written.
+#[test]
+fn exec_link_emits_a_registrations_warnings_as_progress() {
+    ensure_binary_built();
+    let tmp = tempfile::tempdir().unwrap();
+    let command = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/link.md"),
+    )
+    .unwrap();
+    write_procedure_repo(tmp.path(), "link", &command);
+    fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+    let before = "[services.web]\nrepo = \"https://github.com/acme/web\"\npath = \"../web\"\n";
+    fs::write(tmp.path().join(".ductus/config.toml"), before).unwrap();
+
+    let mut child = ductus_command(runtime_binary())
+        .args(["exec", "link"])
+        .current_dir(tmp.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn runtime");
+    let mut stdin = child.stdin.take().unwrap();
+    stdin
+        .write_all(
+            b"{\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"alias\":\"api\",\"repo\":\"https://github.com/acme/web\",\"path\":\"no-such-checkout\"}}\n",
+        )
+        .unwrap();
+    drop(stdin);
+
+    let stdout = child.stdout.take().unwrap();
+    let envelopes: Vec<Value> = BufReader::new(stdout)
+        .lines()
+        .map(Result::unwrap)
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| serde_json::from_str(&line).unwrap())
+        .collect();
+    let status = child.wait().unwrap();
+    assert!(status.success(), "exit: {status:?}: {envelopes:?}");
+    let warnings: Vec<&Value> = envelopes
+        .iter()
+        .filter(|envelope| {
+            envelope["type"] == "progress"
+                && envelope["primitive"] == "register-service"
+                && envelope["message"]
+                    .as_str()
+                    .is_some_and(|text| !text.starts_with("dispatching"))
+        })
+        .collect();
+    assert_eq!(warnings.len(), 2, "{envelopes:?}");
+    assert!(
+        warnings[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("already registered as [services.web]"),
+        "{envelopes:?}"
+    );
+    assert!(
+        warnings[1]["message"]
+            .as_str()
+            .unwrap()
+            .contains("resolves to no directory"),
+        "{envelopes:?}"
+    );
+    for warning in &warnings {
+        assert!(warning["step"].is_string(), "{warning}");
+    }
+    assert_eq!(
+        envelopes.last().unwrap()["type"],
+        "complete",
+        "{envelopes:?}"
+    );
+    assert!(
+        fs::read_to_string(tmp.path().join(".ductus/config.toml"))
+            .unwrap()
+            .contains("[services.api]"),
+        "a warned registration is still written"
     );
 }
 

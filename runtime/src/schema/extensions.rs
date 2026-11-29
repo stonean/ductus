@@ -163,12 +163,15 @@ pub struct PlanRelevantFile {
 /// Request payload for `writeCode`.
 ///
 /// Field order is the **cache-anchor contract** documented in spec 022's
-/// `LLM extension points` section: the stable prefix
-/// (`constitution-excerpts`, `plan-relevant-files`, `write-boundary`) is
-/// contiguous and front so a host can place a prompt-cache breakpoint
-/// immediately before `task`. The per-task variable suffix (`task`) is
-/// last. Reordering the fields here changes the on-wire field order;
-/// hosts integrating against the protocol rely on this layout.
+/// `LLM extension points` section: the stable prefix, `constitution-excerpts`,
+/// then `constitution-excerpts-unexaminable` when it is present (it is absent
+/// from the wire when empty), then `plan-relevant-files` and `write-boundary`,
+/// is contiguous and front so a host can place a prompt-cache breakpoint
+/// immediately before `task`. The per-task variable suffix starts at `task`,
+/// and only the optional `task-unexaminable` and `content-form`, each absent
+/// from the wire when unset, follow it. Reordering the fields here changes
+/// the on-wire field order; hosts integrating against the protocol rely on
+/// this layout.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct WriteCodeRequest {
@@ -844,10 +847,10 @@ pub enum ValidationError {
     },
 }
 
-/// Deserialize `response` into the response type for `identifier`. Returns
-/// the parsed value (boxed via [`Value`] for callers that prefer to keep
-/// working with JSON), or a [`ValidationError::Schema`] when the payload
-/// is malformed.
+/// Deserialize `response` into the response type for `identifier`, to check
+/// it: `Ok(())` when it parses, and the parsed value is not returned, so a
+/// caller that wants one deserializes the response itself. A
+/// [`ValidationError::Schema`] when the payload is malformed.
 ///
 /// # Errors
 ///
@@ -1466,9 +1469,13 @@ mod tests {
     #[test]
     fn write_code_request_serializes_with_cache_anchor_field_order() {
         // Locks the §LLM extension points cache-anchor contract: the stable
-        // prefix (constitution-excerpts, plan-relevant-files, write-boundary)
-        // must serialize contiguously and front; the per-task variable
-        // suffix (task) must be last. Hosts that drop a prompt-cache
+        // prefix (constitution-excerpts, constitution-excerpts-unexaminable
+        // when present, plan-relevant-files, write-boundary, and here the
+        // unexaminable list is empty and so absent) must serialize
+        // contiguously and front; the per-task variable
+        // suffix must start at `task`, followed only by the optional
+        // `task-unexaminable` and `content-form`, both unset here and so
+        // absent. Hosts that drop a prompt-cache
         // breakpoint between `write-boundary` and `task` rely on this layout.
         let request = WriteCodeRequest {
             constitution_excerpts: vec!["a".into()],
@@ -2006,6 +2013,24 @@ mod tests {
                 "alias": "api",
                 "missing": ["repo", "path", "description"],
                 "registered": [{ "alias": "web", "repo": "https://h/o/web" }]
+            })
+        );
+
+        // The same for an `alias` the walk was not given.
+        let request = RegisterServiceRequest {
+            alias: None,
+            repo: Some("https://h/o/api".into()),
+            path: None,
+            description: None,
+            missing: vec!["alias".into(), "path".into(), "description".into()],
+            registered: vec![],
+        };
+        assert_eq!(
+            serde_json::to_value(&request).unwrap(),
+            serde_json::json!({
+                "repo": "https://h/o/api",
+                "missing": ["alias", "path", "description"],
+                "registered": []
             })
         );
     }

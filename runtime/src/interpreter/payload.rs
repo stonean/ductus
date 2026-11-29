@@ -216,10 +216,15 @@ impl PayloadError {
 ///
 /// # Errors
 ///
-/// Returns [`PayloadError::SecretExfiltration`] when any path in
-/// `plan-relevant-files` matches a secret-bearing pattern or `.gitignore`,
-/// and [`PayloadError::UnknownExtension`] for an identifier with no typed
-/// builder.
+/// Returns [`PayloadError::UnknownExtension`] for an identifier with no typed
+/// builder, and otherwise any [`PayloadError`] its builder returns:
+/// [`PayloadError::SecretExfiltration`] when a path in `plan-relevant-files`
+/// matches a secret-bearing pattern or `.gitignore`,
+/// [`PayloadError::ConfigUnreadable`] for a config or session file it cannot
+/// read, [`PayloadError::PathOutsideProject`] and
+/// [`PayloadError::InvalidCommandName`] for a path or command name it
+/// refuses, and [`PayloadError::RequestListsUnwritable`] for the lists file of
+/// a request past the read size.
 pub fn build_extension_request(
     identifier: &str,
     context: &Map<String, Value>,
@@ -1242,7 +1247,7 @@ fn build_route_fold_request(
 }
 
 /// The fields `/{project}:link`'s registration step prompts for, in its order.
-const REGISTER_SERVICE_FIELDS: [&str; 4] = ["alias", "repo", "path", "description"];
+pub(crate) const REGISTER_SERVICE_FIELDS: [&str; 4] = ["alias", "repo", "path", "description"];
 
 /// The request for `/{project}:link`'s registration step (spec 022, scenario
 /// `link-registration-is-an-extension-point`): each field an `alias=`,

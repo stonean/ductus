@@ -29,8 +29,7 @@
 //!   [`dispatch_primitive`].
 //! - A `Step::Prose` whose text contains the phrase "ask the user to
 //!   approve" (case-insensitive, [`GATE_TRIGGER`]) is a fallback gate for
-//!   procedures that gate without the primitive (plan.md / specify.md's
-//!   shape).
+//!   procedures that gate without the primitive.
 //!
 //! Dispatch wins over the phrase: a non-gate `Step::Primitive` or a
 //! `Step::Extension` whose prose happens to contain the phrase dispatches
@@ -559,7 +558,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             Some(step_label.clone()),
             Some(REGISTER_SERVICE_PRIMITIVE.into()),
         )?;
-        let bindings: Map<String, Value> = ["alias", "repo", "path", "description"]
+        let bindings: Map<String, Value> = payload::REGISTER_SERVICE_FIELDS
             .into_iter()
             .filter_map(|key| {
                 response
@@ -568,6 +567,24 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             })
             .collect();
         let dispatched = dispatch_primitive(REGISTER_SERVICE_PRIMITIVE, &bindings, &self.repo);
+        // The registration's warnings never refuse it, and nothing else in
+        // the stream carries them: one `progress` envelope each, before the
+        // walk continues (scenario `link-registration-is-an-extension-point`).
+        if let Ok(result) = &dispatched {
+            let warnings = result
+                .get("warnings")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str);
+            for warning in warnings {
+                self.emit_progress(
+                    warning.to_string(),
+                    Some(step_label.clone()),
+                    Some(REGISTER_SERVICE_PRIMITIVE.into()),
+                )?;
+            }
+        }
         self.take_dispatched(
             REGISTER_SERVICE_PRIMITIVE,
             dispatched,
@@ -4904,7 +4921,10 @@ mod tests {
 
     /// Every feature-argument call site refuses a feature directory that is a
     /// link out of the project, before it reads or writes anything there.
-    /// Removing the check from any one site fails its case by name.
+    /// Removing the check from a site fails its case by name, except
+    /// `prune-review`'s: its read of the record (`ReadSnapshot::read`) refuses
+    /// the same link with the same reason, so this case passes without its
+    /// own check and does not prove it.
     #[cfg(unix)]
     #[test]
     fn every_feature_argument_site_refuses_an_outward_feature_link() {

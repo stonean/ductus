@@ -30,8 +30,8 @@ MUTATIONS = [
     (
         'M2 create-scenario checks the slug is free, then writes with a replacing rename',
         'src/primitives/create_scenario.rs',
-        '    let body = render(args);\n    if !write_new_atomic(&dest, &body)? {\n        return Err(PrimitiveError::ScenarioConflict { path: dest });\n    }',
-        '    if dest.exists() {\n        return Err(PrimitiveError::ScenarioConflict { path: dest });\n    }\n    let body = render(args);\n    crate::primitives::write_atomic(&dest, &body)?;\n    let _ = write_new_atomic;',
+        '    let body = render(args);\n    if !write_new_atomic(&dest, &body)? {\n        return Err(PrimitiveError::ScenarioConflict {\n            path: PathBuf::from(rel_path(&dest, repo)),\n        });\n    }',
+        '    if dest.exists() {\n        return Err(PrimitiveError::ScenarioConflict {\n            path: PathBuf::from(rel_path(&dest, repo)),\n        });\n    }\n    let body = render(args);\n    crate::primitives::write_atomic(&dest, &body)?;\n    let _ = write_new_atomic;',
         'create_scenario::tests::calls_racing_on_one_slug_create_it_once',
     ),
 ]

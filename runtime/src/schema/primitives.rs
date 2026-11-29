@@ -3811,7 +3811,7 @@ pub struct DashboardResult {
     /// Repo-relative session files the peek could not parse while checking
     /// for other sessions on the target's feature — also rendered as
     /// `Unreadable:` lines, so "no co-target" never hides "not checked"
-    /// (AC22). Absent when empty, and in the file form, which moves it to the
+    /// (spec 062, AC22). Absent when empty, and in the file form, which moves it to the
     /// list file: the expiry sweep leaves a file it cannot parse, so the list
     /// has no bound of its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -6520,7 +6520,7 @@ pub struct ResolveSessionResult {
     pub notices: Vec<SessionNotice>,
     /// Repo-relative session files that could not be parsed while checking
     /// for other sessions on the same feature — named rather than read as
-    /// "none" (AC22). Omitted when empty.
+    /// "none" (spec 062, AC22). Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unreadable: Vec<String>,
 }

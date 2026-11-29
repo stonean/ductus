@@ -43,7 +43,7 @@ Each pick has a one-line rationale; cargo-version pins go into `Cargo.toml`.
 
 - `clap` (derive feature) — CLI parsing. Industry standard, good UX, derive-based ergonomics fit the per-primitive subcommand pattern.
 - `serde`, `serde_json` — JSON protocol messages and primitive payloads.
-- `tokio` (rt-multi-thread, io-util, io-std, signal, macros features) — async runtime required by `rmcp`. The non-MCP subprocess interpreter path stays mostly synchronous but shares the runtime to avoid mode-switching.
+- `tokio` (rt-multi-thread, io-util, io-std, signal, macros features) — async runtime required by `rmcp`. Only `run_mcp_server` (`runtime/src/main.rs`) builds one; the `ductus exec` interpreter path (`run_exec`) is synchronous and starts none.
 - `rmcp` — Anthropic's reference MCP SDK. Mandated by the spec's resolution on implementation language.
 - `pulldown-cmark` — markdown event parser. The procedure parser walks its event stream rather than re-tokenizing markdown by hand. Chosen for correctness on edge cases (escapes, nested lists, fenced blocks) and to avoid maintaining a markdown lexer.
 - `tempfile` — atomic-write tempfile creation in the target file's parent directory (so the subsequent rename stays on the same filesystem).
@@ -85,7 +85,7 @@ The parser exposes one public entry point, `parse(source: &str, command_name: &s
 
 The interpreter is a synchronous walker over the parsed AST. When it reaches a primitive step, it calls the primitive in-process and gets back a result. When it reaches an LLM extension point or a gate-confirm, it serializes a JSON request to stdout, blocks reading stdin one line at a time until it gets a parseable response, then resumes. The wait has no timeout, by the `BE-TIMEOUT-001` departure the spec's `## Applicable Rules` records: the host that spawned the runtime holds both pipes, and a gate waits on a person. No tasks, no futures, no concurrency in the walker itself — the surface is request/response.
 
-The async runtime (tokio) is started for the MCP surface; the subprocess interpreter runs on `block_on` of a small main-task that drives the synchronous walker. This keeps both paths in the same binary with a single async-init cost.
+The async runtime (tokio) is started for the MCP surface alone, by `run_mcp_server` (`runtime/src/main.rs`); the subprocess interpreter, `run_exec` in the same file, is synchronous and builds no runtime, so both paths share one binary and only the MCP one pays the async-init cost.
 
 ### JSON-over-stdio framing: line-delimited JSON, one message per line
 
@@ -95,7 +95,7 @@ A blank or unparseable line on stdin is reported on stderr and skipped, and the 
 
 ### MCP surface: one tool per primitive, no orchestration tools
 
-`ductus mcp` starts an `rmcp` server exposing one tool per primitive in `spec.md` §The primitive library but `run-generator`, which it does not serve (`CLI_ONLY_PRIMITIVES`, task 14, and **Agent reach** below), under bare `<verb>-<noun>` names each host prefixes with its own server name, per the resolved-questions section. Tool input schemas are derived from each primitive's args struct via `schemars`. No orchestration tools (`run-procedure`, `walk-tasks`, etc.) are exposed via MCP — orchestration is the subprocess interpreter's job, not the MCP server's. This keeps the MCP surface flat and stable.
+`ductus mcp` starts an `rmcp` server exposing one tool per primitive in `PRIMITIVE_REGISTRY` (`runtime/src/schema/registry.rs`; `spec.md` §The primitive library summarizes them) but `run-generator`, which it does not serve (`CLI_ONLY_PRIMITIVES`, task 14, and **Agent reach** below), under bare `<verb>-<noun>` names each host prefixes with its own server name, per the resolved-questions section. Tool input schemas are derived from each primitive's args struct via `schemars`. No orchestration tools (`run-procedure`, `walk-tasks`, etc.) are exposed via MCP — orchestration is the subprocess interpreter's job, not the MCP server's. This keeps the MCP surface flat and stable.
 
 A tool result is bounded by the project it describes rather than paginated (`BE-PAYLOAD-001`). A list grows with the project's own tree, and a body is one artifact's, as with `read-spec` and `read-tasks`, whose subjects `check-artifact-size` warns about past the configured read size. Pagination is not provided, because the subject is the project's own working tree and spec corpus. The lists that grow with history instead — `compute-review-scope`'s and `diff-cross-spec`'s — are inline up to `[artifacts] read-size-bytes`, and past it the result names a file holding them whole (066's data model, **Size**).
 
@@ -114,9 +114,9 @@ A primitive that reads a project file, computes, and renames the result over it 
 - **Handling path** (`BE-TXN-004`). A changed file is `PrimitiveError::ChangedSinceRead`, naming the path, distinct from `Io` so a primitive writing several files can report which it wrote and which it refused. It is never retried inside the primitive: the caller reports the conflict and the operator re-runs the command, which re-reads.
 - **Test seam.** The write takes a hook that runs at two points, after the lock is held and before the re-read, and after the compare and before the rename, as `lock_waiting` takes `pause`; production passes a no-op, so no test depends on timing.
 - **Residual.** Any writer that does not go through the guard (an editor, an agent's own edit tool, or a primitive that writes without it) takes no lock and can still land between the re-read and the rename, and its change is then replaced. The guard narrows the window to one re-read and one rename; it does not close it, and nothing claims it does.
-- **The writers that go through it** (task 38). `append-question`, `append-task`, `label-criteria`, `mark-criterion`, `mark-task`, `set-status`, `append-inbox`, `remove-inbox-item`, `merge-managed-block` and `merge-permissions` read through `ReadSnapshot::read` and write through `write_if_unchanged`, by `guarded::read_required` and `guarded::write_guarded` in `runtime/src/primitives/guarded.rs`, the latter also the seam a test lands a second writer through. `append-task` holds `session::lock_append_task` across its whole read-modify-write and takes the compare-and-set lock inside it, the only order that exists; its lock alone excludes only other `append-task` calls, and the guard covers a `mark-task` or `prune-tasks` landing in between. `merge-status-hook` stays unguarded under 080's departure. With 041's prune primitives and the other owners' writers, no runtime writer of `tasks.md`, `plan.md`, `AGENTS.md`, `system.md`, `events.md` or `errors.md` writes without the guard.
+- **The writers that go through it** (task 38). The set is every primitive that calls `guarded::read_required`, `guarded::write_guarded` or `write_if_unchanged`, found by those callers under `runtime/src/primitives/` and not by a list kept here; task 38 first moved `append-question`, `append-task`, `label-criteria`, `mark-criterion`, `mark-task`, `set-status`, `append-inbox`, `remove-inbox-item`, `merge-managed-block` and `merge-permissions` to read through `ReadSnapshot::read` and write through `write_if_unchanged`, by `guarded::read_required` and `guarded::write_guarded` in `runtime/src/primitives/guarded.rs`, the latter also the seam a test lands a second writer through. `append-task` holds `session::lock_append_task` across its whole read-modify-write and takes the compare-and-set lock inside it, the only order that exists; its lock alone excludes only other `append-task` calls, and the guard covers a `mark-task` or `prune-tasks` landing in between. `merge-status-hook` stays unguarded under 080's departure. With 041's prune primitives and the other owners' writers, no runtime writer of `tasks.md`, `plan.md`, `AGENTS.md`, `system.md`, `events.md` or `errors.md` writes without the guard.
 - **The allowlist check** (task 38). `primitives::guarded::raw_writes_allowlist` reads the crate's own sources and fails when a non-test call of `write_atomic` or `write_atomic_bytes` under `runtime/src/` sits in a file its allowlist does not name, or in a file whose count differs, or when an allowlisted file holds none, or when no call is found at all. The allowlist names each remaining caller with its reason: the helper's own renames, the single-file guard's and the multi-file commit's, the create-only, regenerate-whole and staging primitives (`apply-manifest`, `bounded-lists`, `brief-re-read`, `create-feature`, `create-plan-artifacts`, `fetch-archive`), `merge-status-hook` (080's departure) and `session.rs`, whose writes hold the session lock. `write_new_atomic` and `write_new_bytes`, which refuse an existing file, are different names and are not counted, so `migrate-session-file`, which now writes only through `write_new_atomic`, left the list (task 43). The scan strips every `#[cfg(test)] mod` body wherever the module sits in its file, so production code after a mid-file test module is still counted. A new primitive that rewrites a file it read takes the guard or joins the list visibly in review.
-- **Compatibility** (`BE-COMPAT-001`, task 38). The ten guarded primitives gain one refusal, the changed-since-read error, on a call that used to succeed over a file another writer had changed; no argument or result field changes. That is **breaking** within major version zero, as 041's and 067's guards were, and `runtime/CHANGELOG.md` records it as such.
+- **Compatibility** (`BE-COMPAT-001`, task 38). A guarded primitive gains the changed-since-read refusal on a call that used to succeed over a file another writer had changed, returned as an error by the single-file shape and reported per spec or record in `refused` by `derive-dependencies`, `derive-references`, `prune-project` and `backfill-section-digest` (**§A refused write — the guarded read-modify-writes** in `specs/022-deterministic-runtime/data-model.md`); no argument or result field changes. That is **breaking** within major version zero, as 041's and 067's guards were, and `runtime/CHANGELOG.md` records it as such.
 
 ### Path arguments: a lexical screen, then canonical containment
 
@@ -243,11 +243,11 @@ Triggers on PR and push to `main`, with `paths` filter covering `runtime/**` and
 
 1. Checkout.
 2. Set up the Rust toolchain with `dtolnay/rust-toolchain`, whose `toolchain:` and `components:` inputs match `runtime/rust-toolchain.toml`.
-3. `cargo build --release` in `runtime/`.
-4. `cargo test --release` in `runtime/`.
-5. `cargo clippy -- -D warnings`.
+3. `cargo build --release --locked` in `runtime/`.
+4. `cargo test --release --locked` in `runtime/`.
+5. `cargo clippy --release --all-targets --locked -- -D warnings`.
 6. `cargo fmt --check`.
-7. `cargo audit` — dependency vulnerability scan against the RustSec advisory database (`BE-DEPS-001`, and the per-change scan of `BE-DEPS-007`). Policy on findings: any advisory affecting the resolved `Cargo.lock` graph fails the build; a deliberate exception requires an `[advisories] ignore` entry in `runtime/audit.toml` with a justification comment naming the RUSTSEC id and the revisit condition.
+7. `cargo audit` — dependency vulnerability scan against the RustSec advisory database (`BE-DEPS-001`, and the per-change scan of `BE-DEPS-007`). Policy on findings: any advisory affecting the resolved `Cargo.lock` graph fails the build; a deliberate exception requires an `[advisories] ignore` entry in `runtime/.cargo/audit.toml`, the file cargo-audit reads when run from `runtime/` with a justification comment naming the RUSTSEC id and the revisit condition.
 
 Build and test run on a matrix of `ubuntu-latest` and `macos-latest`, and no job runs on Windows (048 task 33); `cargo audit` runs once, on Linux.
 
@@ -383,6 +383,10 @@ Considered and rejected:
 | `.github/workflows/runtime-currency.yml` | Edit | The weekly currency check, which runs the pins check |
 | `scripts/check-runtime-currency.sh` | Edit | The `pins` check: every CI pin against its upstream |
 | `scripts/tests/test-check-runtime-currency.sh` | Create | The cases the currency check claims to catch |
+| `framework/commands/link.md` | Edit | `/ductus:link`'s registration step, the `registerService` extension point `ductus exec` walks to its end (task 65) |
+| `scripts/mutation/register-service-extension-022.py` | Create | Mutations for the `registerService` walk: the write through `register-service`, its binding and refusal, the request's `missing` fields and the link seed |
+| `scripts/mutation/review-scope-cells-and-deletions.py` | Create | Mutations for `compute-review-scope`'s plan-affected cells and its `deleted` set (066) |
+| `scripts/mutation/review-022-since-24497bf7.py` | Create | Mutations for the fixes of the review of this spec's changes since `24497bf7` |
 | `runtime/rust-toolchain.toml` | Edit | The pinned toolchain each workflow's `toolchain:` input matches |
 | `framework/bootstrap/ductus-procedure.md` | Edit | The runtime line in the §Post-Scaffolding Output next steps |
 | `README.md` | Edit | The runtime section: acquired by `/ductus`, store and pointer, required |

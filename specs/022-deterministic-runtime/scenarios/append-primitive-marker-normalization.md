@@ -18,7 +18,7 @@ The same shape had a second form in `append-inbox`'s dedup prefix: it was compar
 
 Each append primitive strips **one** leading list marker from caller-supplied bullet content before rendering its own.
 
-**One shared grammar.** Stripping reuses `bullet_text`, the helper `append-inbox`'s dedup and `remove-inbox-item`'s removal already share, which resolves both the plain `- text` and checkbox `- [ ] text` / `- [x] text` forms through `checkbox::parse_checkbox_line`. Reuse rather than a second matcher is the point: the write side and the dedup read side must agree on bullet identity, and two grammars would eventually disagree about which inputs carry a marker.
+**One shared grammar.** Stripping reuses `bullet_text`, the helper `iter_bullets` reads bullets through, so `remove-inbox-item`'s removal match, the inbox count and the dashboard's inbox row already share it (`append-inbox`'s dedup, which once did, was removed by spec 058), which resolves both the plain `- text` and checkbox `- [ ] text` / `- [x] text` forms through `checkbox::parse_checkbox_line`. Reuse rather than a second matcher is the point: the write side and the `iter_bullets` read side must agree on bullet identity, and two grammars would eventually disagree about which inputs carry a marker.
 
 **One marker, never more.** The observed failure is a single doubling. Looping would eat legitimate content from text that genuinely begins with a dash, trading a visible defect for a silent one.
 

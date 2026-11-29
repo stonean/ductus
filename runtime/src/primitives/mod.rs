@@ -423,7 +423,8 @@ pub enum PrimitiveError {
     /// half-scaffolded feature behind.
     #[error("spec template not found (tried {tried})")]
     TemplateNotFound {
-        /// Comma-separated repo-relative candidate paths that were tried.
+        /// Comma-separated repo-relative candidate paths that were tried, each
+        /// one that leaves the project, by a link or a `..`, marked so.
         tried: String,
     },
     /// No installed copy of a slash command exists at any path
@@ -4637,15 +4638,32 @@ pub(crate) fn resolve_template(
     file: &str,
 ) -> Result<(String, PathBuf)> {
     let candidates = template_candidates(specs_root, file);
+    let mut refused = Vec::new();
     for rel in &candidates {
+        // A candidate linked outside the project is the absent default's
+        // case, never followed (`BE-INPUT-004`; spec 022 plan §Path
+        // arguments, *Fixed names, listings and committed values*).
+        if leaves_project(repo, rel) {
+            refused.push(rel.as_str());
+            continue;
+        }
         let abs = repo.join(rel);
         if abs.is_file() {
             return Ok((rel.clone(), abs));
         }
     }
-    Err(PrimitiveError::TemplateNotFound {
-        tried: candidates.join(", "),
-    })
+    let tried = candidates
+        .iter()
+        .map(|rel| {
+            if refused.contains(&rel.as_str()) {
+                format!("{rel} leaves the project")
+            } else {
+                rel.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    Err(PrimitiveError::TemplateNotFound { tried })
 }
 
 /// Parse the `## Affected Files` markdown table in a plan body and return
@@ -5934,6 +5952,36 @@ mod tests {
         // read as feature 123.
         let branch = parse_feature_dir("1234.1-thing").expect("branch-scoped parses");
         assert_eq!(branch.sequential_number(), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_template_linked_outside_the_project_is_not_used() {
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("spec.md"), "outside bytes").unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        std::fs::create_dir_all(repo.join("specs/templates")).unwrap();
+        std::os::unix::fs::symlink(
+            outside.path().join("spec.md"),
+            repo.join("specs/templates/spec.md"),
+        )
+        .unwrap();
+        // The only candidate is linked outside the project: absent, and the
+        // error says why this one, which exists, was not used.
+        let err = resolve_template(repo, "specs", "spec.md").unwrap_err();
+        assert!(
+            matches!(&err, PrimitiveError::TemplateNotFound { tried }
+                if tried == "specs/templates/spec.md leaves the project, \
+                             framework/templates/spec/spec.md"),
+            "{err:?}"
+        );
+        // With the default present, the default applies, never the link.
+        std::fs::create_dir_all(repo.join("framework/templates/spec")).unwrap();
+        std::fs::write(repo.join("framework/templates/spec/spec.md"), "default").unwrap();
+        let (rel, abs) = resolve_template(repo, "specs", "spec.md").unwrap();
+        assert_eq!(rel, "framework/templates/spec/spec.md");
+        assert_eq!(std::fs::read_to_string(abs).unwrap(), "default");
     }
 
     #[test]

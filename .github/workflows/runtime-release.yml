@@ -98,7 +98,7 @@ jobs:
   # the irreversible half (see scripts/lint-release-ordering.sh), so a known
   # vulnerability must stop the release *before* the half that cannot be undone.
   #
-  # An advisory that must be accepted rather than fixed goes in runtime/audit.toml
+  # An advisory that must be accepted rather than fixed goes in runtime/.cargo/audit.toml
   # with a justification comment naming the RUSTSEC id and the revisit condition
   # — never by dropping this job.
   cargo-audit:

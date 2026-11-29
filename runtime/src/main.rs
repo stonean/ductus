@@ -646,7 +646,8 @@ fn unwritable_lines(primitive: &str, key: &str, specs: &[String]) -> Vec<String>
         .iter()
         .map(|spec| {
             format!(
-                "{primitive}: {spec}: the derived `{key}:` could not be written without breaking its frontmatter; edit that key by hand."
+                "{primitive}: {}: the derived `{key}:` could not be written without breaking its frontmatter; edit that key by hand.",
+                display_text(spec)
             )
         })
         .collect()
@@ -671,7 +672,8 @@ fn refused_lines(primitive: &str, key: &str, specs: &[String]) -> Vec<String> {
         .iter()
         .map(|spec| {
             format!(
-                "{primitive}: {spec}: changed while the derived `{key}:` was being written, so it was left as it is; run again."
+                "{primitive}: {}: changed while the derived `{key}:` was being written, so it was left as it is; run again.",
+                display_text(spec)
             )
         })
         .collect()
@@ -686,27 +688,42 @@ fn report_refused(primitive: &str, key: &str, specs: &[String]) {
     }
 }
 
-/// Render dependency cycles to stderr in the shape the shell generator used,
-/// so the message an author sees on a blocked commit is unchanged.
-fn report_cycles(cycles: &[Vec<String>]) {
+/// The stderr lines for dependency cycles, in the shape the shell generator
+/// used, so the message an author sees on a blocked commit is unchanged. Empty
+/// when there are none.
+fn cycle_lines(cycles: &[Vec<String>]) -> Vec<String> {
     if cycles.is_empty() {
-        return;
+        return Vec::new();
     }
-    for cycle in cycles {
-        if let Some(first) = cycle.first() {
-            warn(format_args!("cycle: {} -> {first}", cycle.join(" -> ")));
-        }
+    let mut lines: Vec<String> = cycles
+        .iter()
+        .filter_map(|cycle| {
+            let first = cycle.first()?;
+            let members: Vec<String> = cycle.iter().map(|member| display_text(member)).collect();
+            Some(format!(
+                "cycle: {} -> {}",
+                members.join(" -> "),
+                display_text(first)
+            ))
+        })
+        .collect();
+    lines.extend(
+        [
+            "",
+            "derive-dependencies: dependency graph contains cycles (see above).",
+            "The body inline links above induced cycles in the derived dep graph.",
+            "Remove or move the offending links under '## See also' before committing.",
+        ]
+        .map(String::from),
+    );
+    lines
+}
+
+/// Render [`cycle_lines`] to stderr.
+fn report_cycles(cycles: &[Vec<String>]) {
+    for line in cycle_lines(cycles) {
+        warn(format_args!("{line}"));
     }
-    warn(format_args!(""));
-    warn(format_args!(
-        "derive-dependencies: dependency graph contains cycles (see above)."
-    ));
-    warn(format_args!(
-        "The body inline links above induced cycles in the derived dep graph."
-    ));
-    warn(format_args!(
-        "Remove or move the offending links under '## See also' before committing."
-    ));
 }
 
 /// Render broken corpus links to stderr, so an author whose commit is blocked
@@ -715,35 +732,52 @@ fn report_cycles(cycles: &[Vec<String>]) {
 /// Each line begins `broken link: ` (or `skipped: `), then `path:line`, which
 /// is what an editor and a terminal both make clickable.
 fn report_broken_links(result: &primitives::check_corpus_links::CorpusLinks) {
+    for line in broken_link_lines(result) {
+        warn(format_args!("{line}"));
+    }
+}
+
+/// The lines [`report_broken_links`] writes, each committed path, target,
+/// reason and guidance escaped as `display_text` does (`BE-INPUT-011`).
+fn broken_link_lines(result: &primitives::check_corpus_links::CorpusLinks) -> Vec<String> {
+    let mut lines = Vec::new();
     for link in &result.broken {
-        warn(format_args!(
+        lines.push(format!(
             "broken link: {}:{} -> `{}` — {}",
-            link.path, link.line, link.target, link.guidance
+            display_text(&link.path),
+            link.line,
+            display_text(&link.target),
+            display_text(&link.guidance)
         ));
     }
     for skip in &result.skipped {
-        warn(format_args!(
+        lines.push(format!(
             "skipped: {} ({}) — its links were never checked",
-            skip.path, skip.reason
+            display_text(&skip.path),
+            display_text(&skip.reason)
         ));
     }
     if !result.guidance.is_empty() {
-        warn(format_args!("check-corpus-links: {}", result.guidance));
+        lines.push(format!(
+            "check-corpus-links: {}",
+            display_text(&result.guidance)
+        ));
     }
     if !result.broken.is_empty() {
-        warn(format_args!(""));
-        warn(format_args!(
+        lines.push(String::new());
+        lines.push(format!(
             "check-corpus-links: {} relative link(s) in {} resolve to nothing.",
             result.broken.len(),
-            result.specs_root
+            display_text(&result.specs_root)
         ));
-        warn(format_args!(
-            "Re-point them, or — when a later spec removed the target — name it in prose"
-        ));
-        warn(format_args!(
-            "instead of linking it. `git commit --no-verify` bypasses this deliberately."
-        ));
+        lines.push(
+            "Re-point them, or — when a later spec removed the target — name it in prose".into(),
+        );
+        lines.push(
+            "instead of linking it. `git commit --no-verify` bypasses this deliberately.".into(),
+        );
     }
+    lines
 }
 
 /// Whether a staged `check-artifact-size` exits non-zero: a project file or a
@@ -766,10 +800,19 @@ fn size_check_blocks(result: &CheckArtifactSizeResult) -> bool {
 /// [`check_artifact_size::whole`](primitives::check_artifact_size::whole)'s
 /// result, before it is bounded, so every one is named whatever the form.
 fn report_refused_sizes(result: &CheckArtifactSizeResult) {
-    let Some(half) = &result.project else {
-        return;
-    };
     let mut stderr = io::stderr().lock();
+    for line in refused_size_lines(result) {
+        let _ = writeln!(stderr, "{line}");
+    }
+}
+
+/// The lines [`report_refused_sizes`] writes, each committed path and reason
+/// escaped as `display_text` does (`BE-INPUT-011`).
+fn refused_size_lines(result: &CheckArtifactSizeResult) -> Vec<String> {
+    let Some(half) = &result.project else {
+        return Vec::new();
+    };
+    let mut lines = Vec::new();
     let head = |head_bytes: Option<u64>| {
         head_bytes.map_or_else(
             || "no HEAD copy".to_string(),
@@ -778,22 +821,20 @@ fn report_refused_sizes(result: &CheckArtifactSizeResult) {
     };
     for file in &half.project_files {
         if file.refused == Some(true) {
-            let _ = writeln!(
-                stderr,
+            lines.push(format!(
                 "check-artifact-size: {} is {} bytes staged ({}), over the {}-byte read size \
                  ([artifacts] read-size-bytes). Run /prune --project to move its entries to their homes. \
                  `git commit --no-verify` bypasses this deliberately.",
-                file.path,
+                display_text(&file.path),
                 file.bytes.unwrap_or_default(),
                 head(file.head_bytes),
                 result.threshold.bytes
-            );
+            ));
         }
     }
     for part in half.parts.iter().flatten() {
         if part.refused == Some(true) {
-            let _ = writeln!(
-                stderr,
+            lines.push(format!(
                 "check-artifact-size: {} is {} bytes staged ({}), over the {}-byte read size \
                  ([artifacts] read-size-bytes). Split it into sibling parts in its parts directory, \
                  each named by a pointer in {}. `git commit --no-verify` bypasses this deliberately.",
@@ -801,18 +842,18 @@ fn report_refused_sizes(result: &CheckArtifactSizeResult) {
                 part.bytes.unwrap_or_default(),
                 head(part.head_bytes),
                 result.threshold.bytes,
-                part.project_file
-            );
+                display_text(&part.project_file)
+            ));
         }
     }
     for skipped in result.skipped.iter().flatten() {
-        let _ = writeln!(
-            stderr,
+        lines.push(format!(
             "check-artifact-size: {} could not be measured ({}), so its size was never checked.",
             display_text(&skipped.path),
-            skipped.reason
-        );
+            display_text(&skipped.reason)
+        ));
     }
+    lines
 }
 
 fn cwd() -> PathBuf {
@@ -885,13 +926,19 @@ fn exec_overrides(args: &[String]) -> Result<Vec<(&str, &str)>, String> {
         .collect()
 }
 
+/// The walker-context keys that make up a session target: the targeted
+/// feature, its directory, its scenario and that scenario's file, and the
+/// stamp of the write that set them. Every seed that drops or replaces a
+/// target drops all five.
+const SESSION_TARGET_KEYS: [&str; 5] = ["feature", "path", "scenario", "scenario-path", "set-at"];
+
 /// A walk told `project=true` reviews the code no spec claims, so the session's
 /// target leaves its context: every review primitive takes `feature` from there,
 /// and would otherwise review the targeted feature in the project's name (spec
 /// 084). The walk then stops at its scope step, which says why.
 fn drop_target_for_a_project_review(context: &mut serde_json::Map<String, serde_json::Value>) {
     if ductus::interpreter::reviews_the_project(context) {
-        for key in ["feature", "path", "scenario", "scenario-path", "set-at"] {
+        for key in SESSION_TARGET_KEYS {
             context.remove(key);
         }
     }
@@ -904,7 +951,7 @@ fn drop_target_for_a_project_review(context: &mut serde_json::Map<String, serde_
 /// arguments are overlaid, so a `path=` given to the walk stands.
 fn drop_target_for_link(command: &str, context: &mut serde_json::Map<String, serde_json::Value>) {
     if command == "link" {
-        for key in ["feature", "path", "scenario", "scenario-path", "set-at"] {
+        for key in SESSION_TARGET_KEYS {
             context.remove(key);
         }
     }
@@ -1047,7 +1094,7 @@ fn seed_context(
     let resolution = ductus::session::peek(repo, identity, std::time::SystemTime::now())?;
     // `set-at` goes with the target keys: the default's stamp belongs to
     // another session's write, not to this process's own target.
-    for key in ["feature", "path", "scenario", "scenario-path", "set-at"] {
+    for key in SESSION_TARGET_KEYS {
         context.remove(key);
     }
     if let Some(target) = resolution.target {
@@ -1687,10 +1734,10 @@ mod tests {
     use ductus::session::Identity;
 
     use super::{
-        Cli, audit_records_blocks, audit_records_lines, backfill_blocks, cli_command,
-        derive_dependencies_blocks, derive_references_blocks, drop_target_for_a_project_review,
-        drop_target_for_link, refused_lines, seed_context, unreviewed_code_blocks,
-        unreviewed_code_lines, unwritable_lines,
+        Cli, audit_records_blocks, audit_records_lines, backfill_blocks, broken_link_lines,
+        cli_command, cycle_lines, derive_dependencies_blocks, derive_references_blocks,
+        drop_target_for_a_project_review, drop_target_for_link, refused_lines, refused_size_lines,
+        seed_context, unreviewed_code_blocks, unreviewed_code_lines, unwritable_lines,
     };
     use ductus::schema::primitives::{
         BackfillSectionDigestResult, DeriveDependenciesResult, DeriveReferencesResult, ListsForm,
@@ -2188,6 +2235,73 @@ mod tests {
         assert_eq!(
             unwritable_lines("derive-references", "references", &[]),
             [] as [String; 0]
+        );
+    }
+
+    /// A committed name that holds a terminal escape or a newline is shown
+    /// escaped by every report line that carries one, never raw
+    /// (`BE-INPUT-011`).
+    #[test]
+    fn report_lines_escape_a_control_character_in_a_committed_name() {
+        let raw = "specs/a\u{1b}[31m\nforged";
+        let shown = "specs/a\\u001B[31m\\u000Aforged";
+        let clean = |lines: &[String]| {
+            lines
+                .iter()
+                .all(|line| !line.contains('\u{1b}') && !line.contains('\n'))
+        };
+
+        let lines = refused_lines("p", "k", &[raw.to_string()]);
+        assert!(clean(&lines) && lines[0].contains(shown), "{lines:?}");
+        let lines = unwritable_lines("p", "k", &[raw.to_string()]);
+        assert!(clean(&lines) && lines[0].contains(shown), "{lines:?}");
+
+        let lines = cycle_lines(&[vec![raw.to_string(), "b".to_string()]]);
+        assert!(clean(&lines) && lines[0].contains(shown), "{lines:?}");
+        assert_eq!(cycle_lines(&[]), [] as [String; 0]);
+
+        let mut scan = ductus::primitives::check_corpus_links::CorpusLinks::default();
+        scan.broken
+            .push(ductus::schema::primitives::BrokenCorpusLink {
+                path: raw.into(),
+                line: 3,
+                target: raw.into(),
+                guidance: raw.into(),
+            });
+        scan.skipped
+            .push(ductus::schema::primitives::CorpusLinkSkip {
+                path: raw.into(),
+                reason: raw.into(),
+            });
+        scan.guidance = raw.into();
+        scan.specs_root = raw.into();
+        let lines = broken_link_lines(&scan);
+        assert!(clean(&lines), "{lines:?}");
+        for line in &lines[..3] {
+            assert!(line.contains(shown), "{line}");
+        }
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("1 relative link(s) in specs/a\\u001B"))
+        );
+
+        let result: ductus::schema::primitives::CheckArtifactSizeResult =
+            serde_json::from_value(serde_json::json!({
+                "threshold": { "bytes": 10, "source": "default" },
+                "examined": 0,
+                "project-files": [],
+                "skipped": [{ "family": "artifact-size", "reason": raw, "path": raw }],
+                "skipped-count": 1
+            }))
+            .unwrap();
+        let lines = refused_size_lines(&result);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(clean(&lines), "{lines:?}");
+        assert!(
+            lines[0].matches(shown).count() == 2,
+            "path and reason both escaped: {}",
+            lines[0]
         );
     }
 

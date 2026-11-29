@@ -490,6 +490,34 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
+- **BREAKING: `create-feature` and `create-plan-artifacts` no longer follow
+  a template linked outside the project (spec 022, `BE-INPUT-004`; 022's
+  review, 2026-11-29).** A `specs/templates/<file>` that is a link leaving
+  the project was read and its bytes copied into the new spec. A template
+  candidate leaving the project now reads as absent, so the next candidate,
+  the framework default, applies. An adopter who kept a template as a link
+  out of the project now gets the default template, or, with none, a
+  `spec template not found` error naming the candidate as `<path> leaves
+  the project`; copy the template into the project to keep using it.
+- **`ductus exec link` reports `register-service`'s warnings (spec 022,
+  scenario `link-registration-is-an-extension-point`; 022's review,
+  2026-11-29).** A duplicate repo or a path resolving to no directory was
+  warned of by the primitive, and the walk kept the warnings in its context
+  with no envelope carrying them. Each is now one `progress` envelope, its
+  `primitive` `register-service` and its `step` the registration step,
+  before the walk continues; no schema changes.
+- **BREAKING: `append-task` refuses a task with no text (spec 022, scenario
+  `append-primitive-marker-normalization`; 022's review, 2026-11-29).** A
+  `body` item that was only a list marker (`- [ ]`) wrote a bare `- [ ]` line
+  holding nothing after the marker, and an empty `title` or `done-when` was accepted. Each is now an
+  `InvalidArgument` naming the argument, nothing written. A caller that
+  passed an empty `title` or `done-when`, or a marker-only `body` item, and
+  got a task, now gets that error and no task.
+- **`create-scenario`'s conflict error names the project-relative path
+  (spec 022; 022's review, 2026-11-29).** It printed the absolute path;
+  `scenario already exists: <feature-path>/scenarios/<slug>.md` is the
+  message the scenario quotes.
+
 - **BREAKING: `resolve-references` and `derive-references` read a registered
   path holding no spec root as a service not checked out (spec 030; 030's
   fifth review, 2026-11-29; the agent's recommendation, adopted by the

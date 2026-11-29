@@ -28,7 +28,8 @@ use crate::schema::primitives::{AppendTaskArgs, AppendTaskResult};
 ///
 /// Returns [`PrimitiveError::InvalidArgument`] when `title`, `done-when`,
 /// or a `body` item carries an embedded newline (structure injection into
-/// `tasks.md`), [`PrimitiveError::FeaturePathNotFound`] when the resolved
+/// `tasks.md`) or has no text (an empty `title` or `done-when`, or an item
+/// that is nothing but its marker), [`PrimitiveError::FeaturePathNotFound`] when the resolved
 /// feature directory does not exist, [`PrimitiveError::MalformedTasks`] when
 /// the `next-task:` counter is not a positive integer, its frontmatter never
 /// closes, or no number or counter can follow the highest `u32::MAX` one, or
@@ -53,9 +54,14 @@ pub fn run(args: &AppendTaskArgs, repo: &Path) -> Result<AppendTaskResult> {
     // which argument to fix (scenario primitive-robustness-hardening).
     validate_single_line("title", &args.title)?;
     validate_single_line("done-when", &args.done_when)?;
+    validate_not_empty("title", &args.title)?;
+    validate_not_empty("done-when", &args.done_when)?;
     if let Some(items) = &args.body {
         for (idx, item) in items.iter().enumerate() {
-            validate_single_line(&format!("body[{idx}]"), item)?;
+            let argument = format!("body[{idx}]");
+            validate_single_line(&argument, item)?;
+            // The item as rendered: a bare marker (`- [ ]`) is no item.
+            validate_not_empty(&argument, &strip_bullet_marker(item))?;
         }
     }
     // BE-INPUT-001: the `slug` argument is interpolated verbatim into the
@@ -308,6 +314,19 @@ fn pending_task_matching(existing: &str, title: &str, items: &[String]) -> Optio
 /// templates; a newline injects task structure.
 fn validate_single_line(argument: &str, value: &str) -> Result<()> {
     super::validate_single_line("append-task", argument, value)
+}
+
+/// Refuse a value with no text, which would render a task line or a title with
+/// nothing in it ([`PrimitiveError::InvalidArgument`]).
+fn validate_not_empty(argument: &str, value: &str) -> Result<()> {
+    if value.trim().is_empty() {
+        return Err(PrimitiveError::InvalidArgument {
+            primitive: "append-task".into(),
+            argument: argument.into(),
+            reason: "is empty; supply the task's text".into(),
+        });
+    }
+    Ok(())
 }
 
 /// Return the larger of the `next-task:` counter and the highest task number
@@ -1053,6 +1072,44 @@ mod tests {
         assert!(
             matches!(&err, PrimitiveError::InvalidSlug { .. }),
             "expected InvalidSlug, got {err:?}"
+        );
+        assert_eq!(
+            fs::read_to_string(&tasks_path).unwrap(),
+            original,
+            "tasks.md must be untouched"
+        );
+    }
+
+    #[test]
+    fn rejects_an_item_title_or_done_when_with_no_text() {
+        let tmp = tempdir().unwrap();
+        make_feature_with_spec(tmp.path(), "specs/042-foo", "042 — Foo");
+        let tasks_path = tmp.path().join("specs/042-foo/tasks.md");
+        fs::write(&tasks_path, "# Tasks\n\n## 1. First\n").unwrap();
+        let original = fs::read_to_string(&tasks_path).unwrap();
+
+        for bare in ["- [ ]", "- [ ] ", "- ", "", "   "] {
+            let mut a = args("specs/042-foo", "Fine title", "done.");
+            a.body = Some(vec![bare.into()]);
+            a.slug = None;
+            let err = run(&a, tmp.path()).unwrap_err();
+            assert!(
+                matches!(&err, PrimitiveError::InvalidArgument { argument, .. }
+                    if argument == "body[0]"),
+                "body {bare:?}: expected InvalidArgument for body[0], got {err:?}"
+            );
+        }
+        let err = run(&args("specs/042-foo", "  ", "done."), tmp.path()).unwrap_err();
+        assert!(
+            matches!(&err, PrimitiveError::InvalidArgument { argument, .. }
+                if argument == "title"),
+            "expected InvalidArgument for title, got {err:?}"
+        );
+        let err = run(&args("specs/042-foo", "Fine title", ""), tmp.path()).unwrap_err();
+        assert!(
+            matches!(&err, PrimitiveError::InvalidArgument { argument, .. }
+                if argument == "done-when"),
+            "expected InvalidArgument for done-when, got {err:?}"
         );
         assert_eq!(
             fs::read_to_string(&tasks_path).unwrap(),

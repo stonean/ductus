@@ -15,7 +15,7 @@ struct Procedure {
 enum Step {
     Primitive {
         number: StepNumber,    // "1", "1.1", "2", etc.
-        name: String,          // matches a name from spec.md's Primitive library
+        name: String,          // matches a name in PRIMITIVE_REGISTRY (runtime/src/schema/registry.rs)
         prose: String,         // surrounding prose a host walks and the walker reads
         location: SourceRange,
     },
@@ -101,7 +101,7 @@ Newline-delimited JSON. Each line is one complete JSON object terminated by `\n`
 }
 ```
 
-`location` is present on a parse error and on an error raised at a primitive step, its `file` the command file the walk read (repo-relative, `/` separators); an error with no step to name, such as `unknown-extension` or `invalid-argument`, omits it.
+`location` is present on a parse error and on an error raised at a primitive step, its `file` the command file the walk read (repo-relative, `/` separators); every other error omits it, `unknown-extension` and `schema-mismatch` (raised at an extension step) and `invalid-argument` (raised before the walk) among them, since `ProtocolMessage::Error`'s `location` is optional and the walker's `emit_error` (`runtime/src/interpreter/mod.rs`) passes one only for a primitive dispatch failure or a list file that cannot be restored.
 
 ### Inbound (host → runtime) messages
 
@@ -239,7 +239,7 @@ Result:
 
 ### A refused write — the guarded read-modify-writes
 
-`append-question`, `append-task`, `label-criteria`, `mark-criterion`, `mark-task`, `set-status`, `append-inbox`, `remove-inbox-item`, `merge-managed-block`, `merge-permissions`, `backfill-section-digest` (once per record it writes) and `register-service` each read one file, compute its replacement and rename that over it (`BE-TXN-002`). Each reads through `ReadSnapshot` and writes through `write_if_unchanged`, and 022's plan §Compare before persist holds the design, the lock and the residual. When the file changed between the read and the write, or appeared in it (a file that did not exist at the read: `append-inbox`'s first bullet, the file `merge-managed-block` or `merge-permissions` creates, or the config `register-service` creates), the call returns an error naming the file's project-relative path (`PrimitiveError::ChangedSinceRead`), writes nothing and returns no result: the other writer's file stands, the primitive never retries, and the caller reports the conflict and runs it again, which reads the file as it now is. The error is distinct from an `io` error. `append-task` also holds its advisory lock across the read and the write, which excludes only other `append-task` calls; the guard covers the writers that take no such lock, `mark-task` and `prune-tasks`. `set-status` still compares `from` with the status it read, and a `from` mismatch reports as before. A call that would write nothing (a flip that changes nothing, a duplicate question, an unchanged merge) takes no guard and cannot be refused.
+The set is every primitive that calls `guarded::read_required`, `guarded::write_guarded` or `write_if_unchanged` (`runtime/src/primitives/guarded.rs` and its callers under `runtime/src/primitives/`). The common shape is one file read, a replacement computed and renamed over it (`BE-TXN-002`), read through `ReadSnapshot` and written through `write_if_unchanged`; the variants are `derive-dependencies`, `derive-references` and `prune-project`'s rewrites, which catch the refusal, name the spec or file in `refused` and go on; `prune-project`'s move of several files under one `commit_if_unchanged` (`runtime/src/primitives/prune_project/moves.rs`); and `relocate-audit-records`, `prune-review` and `backfill-section-digest`, which write per record or per file. For the common shape, 022's plan §Compare before persist holds the design, the lock and the residual. When the file changed between the read and the write, or appeared in it (a file that did not exist at the read: `append-inbox`'s first bullet, the file `merge-managed-block` or `merge-permissions` creates, or the config `register-service` creates), the call returns an error naming the file's project-relative path (`PrimitiveError::ChangedSinceRead`), writes nothing and returns no result: the other writer's file stands, the primitive never retries, and the caller reports the conflict and runs it again, which reads the file as it now is. The error is distinct from an `io` error. `append-task` also holds its advisory lock across the read and the write, which excludes only other `append-task` calls; the guard covers the writers that take no such lock, `mark-task` and `prune-tasks`. `set-status` still compares `from` with the status it read, and a `from` mismatch reports as before. A call that would write nothing (a flip that changes nothing, a duplicate question, an unchanged merge) takes no guard and cannot be refused.
 
 ### `mark-task` — flip checkbox state on a task
 
@@ -959,7 +959,7 @@ Response payload:
 }
 ```
 
-`description` is optional. The walker passes the four fields, and nothing from its context, to `register-service` (spec 030's scenario `registration-writes-through-a-primitive`), whose result joins the context; a registration it refuses, an alias already registered or a field its rules reject, halts the walk at the step with `primitive-failure`, nothing written. A walk that reaches its end has written the `[services.<alias>]` block.
+`description` is optional. The walker passes the four fields, and nothing from its context, to `register-service` (spec 030's scenario `registration-writes-through-a-primitive`), whose result joins the context; a registration it refuses, an alias already registered or a field its rules reject, halts the walk at the step with `primitive-failure`, nothing written. A registration's warnings, such as a repo another alias already names, never refuse it: the walker emits one `progress` envelope per `register-service` warning, with `primitive: register-service` and the step, before the walk goes on (the agent's recommendation, adopted by the operator, 2026-11-29). A walk that reaches its end has written the `[services.<alias>]` block.
 
 ### `verifyCriteria` (follow-on)
 
