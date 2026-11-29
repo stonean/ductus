@@ -2101,6 +2101,32 @@ reason = "Deferred until v2 perf budget lands."
         );
     }
 
+    /// A registered service whose checkout is missing reads as unknown and
+    /// says why, never as broken, with the service's description after it
+    /// (spec 030, AC6).
+    #[test]
+    fn a_reference_to_a_service_not_checked_out_reads_unknown() {
+        let tmp = TempDir::new().unwrap();
+        std::fs::write(
+            tmp.path().join(".govern.toml"),
+            "[host]\nproject = \"ductus\"\n\n[services.api]\nrepo = \"https://github.com/acme/api\"\npath = \"checkouts/api\"\ndescription = \"Main API service\"\n",
+        )
+        .unwrap();
+        write_spec(
+            tmp.path(),
+            "001-consumer",
+            "status: in-progress\ndependencies: []\nreferences:\n  - service: api\n    spec: 003-user\n",
+            "*None — all resolved.*",
+        );
+        let result = run(&DashboardArgs::default(), tmp.path()).unwrap();
+        let rendered = &result.rendered_markdown;
+        assert!(
+            rendered
+                .contains("- api/003-user → unknown (service not checked out) — Main API service"),
+            "{rendered}"
+        );
+    }
+
     // --- scenario open questions (spec 046) -----------------------------------
 
     /// Seed a scenario under `slug` carrying `questions` verbatim inside

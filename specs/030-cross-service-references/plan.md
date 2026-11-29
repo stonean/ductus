@@ -96,6 +96,15 @@ The command adds surface: a source under `framework/commands/`, wiring through t
 | `runtime/tests/fixtures/cross-service-*` | Create | Consumer spec + fake registered checkouts per outcome |
 | `runtime/tests/parity/cross-service/*` | Create | A recorded capture of the golden's records |
 | `runtime/tests/golden/cross-service-*.jsonl` | Create | Golden resolution records |
+| `runtime/tests/cross_service.rs` | Create | Pins `resolve-references`' records to the goldens |
+| `runtime/tests/derive_references_golden.rs` | Modify | Pins `derive-references`' output to its goldens |
+| `runtime/tests/golden/derive-generators/refs-directory-link.md`, `runtime/tests/golden/derive-generators/refs-mistyped-file.md`, `runtime/tests/golden/derive-generators/refs-no-feature-dir.md`, `runtime/tests/golden/derive-generators/refs-scenario-link.md`, `runtime/tests/golden/derive-generators/refs-unreachable-anchored-only.md`, `runtime/tests/golden/derive-generators/refs-wrong-root-harvested.md` | Create | Goldens for the links the scenario `malformed-and-scenario-links-are-reported` harvests or leaves out |
+| `runtime/src/primitives/dashboard.rs` | Modify | The References readout, naming a reference's `target` |
+| `runtime/src/schema/descriptions.rs` | Modify | The `derive-references` and `resolve-references` descriptions |
+| `framework/reference/analyze.md` | Modify | Step 13's outcome mapping, a `target` path's outcomes included |
+| `docs/cross-service-references.md` | Modify | The guide to authoring and resolving a reference |
+| `scripts/mutation/cross-service-references.py` | Create | The mutation list proving the harvest's and resolution's tests fail without their behavior |
+| `runtime/CHANGELOG.md` | Modify | Each change's entry |
 | `README.md` | Modify | Document `[services]`, the `/{project}:link` command (Orient section), and cross-service references |
 | `AGENTS.md` | Modify | Contributor-side notes (generator) |
 

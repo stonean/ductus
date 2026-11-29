@@ -1235,10 +1235,6 @@ mod tests {
         assert_eq!(out, expected);
     }
 
-    /// A block-form `dependencies:` keeps its items: the references block goes
-    /// after the entry's last continuation line, never between the key and
-    /// its items, for the indented and the column-zero form alike. The
-    /// `dependencies:` lines stay byte-identical (spec 030).
     /// An entry writes `target` after `spec`, and one without writes exactly
     /// `service` and `spec`.
     #[test]
@@ -1262,6 +1258,10 @@ mod tests {
         assert!(frontmatter_parses(&out));
     }
 
+    /// A block-form `dependencies:` keeps its items: the references block goes
+    /// after the entry's last continuation line, never between the key and
+    /// its items, for the indented and the column-zero form alike. The
+    /// `dependencies:` lines stay byte-identical (spec 030).
     #[test]
     fn block_is_inserted_after_a_block_form_dependencies_entry() {
         let records = [(Some("api".to_string()), "003-u".to_string(), None)];

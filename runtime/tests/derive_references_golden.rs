@@ -1,9 +1,15 @@
 //! End-to-end golden tests for `derive-references`.
 //!
 //! Companion to `derive_dependencies_golden.rs`; the provenance note there
-//! applies here too — every golden was blessed from a run of
-//! `.ductus/scripts/gen-cross-service-refs.sh` over the same fixture and
-//! written only after a byte-equality assertion against the primitive passed.
+//! applies here too, to the goldens that predate spec 030's task 17: each was
+//! blessed from a run of `.ductus/scripts/gen-cross-service-refs.sh` over the
+//! same fixture and written only after a byte-equality assertion against the
+//! primitive passed. The six task 17 added or renamed
+//! (`refs-wrong-root-harvested.md`, `refs-scenario-link.md`,
+//! `refs-mistyped-file.md`, `refs-directory-link.md`, `refs-no-feature-dir.md`
+//! and `refs-unreachable-anchored-only.md`) were blessed from the primitive
+//! itself, against the scenario `malformed-and-scenario-links-are-reported`,
+//! since no script was left to compare with.
 //!
 //! This generator has more surface than the dependency one — a `[services]`
 //! registry, two root-matching tiers, branch-ref stripping, repo

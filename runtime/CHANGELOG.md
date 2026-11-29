@@ -259,7 +259,7 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   and one leaving the checkout is `broken` and never read; `dashboard` names
   the target in its readout. Unregistered and not-checked-out links keep the
   `spec.md`-anchored rule. Breaking for an adopter whose body links such a
-  path: `derive-references --dry-run` reports drift until it re-derives, the
+  path: `derive-references` reports drift until it re-derives, the
   index grows, and a link that resolves to nothing becomes an Advisory
   broken-reference finding.
 - **BREAKING: `write-review` refuses a finding or an observation on a file

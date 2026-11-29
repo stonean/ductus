@@ -19,11 +19,11 @@ The result was a cross-repo gap: a referenced service that renamed its own spec 
   - **Checkout unreachable** — for a registered service that is not checked out, or an unregistered repo, the referenced root cannot be read, so it falls back to a bounded permissive match of a single well-formed segment, `/<[A-Za-z0-9_-]+>/NNN-slug/spec.md`, and still harvests the reference (with its service alias when registered, null when unregistered). A reference never silently drops from the index; the single-segment bound immediately before `/NNN-slug/spec.md` keeps false positives implausible.
 - A referenced service on the default `specs/` root harvests exactly as today: the common single-root case sees no behavior change.
 - `derive-references` resolves the referenced root from the referenced checkout's `.ductus/config.toml`, so the harvested `references:` index does not depend on who runs it.
-- The interpolated root reuses 040's `[A-Za-z0-9_-]` well-formedness guarantee, so it is safe to splice into the matcher's regex without escaping.
+- The interpolated root reuses 040's `[A-Za-z0-9_-]` well-formedness guarantee.
 
 ## Edge Cases
 
-- **Registered but not checked out** — the referenced `.ductus/config.toml` is unreachable, so the referenced root cannot be read at harvest time. Resolved (Q1): the matcher's bounded permissive single-segment fallback still harvests the reference under its service alias, so it surfaces as `unknown — not checked out` — consistent with 030's "not checked out → `unknown`, never `broken`, never silent" posture.
+- **Registered but not checked out** — the referenced `.ductus/config.toml` is unreachable, so the referenced root cannot be read at harvest time. Resolved (Q1): the matcher's bounded permissive single-segment fallback still harvests the reference under its service alias, so it surfaces as `unknown (service not checked out)` — consistent with 030's "not checked out → `unknown`, never `broken`, never silent" posture.
 - **Unregistered link** — the repo matches no `[services]` entry; per §3 it is recorded with a null service and no `.ductus/config.toml` is readable. Resolved (Q1): the same bounded permissive fallback recognizes the link and records it with a null service exactly as today; the root segment need not be known.
 - **Both ends renamed** — the motivating case: this repo renamed its root (covered by 040) *and* a referenced service renamed its root (this scenario). The two roots are independent — this repo's root governs where the harvester writes the index; the referenced root governs URL matching.
 - **Branch ref unaffected** — the matcher still ignores the branch segment (`/blob/<ref>/`) per §3; only the spec-root segment changes from a literal to a resolved value.

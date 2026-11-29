@@ -15,8 +15,8 @@ that is not the spec's own file (spec 030, scenario
 `malformed-and-scenario-links-are-reported`): which links a reachable checkout
 harvests (M23 to M25, M31), the `target` it writes (M26 to M30), the dedup and
 its block (M32, M33), its resolution (M34 to M36), the record (M37, M38) and
-the readout (M39). M1 and M2 are task 14's, M3 to M6 task 15's, M7 to M22 task
-16's, M23 to M39 task 17's.
+the readout (M39, M40). M1 and M2 are task 14's, M3 to M6 task 15's, M7 to M22
+task 16's, M23 to M39 task 17's, and M40 the fourth review's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -302,5 +302,12 @@ MUTATIONS = [
         '            name = format!("{name} ({target})");',
         '            let _ = target;',
         'dashboard::tests::a_reference_with_a_target_names_it_in_the_readout',
+    ),
+    (
+        'M40 the readout reads a service not checked out as status unreadable',
+        'src/primitives/dashboard.rs',
+        '        ReferenceOutcome::NotCheckedOut => format!("{name} → unknown (service not checked out)"),',
+        '        ReferenceOutcome::NotCheckedOut => format!("{name} → unknown (status unreadable)"),',
+        'dashboard::tests::a_reference_to_a_service_not_checked_out_reads_unknown',
     ),
 ]
