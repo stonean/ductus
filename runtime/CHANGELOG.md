@@ -257,8 +257,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   path in the checkout: the spec's file or directory gives its status,
   another existing file is `status-unreadable`, a missing path is `broken`,
   and one leaving the checkout is `broken` and never read; `dashboard` names
-  the target in its readout. Unregistered and not-checked-out links keep the
-  `spec.md`-anchored rule. Breaking for an adopter whose body links such a
+  the target in its readout. Unregistered links keep the `spec.md`-anchored
+  rule, and so does a link to a service not checked out that no entry in the
+  spec's `references:` block covers. Breaking for an adopter whose body links such a
   path: `derive-references` reports drift until it re-derives, the
   index grows, and a link that resolves to nothing becomes an Advisory
   broken-reference finding.
@@ -489,6 +490,28 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
+- **`derive-references` keeps, on a run that cannot read a registered
+  service's checkout, the entries the spec's `references:` block holds for
+  that service, and names each spec it did not examine (spec 030, scenario
+  `unreachable-services-keep-their-entries`; 030's fourth review,
+  2026-11-28; `QUAL-CLAIM-001`).** A run without the checkout derived only the
+  `spec.md`-anchored shape, so it removed the `target` entries a run with the
+  checkout wrote: the shipped adopter CI, whose runner holds no sibling
+  checkout, failed its sync check once a contributor with the checkout
+  committed one, and a teammate's pre-commit run stripped them. Such a run now
+  keeps an entry the block holds for that service while a body link covers
+  it, a link to that service whose path after the branch ref holds the
+  entry's spec and equals its `target` or, with none, is that spec's own
+  file or directory under any one segment, and a link it covers adds no
+  entry of its own; a link no entry covers takes the anchored rule, an entry
+  no link covers is removed, and one under an alias no longer registered is
+  re-derived. The block is the spec file the run rewrites, not HEAD's (the
+  agent's recommendation, adopted by the operator, 2026-11-29). A new
+  `not-examined` list names each spec holding a link to such a service, with
+  the service, and `not-examined-count` counts it: both are absent when
+  empty, the list moves to the list file past the read size, and neither
+  fails the run. A result changes only where a registered service is not
+  checked out.
 - **`compute-review-scope`'s `deleted` names a path that leaves the project
   through a link (spec 022's review, 2026-11-27; `BE-INPUT-004`).** A path in
   `modified-since` under a directory since replaced by a committed link to

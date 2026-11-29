@@ -28,7 +28,7 @@ A reference is a standard markdown link whose href is the linked spec's canonica
 
 A **separate** primitive (not an extension of `derive-dependencies`) keeps informative references cleanly partitioned from the blocking sibling-dependency graph — they must never share an index or enter the cycle check. Each edits only its own frontmatter field; neither clobbers the other.
 
-The index lives as a **committed, derived `references:` frontmatter field**, parallel to `dependencies:`. It is reconstructable from body links (so it satisfies §runtime-boundary principle 1 — the runtime owns no state the markdown can't rebuild) and stays glanceable on GitHub. An on-demand harvest with no persisted field was considered and rejected: the spec commits to an *index*, and a persisted field keeps `/{project}:status` fast and mirrors the `dependencies:` precedent.
+The index lives as a **committed, derived `references:` frontmatter field**, parallel to `dependencies:`. It is reconstructable from body links by a run that reads every registered checkout (so it satisfies §runtime-boundary principle 1 — the runtime owns no state the markdown can't rebuild) and stays glanceable on GitHub. A run that cannot read a service's checkout keeps the entries the spec's block holds for it while a link covers them, harvests a link none covers by the `spec.md`-anchored rule, and names each spec holding such a link in `not-examined`, so the index does not depend on who runs it (scenario `unreachable-services-keep-their-entries`). An on-demand harvest with no persisted field was considered and rejected: the spec commits to an *index*, and a persisted field keeps `/{project}:status` fast and mirrors the `dependencies:` precedent.
 
 ### D3 — Runtime primitive: `resolve-references`
 
@@ -77,12 +77,13 @@ The command adds surface: a source under `framework/commands/`, wiring through t
 | File | Action | Purpose |
 | --- | --- | --- |
 | `specs/030-cross-service-references/data-model.md` | Create | Registry, reference, index, and outcome-enum schema |
-| `runtime/src/primitives/resolve_references.rs` | Create | `resolve-references` primitive |
+| `runtime/src/primitives/resolve_references.rs` | Create | `resolve-references` primitive, and the `references:` reader `derive-references` shares |
 | `runtime/src/primitives/mod.rs` | Modify | Register the primitive |
 | `runtime/src/mcp/server.rs` | Modify | Expose the MCP tool |
-| `runtime/src/schema/primitives.rs` | Modify | Args/Result types + outcome enum |
+| `runtime/src/schema/primitives.rs` | Modify | Args/Result types + outcome enum, and `derive-references`' `not-examined` list |
+| `runtime/src/main.rs` | Modify | The CLI gate tests' `derive-references` result |
 | `runtime/src/schema/services.rs` | Create | `[services]` registry type (`repo`/`path`/`description`) + parser |
-| `runtime/src/primitives/derive_references.rs` | Modify | The harvest reads the validated registry |
+| `runtime/src/primitives/derive_references.rs` | Modify | The harvest reads the validated registry, keeps the held entries for a service whose checkout it cannot read, and lists the specs it did not examine |
 | `framework/commands/link.md` | Create | `/{project}:link` registration command source |
 | `runtime/src/primitives/register_service.rs` | Create | `register-service` primitive: `link.md`'s **Additive write** |
 | `runtime/tests/crlf_preservation.rs` | Modify | `register-service` keeps a CRLF config's line endings |

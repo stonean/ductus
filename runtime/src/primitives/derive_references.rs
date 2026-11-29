@@ -83,25 +83,42 @@
 //! * **Checkout unreachable** — a registered service that is not checked out,
 //!   or an unregistered repo, has an unknowable root, so any single
 //!   `[A-Za-z0-9_-]` segment is accepted, and only before `/spec.md` or
-//!   `/spec-and-plan.md`; the entry never carries `target`. The anchor is what
+//!   `/spec-and-plan.md`; a link derives no `target` there. The anchor is what
 //!   keeps an `owner/repo` pair that looks like `NNN-slug` from false-matching.
 //!
 //! An unregistered repo is still harvested, with `service: null` — the
 //! `unregistered` outcome surfaces later, at resolution time, rather than the
 //! reference silently dropping from the index.
+//!
+//! ## The spec's own block is an input for a service not checked out
+//!
+//! A run that cannot read a registered service's checkout cannot tell a
+//! scenario, a wrong root or a mistyped file from navigation, so the anchored
+//! tier alone would remove every `target` entry a run with the checkout wrote,
+//! and the index would depend on who runs it. For such a service the entries
+//! the spec's `references:` block already holds are read too, as
+//! `resolve-references` reads them, from the file the run rewrites (never
+//! HEAD's), and each is kept as written while a link covers it ([`covers`]); a
+//! link it covers adds no entry of its own, and the spec is named in
+//! `not-examined` (spec 030, scenario `unreachable-services-keep-their-entries`).
+//! Every other entry derives from the body and the registry alone. Every tier,
+//! the kept entries and `not-examined` read a link's service through one step,
+//! [`service_at`].
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::primitives::resolve_references::load_services;
+use crate::primitives::resolve_references::{held_entries, load_services};
 use crate::primitives::spec_links::{
     continues_key, flow_value_end, frontmatter_parses, harvestable_lines,
     has_unterminated_frontmatter, is_frontmatter_fence,
 };
 use crate::primitives::{PrimitiveError, ReadSnapshot, Result, inline_code_spans};
 use crate::schema::paths;
-use crate::schema::primitives::{DeriveReferencesArgs, DeriveReferencesResult, ListsForm};
+use crate::schema::primitives::{
+    DeriveReferencesArgs, DeriveReferencesResult, ListsForm, NotExamined,
+};
 use crate::schema::services;
 
 /// One harvested reference: the resolved service alias (`None` for an
@@ -155,6 +172,8 @@ pub struct Derived {
     pub refused: Vec<String>,
     /// As [`DeriveReferencesResult`]'s `absent`, whole.
     pub absent: Vec<String>,
+    /// As [`DeriveReferencesResult`]'s `not-examined`, whole.
+    pub not_examined: Vec<NotExamined>,
     /// As [`DeriveReferencesResult`]'s `specs-root`, whole.
     pub specs_root: String,
     /// As [`DeriveReferencesResult`]'s `wrote`, whole.
@@ -177,6 +196,7 @@ pub fn bound(repo: &Path, derived: Derived) -> Result<DeriveReferencesResult> {
         "unwritable": derived.unwritable,
         "refused": derived.refused,
         "absent": derived.absent,
+        "not-examined": derived.not_examined,
     });
     let mut result = DeriveReferencesResult {
         drift: derived.drift,
@@ -199,6 +219,10 @@ pub fn bound(repo: &Path, derived: Derived) -> Result<DeriveReferencesResult> {
         refused: Some(derived.refused).filter(|list| !list.is_empty()),
         absent_count: derived.absent.len(),
         absent: Some(derived.absent),
+        // Absent when empty, as `unwritable` is, so a run that could read
+        // every checkout reads as it did before the list existed.
+        not_examined_count: derived.not_examined.len(),
+        not_examined: Some(derived.not_examined).filter(|list| !list.is_empty()),
         specs_root: derived.specs_root,
         wrote: derived.wrote,
         form: ListsForm::Inline,
@@ -219,6 +243,7 @@ pub fn bound(repo: &Path, derived: Derived) -> Result<DeriveReferencesResult> {
         result.unwritable = None;
         result.refused = None;
         result.absent = None;
+        result.not_examined = None;
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -290,6 +315,7 @@ fn compute_between(
     let mut unwritable = Vec::new();
     let mut refused = Vec::new();
     let mut absent = Vec::new();
+    let mut not_examined = Vec::new();
     let mut read_count: usize = 0;
     for spec in &tracked {
         let path = repo.join(spec);
@@ -323,8 +349,12 @@ fn compute_between(
             unparseable.push(spec.clone());
             continue;
         }
-        let records = harvest(content, &registry);
-        let rewritten = splice_references(content, &records);
+        let harvested = harvest(content, &registry, &held_references(content));
+        not_examined.extend(harvested.unread.into_iter().map(|service| NotExamined {
+            spec: spec.clone(),
+            service,
+        }));
+        let rewritten = splice_references(content, &harvested.records);
         if rewritten == content {
             continue;
         }
@@ -372,6 +402,7 @@ fn compute_between(
         unwritable,
         refused,
         absent,
+        not_examined,
         specs_root,
         wrote: args.write,
     })
@@ -414,6 +445,18 @@ fn load_registry(repo: &Path) -> Result<BTreeMap<String, RegisteredService>> {
         );
     }
     Ok(registry)
+}
+
+/// The registered service `url` is a link to when its text up to `idx`, a `/`
+/// in it or its end, is that service's repo once any branch ref is dropped:
+/// the one step the harvest's tiers, the entries it keeps and its
+/// not-examined list read a link's service through.
+fn service_at<'r>(
+    url: &str,
+    idx: usize,
+    registry: &'r BTreeMap<String, RegisteredService>,
+) -> Option<&'r RegisteredService> {
+    registry.get(&services::normalize_repo(strip_branch_ref(&url[..idx])))
 }
 
 /// Drop a trailing `/blob/<ref>`, `/tree/<ref>`, or `/-/blob|tree/<ref>`
@@ -459,6 +502,62 @@ fn is_spec_slug(slug: &str) -> bool {
     super::is_feature_slug(slug) && slug.split('.').all(super::is_slug_grammar)
 }
 
+/// One `/<root>/NNN-slug` position in a link, where a feature-directory
+/// segment follows a single well-formed segment.
+struct SlugPosition<'u> {
+    /// The `/` before the root segment, where the link's repo can end.
+    idx: usize,
+    /// The segment before the feature directory.
+    root_seg: &'u str,
+    /// The feature-directory segment.
+    slug: &'u str,
+    /// Whether a `spec.md` or `spec-and-plan.md` follows the slug.
+    anchored: bool,
+    /// The link's path from the root segment to the end of its file or
+    /// directory, with any anchor or query dropped.
+    path: &'u str,
+}
+
+/// Each `/<root>/NNN-slug` position in `url`, left to right: the positions
+/// every tier, and the entries the harvest keeps, read a link at.
+fn slug_positions(url: &str) -> impl Iterator<Item = SlugPosition<'_>> {
+    url.char_indices()
+        .filter(|&(_, c)| c == '/')
+        .filter_map(move |(idx, _)| {
+            let rest = &url[idx + 1..];
+            // <root>/
+            let root_end = rest.find('/')?;
+            let root_seg = &rest[..root_end];
+            if root_seg.is_empty()
+                || !root_seg
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            {
+                return None;
+            }
+            let after_root = &rest[root_end + 1..];
+            // NNN-slug, ended by a `/`, an anchor, a query or the end of the link.
+            let slug_end = after_root.find(['/', '#', '?']).unwrap_or(after_root.len());
+            let slug = &after_root[..slug_end];
+            if !is_spec_slug(slug) {
+                return None;
+            }
+            let tail = &after_root[slug_end..];
+            // Longest filename alternative first, mirroring awk's leftmost-longest.
+            let anchored = tail.strip_prefix('/').is_some_and(|tail| {
+                tail.starts_with("spec-and-plan.md") || tail.starts_with("spec.md")
+            });
+            let file_end = tail.find(['#', '?']).unwrap_or(tail.len());
+            Some(SlugPosition {
+                idx,
+                root_seg,
+                slug,
+                anchored,
+                path: &rest[..root_end + 1 + slug_end + file_end],
+            })
+        })
+}
+
 /// The reference a link target is, when it is one.
 ///
 /// Walks the link's `/<root>/NNN-slug` positions left to right and returns the
@@ -472,38 +571,19 @@ fn is_spec_slug(slug: &str) -> bool {
 /// shape is aimed at a spec, since the spec root cannot be read. Content after
 /// the file or directory (an anchor, a query) is permitted and ignored.
 fn reference_of(url: &str, registry: &BTreeMap<String, RegisteredService>) -> Option<Reference> {
-    for (idx, _) in url.char_indices().filter(|&(_, c)| c == '/') {
-        let rest = &url[idx + 1..];
-        // <root>/
-        let root_end = rest.find('/')?;
-        let root_seg = &rest[..root_end];
-        if root_seg.is_empty()
-            || !root_seg
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        {
-            continue;
-        }
-        let after_root = &rest[root_end + 1..];
-        // NNN-slug, ended by a `/`, an anchor, a query or the end of the link.
-        let slug_end = after_root.find(['/', '#', '?']).unwrap_or(after_root.len());
-        let slug = &after_root[..slug_end];
-        if !is_spec_slug(slug) {
-            continue;
-        }
-        let tail = &after_root[slug_end..];
-        // Longest filename alternative first, mirroring awk's leftmost-longest.
-        let anchored = tail.strip_prefix('/').is_some_and(|tail| {
-            tail.starts_with("spec-and-plan.md") || tail.starts_with("spec.md")
-        });
-        let repo = services::normalize_repo(strip_branch_ref(&url[..idx]));
-        match registry.get(&repo) {
+    for SlugPosition {
+        idx,
+        root_seg,
+        slug,
+        anchored,
+        path,
+    } in slug_positions(url)
+    {
+        match service_at(url, idx, registry) {
             Some(RegisteredService {
                 alias,
                 specs_root: Some(root),
             }) if root_seg == root || anchored => {
-                let file_end = tail.find(['#', '?']).unwrap_or(tail.len());
-                let path = &rest[..root_end + 1 + slug_end + file_end];
                 let target = (!is_own_spec(path, root, slug))
                     .then(|| path.trim_end_matches('/').to_string());
                 return Some((Some(alias.clone()), slug.to_string(), target));
@@ -537,13 +617,83 @@ fn is_own_spec(path: &str, root: &str, slug: &str) -> bool {
         .is_some_and(|rest| matches!(rest, "" | "/spec.md" | "/spec-and-plan.md"))
 }
 
-/// Harvest the sorted, deduplicated cross-service references from a body.
-fn harvest(content: &str, registry: &BTreeMap<String, RegisteredService>) -> Vec<Reference> {
+/// Whether `entry`, held in the spec's `references:` block, covers `url`: the
+/// entry names a registered service whose checkout the run cannot read, and
+/// the link is to that service, its path after the branch ref holding the
+/// entry's spec and equal to the entry's `target` or, with no `target`, that
+/// spec's own `spec.md`, `spec-and-plan.md` or directory under any one
+/// segment (scenario `unreachable-services-keep-their-entries`).
+fn covers(url: &str, entry: &Reference, registry: &BTreeMap<String, RegisteredService>) -> bool {
+    let (Some(alias), spec, target) = entry else {
+        return false;
+    };
+    slug_positions(url).any(|position| {
+        position.slug == spec
+            && matches!(
+                service_at(url, position.idx, registry),
+                Some(RegisteredService { alias: held, specs_root: None }) if held == alias
+            )
+            && match target {
+                Some(target) => position.path.trim_end_matches('/') == target,
+                None => is_own_spec(position.path, position.root_seg, spec),
+            }
+    })
+}
+
+/// Each registered service whose checkout the run cannot read that `url` is
+/// a link to, whatever its path: every `/` in the link, and its end before any
+/// anchor or query, is tried as the end of the service's repo.
+fn unread_services<'r>(
+    url: &str,
+    registry: &'r BTreeMap<String, RegisteredService>,
+) -> impl Iterator<Item = &'r str> {
+    url.char_indices()
+        .filter(|&(_, c)| c == '/')
+        .map(|(idx, _)| idx)
+        .chain([url.find(['#', '?']).unwrap_or(url.len())])
+        .filter_map(move |end| match service_at(url, end, registry) {
+            Some(RegisteredService {
+                alias,
+                specs_root: None,
+            }) => Some(alias.as_str()),
+            _ => None,
+        })
+}
+
+/// What one spec's body derives: its references, sorted and deduplicated,
+/// and each registered service whose checkout the run cannot read that one
+/// of its links is to, so whose links the run did not examine against the
+/// checkout.
+struct Harvest {
+    records: Vec<Reference>,
+    unread: BTreeSet<String>,
+}
+
+/// Harvest the cross-service references from a body. `held` is the spec's
+/// own `references:` block: an entry in it for a registered service whose
+/// checkout the run cannot read is kept while a link covers it ([`covers`]),
+/// and a link it covers adds no entry of its own, so a run without the
+/// checkout leaves what one with it derived (scenario
+/// `unreachable-services-keep-their-entries`). Every other entry is derived
+/// from the links alone.
+fn harvest(
+    content: &str,
+    registry: &BTreeMap<String, RegisteredService>,
+    held: &[Reference],
+) -> Harvest {
     let mut seen: BTreeSet<Reference> = BTreeSet::new();
+    let mut unread = BTreeSet::new();
     for line in harvestable_lines(content) {
         let scrubbed = strip_inline_code(line.text);
         for url in absolute_link_urls(&scrubbed) {
-            if let Some(reference) = reference_of(url, registry) {
+            unread.extend(unread_services(url, registry).map(str::to_string));
+            let mut kept = held
+                .iter()
+                .filter(|entry| covers(url, entry, registry))
+                .peekable();
+            if kept.peek().is_some() {
+                seen.extend(kept.cloned());
+            } else if let Some(reference) = reference_of(url, registry) {
                 seen.insert(reference);
             }
         }
@@ -553,7 +703,16 @@ fn harvest(content: &str, registry: &BTreeMap<String, RegisteredService>) -> Vec
     // those two keep target order, a spec's own entry (no target) first.
     let mut records: Vec<Reference> = seen.into_iter().collect();
     records.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
-    records
+    Harvest { records, unread }
+}
+
+/// The entries the spec's `references:` block holds, as `resolve-references`
+/// reads them.
+fn held_references(content: &str) -> Vec<Reference> {
+    held_entries(content)
+        .into_iter()
+        .map(|entry| (entry.service, entry.spec, entry.target))
+        .collect()
 }
 
 /// Blank out inline-code spans so a backticked link cannot be harvested,
@@ -751,13 +910,9 @@ mod tests {
         format!("---\nstatus: done\ndependencies: []\n---\n\n{body}\n")
     }
 
-    /// A refused spec is listed inline while the result fits, absent with its
-    /// count when none, and moves to the list file, count inline, past the
-    /// read size (spec 067, task 36).
-    #[test]
-    fn a_refused_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size() {
-        let tmp = tempfile::tempdir().unwrap();
-        let derived = |refused: Vec<String>| Derived {
+    /// A clean derivation of one spec with `refused` and `not_examined`.
+    fn derived(refused: Vec<String>, not_examined: Vec<NotExamined>) -> Derived {
+        Derived {
             drift: false,
             updated: vec![],
             unwritten: vec![],
@@ -768,25 +923,48 @@ mod tests {
             unparseable: vec![],
             unwritable: vec![],
             refused,
+            not_examined,
             specs_root: "specs".into(),
             wrote: true,
-        };
-        let inline = bound(tmp.path(), derived(vec!["specs/001-a/spec.md".into()])).unwrap();
+        }
+    }
+
+    /// Set `[artifacts] read-size-bytes` to one byte, past which every list
+    /// moves to the list file.
+    fn bound_every_list(repo: &Path) {
+        std::fs::create_dir_all(repo.join(".ductus")).unwrap();
+        std::fs::write(
+            repo.join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        )
+        .unwrap();
+    }
+
+    /// A refused spec is listed inline while the result fits, absent with its
+    /// count when none, and moves to the list file, count inline, past the
+    /// read size (spec 067, task 36).
+    #[test]
+    fn a_refused_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size() {
+        let tmp = tempfile::tempdir().unwrap();
+        let inline = bound(
+            tmp.path(),
+            derived(vec!["specs/001-a/spec.md".into()], vec![]),
+        )
+        .unwrap();
         assert_eq!(
             inline.refused,
             Some(vec!["specs/001-a/spec.md".to_string()])
         );
         assert_eq!(inline.refused_count, 1);
-        let clean = bound(tmp.path(), derived(vec![])).unwrap();
+        let clean = bound(tmp.path(), derived(vec![], vec![])).unwrap();
         assert_eq!((clean.refused, clean.refused_count), (None, 0));
 
-        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
-        std::fs::write(
-            tmp.path().join(".ductus/config.toml"),
-            "[artifacts]\nread-size-bytes = 1\n",
+        bound_every_list(tmp.path());
+        let moved = bound(
+            tmp.path(),
+            derived(vec!["specs/001-a/spec.md".into()], vec![]),
         )
         .unwrap();
-        let moved = bound(tmp.path(), derived(vec!["specs/001-a/spec.md".into()])).unwrap();
         assert_eq!(moved.form, ListsForm::File);
         assert_eq!(moved.refused, None, "`refused` left the inline result");
         assert_eq!(moved.refused_count, 1);
@@ -795,6 +973,54 @@ mod tests {
         )
         .unwrap();
         assert_eq!(lists["refused"], serde_json::json!(["specs/001-a/spec.md"]));
+    }
+
+    /// A spec not examined for a service is listed inline, with that service,
+    /// while the result fits, absent with its count when none, and moves to
+    /// the list file, count inline, past the read size (scenario
+    /// `unreachable-services-keep-their-entries`).
+    #[test]
+    fn a_not_examined_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size() {
+        let tmp = tempfile::tempdir().unwrap();
+        let unread = || {
+            vec![NotExamined {
+                spec: "specs/001-a/spec.md".into(),
+                service: "web".into(),
+            }]
+        };
+        let inline = bound(tmp.path(), derived(vec![], unread())).unwrap();
+        assert_eq!(inline.not_examined, Some(unread()));
+        assert_eq!(inline.not_examined_count, 1);
+        assert_eq!(
+            serde_json::to_value(&inline).unwrap()["not-examined"],
+            serde_json::json!([{ "spec": "specs/001-a/spec.md", "service": "web" }])
+        );
+        let clean =
+            serde_json::to_value(bound(tmp.path(), derived(vec![], vec![])).unwrap()).unwrap();
+        assert!(clean.get("not-examined").is_none(), "{clean}");
+        assert!(clean.get("not-examined-count").is_none(), "{clean}");
+
+        bound_every_list(tmp.path());
+        let moved = bound(tmp.path(), derived(vec![], unread())).unwrap();
+        assert_eq!(moved.form, ListsForm::File);
+        assert_eq!(
+            moved.not_examined, None,
+            "`not-examined` left the inline result"
+        );
+        assert_eq!(moved.not_examined_count, 1);
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(moved.lists_file.clone().unwrap())).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["not-examined"],
+            serde_json::json!([{ "spec": "specs/001-a/spec.md", "service": "web" }])
+        );
+        crate::primitives::bounded_lists::assert_counts_name_the_file(
+            "derive-references",
+            &serde_json::to_value(&moved).unwrap(),
+            &lists,
+        );
     }
 
     /// Two drifted specs in a repository; returns the tree, `001-a` and
@@ -936,9 +1162,12 @@ mod tests {
         let reg = registry(&[("https://h/o/api", "api", None)]);
         let with_branch = spec("[x](https://h/o/api/blob/main/specs/003-user/spec.md)");
         let without = spec("[x](https://h/o/api/specs/003-user/spec.md)");
-        assert_eq!(harvest(&with_branch, &reg), harvest(&without, &reg));
         assert_eq!(
-            harvest(&without, &reg),
+            harvest(&with_branch, &reg, &[]).records,
+            harvest(&without, &reg, &[]).records
+        );
+        assert_eq!(
+            harvest(&without, &reg, &[]).records,
             vec![(Some("api".to_string()), "003-user".to_string(), None)]
         );
     }
@@ -948,14 +1177,14 @@ mod tests {
         let reg = registry(&[]);
         let content = spec("[x](https://h/o/other/specs/003-user/spec.md)");
         assert_eq!(
-            harvest(&content, &reg),
+            harvest(&content, &reg, &[]).records,
             vec![(None, "003-user".to_string(), None)]
         );
     }
 
     /// The harvest of one body, as `(service, spec, target)` rows.
     fn rows(body: &str, reg: &BTreeMap<String, RegisteredService>) -> Vec<Reference> {
-        harvest(&spec(body), reg)
+        harvest(&spec(body), reg, &[]).records
     }
 
     fn api(slug: &str, target: Option<&str>) -> Reference {
@@ -1152,13 +1381,237 @@ mod tests {
         );
     }
 
+    fn web(slug: &str, target: Option<&str>) -> Reference {
+        (
+            Some("web".to_string()),
+            slug.to_string(),
+            target.map(str::to_string),
+        )
+    }
+
+    /// An entry the spec's block holds for a service whose checkout the run
+    /// cannot read is kept as written while a link covers it, and the link
+    /// adds no entry of its own: a scenario, a directory, a wrong-root and a
+    /// mistyped-file link keep the entries a run reading the checkout derived,
+    /// and the wrong-root link does not add the untargeted entry the anchored
+    /// rule gives it (scenario `unreachable-services-keep-their-entries`).
+    #[test]
+    fn a_held_entry_is_kept_while_a_link_covers_it_and_the_link_adds_nothing() {
+        let unreachable = registry(&[("https://h/o/api", "api", None)]);
+        let body = spec(
+            "[s](https://h/o/api/blob/main/specs/003-user/scenarios/edge.md#x) \
+             [d](https://h/o/api/specs/004-order/) \
+             [w](https://h/o/api/anything/005-cart/spec.md) \
+             [m](https://h/o/api/tree/v2/specs/006-x/specc.md?plain=1)",
+        );
+        let held = vec![
+            api("003-user", Some("specs/003-user/scenarios/edge.md")),
+            api("004-order", None),
+            api("005-cart", Some("anything/005-cart/spec.md")),
+            api("006-x", Some("specs/006-x/specc.md")),
+        ];
+        assert_eq!(harvest(&body, &unreachable, &held).records, held);
+        // Without the block, only the anchored shape is harvested.
+        assert_eq!(
+            harvest(&body, &unreachable, &[]).records,
+            vec![api("005-cart", None)]
+        );
+    }
+
+    /// An entry no link covers is removed, and a link no entry covers takes
+    /// the `spec.md`-anchored rule. An entry covers a link only when the
+    /// link's path holds its spec and equals its `target`, or, with no
+    /// `target`, is that spec's own file or directory.
+    #[test]
+    fn an_uncovered_entry_is_removed_and_an_uncovered_link_takes_the_anchored_rule() {
+        let unreachable = registry(&[("https://h/o/api", "api", None)]);
+        let body = spec(
+            "[a](https://h/o/api/specs/003-user/spec.md) \
+             [b](https://h/o/api/specs/006-new/scenarios/e.md) \
+             [c](https://h/o/api/specs/007-x/scenarios/other.md)",
+        );
+        let held = vec![
+            api("002-gone", Some("specs/002-gone/scenarios/e.md")),
+            api("006-new", None),
+            api("007-x", Some("specs/007-x/scenarios/edge.md")),
+            api("008-y", Some("specs/003-user/spec.md")),
+        ];
+        assert_eq!(
+            harvest(&body, &unreachable, &held).records,
+            vec![api("003-user", None)]
+        );
+    }
+
+    /// An entry is kept under its service's current alias only, so after a
+    /// rename it is re-derived as an uncovered link is, and an entry for an
+    /// unregistered repo is never kept.
+    #[test]
+    fn only_an_entry_under_an_unreachable_services_current_alias_is_kept() {
+        let renamed = registry(&[("https://h/o/api", "backend", None)]);
+        let body = spec(
+            "[s](https://h/o/api/specs/003-user/scenarios/edge.md) \
+             [p](https://h/o/api/specs/004-b/spec.md)",
+        );
+        let held = vec![
+            api("003-user", Some("specs/003-user/scenarios/edge.md")),
+            api("004-b", None),
+        ];
+        assert_eq!(
+            harvest(&body, &renamed, &held).records,
+            vec![(Some("backend".to_string()), "004-b".to_string(), None)]
+        );
+        let none = registry(&[]);
+        let body = spec("[d](https://h/o/api/specs/003-user)");
+        assert_eq!(
+            harvest(&body, &none, &[(None, "003-user".to_string(), None)]).records,
+            [] as [Reference; 0]
+        );
+    }
+
+    /// A run that reads the checkout derives from the links alone, replacing
+    /// a held entry the checkout shows wrong, while in the same spec another
+    /// service's held entry, whose checkout it cannot read, is kept.
+    #[test]
+    fn a_reachable_service_derives_from_its_links_beside_an_unreachable_one_kept() {
+        let reg = registry(&[
+            ("https://h/o/api", "api", Some("specs")),
+            ("https://h/o/web", "web", None),
+        ]);
+        let body = spec(
+            "[a](https://h/o/api/wrong/003-user/spec.md) \
+             [w](https://h/o/web/specs/009-page/scenarios/s.md)",
+        );
+        let held = vec![
+            api("003-user", None),
+            web("009-page", Some("specs/009-page/scenarios/s.md")),
+        ];
+        assert_eq!(
+            harvest(&body, &reg, &held).records,
+            vec![
+                api("003-user", Some("wrong/003-user/spec.md")),
+                web("009-page", Some("specs/009-page/scenarios/s.md")),
+            ]
+        );
+    }
+
+    /// Each registered service whose checkout the run cannot read that a link
+    /// is to, whatever its path, is named unread; a reachable service, an
+    /// unregistered repo and a backticked link are not (scenario
+    /// `unreachable-services-keep-their-entries`).
+    #[test]
+    fn every_link_to_an_unreachable_service_names_it_unread() {
+        let reg = registry(&[
+            ("https://h/o/api", "api", Some("specs")),
+            ("https://h/o/web", "web", None),
+            ("https://h/o/docs", "docs", None),
+            ("https://h/o/ops", "ops", None),
+        ]);
+        let body = spec(
+            "[a](https://h/o/api/specs/003-user/spec.md) \
+             [w](https://h/o/web/blob/main/README.md) \
+             [d](https://h/o/docs.git) \
+             [x](https://h/o/other/specs/003-user/spec.md) \
+             `[o](https://h/o/ops/specs/001-a/spec.md)`",
+        );
+        assert_eq!(
+            harvest(&body, &reg, &[]).unread,
+            BTreeSet::from(["docs".to_string(), "web".to_string()])
+        );
+    }
+
+    /// The spec's own block is read as `resolve-references` reads it, and a
+    /// frontmatter that does not parse, or none, holds no entry.
+    #[test]
+    fn the_held_block_is_read_as_resolve_references_reads_it() {
+        assert_eq!(
+            held_references(
+                "---\nstatus: done\ndependencies: []\nreferences:\n  - service: api\n    spec: 003-user\n    target: specs/003-user/scenarios/e.md\n  - service: null\n    spec: 004-b\n---\n\nbody\n"
+            ),
+            vec![
+                api("003-user", Some("specs/003-user/scenarios/e.md")),
+                (None, "004-b".to_string(), None),
+            ]
+        );
+        assert_eq!(
+            held_references("---\nstatus: done\nreferences: [oops\n---\n\nbody\n"),
+            [] as [Reference; 0]
+        );
+        assert_eq!(held_references("no frontmatter\n"), [] as [Reference; 0]);
+    }
+
+    /// The index a run reading the checkout derived and committed is
+    /// unchanged by a run that cannot read it, report-only, writing and
+    /// staged alike, and that run names the spec not examined for the
+    /// service: what the adopter CI's sync check and a contributor's
+    /// pre-commit run read (scenario `unreachable-services-keep-their-entries`).
+    /// A link on a branch ref holding `/` derives the same block either way,
+    /// since every tier reads a link's service through one step.
+    #[test]
+    fn an_index_derived_with_the_checkout_survives_a_run_without_it() {
+        use crate::primitives::git_fixture;
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        git_fixture::write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[services.api]\nrepo = \"https://github.com/acme/api\"\npath = \"checkouts/api\"\n",
+        );
+        std::fs::create_dir_all(tmp.path().join("checkouts/api/specs")).unwrap();
+        let path = tmp.path().join("specs/001-a/spec.md");
+        git_fixture::write(
+            &path,
+            &spec(
+                "[s](https://github.com/acme/api/blob/main/specs/003-user/scenarios/edge.md)\n\
+                 [d](https://github.com/acme/api/tree/main/specs/004-order)\n\
+                 [w](https://github.com/acme/api/blob/main/docs/005-cart/spec.md)\n\
+                 [m](https://github.com/acme/api/blob/main/specs/006-x/specc.md)\n\
+                 [r](https://github.com/acme/api/blob/release/1.2/specs/003-user/spec.md)\n\
+                 [q](https://github.com/acme/api/blob/release/1.2/specs/003-user/scenarios/edge.md)",
+            ),
+        );
+        git_fixture::commit_all(&repository, "feat: spec");
+        let with = compute(
+            &DeriveReferencesArgs {
+                write: true,
+                staged: false,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(with.updated, vec!["specs/001-a/spec.md"]);
+        assert_eq!(with.not_examined, []);
+        let derived = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            derived.contains("    target: specs/003-user/scenarios/edge.md\n"),
+            "{derived}"
+        );
+        git_fixture::commit_all(&repository, "chore: derive");
+
+        std::fs::remove_dir_all(tmp.path().join("checkouts")).unwrap();
+        for (write, staged) in [(false, false), (true, false), (true, true)] {
+            let without = compute(&DeriveReferencesArgs { write, staged }, tmp.path()).unwrap();
+            let label = format!("write {write}, staged {staged}");
+            assert!(!without.drift, "{label}");
+            assert_eq!(without.updated, [] as [String; 0], "{label}");
+            assert_eq!(without.unwritten, [] as [String; 0], "{label}");
+            assert_eq!(
+                without.not_examined,
+                [NotExamined {
+                    spec: "specs/001-a/spec.md".to_string(),
+                    service: "api".to_string(),
+                }],
+                "{label}"
+            );
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), derived, "{label}");
+        }
+    }
+
     #[test]
     fn an_unreachable_checkout_accepts_any_root_segment() {
         let reg = registry(&[("https://h/o/api", "api", None)]);
         for root in ["specs", "governance", "anything_1"] {
             let content = spec(&format!("[x](https://h/o/api/{root}/003-user/spec.md)"));
             assert_eq!(
-                harvest(&content, &reg),
+                harvest(&content, &reg, &[]).records,
                 vec![(Some("api".to_string()), "003-user".to_string(), None)],
                 "root segment {root} should have matched"
             );
@@ -1169,14 +1622,14 @@ mod tests {
     fn a_backticked_link_is_an_example_not_a_reference() {
         let reg = registry(&[]);
         let content = spec("Use `[x](https://h/o/other/specs/003-user/spec.md)` in your body.");
-        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
+        assert_eq!(harvest(&content, &reg, &[]).records, [] as [Reference; 0]);
     }
 
     #[test]
     fn relative_sibling_links_are_never_references() {
         let reg = registry(&[]);
         let content = spec("[b](../002-b/spec.md) and [c](specs/003-c/spec.md)");
-        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
+        assert_eq!(harvest(&content, &reg, &[]).records, [] as [Reference; 0]);
     }
 
     #[test]
@@ -1184,7 +1637,7 @@ mod tests {
         // The `/spec.md` anchor is what prevents this.
         let reg = registry(&[]);
         let content = spec("[x](https://h/o/123-thing/README.md)");
-        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
+        assert_eq!(harvest(&content, &reg, &[]).records, [] as [Reference; 0]);
     }
 
     #[test]
@@ -1192,7 +1645,7 @@ mod tests {
         let reg = registry(&[]);
         let content = spec("[x](https://h/o/other/specs/003-user/spec-and-plan.md)");
         assert_eq!(
-            harvest(&content, &reg),
+            harvest(&content, &reg, &[]).records,
             vec![(None, "003-user".to_string(), None)]
         );
     }
@@ -1202,7 +1655,7 @@ mod tests {
         let reg = registry(&[]);
         let content = spec("[x](https://h/o/other/specs/003-user/spec.md#goals)");
         assert_eq!(
-            harvest(&content, &reg),
+            harvest(&content, &reg, &[]).records,
             vec![(None, "003-user".to_string(), None)]
         );
     }
@@ -1216,7 +1669,7 @@ mod tests {
              [a again](https://h/o/api/blob/main/specs/003-a/spec.md)",
         );
         assert_eq!(
-            harvest(&content, &reg),
+            harvest(&content, &reg, &[]).records,
             vec![
                 (Some("api".to_string()), "003-a".to_string(), None),
                 (Some("api".to_string()), "004-b".to_string(), None),
@@ -1563,7 +2016,7 @@ mod tests {
              > [quoted](https://h/o/other/specs/004-b/spec.md)\n\n\
              ## See also\n\n[nav](https://h/o/other/specs/005-c/spec.md)\n",
         );
-        assert_eq!(harvest(&content, &reg), [] as [Reference; 0]);
+        assert_eq!(harvest(&content, &reg, &[]).records, [] as [Reference; 0]);
     }
 
     /// A malformed `[artifacts] read-size-bytes` halts a writing call before

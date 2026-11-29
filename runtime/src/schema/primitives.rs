@@ -3133,6 +3133,18 @@ pub struct DeriveReferencesArgs {
     pub staged: bool,
 }
 
+/// A spec holding a link to a registered service whose checkout
+/// `derive-references` could not read (spec 030, scenario
+/// `unreachable-services-keep-their-entries`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub struct NotExamined {
+    /// Repo-relative path of the spec.
+    pub spec: String,
+    /// The service's `[services]` alias.
+    pub service: String,
+}
+
 /// Result for `derive-references`: inline up to `[artifacts]
 /// read-size-bytes`, and past it with its lists in the file `lists-file`
 /// names and their counts inline, as `derive-dependencies`' (spec 067,
@@ -3192,7 +3204,8 @@ pub struct DeriveReferencesResult {
     /// The contract this completes: a zero `updated-count` means examined-and-clean
     /// only when `unparseable-count`, `unwritable-count` and `refused-count` are also zero
     /// (`QUAL-CLAIM-001`), the same pairing `check-artifacts` has with
-    /// `skipped`. Absent in the file form.
+    /// `skipped`, and with `not-examined-count` above zero only for what the
+    /// run could read. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unparseable: Option<Vec<String>>,
     /// Entries in `unparseable`, in either form.
@@ -3231,6 +3244,20 @@ pub struct DeriveReferencesResult {
     pub absent: Option<Vec<String>>,
     /// Entries in `absent`, in either form.
     pub absent_count: usize,
+    /// Each spec holding a link to a registered service whose checkout the
+    /// run could not read, with that service, sorted by spec, then service.
+    /// Its entries for that service were kept from its own `references:`
+    /// block or harvested by the `spec.md`-anchored rule, never examined
+    /// against the checkout (spec 030, scenario
+    /// `unreachable-services-keep-their-entries`), so a clean result with a
+    /// non-empty list is in sync for what the run could read, never every
+    /// link examined (`QUAL-CLAIM-001`). Never a failure, since a CI runner
+    /// holds no checkout. Absent when empty, and in the file form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_examined: Option<Vec<NotExamined>>,
+    /// Entries in `not-examined`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub not_examined_count: usize,
     /// Spec-root directory name the run enumerated (spec 040).
     pub specs_root: String,
     /// Whether the run actually wrote. A result read out of context cannot

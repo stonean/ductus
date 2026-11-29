@@ -20,7 +20,7 @@ Tasks derived from the [plan](plan.md). Complete in order. Tests are first-class
 
 ## 18. A run that cannot read a service's checkout keeps its committed entries
 
-- [ ] Implement the behavior described in `scenarios/unreachable-services-keep-their-entries.md`
+- [x] Implement the behavior described in `scenarios/unreachable-services-keep-their-entries.md`
 
 - **Done when**: the scenario's described behavior is correctly implemented and tested.
 

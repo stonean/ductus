@@ -311,6 +311,80 @@ fn an_unreachable_checkout_harvests_only_the_anchored_shape() {
     assert!(!body.contains("target:"), "{body}");
 }
 
+/// What the shipped adopter CI runs on a runner with no sibling checkout: an
+/// index a run reading the checkout derived and committed passes the
+/// report-only check, exit 0 with nothing written, `--write` leaves the tree
+/// clean, and the result names the spec not examined for the service
+/// (scenario `unreachable-services-keep-their-entries`).
+#[test]
+fn an_index_derived_with_the_checkout_passes_the_sync_check_without_it() {
+    let specs = [SpecFile {
+        slug: "001-a",
+        body: "---\nstatus: done\ndependencies: []\n---\n\n\
+               [s](https://github.com/acme/api/blob/main/specs/003-user/scenarios/edge.md)\n\
+               [d](https://github.com/acme/api/tree/main/specs/004-order)\n\
+               [w](https://github.com/acme/api/blob/main/docs/005-cart/spec.md)\n",
+    }];
+    let dir = tempfile::tempdir().unwrap();
+    build_fixture(
+        dir.path(),
+        "specs",
+        &specs,
+        Some(CONFIG_CHECKED_OUT),
+        &[("checkouts/api", "specs")],
+    );
+    let (code, with) = run_primitive_checked(dir.path(), &["--write"]);
+    assert_eq!(
+        (code, &with["drift"]),
+        (0, &serde_json::json!(true)),
+        "{with}"
+    );
+    assert!(with.get("not-examined").is_none(), "{with}");
+    let derived = fs::read_to_string(dir.path().join("specs/001-a/spec.md")).unwrap();
+    assert!(
+        derived.contains("    target: specs/003-user/scenarios/edge.md\n"),
+        "{derived}"
+    );
+    // The contributor commits the derived index; the CI checkout holds no
+    // sibling checkout.
+    let repository = Repository::open(dir.path()).unwrap();
+    let mut index = repository.index().unwrap();
+    index.add_path(Path::new("specs/001-a/spec.md")).unwrap();
+    index.write().unwrap();
+    let tree = repository.find_tree(index.write_tree().unwrap()).unwrap();
+    let sig = Signature::now("Test", "test@example.com").unwrap();
+    let parent = repository.head().unwrap().peel_to_commit().unwrap();
+    repository
+        .commit(Some("HEAD"), &sig, &sig, "derive", &tree, &[&parent])
+        .unwrap();
+    fs::remove_dir_all(dir.path().join("checkouts")).unwrap();
+
+    let unread = serde_json::json!([{ "spec": "specs/001-a/spec.md", "service": "api" }]);
+    let (code, check) = run_primitive_checked(dir.path(), &[]);
+    assert_eq!(code, 0, "{check}");
+    assert_eq!(check["drift"], false, "{check}");
+    assert_eq!(check["not-examined"], unread, "{check}");
+    assert_eq!(check["not-examined-count"], 1, "{check}");
+    let (code, write) = run_primitive_checked(dir.path(), &["--write"]);
+    assert_eq!(
+        (code, &write["drift"]),
+        (0, &serde_json::json!(false)),
+        "{write}"
+    );
+    assert_eq!(
+        fs::read_to_string(dir.path().join("specs/001-a/spec.md")).unwrap(),
+        derived
+    );
+    assert!(
+        repository
+            .statuses(None)
+            .unwrap()
+            .iter()
+            .all(|entry| entry.path().ok() != Some("specs/001-a/spec.md")),
+        "the derived index changed"
+    );
+}
+
 #[test]
 fn unreachable_checkout_accepts_any_root_segment() {
     let specs = [SpecFile {

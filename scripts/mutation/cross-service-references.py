@@ -15,8 +15,12 @@ that is not the spec's own file (spec 030, scenario
 `malformed-and-scenario-links-are-reported`): which links a reachable checkout
 harvests (M23 to M25, M31), the `target` it writes (M26 to M30), the dedup and
 its block (M32, M33), its resolution (M34 to M36), the record (M37, M38) and
-the readout (M39, M40). M1 and M2 are task 14's, M3 to M6 task 15's, M7 to M22
-task 16's, M23 to M39 task 17's, and M40 the fourth review's.
+the readout (M39, M40); and the entries a run that cannot read a service's
+checkout keeps (scenario `unreachable-services-keep-their-entries`): the keep
+(M41, M42, M52), which held entries cover a link (M43 to M47), and the
+not-examined list (M48 to M51, M53, M54). M1 and M2 are task 14's, M3 to M6
+task 15's, M7 to M22 task 16's, M23 to M39 task 17's, M40 the fourth review's,
+and M41 to M54 task 18's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -215,8 +219,8 @@ MUTATIONS = [
     (
         'M27 a target keeps the anchor and query of its link',
         'src/primitives/derive_references.rs',
-        "                let file_end = tail.find(['#', '?']).unwrap_or(tail.len());",
-        '                let file_end = tail.len();',
+        "            let file_end = tail.find(['#', '?']).unwrap_or(tail.len());",
+        '            let file_end = tail.len();',
         'derive_references::tests::a_scenario_link_carries_its_path_after_the_branch_ref',
     ),
     (
@@ -309,5 +313,103 @@ MUTATIONS = [
         '        ReferenceOutcome::NotCheckedOut => format!("{name} → unknown (service not checked out)"),',
         '        ReferenceOutcome::NotCheckedOut => format!("{name} → unknown (status unreadable)"),',
         'dashboard::tests::a_reference_to_a_service_not_checked_out_reads_unknown',
+    ),
+    (
+        'M41 a held entry for a service whose checkout the run cannot read is never kept',
+        'src/primitives/derive_references.rs',
+        '            if kept.peek().is_some() {',
+        '            if false {',
+        'derive_references::tests::a_held_entry_is_kept_while_a_link_covers_it_and_the_link_adds_nothing',
+    ),
+    (
+        'M42 a link a held entry covers also adds the entry the anchored rule gives it',
+        'src/primitives/derive_references.rs',
+        '                seen.extend(kept.cloned());\n            } else if let Some(reference) = reference_of(url, registry) {',
+        '                seen.extend(kept.cloned());\n                seen.extend(reference_of(url, registry));\n            } else if let Some(reference) = reference_of(url, registry) {',
+        'derive_references::tests::a_held_entry_is_kept_while_a_link_covers_it_and_the_link_adds_nothing',
+    ),
+    (
+        'M43 a held entry for a service whose checkout the run reads is kept',
+        'src/primitives/derive_references.rs',
+        '                Some(RegisteredService { alias: held, specs_root: None }) if held == alias',
+        '                Some(RegisteredService { alias: held, .. }) if held == alias',
+        'derive_references::tests::a_reachable_service_derives_from_its_links_beside_an_unreachable_one_kept',
+    ),
+    (
+        "M44 a held entry is kept under an alias that is not its service's",
+        'src/primitives/derive_references.rs',
+        '                Some(RegisteredService { alias: held, specs_root: None }) if held == alias',
+        '                Some(RegisteredService { specs_root: None, .. })',
+        'derive_references::tests::only_an_entry_under_an_unreachable_services_current_alias_is_kept',
+    ),
+    (
+        "M45 a held entry with a target covers a link whatever the link's path",
+        'src/primitives/derive_references.rs',
+        "                Some(target) => position.path.trim_end_matches('/') == target,",
+        '                Some(_) => true,',
+        'derive_references::tests::an_uncovered_entry_is_removed_and_an_uncovered_link_takes_the_anchored_rule',
+    ),
+    (
+        'M46 a held entry without a target covers any link to its spec, not only its own file or directory',
+        'src/primitives/derive_references.rs',
+        '                None => is_own_spec(position.path, position.root_seg, spec),',
+        '                None => true,',
+        'derive_references::tests::an_uncovered_entry_is_removed_and_an_uncovered_link_takes_the_anchored_rule',
+    ),
+    (
+        'M47 a held entry covers a link whatever spec it names',
+        'src/primitives/derive_references.rs',
+        '        position.slug == spec\n            && matches!(',
+        '        matches!(',
+        'derive_references::tests::an_uncovered_entry_is_removed_and_an_uncovered_link_takes_the_anchored_rule',
+    ),
+    (
+        'M48 a spec holding a link to a service whose checkout the run cannot read is never named not examined',
+        'src/primitives/derive_references.rs',
+        '            unread.extend(unread_services(url, registry).map(str::to_string));\n',
+        '',
+        'derive_references::tests::every_link_to_an_unreachable_service_names_it_unread',
+    ),
+    (
+        'M49 a service whose checkout the run reads is named not examined',
+        'src/primitives/derive_references.rs',
+        '                specs_root: None,\n            }) => Some(alias.as_str()),',
+        '                ..\n            }) => Some(alias.as_str()),',
+        'derive_references::tests::every_link_to_an_unreachable_service_names_it_unread',
+    ),
+    (
+        "M50 a link's end is not tried as the end of a service's repo",
+        'src/primitives/derive_references.rs',
+        "        .chain([url.find(['#', '?']).unwrap_or(url.len())])\n",
+        '',
+        'derive_references::tests::every_link_to_an_unreachable_service_names_it_unread',
+    ),
+    (
+        'M51 not-examined stays inline in the file form',
+        'src/primitives/derive_references.rs',
+        '        result.not_examined = None;\n',
+        '',
+        'derive_references::tests::a_not_examined_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size',
+    ),
+    (
+        "M52 the spec's own references: block is not read",
+        'src/primitives/derive_references.rs',
+        '        let harvested = harvest(content, &registry, &held_references(content));',
+        '        let harvested = harvest(content, &registry, &[]);',
+        'derive_references::tests::an_index_derived_with_the_checkout_survives_a_run_without_it',
+    ),
+    (
+        'M53 an empty not-examined list is serialized',
+        'src/primitives/derive_references.rs',
+        '        not_examined: Some(derived.not_examined).filter(|list| !list.is_empty()),',
+        '        not_examined: Some(derived.not_examined),',
+        'derive_references::tests::a_not_examined_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size',
+    ),
+    (
+        'M54 a zero not-examined-count is serialized',
+        'src/schema/primitives.rs',
+        '    /// Entries in `not-examined`, in either form; absent when zero.\n    #[serde(default, skip_serializing_if = "is_zero")]',
+        '    /// Entries in `not-examined`, in either form; absent when zero.\n    #[serde(default)]',
+        'derive_references::tests::a_not_examined_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size',
     ),
 ]

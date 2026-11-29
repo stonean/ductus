@@ -17,14 +17,14 @@ Spec 030's review of 2026-11-28 judged AC7 and AC8 not met. `derive-references` 
   - a path that does not exist, such as a wrong root segment, a mistyped file name or a mistyped slug, is `broken`: an Advisory `/{project}:analyze` finding, distinct from an unknown status (AC7).
 - A link to a registered repo whose path holds no feature-directory segment, such as its README, a source file or its spec root's own `README.md`, stays out of the index: a plain navigational link.
 - A `references:` entry carries `target`, the link's path in the service's repo after the branch ref, only when the link is neither the spec's own `spec.md` or `spec-and-plan.md` under the checkout's spec root nor a bare link to its directory. Every other entry stays `{service, spec}`, byte for byte, so a reference that resolves today derives the same index. Entries deduplicate on service, spec and target. The index stays derived from body links, never hand-authored (AC9).
-- A link to an unregistered repo, or to a registered service that is not checked out, harvests as the scenario `referenced-service-spec-root` states: only the `spec.md`-anchored shape, since the spec root cannot be read there.
+- A link to an unregistered repo harvests as the scenario `referenced-service-spec-root` states: only the `spec.md`-anchored shape, since the spec root cannot be read there. A link to a registered service that is not checked out keeps the entry the spec's `references:` block holds for it, as the scenario `unreachable-services-keep-their-entries` states, and one no entry covers takes that anchored rule.
 
 ## Edge Cases
 
 - A `target` that leaves the checkout, through `..` or a link, is `broken` and never read, as a `spec` that leaves the spec root is today.
 - Two links to one scenario are one entry. A link to a spec and a link to its scenario are two.
 - An anchor or a query after the file (`spec.md#behavior`) is ignored, as today, and a directory link with or without its trailing `/` is the same entry.
-- A run that cannot read the service's checkout keeps the committed entries for it that only a run reading the checkout derives, and harvests a link no committed entry covers by the `spec.md`-anchored rule, as the scenario `unreachable-services-keep-their-entries` states, so the index does not depend on who runs it.
+- A run that cannot read the service's checkout keeps the entries the spec's `references:` block holds for it that only a run reading the checkout derives, and harvests a link no entry covers by the `spec.md`-anchored rule, as the scenario `unreachable-services-keep-their-entries` states, so the index does not depend on who runs it.
 
 ## Open Questions
 

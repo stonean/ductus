@@ -49,12 +49,26 @@ struct ConsumerFrontmatter {
 /// path in the service's repo, present only when the link is neither the
 /// spec's own `spec.md` or `spec-and-plan.md` nor a bare link to its directory.
 #[derive(Debug, Deserialize)]
-struct IndexEntry {
+pub(crate) struct IndexEntry {
     #[serde(default)]
-    service: Option<String>,
-    spec: String,
+    pub(crate) service: Option<String>,
+    pub(crate) spec: String,
     #[serde(default)]
-    target: Option<String>,
+    pub(crate) target: Option<String>,
+}
+
+/// The `references:` index `content`, a spec file, holds, read as this
+/// primitive reads it: the entries `derive-references` keeps for a service
+/// whose checkout it cannot read (scenario
+/// `unreachable-services-keep-their-entries`). Empty when the file has no
+/// frontmatter or its frontmatter does not parse, since no derivation writes
+/// such a block.
+pub(crate) fn held_entries(content: &str) -> Vec<IndexEntry> {
+    split_frontmatter(content, Path::new(""))
+        .ok()
+        .and_then(|(fm_text, _body)| serde_norway::from_str::<ConsumerFrontmatter>(fm_text).ok())
+        .map(|frontmatter| frontmatter.references)
+        .unwrap_or_default()
 }
 
 /// Execute the `resolve-references` primitive.

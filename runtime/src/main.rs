@@ -1837,6 +1837,8 @@ mod tests {
             refused_count: 0,
             absent: Some(vec![]),
             absent_count: 0,
+            not_examined: None,
+            not_examined_count: 0,
             specs_root: "specs".into(),
             wrote: false,
             form: ListsForm::Inline,

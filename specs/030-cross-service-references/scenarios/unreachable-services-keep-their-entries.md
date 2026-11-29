@@ -10,9 +10,9 @@ Spec 030's fourth review, of task 17's code (2026-11-28), found that the `refere
 
 ## Behavior
 
-- A run that cannot read a registered service's checkout never removes, adds or changes an entry for that service that only a run reading the checkout could derive. For each spec, a committed entry for such a service is kept as written while the body still holds a link that could have produced it: a link to that service whose path, after the branch ref and with any anchor or query dropped, holds the entry's `spec` as a feature-directory segment and equals the entry's `target`, or, for an entry with no `target`, is that spec's `spec.md`, `spec-and-plan.md` or directory under any one segment. A link a kept entry covers adds no entry of its own.
-- A link to such a service that no committed entry covers is harvested by the `spec.md`-anchored rule, as the scenario `referenced-service-spec-root` states, and a committed entry no link in the body covers is removed: neither needs the checkout.
-- So a run that cannot read a checkout leaves the committed index unchanged for that service's links, and the adopter CI's sync check and a contributor's pre-commit run pass on an index a contributor with the checkout derived.
+- A run that cannot read a registered service's checkout never removes, adds or changes an entry for that service that only a run reading the checkout could derive. For each spec, an entry for such a service in the spec's `references:` block, as the run reads the file it rewrites, is kept as written while the body still holds a link that could have produced it: a link to that service whose path, after the branch ref and with any anchor or query dropped, holds the entry's `spec` as a feature-directory segment and equals the entry's `target`, or, for an entry with no `target`, is that spec's `spec.md`, `spec-and-plan.md` or directory under any one segment. A link a kept entry covers adds no entry of its own.
+- A link to such a service that no entry in the block covers is harvested by the `spec.md`-anchored rule, as the scenario `referenced-service-spec-root` states, and an entry no link in the body covers is removed: neither needs the checkout.
+- So a run that cannot read a checkout leaves the spec's index unchanged for that service's links, and the adopter CI's sync check, which reads the committed file, and a contributor's pre-commit run pass on an index a contributor with the checkout derived.
 - The result names each spec holding a link to a registered service whose checkout the run could not read, as not examined for that service, with its count: a clean result with a non-empty list reads as in sync for what the run could read, never as every link examined (`QUAL-CLAIM-001`).
 
 ## Edge Cases
@@ -28,4 +28,4 @@ Spec 030's fourth review, of task 17's code (2026-11-28), found that the `refere
 
 ## Resolved Questions
 
-*None yet.*
+- **Q1: Which `references:` block are the kept entries read from?** **Resolved — the block in the spec file as the run reads it, the file it rewrites** (the agent's recommendation, adopted by the operator, 2026-11-29). In CI that is the committed block, and `--staged` and report-only derive the same index, since the block feeds only the derivation. Rejected: **HEAD's block** — a git read per spec on every run, four more states to report (no repository, no commit yet, the spec absent from HEAD, a blob that cannot be read), and a merge commit made without the checkout strips the `target` entries the merged branch brought, so the index again depends on who runs it.

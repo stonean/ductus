@@ -713,8 +713,8 @@ MUTATIONS = [
     (
         'M94 derive-references leaves unwritable inline in the file form',
         'src/primitives/derive_references.rs',
-        '        result.unwritable = None;\n        result.refused = None;\n        result.absent = None;\n        result.lists_file = Some(file);',
-        '        result.refused = None;\n        result.absent = None;\n        result.lists_file = Some(file);',
+        '        result.unwritable = None;\n        result.refused = None;\n        result.absent = None;\n        result.not_examined = None;\n        result.lists_file = Some(file);',
+        '        result.refused = None;\n        result.absent = None;\n        result.not_examined = None;\n        result.lists_file = Some(file);',
         'derive_references::tests::past_the_read_size_every_list_moves_to_the_list_file',
     ),
     (
