@@ -255,7 +255,7 @@ true on a `done` spec: such a spec is listed even with no such section or no
 `plan.md`, so a reopen that edits made before the run require reaches the
 corpus preview, and `no-plan-file` names only a spec with no `plan.md` and
 nothing else to report. Each result keeps an object root so every peer gets
-it structured: rmcp 3.11.0, the locked version, allows another root
+it structured: rmcp 3.11.0, the version locked when this was decided, allows another root
 (SEP-2106) but strips a non-object output schema and structured result for a
 peer on an older protocol (`strip_non_object_output_for_legacy_peer`,
 `src/model.rs`), leaving that peer a text block. So each
