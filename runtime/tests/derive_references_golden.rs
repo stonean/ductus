@@ -12,7 +12,7 @@
 //! since no script was left to compare with.
 //!
 //! This generator has more surface than the dependency one — a `[services]`
-//! registry, two root-matching tiers, branch-ref stripping, repo
+//! registry, two root-matching tiers, branch refs of any number of segments, repo
 //! normalization, an inline-code exclusion the other does not have, and an
 //! absent-when-empty write rule. Each is a place behavior could silently
 //! shift, so each has a case.
@@ -416,12 +416,16 @@ fn unregistered_repo_records_a_null_service() {
 
 #[test]
 fn branch_refs_collapse_to_one_reference() {
+    // A ref holding `/` is a branch ref too (spec 030, task 19): on the
+    // one-segment rule `d` and `e` read as unregistered, a second entry.
     let specs = [SpecFile {
         slug: "001-a",
         body: "---\nstatus: done\ndependencies: []\n---\n\n\
                [a](https://github.com/acme/api/blob/main/specs/003-user/spec.md)\n\
                [b](https://github.com/acme/api/tree/v2/specs/003-user/spec.md)\n\
-               [c](https://github.com/acme/api/specs/003-user/spec.md)\n",
+               [c](https://github.com/acme/api/specs/003-user/spec.md)\n\
+               [d](https://github.com/acme/api/blob/release/1.2/specs/003-user/spec.md)\n\
+               [e](https://github.com/acme/api/-/tree/feature/x/specs/003-user/spec.md)\n",
     }];
     let (_, body) = assert_golden(
         "branch-refs",

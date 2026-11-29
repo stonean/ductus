@@ -448,40 +448,43 @@ fn load_registry(repo: &Path) -> Result<BTreeMap<String, RegisteredService>> {
 }
 
 /// The registered service `url` is a link to when its text up to `idx`, a `/`
-/// in it or its end, is that service's repo once any branch ref is dropped:
-/// the one step the harvest's tiers, the entries it keeps and its
-/// not-examined list read a link's service through.
+/// in it or its end, names that service's repo ([`names_repo`]): the one step
+/// the harvest's tiers, the entries it keeps and its not-examined list read a
+/// link's service through. Where two registered repos name it, the longer
+/// wins, so the answer never depends on the registry's order.
 fn service_at<'r>(
     url: &str,
     idx: usize,
     registry: &'r BTreeMap<String, RegisteredService>,
 ) -> Option<&'r RegisteredService> {
-    registry.get(&services::normalize_repo(strip_branch_ref(&url[..idx])))
+    let before = &url[..idx];
+    registry
+        .iter()
+        .filter(|(repo, _)| names_repo(before, repo))
+        .max_by_key(|(repo, _)| repo.len())
+        .map(|(_, service)| service)
 }
 
-/// Drop a trailing `/blob/<ref>`, `/tree/<ref>`, or `/-/blob|tree/<ref>`
-/// segment so branch-ref variations collapse to the same repo identity. The
-/// branch is never part of a reference's identity.
-fn strip_branch_ref(before: &str) -> &str {
-    let trimmed = before.trim_end_matches('/');
-    // Walk back over `<ref>`, then the `blob|tree` keyword, then an optional
-    // GitLab-style `-` segment.
-    let Some((head, last)) = trimmed.rsplit_once('/') else {
-        return trimmed;
+/// Whether `before`, a link's text up to a `/` or its end, names `repo`, a
+/// registered repo as [`services::normalize_repo`] keys it: the repo itself,
+/// with or without a trailing `.git` or `/`, or the repo followed by
+/// `/blob/`, `/tree/`, `/-/blob/` or `/-/tree/` and a branch ref of any number
+/// of segments (`release/1.2`). Nothing guesses where the ref ends: the walk
+/// tries every `/` of the link, so the ref ends wherever the path after it is
+/// aimed at a spec. The repo ends at a segment boundary, so `…/api-docs` does
+/// not name `…/api`. The branch is never part of a reference's identity.
+fn names_repo(before: &str, repo: &str) -> bool {
+    let Some(rest) = before.strip_prefix(repo) else {
+        return false;
     };
-    if last.is_empty() {
-        return trimmed;
-    }
-    let Some((head2, keyword)) = head.rsplit_once('/') else {
-        return trimmed;
-    };
-    if keyword != "blob" && keyword != "tree" {
-        return trimmed;
-    }
-    match head2.rsplit_once('/') {
-        Some((head3, "-")) => head3,
-        _ => head2,
-    }
+    let rest = rest.strip_prefix(".git").unwrap_or(rest);
+    rest.trim_end_matches('/').is_empty()
+        || ["/blob/", "/tree/", "/-/blob/", "/-/tree/"]
+            .iter()
+            .any(|marker| {
+                rest.strip_prefix(marker)
+                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty())
+            })
 }
 
 /// Whether `slug` names a feature directory in either form spec 051
@@ -1144,17 +1147,86 @@ mod tests {
         assert_eq!(services::normalize_repo("https://h/o/r"), "https://h/o/r");
     }
 
+    /// A link's text names a repo bare, with a trailing `.git` or `/`, or
+    /// before a branch ref in each of the four forms, whatever segments the
+    /// ref holds; another repo whose name it starts, a path in the repo and a
+    /// marker with no ref do not (spec 030, task 19).
     #[test]
-    fn strips_branch_refs_in_all_three_shapes() {
-        assert_eq!(strip_branch_ref("https://h/o/r/blob/main"), "https://h/o/r");
-        assert_eq!(strip_branch_ref("https://h/o/r/tree/v2"), "https://h/o/r");
+    fn names_a_repo_bare_or_before_a_branch_ref_of_any_segments() {
+        for before in [
+            "https://h/o/r",
+            "https://h/o/r/",
+            "https://h/o/r.git",
+            "https://h/o/r/blob/main",
+            "https://h/o/r/tree/v2/",
+            "https://h/o/r/-/blob/feature-x",
+            "https://h/o/r/blob/release/1.2",
+            "https://h/o/r/-/tree/feature/x",
+            "https://h/o/r.git/blob/main",
+        ] {
+            assert!(names_repo(before, "https://h/o/r"), "{before}");
+        }
+        for before in [
+            "https://h/o/r-docs",
+            "https://h/o/rr/blob/main",
+            "https://h/o/r/docs",
+            "https://h/o/r/blob",
+            "https://h/o/r/blob/",
+            "https://h/o/r/-/tree/",
+            "https://h/o",
+        ] {
+            assert!(!names_repo(before, "https://h/o/r"), "{before}");
+        }
+    }
+
+    /// A link on a branch ref holding `/` derives the entries the same link
+    /// on a one-segment ref derives, for a reachable checkout and one that is
+    /// not checked out alike, a scenario and a wrong-root link included (spec
+    /// 030, task 19; the fourth review's `release/1.2` probe).
+    #[test]
+    fn a_branch_ref_holding_a_slash_derives_what_a_one_segment_ref_does() {
+        let links = |branch: &str| {
+            format!(
+                "[a](https://h/o/api/{branch}/specs/003-user/spec.md) \
+                 [s](https://h/o/api/{branch}/specs/003-user/scenarios/edge.md) \
+                 [w](https://h/o/api/{branch}/docs/003-user/spec.md) \
+                 [p](https://h/o/web/{branch}/specs/004-page/spec.md)"
+            )
+        };
+        let reg = registry(&[
+            ("https://h/o/api", "api", Some("specs")),
+            ("https://h/o/web", "web", None),
+        ]);
+        let one_segment = rows(&links("blob/main"), &reg);
         assert_eq!(
-            strip_branch_ref("https://h/o/r/-/blob/feature-x"),
-            "https://h/o/r"
+            one_segment,
+            vec![
+                api("003-user", None),
+                api("003-user", Some("docs/003-user/spec.md")),
+                api("003-user", Some("specs/003-user/scenarios/edge.md")),
+                web("004-page", None),
+            ]
         );
-        // Not a branch segment: left alone.
-        assert_eq!(strip_branch_ref("https://h/o/r"), "https://h/o/r");
-        assert_eq!(strip_branch_ref("https://h/o/r/docs"), "https://h/o/r/docs");
+        for branch in ["blob/release/1.2", "-/tree/feature/x", "tree/a/b/c"] {
+            assert_eq!(rows(&links(branch), &reg), one_segment, "{branch}");
+        }
+    }
+
+    /// Where two registered repos name a link, the longer wins, whichever
+    /// sorts first.
+    #[test]
+    fn the_longest_registered_repo_naming_a_link_wins() {
+        let reg = registry(&[
+            ("https://h/o/r", "outer", None),
+            ("https://h/o/r/tree/sub", "inner", None),
+        ]);
+        assert_eq!(
+            rows(
+                "[x](https://h/o/r/tree/sub/blob/main/specs/003-user/spec.md)",
+                &reg
+            ),
+            vec![(Some("inner".to_string()), "003-user".to_string(), None)]
+        );
     }
 
     #[test]

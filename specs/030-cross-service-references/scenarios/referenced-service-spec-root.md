@@ -26,7 +26,7 @@ The result was a cross-repo gap: a referenced service that renamed its own spec 
 - **Registered but not checked out** — the referenced `.ductus/config.toml` is unreachable, so the referenced root cannot be read at harvest time. Resolved (Q1): the matcher's bounded permissive single-segment fallback still harvests the reference under its service alias, so it surfaces as `unknown (service not checked out)` — consistent with 030's "not checked out → `unknown`, never `broken`, never silent" posture.
 - **Unregistered link** — the repo matches no `[services]` entry; per §3 it is recorded with a null service and no `.ductus/config.toml` is readable. Resolved (Q1): the same bounded permissive fallback recognizes the link and records it with a null service exactly as today; the root segment need not be known.
 - **Both ends renamed** — the motivating case: this repo renamed its root (covered by 040) *and* a referenced service renamed its root (this scenario). The two roots are independent — this repo's root governs where the harvester writes the index; the referenced root governs URL matching.
-- **Branch ref unaffected** — the matcher still ignores the branch segment (`/blob/<ref>/`) per §3; only the spec-root segment changes from a literal to a resolved value.
+- **Branch ref unaffected** — the matcher still ignores the branch segment (`/blob/<ref>/`) per §3, whatever segments the ref holds (`/blob/release/1.2/`); only the spec-root segment changes from a literal to a resolved value.
 
 ## Open Questions
 

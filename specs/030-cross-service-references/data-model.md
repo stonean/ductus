@@ -43,7 +43,7 @@ Parsed from an inline body link whose href is a canonical spec URL, or, on a reg
 | `raw-url` | string | The link href as written in the body. |
 | `repo` | string | Repository portion of the URL, matched against `[services].repo`. |
 | `spec-slug` | string | The `NNN-slug` segment identifying the target spec. The stable identity. |
-| `branch-ref` | string (ignored) | Any `/blob/<ref>/` segment. Recorded for navigation only; **never** part of identity or resolution. |
+| `branch-ref` | string (ignored) | Any `/blob/<ref>/`, `/tree/<ref>/`, `/-/blob/<ref>/` or `/-/tree/<ref>/` segment after the repo, whatever segments `<ref>` holds (`release/1.2`). Recorded for navigation only; **never** part of identity or resolution. |
 | `path` | string | The link's path in the service's repo after the branch ref, anchor and query dropped. Becomes `target` unless the link is the spec's own file or directory. |
 
 ## References index (`references:` frontmatter)

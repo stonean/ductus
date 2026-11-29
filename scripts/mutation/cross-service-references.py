@@ -18,9 +18,10 @@ its block (M32, M33), its resolution (M34 to M36), the record (M37, M38) and
 the readout (M39, M40); and the entries a run that cannot read a service's
 checkout keeps (scenario `unreachable-services-keep-their-entries`): the keep
 (M41, M42, M52), which held entries cover a link (M43 to M47), and the
-not-examined list (M48 to M51, M53, M54). M1 and M2 are task 14's, M3 to M6
+not-examined list (M48 to M51, M53, M54); and the repo a link names, whatever
+segments its branch ref holds (M55 to M60). M1 and M2 are task 14's, M3 to M6
 task 15's, M7 to M22 task 16's, M23 to M39 task 17's, M40 the fourth review's,
-and M41 to M54 task 18's.
+M41 to M54 task 18's and M55 to M60 task 19's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -411,5 +412,47 @@ MUTATIONS = [
         '    /// Entries in `not-examined`, in either form; absent when zero.\n    #[serde(default, skip_serializing_if = "is_zero")]',
         '    /// Entries in `not-examined`, in either form; absent when zero.\n    #[serde(default)]',
         'derive_references::tests::a_not_examined_spec_is_listed_inline_and_moves_to_the_list_file_past_the_read_size',
+    ),
+    (
+        'M55 a branch ref holding a / does not name its repo',
+        'src/primitives/derive_references.rs',
+        "                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty())",
+        "                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty() && !branch_ref.trim_end_matches('/').contains('/'))",
+        'derive_references::tests::a_branch_ref_holding_a_slash_derives_what_a_one_segment_ref_does derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+    ),
+    (
+        'M56 any text after a registered repo names it',
+        'src/primitives/derive_references.rs',
+        "    rest.trim_end_matches('/').is_empty()\n        || [",
+        '    true\n        || [',
+        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+    ),
+    (
+        'M57 a link to the repo with a .git suffix does not name it',
+        'src/primitives/derive_references.rs',
+        '    let rest = rest.strip_prefix(".git").unwrap_or(rest);\n',
+        '',
+        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+    ),
+    (
+        'M58 the shortest registered repo naming a link wins',
+        'src/primitives/derive_references.rs',
+        '        .max_by_key(|(repo, _)| repo.len())',
+        '        .min_by_key(|(repo, _)| repo.len())',
+        'derive_references::tests::the_longest_registered_repo_naming_a_link_wins',
+    ),
+    (
+        'M59 a branch-ref marker with no ref names the repo',
+        'src/primitives/derive_references.rs',
+        "                    .is_some_and(|branch_ref| !branch_ref.trim_end_matches('/').is_empty())",
+        '                    .is_some()',
+        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
+    ),
+    (
+        "M60 GitLab's /-/blob/ and /-/tree/ forms do not name the repo",
+        'src/primitives/derive_references.rs',
+        '        || ["/blob/", "/tree/", "/-/blob/", "/-/tree/"]',
+        '        || ["/blob/", "/tree/"]',
+        'derive_references::tests::names_a_repo_bare_or_before_a_branch_ref_of_any_segments',
     ),
 ]
