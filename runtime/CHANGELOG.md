@@ -490,6 +490,15 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
+- **BREAKING: `derive-references` reads no path segment in a link's query or
+  anchor (spec 030, task 21).** Every `/` of a link was tried as a path
+  segment, so `…/blob/main/README.md?file=/specs/003-user/spec.md` derived
+  `{api, 003-user}` and resolved `ok`, and an unregistered repo's link with
+  such a query derived a `service: null` entry. A link's path now ends at its
+  first `?` or `#`; an anchor after a spec's own file is still ignored.
+  Breaking for an adopter whose index holds an entry derived from a query or
+  an anchor: `derive-references` reports drift until it re-derives, and the
+  entry goes.
 - **BREAKING: `derive-references` reads a link to a registered repo by its
   path from the repo (spec 030, task 20; the agent's recommendation, adopted
   by the operator, 2026-11-29).** Each `/<root>/NNN-slug` position of a link

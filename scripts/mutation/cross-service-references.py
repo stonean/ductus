@@ -20,9 +20,10 @@ checkout keeps (scenario `unreachable-services-keep-their-entries`): the keep
 (M41, M42, M52), which held entries cover a link (M43 to M47), and the
 not-examined list (M48, M49, M51, M53, M54) and its reader (M72); and the
 repo a link is to and where its path begins, whatever segments its branch ref
-holds (M61 to M71). M1 and M2 are task 14's, M3 to M6 task 15's, M7 to M22
-task 16's, M23 to M39 task 17's, M40 the fourth review's, M41 to M54 task
-18's, and M61 to M72 tasks 19's and 20's.
+holds (M61 to M71), its path ending at a query or an anchor (M73). M1 and M2
+are task 14's, M3 to M6 task 15's, M7 to M22 task 16's, M23 to M39 task 17's,
+M40 the fourth review's, M41 to M54 task 18's, M61 to M72 tasks 19's and 20's,
+and M73 task 21's.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/cross-service-references.py [ID ...]`; see run.py for the
@@ -490,5 +491,12 @@ MUTATIONS = [
         '        .map(|entry| (entry.service, entry.spec, entry.target))',
         '        .map(|entry| (entry.service, entry.spec, None))',
         'derive_references::tests::the_held_block_is_read_as_resolve_references_reads_it',
+    ),
+    (
+        'M73 a / in a link\'s query or anchor is read as a path segment',
+        'src/primitives/derive_references.rs',
+        "        .filter(move |&(idx, c)| c == '/' && idx < path_end)",
+        "        .filter(move |&(_, c)| c == '/')",
+        'derive_references::tests::no_position_after_a_links_query_or_anchor_derives_an_entry',
     ),
 ]

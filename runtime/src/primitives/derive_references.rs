@@ -78,7 +78,7 @@
 //!   entry carries `target`, the link's path in the service's repo after the
 //!   branch ref, unless the link is the spec's own `spec.md` or
 //!   `spec-and-plan.md` under that root or a bare link to its directory, which
-//!   stay `{service, spec}`. A link holding no feature-directory segment is
+//!   stay `{service, spec}`. A link whose path begins otherwise is
 //!   navigation and stays out (spec 030, scenario
 //!   `malformed-and-scenario-links-are-reported`).
 //! * **Checkout unreachable** — a registered service that is not checked out,
@@ -564,11 +564,14 @@ struct SlugPosition<'u> {
     path: &'u str,
 }
 
-/// Each `/<root>/NNN-slug` position in `url`, left to right: the positions
-/// every tier, and the entries the harvest keeps, read a link at.
+/// Each `/<root>/NNN-slug` position in `url`'s path, left to right: the
+/// positions every tier, and the entries the harvest keeps, read a link at.
+/// The path ends at the link's first `?` or `#`, so a `/` in a query or an
+/// anchor is no path segment.
 fn slug_positions(url: &str) -> impl Iterator<Item = SlugPosition<'_>> {
+    let path_end = url.find(['#', '?']).unwrap_or(url.len());
     url.char_indices()
-        .filter(|&(_, c)| c == '/')
+        .filter(move |&(idx, c)| c == '/' && idx < path_end)
         .filter_map(move |(idx, _)| {
             let rest = &url[idx + 1..];
             // <root>/
@@ -1312,6 +1315,36 @@ mod tests {
         for branch in ["blob/release/1.2", "-/tree/feature/x", "tree/a/b/c"] {
             assert_eq!(rows(&links(branch), &reg), one_segment, "{branch}");
         }
+    }
+
+    /// A `/` in a link's query or anchor is no path segment: a link whose
+    /// query or anchor holds a spec-shaped path derives no entry, registered
+    /// or not, while an anchor after a spec's own file is still ignored (spec
+    /// 030, task 21).
+    #[test]
+    fn no_position_after_a_links_query_or_anchor_derives_an_entry() {
+        let reachable = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        let none = registry(&[]);
+        for reg in [&reachable, &none] {
+            for url in [
+                "https://h/o/api/blob/main/README.md?file=/specs/003-user/spec.md",
+                "https://h/o/api/blob/main/README.md#/specs/003-user/spec.md",
+                "https://h/o/api/README.md?x=/a/003-user/spec.md",
+            ] {
+                assert_eq!(
+                    rows(&format!("[x]({url})"), reg),
+                    [] as [Reference; 0],
+                    "{url}"
+                );
+            }
+        }
+        assert_eq!(
+            rows(
+                "[x](https://h/o/api/specs/003-user/spec.md#/a/b)",
+                &reachable
+            ),
+            vec![api("003-user", None)]
+        );
     }
 
     /// Where two registered repos name a link, the longer wins, whichever

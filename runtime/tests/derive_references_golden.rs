@@ -416,16 +416,17 @@ fn unregistered_repo_records_a_null_service() {
 
 #[test]
 fn branch_refs_collapse_to_one_reference() {
-    // A ref holding `/` is a branch ref too (spec 030, task 19): on the
-    // one-segment rule `d` and `e` read as unregistered, a second entry.
+    // A ref holding `/` is a branch ref too (spec 030, tasks 19 and 21): `d`
+    // and `e` each name a spec no one-segment link names, so the block holds
+    // their entries only when their refs are read whole.
     let specs = [SpecFile {
         slug: "001-a",
         body: "---\nstatus: done\ndependencies: []\n---\n\n\
                [a](https://github.com/acme/api/blob/main/specs/003-user/spec.md)\n\
                [b](https://github.com/acme/api/tree/v2/specs/003-user/spec.md)\n\
                [c](https://github.com/acme/api/specs/003-user/spec.md)\n\
-               [d](https://github.com/acme/api/blob/release/1.2/specs/003-user/spec.md)\n\
-               [e](https://github.com/acme/api/-/tree/feature/x/specs/003-user/spec.md)\n",
+               [d](https://github.com/acme/api/blob/release/1.2/specs/004-order/spec.md)\n\
+               [e](https://github.com/acme/api/-/tree/feature/x/specs/005-cart/spec.md)\n",
     }];
     let (_, body) = assert_golden(
         "branch-refs",
@@ -435,6 +436,10 @@ fn branch_refs_collapse_to_one_reference() {
     );
     assert_eq!(body.matches("spec: 003-user").count(), 1, "{body}");
     assert!(body.contains("service: api"), "{body}");
+    for spec in ["spec: 004-order", "spec: 005-cart"] {
+        assert!(body.contains(spec), "{body}");
+    }
+    assert!(!body.contains("service: null"), "{body}");
 }
 
 #[test]

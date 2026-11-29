@@ -1,5 +1,5 @@
 ---
-next-task: 21
+next-task: 22
 ---
 
 # 030 — Cross-Service References Tasks
@@ -37,3 +37,11 @@ Tasks derived from the [plan](plan.md). Complete in order. Tests are first-class
 - [x] A test that fails without the fix, mutants in `scripts/mutation/cross-service-references.py`, and a `runtime/CHANGELOG.md` entry
 
 - **Done when**: a link to a registered repo derives an entry only from a path that begins with the spec shape after the repo and any branch ref, and never `service: null`, and its test fails without the fix.
+
+## 21. A link's path ends at its query or anchor
+
+- [x] `derive-references` reads no `/<root>/NNN-slug` position after a link's first `?` or `#`: a `/` in a query or an anchor is no path segment, as the scenario `malformed-and-scenario-links-are-reported` states for an anchor or a query after the file. At 157a81b1 `…/api/blob/main/README.md?file=/specs/003-user/spec.md` derives `{api, 003-user}` and resolves `ok`, and an unregistered repo's query derives a `service: null` entry (found before 030's fifth review, 2026-11-29)
+- [x] The branch-refs golden's slashed-ref links name specs no one-segment link names, so the block must hold their entries, and the 030 wording task 20 left saying a link's path holds a feature-directory segment says it begins with one
+- [x] A test that fails without the fix, a mutant in `scripts/mutation/cross-service-references.py`, and a `runtime/CHANGELOG.md` entry
+
+- **Done when**: no position after a link's first `?` or `#` derives an entry, registered or not, its test fails without the fix, and each slashed-ref link in the branch-refs golden derives an entry of its own.
