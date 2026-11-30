@@ -1,7 +1,7 @@
 ---
-status: done
+status: in-progress
 dependencies: [009-scenario-targeting, 022-deterministic-runtime, 080-deterministic-runtime-efficiency]
-next-criterion: 33
+next-criterion: 34
 ---
 
 # 046 — Scenario open-question visibility
@@ -41,11 +41,11 @@ Two capabilities exist and are **not** part of this gap:
 
 The gap is **discovery and completion-gating at feature level**, not resolution. A contributor who already knows which scenario to target is served today; one who targets the feature is not.
 
-## Design decision: independent resolution, shared completion
+## Design decision: separate counts, shared resolution and completion
 
-Resolution stays independent. `/{project}:clarify` still resolves spec-level and scenario-level questions separately: a feature-targeted run walks the spec body's questions only, writes to no scenario file, and leaves scenario questions to the scenario-targeted branch. That half of the boundary is **retained**.
+Resolution is shared, changed 2026-11-30 (AC33). A feature-targeted `/{project}:clarify` resolves the spec body's questions and then each scenario's, one at a time, writing each answer to the file that holds the question; the scenario-targeted branch still resolves one scenario's alone. This spec first held resolution independent, a feature-targeted run walking the body only, which sent a contributor who had targeted the feature to retarget each scenario to answer the questions that run had just listed (the owner's report from an adopting project, 2026-11-30).
 
-Discovery is not independent — corrected 2026-08-16. This spec originally also held that feature-targeted clarify *does not surface* scenario questions and is "unchanged". That was wrong, and [022's `scenario-open-question-signal`](../022-deterministic-runtime/scenarios/scenario-open-question-signal.md) revises it: clarify is a discovery surface — it is where a contributor goes to ask what is unresolved — and it already held the answer and discarded it. Its gate step invokes `read-spec`, whose result carries `scenario-open-questions` alongside the count it branches on. The consequence was a spec with zero body questions and a non-empty scenario list stopping at *"Run `/{project}:implement` to continue implementation"* — an affirmative next step over exactly the questions the `done` gate blocks on, from a framework that ships `QUAL-CLAIM-001`. Feature-targeted clarify now **reports** those questions, naming every carrying scenario and the scenario-targeted command that resolves them. It still resolves nothing and gates nothing.
+Discovery is not independent — corrected 2026-08-16. This spec originally also held that feature-targeted clarify *does not surface* scenario questions and is "unchanged". That was wrong, and [022's `scenario-open-question-signal`](../022-deterministic-runtime/scenarios/scenario-open-question-signal.md) revises it: clarify is a discovery surface — it is where a contributor goes to ask what is unresolved — and it already held the answer and discarded it. Its gate step invokes `read-spec`, whose result carries `scenario-open-questions` alongside the count it branches on. The consequence was a spec with zero body questions and a non-empty scenario list stopping at *"Run `/{project}:implement` to continue implementation"* — an affirmative next step over exactly the questions the `done` gate blocks on, from a framework that ships `QUAL-CLAIM-001`. Feature-targeted clarify now **reports** those questions, naming every carrying scenario and the scenario-targeted command that resolves them. Since AC33 it resolves them as well; it gates nothing.
 
 Completion is shared. Because a scenario is an organizational split of the spec rather than a separate artifact class, its unresolved questions block the parent spec's `done`.
 
@@ -113,7 +113,6 @@ What stays with this spec: the constitution amendments to §spec-lifecycle's `do
 
 - [x] AC1: Scenario open questions are reported as a field distinct from the spec body's open-question count, with each entry tagged by its source scenario file
 - [x] AC2: The spec body's open-question count is unchanged in meaning and value by this feature
-- [x] AC3: Feature-targeted `/{project}:clarify` resolves no scenario question — it walks none, writes to no scenario file, and leaves resolution to the scenario-targeted branch
 - [x] AC32: A scenario file that cannot be read is reported rather than silently dropped — it contributes no questions and does not block the pre-`done` gate, but the reading surface names it and `/{project}:analyze` records it as an unexamined target, so an empty scenario-question result distinguishes "every scenario examined, none carries a question" from "a scenario could not be examined"
 - [x] AC31: Feature-targeted `/{project}:clarify` reports outstanding scenario open questions in every gate branch where the field is non-empty — including the `already {status}` and `done` branches, which still modify no file — naming every carrying scenario and the scenario-targeted command that resolves them, and is suppressed entirely rather than rendered as "0 outstanding" when the field is empty
 - [x] AC4: A spec with one or more unresolved scenario open questions cannot be advanced to `done`
@@ -143,6 +142,7 @@ What stays with this spec: the constitution amendments to §spec-lifecycle's `do
 - [x] AC28: The primitive-level changes land as scenarios under `022-deterministic-runtime`, each back-linking to this spec, with 022's data-model updated for the new field; the finding family and the gate's block are recorded in the data-models of `067-analyze-and-audit-checks` and `066-audit-records-and-the-completion-gate`, where `d852b627` moved them from 022's
 - [x] AC29: The constitution amendments to §spec-lifecycle and §readiness-check land with this spec, not with 022
 - [x] AC30: `/{project}:analyze --fix` does not revert a `done` spec for a scenario's unresolved open question: the finding is blocking at `done` and the gate still blocks, but the question reopens nothing and the spec is reopened only by the task or criterion its answer adds (spec 084)
+- [ ] AC33: Feature-targeted `/{project}:clarify` resolves the feature's scenario open questions in the same run, in every gate branch, the `already {status}` and `done` branches included: after the spec body's questions, or when the body holds none, it walks each scenario carrying one, in `read-spec`'s scenario order and one question at a time, and moves each resolution to that scenario's `## Resolved Questions`. Scenario questions never join the body's open-question count, so the gate's branches and the `draft → clarified` edge still turn on the body's questions alone
 
 ## Open Questions
 
@@ -154,7 +154,7 @@ What stays with this spec: the constitution amendments to §spec-lifecycle's `do
 
 No. A question-carrying scenario reopens a `done` spec to `in-progress` exactly as any other scenario does, through the unchecked task it appends, and a scenario's open question alone reopens nothing.
 
-The question back-edge exists because, per §spec-lifecycle, `draft` is the only status that tolerates open questions — but that reasoning is about **spec-body** questions. Scenario questions are a separate concern under this spec's independent-resolution decision, and the spec body's count is unchanged in meaning and value. Taking the question edge would therefore park the spec at `draft` (the "has unresolved questions" state) while its `## Open Questions` section is empty — a status contradicting its own artifact — and would route the contributor to feature-targeted `/{project}:clarify`, which resolves no scenario question (since 2026-08-16 it reports them, AC31, and leaves them to the scenario-targeted branch), so the spec would sit at `draft` with nothing that run could settle.
+The question back-edge exists because, per §spec-lifecycle, `draft` is the only status that tolerates open questions — but that reasoning is about **spec-body** questions. Scenario questions are counted apart from the body's under this spec's design decision, and the spec body's count is unchanged in meaning and value. Taking the question edge would therefore park the spec at `draft` (the "has unresolved questions" state) while its `## Open Questions` section is empty — a status contradicting its own artifact.
 
 The routing pressure comes from the scenario-question signal and the `done` gate instead. `in-progress` with an outstanding scenario-question signal is both true and actionable: it routes to scenario-targeted `/{project}:clarify`, which can resolve them. This also keeps the back-edge rule unconditional — one trigger, one edge, no branch on scenario content.
 
