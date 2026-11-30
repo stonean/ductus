@@ -1,5 +1,5 @@
 ---
-next-task: 66
+next-task: 67
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -11,3 +11,12 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] Implement the behavior described in `scenarios/link-registration-is-an-extension-point.md`
 
 - **Done when**: `registerService` is in spec.md's §LLM extension points and the data model with its request and response schemas, `runtime/src/schema/extensions.rs` types and validates them, `build_extension_request` in `runtime/src/interpreter/payload.rs` builds its request, the scenario's open question is resolved, and a test walks `ductus exec link` to its end on a fixture with a canned response and holds the block the walk wrote, each as `scenarios/link-registration-is-an-extension-point.md` states.
+
+## 66. `ductus exec implement` stops on a blocked completion gate and writes only each step's own transition
+
+- [ ] `runtime/src/interpreter/mod.rs`: a `check-review-gate` result with `passed: false` at `/{project}:implement` step 11 halts the walk with its message and guidance, before step 12's `gate-confirm`, as scenario `implement-completion-gate`'s Behavior states; deferred from 066 task 34, whose body item holds the probe that showed a confirmed step 12 dispatching step 13's `set-status` past a gate blocked on `markdown-lint`
+- [ ] Step 4's `set-status` is skipped on a spec already `in-progress`, as `framework/commands/implement.md` step 4 says, and each `set-status` step binds its own transition, `planned` to `in-progress` at step 4 and `in-progress` to `done` at step 13, never the session's one `from` and `to`: seeded for completion, the probe's walk wrote `done` at step 4 before any task
+- [ ] Whether step 9 halts on an unchecked box, as the scenario's Edge Cases state, which 066 task 34's probe did not reach, is checked and, if it does not, fixed here
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a confirmed step 12 over a blocked gate writes no status; a completion-seeded walk on an `in-progress` spec writes nothing at step 4; the `implement-basic` golden re-blessed alone
+
+- **Done when**: no `ductus exec implement` walk writes `done` while `check-review-gate` blocks, and the tests above pass and fail with their behavior removed
