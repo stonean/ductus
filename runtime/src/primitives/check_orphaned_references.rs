@@ -310,7 +310,18 @@ pub(crate) fn compute(repo: &Path) -> Result<Checked> {
                 if repo.join(probed).exists() {
                     continue;
                 }
-                if names_a_parts_directory(probed) {
+                // A project file's parts directory named itself is no orphan
+                // (spec 087, AC22): it exists only once a project writes its
+                // first part, and an empty or missing one means the project
+                // file has no parts (087's Edge Cases). The
+                // `ductus:memory-routing` block names `.ductus/docs/agents/`
+                // in every adopter's `AGENTS.md`, where it would otherwise be
+                // a finding on every run that no edit could clear. A file
+                // under one is still checked, since a reference to a part
+                // that does not exist is broken. The test is the runtime's
+                // one enumeration of parts directories, so it cannot drift
+                // from what `check-artifact-size` measures.
+                if super::project_parts::kind_of_dir(probed).is_some() {
                     continue;
                 }
                 if super::check_artifacts::ships_to_adopter(&ships_elsewhere, &target) {
@@ -344,24 +355,6 @@ pub(crate) fn compute(repo: &Path) -> Result<Checked> {
         },
         last_applied: read_last_applied(repo)?,
     })
-}
-
-/// Whether `probed`, a managed path with its trailing `/` trimmed, names a
-/// project file's parts directory itself (spec 087, AC22).
-///
-/// A parts directory exists only once a project writes its first part, and an
-/// empty or missing one means the project file has no parts (087's Edge
-/// Cases), so naming one is no orphan. The `ductus:memory-routing` block names
-/// `.ductus/docs/agents/` in every adopter's `AGENTS.md`, where it would
-/// otherwise be a finding on every run that no edit could clear. A file under
-/// one is still checked: a reference to a part that does not exist is broken.
-/// The set is [`super::project_parts::KINDS`], the runtime's one enumeration
-/// of parts directories, not a list kept here, so it cannot drift from what
-/// `check-artifact-size` measures.
-fn names_a_parts_directory(probed: &str) -> bool {
-    super::project_parts::KINDS
-        .iter()
-        .any(|kind| super::project_parts::parts_dir(*kind) == probed)
 }
 
 // -- managed roots -------------------------------------------------------------

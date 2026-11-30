@@ -71,8 +71,10 @@ on:
       # rules-only change never runs them.
       - 'framework/rules/**'
       # src/schema/config_keys.rs holds the installer's §Project Configuration
-      # to the registry of recognized config keys (spec 019), so an edit to
-      # that section is an edit to the test's subject.
+      # to the registry of recognized config keys (spec 019), and
+      # src/primitives/check_orphaned_references.rs runs its
+      # ductus:memory-routing block through the check (spec 087, AC22), so an
+      # edit to either is an edit to a test's subject.
       - 'framework/bootstrap/ductus.md'
       # src/primitives/merge_permissions.rs holds merge-permissions' ceiling
       # to the canonical allow set in this file's step 2 (spec 022 task 11),

@@ -79,6 +79,14 @@ pub(crate) fn is_part_name(name: &str) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
 }
 
+/// The project file whose parts directory `dir`, project-relative with no
+/// trailing `/`, is: the one test of a directory against [`KINDS`], which
+/// `part_of`, the stray-directory finding and `check-orphaned-references`'
+/// exemption of an absent parts directory (AC22) each read.
+pub(crate) fn kind_of_dir(dir: &str) -> Option<ProjectFileKind> {
+    KINDS.into_iter().find(|kind| parts_dir(*kind) == dir)
+}
+
 /// The project file whose part `rel`, a project-relative path, would be: the
 /// one whose parts directory holds it directly, when it names a markdown
 /// file. A staged check, which reads the index rather than the disk,
@@ -88,7 +96,7 @@ pub(crate) fn part_of(rel: &str) -> Option<ProjectFileKind> {
     if !is_part_name(name) {
         return None;
     }
-    KINDS.into_iter().find(|kind| parts_dir(*kind) == dir)
+    kind_of_dir(dir)
 }
 
 /// A markdown file directly under a listed directory.
@@ -334,9 +342,7 @@ fn strays(repo: &Path, out: &mut ProjectParts) {
     let shared_constitution =
         !leaves_project(repo, CONSTITUTION_FILE) && repo.join(CONSTITUTION_FILE).is_file();
     for dir in docs.subdirs {
-        if KINDS.iter().any(|kind| parts_dir(*kind) == dir)
-            || (shared_constitution && dir == CONSTITUTION_PARTS_DIR)
-        {
+        if kind_of_dir(&dir).is_some() || (shared_constitution && dir == CONSTITUTION_PARTS_DIR) {
             continue;
         }
         out.findings.push(PartFinding {

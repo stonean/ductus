@@ -63,15 +63,15 @@ MUTATIONS = [
     (
         'M5 a directory under .ductus/docs/ that is no parts directory is not reported',
         'src/primitives/project_parts.rs',
-        '        if KINDS.iter().any(|kind| parts_dir(*kind) == dir)\n            || (shared_constitution && dir == CONSTITUTION_PARTS_DIR)\n        {',
+        '        if kind_of_dir(&dir).is_some() || (shared_constitution && dir == CONSTITUTION_PARTS_DIR) {',
         '        if true {',
         'project_parts::tests::a_directory_under_docs_that_is_no_parts_directory_is_reported',
     ),
     (
         'M6 a shared constitution parts directory is reported as a stray directory',
         'src/primitives/project_parts.rs',
-        '            || (shared_constitution && dir == CONSTITUTION_PARTS_DIR)\n',
-        '',
+        ' || (shared_constitution && dir == CONSTITUTION_PARTS_DIR) {\n',
+        ' {\n',
         'project_parts::tests::a_shared_constitution_parts_directory_is_no_stray_directory',
     ),
     (
@@ -602,8 +602,8 @@ MUTATIONS = [
     (
         "M82 a shared constitution's own repository reports its parts directory as a stray directory",
         'src/primitives/project_parts.rs',
-        '        if KINDS.iter().any(|kind| parts_dir(*kind) == dir)\n            || (shared_constitution && dir == CONSTITUTION_PARTS_DIR)\n        {',
-        '        if KINDS.iter().any(|kind| parts_dir(*kind) == dir) {',
+        '        if kind_of_dir(&dir).is_some() || (shared_constitution && dir == CONSTITUTION_PARTS_DIR) {',
+        '        if kind_of_dir(&dir).is_some() {',
         'interpreter::tests::an_exec_analyze_records_no_finding_for_a_shared_constitutions_part',
     ),
 
@@ -813,15 +813,15 @@ MUTATIONS = [
     (
         'M112 an absent parts directory a reference names is an orphaned reference',
         'src/primitives/check_orphaned_references.rs',
-        '                if names_a_parts_directory(probed) {\n                    continue;\n                }\n',
+        '                if super::project_parts::kind_of_dir(probed).is_some() {\n                    continue;\n                }\n',
         '',
         'primitives::check_orphaned_references::tests::an_absent_parts_directory_named_itself_is_not_an_orphan',
     ),
     (
         'M113 a missing file under a parts directory is exempted with the directory',
         'src/primitives/check_orphaned_references.rs',
-        '        .any(|kind| super::project_parts::parts_dir(*kind) == probed)\n',
-        '        .any(|kind| probed.starts_with(super::project_parts::parts_dir(*kind)))\n',
+        '                if super::project_parts::kind_of_dir(probed).is_some() {\n',
+        '                if super::project_parts::KINDS.iter().any(|kind| probed.starts_with(super::project_parts::parts_dir(*kind))) {\n',
         'primitives::check_orphaned_references::tests::a_missing_file_under_a_parts_directory_is_still_an_orphan',
     ),
 ]
