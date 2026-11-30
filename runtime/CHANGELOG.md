@@ -4,6 +4,15 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+## [0.65.1] — 2026-11-30
+
+A patch release with nothing breaking, in two entries. `compute-review-scope`
+gains one result field, `owed-at`, saying when a review it reports owed runs
+(spec 084), additive under `BE-COMPAT-001`; `dashboard` and `render-status`
+read an `inbox.md` linked outside the project as no readable inbox rather than
+failing (spec 022). The lockfile is unchanged since 0.65.0, and so is the
+toolchain: Rust 1.100.1, with the MSRV still 1.89.
+
 ### Added
 
 - **`compute-review-scope` says when an owed review runs (spec 084, scenario
