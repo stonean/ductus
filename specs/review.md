@@ -1,13 +1,13 @@
 ---
 spec: project
-last-run: 2026-11-30T04:30:49Z
-reviewed-against: f282332b54784728059380dabdf1f75645d9c7ae
-diff-base: a4688cf2899c3c71f71b9fbe5b5957cc38cf5a69
+last-run: 2026-11-30T14:03:40Z
+reviewed-against: 1b09d7b23d5bace3d10e0793c67d31604ec9f740
+diff-base: 71bce6cc91259d95956d8135ee5e050beaaf6363
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 9
-scope: 9
+examined: 6
+scope: 6
 unread: []
 excluded: 0
 contract-breaks: 0
@@ -19,9 +19,9 @@ not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 1
   deferred: 0
-  waived: 1
+  waived: 0
   undispositioned: 0
 decisions:
   - key: "other: scripts/analyze/detect.py `run` and scripts/analyze/split.py now carry the same check (a `selected` that is not a list is Unreadable) and the same `[s if \"/\" in s else f\"{rules_dir}/{s}\" for s in selected]` expansion; a shared helper in analyze_lib.py would hold the discover-rule-files `selected` contract once. The two messages already agree on the phrase `no selected list`, which cases AY and the new detect case both match. — `scripts/analyze/detect.py`"
@@ -35,11 +35,11 @@ decisions:
 
 ## Summary
 
-A review of the code no spec claims after `a4688cf2`: one commit, `eaa6b3f8`, the chores applying the carried handoff items (the `mechanical_sweep_parity.rs` doc, Family 38's message, `analyze.md`'s step-13 scope, step (ab)'s comment, `detect.py`'s strict `selected` read and fallback summary, and `runtime.yml`'s trigger path), and its nine paths, run in a clean worktree at `f282332b`, where `HEAD` had moved past `64ba2ea2` only by 022's review commit, which touches none of them. One passes part ran all five passes against the five loaded rule files read whole (231,962 bytes, `wc -c`) and read all nine paths whole, 269,877 bytes: the two generated copies, `.claude/commands/ductus/analyze.md` and `.pi/prompts/ductus-analyze.md`, as full diffs against their source read whole, which they match but for `{project}` and the generator's Claude Code block, every byte accounted for. It found one SHOULD, `QUAL-TEST-001` in `scripts/tests/test-analyze-scripts.py`: the new detect.py case reused the label `BT.` and the name `def bt`, which a record.py case already held, so the later definition won and the new case never ran, shown by mutation. Fixed in the run: the case is `BV.` with its own `def bv`, and with detect.py's strict read reverted in a scratch copy BV fails while BU passes. The passes re-ran over the fix diff. One observation, waived by the rule: detect.py and split.py both validate `selected`. The record held no stored waiver or decision. The fix round's re-read was sent back once, having read the changed file at its diff and grep hits, and finished over the whole file, clean.
+A review of the code no spec claims after `71bce6cc`: three commits, `chore: softprops/action-gh-release moves to v3.0.5`, `chore: test-analyze-scripts fails on a reused case label or name` and `release: ductus 0.65.1`, and their six paths; the window's fourth commit no spec claims, `12d2b345`, changed only `.ductus/docs/agents/developing-ductus.md`, an artifact, and `797978f9` is 084's. Run in this checkout at `1b09d7b2`, clean, before it is pushed. Three passes parts each ran all five passes against the five loaded rule files read whole (231,962 bytes, `wc -c`). One read `.github/workflows/runtime-release.yml`, `scripts/tests/test-analyze-scripts.py`, `version`, `runtime/Cargo.toml` and `runtime/Cargo.lock` whole, with `runtime/CHANGELOG.md`'s first 766 lines (53,639 bytes: `[Unreleased]`, `[0.65.1]` and `[0.65.0]`). Two read the changelog's released history, split at `## [0.56.0]` (318,740 and 316,570 bytes), so the whole 688,949-byte file was read. Each part applied `AGENTS.md`'s sections from the copy loaded at its start. The released notes hold no credential, token, internal host, personal data, other project's name or misleading link. Every claim the window adds holds against the tree: the pin names v3.0.5's commit `88b78393`, the annotated tag dereferenced, and `actionlint` passes; `scripts/check-runtime-currency.sh` reports every family current; the three version sites agree at 0.65.1 and `scripts/check-release-tag.sh ductus-v0.65.1` passes; the `[0.65.1]` section holds two entries, none BREAKING; the lockfile is unchanged since `ductus-v0.65.0` but for the crate's own version; Rust 1.100.1 at an MSRV of 1.89; and the test file's self-check fails on each mutation its commit names. No MUST or SHOULD. One observation, fixed in the run by the rule: `unique_names`' guard against comparing nothing fired only at zero labels, so renaming the `case` helper passed with one label. It now fails when no `case()` or no `z()` call is read, and its `not names` half is gone, unreachable while `unique_names` is itself a top-level def of the file it parses. With every `case(` call renamed in a scratch copy it fails, and the suite passes, 75 of 75. The passes re-ran over the fix diff, clean. The fix round's re-read was sent back once, having read the changed function and grep hits, and finished over the whole file, clean. `specs/errors.md` does not exist and `specs/system.md` names no part bearing on this code. The record's one stored decision, on `scripts/analyze/detect.py`, is outside this window and retained.
 
 1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-3 of 20 commits in the window no spec claimed.
+4 of 5 commits in the window no spec claimed.
 
 ## MUST violations (blocking)
 
@@ -63,7 +63,7 @@ A review of the code no spec claims after `a4688cf2`: one commit, `eaa6b3f8`, th
 
 ## Observations
 
-- other: scripts/analyze/detect.py `run` and scripts/analyze/split.py now carry the same check (a `selected` that is not a list is Unreadable) and the same `[s if "/" in s else f"{rules_dir}/{s}" for s in selected]` expansion; a shared helper in analyze_lib.py would hold the discover-rule-files `selected` contract once. The two messages already agree on the phrase `no selected list`, which cases AY and the new detect case both match. — `scripts/analyze/detect.py` — **waived**: two short call sites whose messages tell the operator different things (the judges' brief, the detection digest); folding them into analyze_lib.py is a refactor, not a chore (decided by the rule)
+- other: `unique_names` failed on zero labels only, so renaming the `case` helper left `z`'s one label and the check passed with `(1 labels, 72 names)`, comparing no case label — `scripts/tests/test-analyze-scripts.py` — **fixed** (decided by the rule)
 
 ## Skipped passes
 

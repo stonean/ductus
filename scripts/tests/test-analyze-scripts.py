@@ -281,8 +281,9 @@ def unique_names(name):
                  for lb in sorted(set(labels)) if labels.count(lb) > 1]
     if len(labels) != len(calls):
         problems.append(f"{len(calls) - len(labels)} case call(s) without a literal label")
-    if not names or not labels:
-        problems.append(f"counted {len(names)} name(s) and {len(labels)} label(s), so nothing was compared")
+    for helper in ("case", "z"):
+        if not any(c.func.id == helper for c in calls):
+            problems.append(f"read no {helper}() call, so no label of its cases was compared")
     check_(f"{name} ({len(labels)} labels, {len(names)} names)", not problems, "; ".join(problems))
 
 
