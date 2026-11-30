@@ -14,7 +14,8 @@ build, without one. The evidence each script works is that it fails on
 each condition it claims to catch (QUAL-TEST-001), and that a failure is
 never an exit 0 (QUAL-CLAIM-001).
 
-Coverage:
+Coverage, after a first check that each case label and each top-level name
+occurs once in this file:
   A. detect.py exits 2 when a primitive returns no result, and writes no
      detection record
   B. split.py keeps each rule file whole in one share, judges no reusable
@@ -169,6 +170,7 @@ mutant can be run against these cases. Usage:
 python3 -I scripts/tests/test-analyze-scripts.py
 """
 
+import ast
 import json
 import os
 import shutil
@@ -257,6 +259,31 @@ def fail(name, detail=""):
 
 def check_(name, good, detail=""):
     (ok if good else fail)(name, detail)
+
+
+def unique_names(name):
+    """Each case label and each top-level def or class name occurs once.
+
+    Counted from the source, since by the time this runs a second def of a
+    name has silently replaced the first, so a case reusing an earlier
+    case's name runs the other case and its own never runs."""
+    with open(os.path.abspath(__file__), encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    names = [n.name for n in tree.body
+             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+    calls = [c for c in ast.walk(tree) if isinstance(c, ast.Call)
+             and isinstance(c.func, ast.Name) and c.func.id in ("case", "z")]
+    labels = [c.args[0].value.split(".", 1)[0] for c in calls
+              if c.args and isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str)]
+    problems = [f"top-level name {n} defined {names.count(n)} times"
+                for n in sorted(set(names)) if names.count(n) > 1]
+    problems += [f"case label {lb}. used {labels.count(lb)} times"
+                 for lb in sorted(set(labels)) if labels.count(lb) > 1]
+    if len(labels) != len(calls):
+        problems.append(f"{len(calls) - len(labels)} case call(s) without a literal label")
+    if not names or not labels:
+        problems.append(f"counted {len(names)} name(s) and {len(labels)} label(s), so nothing was compared")
+    check_(f"{name} ({len(labels)} labels, {len(names)} names)", not problems, "; ".join(problems))
 
 
 class Project:
@@ -1428,6 +1455,7 @@ def z(name):
 
 def main():
     print("analyze scripts:", flush=True)
+    unique_names("each case label and each top-level name occurs once")
     case("A. detect.py exits 2 on a primitive with no result", a)
     case("BU. detect.py's summary names only the fields a result carries", bu)
     case("BV. detect.py exits 2 on a rule listing with no selected list", bv)
