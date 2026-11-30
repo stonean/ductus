@@ -16,7 +16,9 @@ boundary-bounded referrer search, the apply's checks, and the multi-file
 commit it makes under one lock hold (`commit_if_unchanged`,
 `runtime/src/primitives/mod.rs`), with the CLI's `--move-json`; and `resolve-constitutions`' measure of a
 shared constitution's parts (`runtime/src/primitives/resolve_constitutions.rs`)
-and `/analyze` recording no finding for one.
+and `/analyze` recording no finding for one; and `check-orphaned-references`'
+exemption of a parts directory named itself, absent before a project's first
+part (`runtime/src/primitives/check_orphaned_references.rs`, AC22).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/project-parts-087.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -807,5 +809,19 @@ MUTATIONS = [
         '        Prep::Move => write_move(copy.path()),\n',
         '        Prep::Move => {}\n',
         '--test result_sizes the_parts_and_move_modes_each_grow_their_result_past_the_plain_call',
+    ),
+    (
+        'M112 an absent parts directory a reference names is an orphaned reference',
+        'src/primitives/check_orphaned_references.rs',
+        '                if names_a_parts_directory(probed) {\n                    continue;\n                }\n',
+        '',
+        'primitives::check_orphaned_references::tests::an_absent_parts_directory_named_itself_is_not_an_orphan',
+    ),
+    (
+        'M113 a missing file under a parts directory is exempted with the directory',
+        'src/primitives/check_orphaned_references.rs',
+        '        .any(|kind| super::project_parts::parts_dir(*kind) == probed)\n',
+        '        .any(|kind| probed.starts_with(super::project_parts::parts_dir(*kind)))\n',
+        'primitives::check_orphaned_references::tests::a_missing_file_under_a_parts_directory_is_still_an_orphan',
     ),
 ]

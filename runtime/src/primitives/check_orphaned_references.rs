@@ -310,6 +310,9 @@ pub(crate) fn compute(repo: &Path) -> Result<Checked> {
                 if repo.join(probed).exists() {
                     continue;
                 }
+                if names_a_parts_directory(probed) {
+                    continue;
+                }
                 if super::check_artifacts::ships_to_adopter(&ships_elsewhere, &target) {
                     continue;
                 }
@@ -341,6 +344,24 @@ pub(crate) fn compute(repo: &Path) -> Result<Checked> {
         },
         last_applied: read_last_applied(repo)?,
     })
+}
+
+/// Whether `probed`, a managed path with its trailing `/` trimmed, names a
+/// project file's parts directory itself (spec 087, AC22).
+///
+/// A parts directory exists only once a project writes its first part, and an
+/// empty or missing one means the project file has no parts (087's Edge
+/// Cases), so naming one is no orphan. The `ductus:memory-routing` block names
+/// `.ductus/docs/agents/` in every adopter's `AGENTS.md`, where it would
+/// otherwise be a finding on every run that no edit could clear. A file under
+/// one is still checked: a reference to a part that does not exist is broken.
+/// The set is [`super::project_parts::KINDS`], the runtime's one enumeration
+/// of parts directories, not a list kept here, so it cannot drift from what
+/// `check-artifact-size` measures.
+fn names_a_parts_directory(probed: &str) -> bool {
+    super::project_parts::KINDS
+        .iter()
+        .any(|kind| super::project_parts::parts_dir(*kind) == probed)
 }
 
 // -- managed roots -------------------------------------------------------------
@@ -813,6 +834,67 @@ mod tests {
         assert_eq!(
             targets,
             vec!["scripts/gen-spec-deps.sh"],
+            "{:?}",
+            result.findings
+        );
+    }
+
+    /// The `ductus:memory-routing` block `/ductus` writes into every adopter's
+    /// `AGENTS.md`, read from the installer, names `.ductus/docs/agents/` as a
+    /// procedure's home. An adopter that has written no part has no such
+    /// directory, which means it has no parts, so the block reports nothing
+    /// (spec 087, AC22; an adopter's report against 0.65.1). Each other parts
+    /// directory is named itself too, with and without its trailing slash.
+    #[test]
+    fn an_absent_parts_directory_named_itself_is_not_an_orphan() {
+        let installer = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/bootstrap/ductus.md"),
+        )
+        .unwrap();
+        let block = installer
+            .split("marker: \"ductus:memory-routing\"")
+            .nth(1)
+            .expect("ductus.md merges the memory-routing block")
+            .split("```text\n")
+            .nth(1)
+            .expect("the block's line is in a text fence")
+            .split("```")
+            .next()
+            .unwrap()
+            .trim();
+        assert!(block.contains("`.ductus/docs/agents/`"), "{block}");
+        let tmp = adopter();
+        write(
+            &tmp.path().join("AGENTS.md"),
+            &format!(
+                "# AGENTS.md\n\n<!-- BEGIN ductus:memory-routing -->\n{block}\n\
+                 <!-- END ductus:memory-routing -->\n\n\
+                 Parts: `.ductus/docs/system/`, `.ductus/docs/events`, `.ductus/docs/errors/`.\n"
+            ),
+        );
+        let result = run(&args(), tmp.path()).unwrap();
+        assert!(result.findings.is_empty(), "{:?}", result.findings);
+        assert_eq!(result.examined, vec!["AGENTS.md"]);
+        assert!(result.skipped.is_empty(), "{:?}", result.skipped);
+    }
+
+    /// The exemption covers a parts directory named itself, never what lies
+    /// under it, nor a directory under `.ductus/docs/` that is no project
+    /// file's parts directory: a reference to a part that does not exist, and
+    /// one to a misnamed parts directory, are both broken (spec 087, AC22).
+    #[test]
+    fn a_missing_file_under_a_parts_directory_is_still_an_orphan() {
+        let tmp = adopter();
+        write(
+            &tmp.path().join("AGENTS.md"),
+            "Procedures live under `.ductus/docs/agents/`; releasing is \
+             `.ductus/docs/agents/releasing.md`.\nArchitecture: `.ductus/docs/sytem/`.\n",
+        );
+        let result = run(&args(), tmp.path()).unwrap();
+        let targets: Vec<&str> = result.findings.iter().map(|f| f.target.as_str()).collect();
+        assert_eq!(
+            targets,
+            vec![".ductus/docs/agents/releasing.md", ".ductus/docs/sytem/"],
             "{:?}",
             result.findings
         );

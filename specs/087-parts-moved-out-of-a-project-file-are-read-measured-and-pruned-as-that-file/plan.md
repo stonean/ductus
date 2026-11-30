@@ -15,7 +15,7 @@ Implements [087 — Parts moved out of a project file are read, measured and pru
 
 ## Overview
 
-One runtime function defines a project file's parts and the integrity findings over them. `check-artifact-size`, `prune-project` and `resolve-constitutions` take their parts from it. `check-artifact-size` with `project-files` is the list `/plan` and `/analyze` read before judging a plan against a project file. The size check, the shipped hook and `/analyze`'s findings read the same result. `prune-project` walks parts as subjects and can move a pointer's target into a parts directory. The migration entry and this repository's own procedure file both use that move. The rest is text: command sources and references, the constitution, 075's routing table and the memory-routing block. Each owning spec's surface changes here, in the spec that requires it, and each owner links back (`AGENTS.md`, the shared-runtime-surface rule, owner 2026-11-04).
+One runtime function defines a project file's parts and the integrity findings over them. `check-artifact-size`, `prune-project` and `resolve-constitutions` take their parts from it. `check-artifact-size` with `project-files` is the list `/plan` and `/analyze` read before judging a plan against a project file. The size check, the shipped hook and `/analyze`'s findings read the same result. `prune-project` walks parts as subjects and can move a pointer's target into a parts directory. `check-orphaned-references` reads the same definition to leave an absent parts directory unreported. The migration entry and this repository's own procedure file both use that move. The rest is text: command sources and references, the constitution, 075's routing table and the memory-routing block. Each owning spec's surface changes here, in the spec that requires it, and each owner links back (`AGENTS.md`, the shared-runtime-surface rule, owner 2026-11-04).
 
 ## Technical Decisions
 
@@ -90,6 +90,14 @@ With `project-files`:
   So a move is whole or absent among the writers that go through the guard, and a refusal leaves no referrer naming a file that is gone. The hold is one re-read and one write per file the move names (041's data model, *The write guard*; 022's plan, *Compare before persist*).
 - **Scope.** Writing referrers outside the four project files widens `--project`'s writes, as 075 widened them for homes, and `framework/commands/prune.md`'s Scope Boundaries says so.
 - **Containment** (`BE-INPUT-004`). `from` must be a `move-candidates` path, and `candidates` keeps a link only when `leaves_project` is false; `check` passes `to` through `validate_contained` before anything is read; `search` passes each tracked file through `validate_contained` and names one leaving the project in `outside-project`, never read; and the commit re-checks each path it reads, writes or removes with `validate_contained` under the lock (`runtime/src/primitives/prune_project/moves.rs`; `commit_if_unchanged` in `runtime/src/primitives/mod.rs`). So neither path, nor a referrer, resolves through a symbolic link out of the project (the agent's recommendation, adopted by the operator, 2026-11-26).
+
+### An absent parts directory is no orphaned reference (AC22)
+
+- **The exemption.** In `check-orphaned-references`' scan (`compute` in `runtime/src/primitives/check_orphaned_references.rs`), an absent target whose path, its trailing `/` trimmed, is a project file's parts directory is no finding. The set is `KINDS` and `parts_dir` in `runtime/src/primitives/project_parts.rs`, so it is the four directories `check-artifact-size` measures and cannot drift from them. A file under one is still a finding, and so is a directory under `.ductus/docs/` that is no project file's parts directory.
+- **Why.** The `ductus:memory-routing` block (AC19) names `.ductus/docs/agents/`, and `/ductus` rewrites that block in every adopter's `AGENTS.md` on every run, while a parts directory exists only once a part does (spec, Edge Cases). Every adopter without parts got the finding on every `/analyze` run, with no edit that could clear it (an adopter's report against 0.65.1, 2026-11-30).
+- **Not the suppression list 027 rules out.** 027's `migration-chain-reference-integrity` and 067's `orphaned-reference-check` report a legitimately absent optional path, because a list of such paths would be an input an author must remember to keep. This set is no such list: 087 defines what an absent parts directory means, and the runtime's one enumeration of them supplies it. Both scenarios' edge cases name the exception.
+- **Silent, as the other exemptions are.** It is not recorded in `skipped`, since it excludes by construction (067's `orphan-check-skips-ignored-local-state`).
+- **Rejected: not reading text inside ductus-managed blocks.** It needs a parser for every `<!-- BEGIN ductus:… -->` region, which `merge-managed-block`'s single-marker matcher is not, and a rule for an unbalanced marker. It leaves every path a block names unchecked in adopters, and no framework-side check covers a backticked path in a block (026's Family 35 resolves relative links). A test replacing it would still need this exemption, since no manifest row installs `.ductus/docs/agents/` (the agent's recommendation, adopted by the operator, 2026-11-30).
 
 ### The migration entry announces the move (AC15)
 
@@ -167,7 +175,9 @@ Each test is proven to fail with its behavior removed (`QUAL-TEST-001`; **§Prov
 | `specs/022-deterministic-runtime/plan.md` | Modify | The compare-and-set guard's hold bound |
 | `runtime/src/primitives/resolve_constitutions.rs` | Modify | A loaded constitution's parts |
 | `runtime/src/schema/primitives.rs` | Modify | New fields, kinds and arguments |
-| `runtime/src/schema/descriptions.rs` | Modify | The three primitives' descriptions |
+| `runtime/src/schema/descriptions.rs` | Modify | The four primitives' descriptions |
+| `runtime/src/primitives/check_orphaned_references.rs` | Modify | An absent parts directory named itself is no finding |
+| `runtime/CHANGELOG.md` | Modify | The orphaned-reference fix |
 | `runtime/src/main.rs` | Modify | Staged stderr for a refused part; `move` on the CLI |
 | `runtime/src/interpreter/analyze_tally.rs` | Modify | Count `part-findings` as advisory |
 | `runtime/tests/check_artifact_size_cli.rs` | Modify | A refused part's exit and stderr |
@@ -176,7 +186,7 @@ Each test is proven to fail with its behavior removed (`QUAL-TEST-001`; **§Prov
 | `framework/commands/plan.md` | Modify | Scope names the parts |
 | `framework/reference/plan.md` | Modify | Checklist, create-the-plan and gate read parts |
 | `framework/commands/analyze.md` | Modify | Scope; step 15 reads parts; step 17 records findings |
-| `framework/reference/analyze.md` | Modify | Plan consistency and artifact-size sections |
+| `framework/reference/analyze.md` | Modify | Plan consistency, artifact-size and orphaned-reference sections |
 | `framework/reference/implement.md` | Modify | Read the parts a pointer names |
 | `framework/reference/review.md` | Modify | Read the parts a pointer names |
 | `framework/commands/prune.md` | Modify | Parts, routing, the move, scope |
@@ -213,8 +223,11 @@ Each test is proven to fail with its behavior removed (`QUAL-TEST-001`; **§Prov
 | `specs/050-constitution/spec.md` | Modify | Signpost |
 | `specs/075-agents-md-holds-what-every-session-needs/spec.md` | Modify | Routing row; signpost |
 | `specs/022-deterministic-runtime/spec.md` | Modify | Signpost |
-| `specs/067-analyze-and-audit-checks/data-model.md` | Modify | `plan-consistency` judges the parts too |
+| `specs/067-analyze-and-audit-checks/data-model.md` | Modify | `plan-consistency` judges the parts too; what `check-orphaned-references` never reports |
 | `specs/067-analyze-and-audit-checks/spec.md` | Modify | Signpost |
+| `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-check.md` | Modify | The parts-directory exception |
+| `specs/027-bootstrap-migration-registry/scenarios/migration-chain-reference-integrity.md` | Modify | The parts-directory exception |
+| `specs/027-bootstrap-migration-registry/spec.md` | Modify | Signpost |
 | `runtime/src/schema/paths.rs` | Modify | The `.ductus` directory constant |
 | `runtime/src/interpreter/mod.rs` | Modify | Exec `/analyze` tests: an unlinked part counted, a shared constitution's part not |
 | `framework/bootstrap/hooks/ductus-pre-commit` | Modify | Step 4 refuses a grown part |
@@ -243,6 +256,7 @@ This spec adds no `data-model.md`, because each shape belongs to its primitive's
 - 063's `data-model.md` gains `parts`, `part-findings`, `refused-count`, `project-part` and its fix.
 - 041's gains parts as subjects, `move-candidates` and `move`.
 - 055's gains a loaded record's `parts` and their bound.
+- 067's names a parts directory among what `check-orphaned-references` never reports.
 
 ## Trade-offs
 
@@ -262,14 +276,15 @@ This spec adds no `data-model.md`, because each shape belongs to its primitive's
 | Spec | What changes | Discharge |
 | --- | --- | --- |
 | 022 | Exec tally arm; link scanner made `pub(crate)`; the guard's multi-file commit under one lock hold | Signpost in its `spec.md`; its plan's hold bound |
+| 027 | `migration-chain-reference-integrity`'s batch-end check leaves an absent parts directory unreported | Signpost; scenario edge case |
 | 041 | `prune-project` parts, candidates and move; `/prune --project` text | Signpost; data model §`prune-project` |
 | 050 | Constitution tree, routing, live artifacts, canonical sources | Signpost |
 | 055 | `resolve-constitutions` parts; `/target` step 4; departure reason | Signpost; data model; departure reason |
 | 063 | `check-artifact-size` parts and findings; `/analyze` steps 15 and 17 | Signpost; data model; scenario sentence |
-| 067 | `plan-consistency`'s judgment of `system.md` covers its parts | Signpost; data-model sentence |
+| 067 | `plan-consistency`'s judgment of `system.md` covers its parts; `check-orphaned-references` leaves an absent parts directory unreported | Signpost; data-model sentences; scenario edge case |
 | 075 | Routing-table row; memory-routing line | Row edit; signpost |
 
 - **Signposts.** Each is a blockquote. A blockquote line induces no `dependencies:` edge (`derive-dependencies`), so no cycle forms. It adds no criterion or task, so each owner stays `done` (§spec-lifecycle).
 - **Read scopes.** No spec's criterion or scenario states the read scopes 087 widens. A `git grep` of `specs/*/spec.md` and `specs/*/scenarios/*.md` for *Cross-spec context checklist*, *Always read* and *Plan does not contradict* finds only 071's kept-section marker, and that section stays.
 - **067.** Its data model's `plan-consistency` entry states the judgment as "a contradiction of `system.md`", which this spec widens to the file and its parts. 067's AC7, the step that judges against `specs/system.md`, still holds.
-- **Not impacted.** 027 (see the migration decision); 071; and 081, since `.ductus/` is already among the artifacts.
+- **Not impacted.** 071; and 081, since `.ductus/` is already among the artifacts. 027's contract is unchanged by the migration entry (see the migration decision); its impact is the orphaned-reference exemption.

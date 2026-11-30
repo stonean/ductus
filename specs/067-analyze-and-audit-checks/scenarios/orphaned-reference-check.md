@@ -65,6 +65,13 @@ count — a zero `findings-count` means *examined and found nothing* only when
 - **A path that is legitimately absent** — an optional artifact never
   scaffolded: reported, because the check cannot tell it from a break. A
   suppression list would be the declared input 027's scenario rules out.
+  The one exception is a project file's parts directory named itself, which
+  087's AC22 exempts: 087 defines its absence as a project file with no
+  parts, so the check can tell it from a break, and the set is the runtime's
+  one enumeration of parts directories, not a list an author keeps. So the
+  `ductus:memory-routing` block's `.ductus/docs/agents/` is no finding in a
+  project that has written no part, while a missing file under a parts
+  directory still is.
 - **A pinned referrer**: still reported. Pinning opts out of framework *writes*,
   not out of being told the file is broken.
 - **The registry is present but unparseable**: `attribution: "watermark"`,

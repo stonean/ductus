@@ -127,7 +127,11 @@ report-not-repair rule above applies: name them, let the operator decide.
 - **A reference into a path that is legitimately absent** — an optional artifact
   a project never scaffolded: reported, because the check cannot tell it from a
   break. The report names the file and lets the operator judge; a suppression
-  list would be the declared input this scenario avoids.
+  list would be the declared input this scenario avoids. A project file's
+  parts directory named itself is the exception, by 087's AC22: 087 defines
+  its absence as a project file with no parts, so the check can tell it from
+  a break, and the set is the runtime's one enumeration of parts directories,
+  not a list an author keeps. A missing file under one is still reported.
 - **A pinned referrer**: still reported. Pinning opts out of framework *writes*,
   not out of being told the file is broken.
 - **The check cannot read a file it was going to examine**: reported as

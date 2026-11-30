@@ -4,6 +4,19 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+### Fixed
+
+- **`check-orphaned-references` no longer reports an absent parts directory
+  named itself (spec 087's AC22; the exemption is the agent's recommendation,
+  adopted by the operator, 2026-11-30).** The `ductus:memory-routing` block
+  `/ductus` writes into every adopter's `AGENTS.md` names
+  `.ductus/docs/agents/` as a procedure's home, and a project that has
+  written no part has no such directory, so every adopter without parts got
+  the finding on every `/{project}:analyze` run, with no edit that could clear
+  it. A reference naming a project file's parts directory itself, read from
+  the runtime's one enumeration of them, is no longer a finding; a missing
+  file under one still is.
+
 ## [0.65.1] — 2026-11-30
 
 A patch release with nothing breaking, in two entries. `compute-review-scope`

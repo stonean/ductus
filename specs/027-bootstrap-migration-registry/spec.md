@@ -59,6 +59,8 @@ The archive half's Pre-run Migrations, in `framework/bootstrap/ductus-procedure.
 
 Entries past their `sunset_after` version are excluded from this loop entirely — they live in the adopter changelog only.
 
+> **Signpost:** [087](../087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md) took a project file's parts directory named itself out of what the batch-end orphaned-reference check of scenario `migration-chain-reference-integrity` reports, since that directory is absent until the project writes a part (its AC22).
+
 ## Sunset and Adopter Changelog
 
 When an entry's `sunset_after` version is older than the current ductus release, the entry is removed from `framework/migrations.toml` and its text is appended to the adopter-facing changelog, `CHANGELOG.md` at the repo root, with its target paths. Adopters who are far enough behind to need an expired migration must apply it manually using the archive entry as a recipe. Family 10's 10e fails while an active entry is past its `sunset_after`, so the archival does not wait on anyone remembering it.

@@ -1,5 +1,5 @@
 ---
-next-task: 17
+next-task: 18
 ---
 
 # 087 — Parts moved out of a project file are read, measured and pruned as that file Tasks
@@ -23,3 +23,13 @@ Tasks derived from the [plan](plan.md). Complete in order.
      Schedule no review, analysis or completion gate as a task: they run
      once every box here is ticked, and refuse to record before then, so
      what a spec owes them is prose on its pending task. -->
+
+## 17. An absent parts directory is no orphaned reference (AC22)
+
+- [x] `runtime/src/primitives/check_orphaned_references.rs` `compute`: an absent target that names a project file's parts directory itself, read from `project_parts::KINDS` and `parts_dir`, is not a finding; a missing file under one still is
+- [x] Tests in that file, both directions: a fixture whose `AGENTS.md` carries the memory-routing line, with no parts written, reports nothing; one naming a missing file under `.ductus/docs/agents/` reports it. Each proven to fail with its behavior removed
+- [x] `runtime/src/schema/descriptions.rs` names the exemption; `runtime/CHANGELOG.md` [Unreleased] entry
+- [x] 027's `migration-chain-reference-integrity` and 067's `orphaned-reference-check` edge cases name the parts-directory exception and why; `framework/reference/analyze.md`'s orphaned-references line likewise
+- [x] 087: `cross-spec-impact:` gains 027, discharged by a signpost in 027's spec; the plan's design record gains the decision and corrects its Cross-spec impact table and "Not impacted: 027"
+
+- **Done when**: AC22's tests pass and fail with the exemption removed, the release build reports no finding on the adopter fixture, and the runtime checks and anchor check pass.
