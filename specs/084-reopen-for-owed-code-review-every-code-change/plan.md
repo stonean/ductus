@@ -257,7 +257,6 @@ Its mutants and its other mentions go. Not comments: `descriptions::PRUNE_PLAN`'
 - **Limitation: an adopter with a backlog is stopped at its first push after the update.** The update's report says so before that push, with the key that turns the block into a warning.
 - **Limitation: a `done` spec can hold an open scenario question until an analysis reports it.** Nothing but `/ductus:analyze` reads it once `--fix` no longer reverts.
 - **Limitation: `since` mode is slow.** It runs the whole check once per first-parent commit in its window. It is a measurement, run when the bar is read, not on every push.
-- **Limitation: the CI template cannot run either new step until a release ships the primitives.** Its pin moves in that release's commit.
 - **Limitation: the estimate's blind spot stays in `held-owed-work`.** A box added and ticked in one commit is not seen.
 
 ## Open Questions Resolved
