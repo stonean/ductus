@@ -96,7 +96,7 @@ A mutant that survives is a finding: read why before re-landing. After an edit t
 
 ## Measuring a run's cost
 
-A figure names the commit it was taken at, so take it at a commit already pushed: a rebase rewrites every local sha, and a figure naming one names a commit no clone holds (086's task 1, 2026-11-26). Push the commits the change sits on first, or after the rebase re-measure in a detached `git worktree` at the pushed parent with the change's files checked out and its own `CARGO_TARGET_DIR`, then amend the unpushed commit. Time with nothing else running: a concurrent build and test run stretched one walk from 2.4 s to 3.9 s. A timing harness the change does not keep is an ignored test added and removed before staging, and the commit message says so.
+A figure names the commit it was taken at, so take it at a commit already pushed: a rebase rewrites every local sha, and a figure naming one names a commit no clone holds (086's task 1, 2026-11-26). Push the commits the change sits on first, or after the rebase re-measure in a detached `git worktree` at the pushed parent with the change's files checked out and its own `CARGO_TARGET_DIR`, then amend the unpushed commit. Time with nothing else running: a concurrent build and test run stretched one walk from 2.4 s to 3.9 s. A timing harness the change does not keep is an ignored test added and removed before staging, and the commit message says so. A measurement a spec times by calendar days, as 084's bar did, is read when asked, naming the window it covers: this project does not get work every day (owner, 2026-11-29).
 
 ## Comparing two builds across the corpus
 
