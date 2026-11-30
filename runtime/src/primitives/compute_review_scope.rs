@@ -401,8 +401,9 @@ fn owed_at(done: bool, run: Option<&ReviewBlock>, owed_by: &[String]) -> OwedAt 
 }
 
 /// Whether the spec's `spec.md` on disk states exactly `done`, as `check-review-gate`'s
-/// already-done test reads it. One that cannot be read is not `done`: reading the
-/// criteria has already failed the call for it.
+/// already-done test reads it. An absent `spec.md`, or one whose status does not parse,
+/// is not `done`; one that cannot be read has already failed the call, through
+/// `criterion_verdicts::owing_in`.
 fn is_done(feature_dir: &Path) -> bool {
     let spec = feature_dir.join("spec.md");
     std::fs::read_to_string(&spec)

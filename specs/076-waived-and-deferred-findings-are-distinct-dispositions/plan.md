@@ -144,6 +144,6 @@ Each spec listed in the spec's `cross-spec-impact:` gets a blockquote signpost l
 | Spec | Status | What it owes |
 | --- | --- | --- |
 | `020-code-review` | `in-progress` | Its review record's data model renames the keys and points at 076 for violation deferrals. |
-| `058-findings-route-at-discovery` | `done` → reopened | Its Three dispositions and data model rename `routed` and `discarded` and point at 076. It is reopened `done → in-progress` by `set-status` and needs its review, analysis and `done` transition again. |
+| `058-findings-route-at-discovery` | `done` → reopened | Its Three dispositions and data model rename `routed` and `discarded` and point at 076. It was reopened `done → in-progress` by `set-status` and needed its review, analysis and `done` transition again. |
 | `066-audit-records-and-the-completion-gate` | `in-progress` | Its data model's `process-decisions` and gate block 11 entries describe `lapsed` and the named holding deferrals. |
 | `073-decided-rule-departures-are-recorded` | `draft` | Its analyze waiver takes *waived* as defined here; its open question on discarding a blocking finding reads *waiving*. |

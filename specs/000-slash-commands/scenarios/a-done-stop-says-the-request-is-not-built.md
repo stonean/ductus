@@ -18,7 +18,7 @@ When an operator asks for new work on a spec that is already `done`, the command
 ## Edge Cases
 
 - A command run on a `done` spec with no new work requested (a re-read): the qualified form still applies, without the "Not built yet" line. `/{project}:status` is the exception, since it is a view of every spec with no request in hand.
-- `/{project}:status`'s cell is the runtime constant `COMPLETE` in `runtime/src/primitives/pipeline_view.rs`, quoted by done spec 080's data model, AC24 and plan, so changing it would reopen 080; it does not change.
+- `/{project}:status`'s cell is the runtime constant `COMPLETE` in `runtime/src/primitives/pipeline_view.rs`, quoted by done spec 080's data model, AC24 and plan, so changing it would leave 080's ticked AC24 false; it does not change.
 - `/{project}:amend`'s criterion route, which this bullet once recorded as described in Purpose only, was written by task 21 (`framework/commands/amend.md` §Refine the input (criterion route)); its `done` impact display carries the "Not built yet" line.
 
 ## Open Questions
