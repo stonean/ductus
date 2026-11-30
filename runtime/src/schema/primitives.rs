@@ -7914,6 +7914,14 @@ pub enum ReviewGateBlock {
     /// The feature directory's markdown files failed `markdownlint-cli2`
     /// (violations, or a non-zero exit the parser could not attribute).
     MarkdownLint,
+    /// The spec body's `## Open Questions` holds an unresolved question,
+    /// counted by `read-spec`'s parser (066 AC7). Only `draft` tolerates one,
+    /// so no record, deferral or waiver releases it: `check-artifacts`'
+    /// `spec-integrity` finding reached the gate only through `analysis.md`,
+    /// whose `blocking` a deferral of that finding to another spec's work
+    /// clears. Ordered ahead of [`Self::ScenarioOpenQuestions`], since a
+    /// question in the body is the more upstream defect (spec 046).
+    SpecOpenQuestions,
     /// One or more of the feature's scenarios carry unresolved open
     /// questions. Ordered before the `review:` checks: an unresolved design
     /// question is more upstream than a missing review, so surfacing it

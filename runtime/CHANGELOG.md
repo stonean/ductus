@@ -4,6 +4,22 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: `check-review-gate` blocks `done` while the spec body's
+  `## Open Questions` holds an unresolved question (spec 066, AC7; the gate
+  reading the body directly is the agent's recommendation, adopted by the
+  operator, 2026-11-30).** The question reached the gate only through
+  `analysis.md`, as `check-artifacts`' `spec-integrity` finding, and a
+  deferral of that finding to another spec's unfinished work cleared the
+  record's `blocking`, so the gate passed with the question still standing.
+  The new `blocked-by` value `spec-open-questions` counts the questions with
+  `read-spec`'s parser, reads after the markdown lint and ahead of
+  `scenario-open-questions`, since a question in the body is the more upstream
+  defect (spec 046), and so ahead of every record check: no record, deferral
+  or waiver releases it. Breaking for a consumer matching `blocked-by`
+  against a closed set, and for a spec in that state, which no longer passes.
+
 ### Fixed
 
 - **`check-orphaned-references` no longer reports an absent parts directory

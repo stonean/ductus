@@ -166,8 +166,11 @@ pub(crate) fn run_with_lint(
         return Ok(blocked);
     }
 
-    // Gate check 2: no scenario under this feature carries an unresolved
-    // open question (spec 046).
+    // Gate check 2: no open question stands in the spec body (066 AC7), nor,
+    // after it, in a scenario under this feature (spec 046).
+    if let Some(blocked) = spec_question_block(body, &rel_dir, &project) {
+        return Ok(blocked);
+    }
     if let Some(blocked) = scenario_question_block(&feature_dir, repo, &args.feature)? {
         return Ok(blocked);
     }
@@ -1377,7 +1380,7 @@ fn cross_spec_impact_block(
     })
 }
 
-/// Gate check 2's second half: `tasks.md` holds an unchecked box under any heading
+/// Gate check 2's third part: `tasks.md` holds an unchecked box under any heading
 /// (spec 079). A file that cannot be read is an error, never a pass.
 fn unchecked_task_block(feature_dir: &Path, rel_dir: &str) -> Result<Option<Verdict>> {
     let tasks = feature_dir.join("tasks.md");
@@ -1401,7 +1404,7 @@ fn unchecked_task_block(feature_dir: &Path, rel_dir: &str) -> Result<Option<Verd
     }))
 }
 
-/// Gate check 2's third part: `spec.md`'s body holds an unticked acceptance
+/// Gate check 2's fourth part: `spec.md`'s body holds an unticked acceptance
 /// criterion (066 task 27), named by label or `#{index}`.
 fn unticked_criterion_block(body: &str, rel_dir: &str, project: &str) -> Option<Verdict> {
     let unticked: Vec<String> = unticked_criteria_in(body)
@@ -1439,8 +1442,47 @@ fn unticked_criterion_block(body: &str, rel_dir: &str, project: &str) -> Option<
     })
 }
 
-/// The scenario-open-questions gate check: `Some(blocked)` when any
-/// scenario under `feature_dir` carries an unresolved open question,
+/// Gate check 2's first part: `Some(blocked)` when the spec body's `## Open
+/// Questions` holds an unresolved question (066 AC7), counted by the parser
+/// `read-spec` counts with, so the gate blocks on exactly the questions the
+/// user was shown, and a placeholder such as `*None.*` is no question.
+///
+/// An open question is an undecided blocker that only `draft` tolerates
+/// (§spec-lifecycle), so nothing but resolving it clears this block.
+/// `check-artifacts`' `spec-integrity` finding says the same, but it reached
+/// this gate only through `analysis.md`: a deferral of that finding to another
+/// spec's unfinished work clears the record's `blocking`, and the gate then
+/// passed with the question still standing. Read here directly, as
+/// [`scenario_question_block`] reads a scenario's, and ahead of it, since a
+/// question in the body is the more upstream defect (spec 046's precedence).
+fn spec_question_block(body: &str, rel_dir: &str, project: &str) -> Option<Verdict> {
+    let questions = read_spec::parse_open_questions(body, "Open Questions");
+    if questions.is_empty() {
+        return None;
+    }
+    Some(Verdict {
+        passed: false,
+        blocked_by: Some(ReviewGateBlock::SpecOpenQuestions),
+        message: Some(format!(
+            "blocked: {rel_dir}/spec.md holds {} unresolved open question(s) under ## Open \
+             Questions — resolve them before completing",
+            questions.len()
+        )),
+        guidance: Some(format!(
+            "Run /{project}:clarify, whose recovery path returns the spec to draft and resolves \
+             each question in place. A question that is deferred rather than undecided (\"not \
+             now; revisit when X lands\") is resolved with a condition — move it to the spec's \
+             Resolved Questions with its trigger recorded. No record, deferral or waiver \
+             releases one."
+        )),
+        violations: vec![],
+        cross_spec_impact: vec![],
+        analyze_stale_paths: None,
+    })
+}
+
+/// Gate check 2's second part, the scenario-open-questions check: `Some(blocked)`
+/// when any scenario under `feature_dir` carries an unresolved open question,
 /// `None` when the check passes.
 ///
 /// A scenario is an organizational split of the spec — it exists to keep
@@ -4290,5 +4332,190 @@ mod tests {
         seed(tmp.path(), ANALYZE_ADVISORY_ONLY);
         let result = run_with_lint(&args(), tmp.path(), clean_lint).unwrap();
         assert!(result.passed, "{result:?}");
+    }
+
+    // --- gate check 2's first part: the spec body's open questions (066 AC7) ---
+
+    const BODY_QUESTION: &str = "## Open Questions\n\n- Is the retry budget per call?\n";
+
+    const BODY_RESOLVED: &str = "## Open Questions\n\n*None.*\n\n## Resolved Questions\n\n- **Is the retry budget per call?** Per call.\n";
+
+    /// A spec ready for `done` but for the question `questions` may hold: AC1 is
+    /// ticked and judged met by a review whose record is committed, and
+    /// `specs/050-other` is another spec whose work is still to do.
+    fn seed_body_questions(repo: &Path, questions: &str) {
+        fs::create_dir_all(repo.join("specs/007-gate")).unwrap();
+        fs::create_dir_all(repo.join("specs/050-other")).unwrap();
+        fs::write(repo.join(".govern.toml"), "[host]\nproject = \"ductus\"\n").unwrap();
+        fs::write(
+            repo.join("specs/050-other/spec.md"),
+            "---\nstatus: in-progress\ndependencies: []\n---\n\n# 050 — Other\n",
+        )
+        .unwrap();
+        fs::write(
+            repo.join("specs/007-gate/spec.md"),
+            format!(
+                "---\nstatus: in-progress\ndependencies: []\n---\n\n# 007 — Gate\n\n\
+                 ## Acceptance Criteria\n\n- [x] AC1: One holds.\n\n{questions}"
+            ),
+        )
+        .unwrap();
+        let head = git_commit_all(repo, "spec(007): the spec");
+        crate::primitives::write_review::run(
+            &crate::schema::primitives::WriteReviewArgs {
+                feature: Some("007-gate".into()),
+                reviewed_at: "2026-11-30T00:00:00Z".into(),
+                reviewed_against: head,
+                examined: Some(1),
+                criteria: Some(vec![crate::schema::primitives::CriterionVerdict {
+                    label: Some("AC1".into()),
+                    met: true,
+                    ..Default::default()
+                }]),
+                ..Default::default()
+            },
+            repo,
+        )
+        .unwrap();
+        git_commit_all(repo, "review(007): AC1 met");
+    }
+
+    /// Write the analysis after the review, since `review.md` is one of its
+    /// subjects: with `deferred`, it records `spec-integrity`'s finding on the
+    /// body question deferred to `050-other`'s work, the deferral that released
+    /// it from the gate before AC7 (`9aba6d1c`); without, it records nothing.
+    fn write_body_question_analysis(repo: &Path, deferred: bool) {
+        use crate::schema::primitives::{
+            AnalysisFinding, AnalysisTier, Disposition, DispositionOutcome, WriteAnalysisArgs,
+        };
+        let findings = if deferred {
+            vec![AnalysisFinding {
+                tier: AnalysisTier::Blocking,
+                family: "spec-integrity".into(),
+                message: "status 'in-progress' with 1 open question(s) in the spec body: only \
+                          'draft' tolerates them (run /clarify, or /amend on a fresh question)"
+                    .into(),
+                path: "specs/007-gate/spec.md".into(),
+                live: true,
+                disposition: Disposition {
+                    outcome: DispositionOutcome::Deferred,
+                    target: Some("specs/050-other/spec.md".into()),
+                    task: None,
+                    work_item: None,
+                    reason: None,
+                    by_rule: false,
+                },
+                decision_key: None,
+            }]
+        } else {
+            vec![]
+        };
+        let head = git2::Repository::open(repo)
+            .unwrap()
+            .head()
+            .unwrap()
+            .target()
+            .unwrap()
+            .to_string();
+        let written = crate::primitives::write_analysis::run(
+            &WriteAnalysisArgs {
+                feature: "007-gate".into(),
+                analyzed_at: "2026-11-30T00:00:00Z".into(),
+                analyzed_against: head,
+                blocking_findings: u32::from(deferred),
+                findings,
+                decided_by: Some("dev@example.com".into()),
+                ..WriteAnalysisArgs::default()
+            },
+            repo,
+        )
+        .unwrap();
+        assert!(
+            !written.blocking,
+            "a deferral to another spec's work releases the finding: {written:?}"
+        );
+    }
+
+    /// The gap AC7 closes (066, `9aba6d1c`): the analysis releases the question's
+    /// finding through its deferral, so every other check passes, and the body
+    /// question alone holds `done`.
+    #[test]
+    fn a_body_question_holds_done_though_its_analysis_finding_is_deferred() {
+        let tmp = tempdir().unwrap();
+        let repo = tmp.path();
+        seed_body_questions(repo, BODY_QUESTION);
+        write_body_question_analysis(repo, true);
+        let result = gate(repo);
+        assert_eq!(
+            result.blocked_by,
+            Some(ReviewGateBlock::SpecOpenQuestions),
+            "{result:?}"
+        );
+        let message = result.message.unwrap();
+        assert!(
+            message.contains(
+                "specs/007-gate/spec.md holds 1 unresolved open question(s) under ## Open Questions"
+            ),
+            "{message}"
+        );
+        let guidance = result.guidance.unwrap();
+        assert!(
+            guidance.contains("/ductus:clarify") && guidance.contains("Resolved Questions"),
+            "{guidance}"
+        );
+    }
+
+    /// The other direction: a question moved to `## Resolved Questions`, with a
+    /// placeholder left in `## Open Questions`, holds nothing. Its edit stales the
+    /// analysis, since `spec.md` is one of its subjects, and once that is run
+    /// again the gate passes.
+    #[test]
+    fn a_body_question_moved_to_resolved_questions_holds_nothing() {
+        let tmp = tempdir().unwrap();
+        let repo = tmp.path();
+        seed_body_questions(repo, BODY_QUESTION);
+        write_body_question_analysis(repo, true);
+        let spec = repo.join("specs/007-gate/spec.md");
+        let text = fs::read_to_string(&spec).unwrap();
+        fs::write(&spec, text.replace(BODY_QUESTION, BODY_RESOLVED)).unwrap();
+        assert_eq!(gate(repo).blocked_by, Some(ReviewGateBlock::AnalyzeStale));
+        write_body_question_analysis(repo, false);
+        let result = gate(repo);
+        assert!(result.passed, "{result:?}");
+    }
+
+    /// A body question reads after the lint and ahead of a scenario's question and
+    /// every record check: it is the more upstream defect (spec 046's precedence).
+    #[test]
+    fn a_body_question_reads_after_the_lint_and_before_scenarios_and_records() {
+        let tmp = tempdir().unwrap();
+        let repo = tmp.path();
+        seed(repo, NEVER_REVIEWED);
+        let spec = repo.join("specs/007-gate/spec.md");
+        let text = fs::read_to_string(&spec).unwrap();
+        fs::write(&spec, format!("{text}\n{BODY_QUESTION}")).unwrap();
+        assert_eq!(
+            gate(repo).blocked_by,
+            Some(ReviewGateBlock::SpecOpenQuestions)
+        );
+        seed_scenario(repo, "wire-contract.md", SCENARIO_WITH_QUESTIONS);
+        assert_eq!(
+            gate(repo).blocked_by,
+            Some(ReviewGateBlock::SpecOpenQuestions)
+        );
+        let dirty = |_: &LintMarkdownArgs, _: &Path| {
+            Ok(lint_markdown::Lint {
+                violations: vec![MarkdownViolation {
+                    path: "specs/007-gate/spec.md".into(),
+                    line: 3,
+                    rule: "MD012".into(),
+                    message: "Multiple consecutive blank lines".into(),
+                }],
+                clean: false,
+                exit_code: 1,
+            })
+        };
+        let result = run_with_lint(&args(), repo, dirty).unwrap();
+        assert_eq!(result.blocked_by, Some(ReviewGateBlock::MarkdownLint));
     }
 }

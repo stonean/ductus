@@ -108,6 +108,15 @@ Scenario `a-write-result-states-what-it-wrote`, from the same report: each recor
 
 **`BE-COMPAT-001`:** a verdict changes for an input `compute-review-scope` already accepted: a ticked criterion a sweep alone changed no longer appears in `criteria-owing` or makes `review-owed` true. No field, type, default or enum value changes, so none of the rule's breaking cases applies.
 
+### The gate reads the spec body's open questions (AC7, task 33)
+
+`check-review-gate` held a spec-body open question only through `analysis.md`, as `check-artifacts`' `spec-integrity` finding, gating at every status but `draft`; a deferral of that finding to another spec's unfinished work clears the record's `blocking`, and the gate then passed with the question standing (`9aba6d1c`'s message holds the probe). The gate reads the body itself, as check 2 reads a scenario's (the agent's recommendation, adopted by the operator, 2026-11-30).
+
+- **The first part of check 2, `spec-open-questions`.** `spec_question_block` (`check_review_gate.rs`) counts with `read_spec::parse_open_questions`, the parser `read-spec`'s count uses, over the body `run_with_lint` already splits, so the gate blocks on the questions `/{project}:target` shows and a placeholder is none. It reads after the markdown lint and ahead of `scenario-open-questions`, since spec 046's Precedence paragraph names a question in the body the more upstream defect, and so ahead of every record check, where no record, deferral or waiver can release it. It takes no number of its own, since the data model's check numbers stay.
+- **Cost, and nothing retired.** One parse of a body already in memory: no file read and no git call. `spec-integrity` stays, since `/{project}:analyze` reports the inconsistency at every status but `draft` on every run, where this check reads only at the gate.
+
+**`BE-COMPAT-001`:** breaking: `check-review-gate`'s `blocked-by` gains `spec-open-questions`, and a spec whose body holds a question no longer passes. It ships with the pending minor bump.
+
 ## Affected Files
 
 | File | Action | Purpose |
@@ -160,6 +169,11 @@ Scenario `a-write-result-states-what-it-wrote`, from the same report: each recor
 | `framework/constitution.md` | Modify | §drift-prevention says both audit records read a sweep as no change, the review record's criterion verdicts now among its readers (task 32) |
 | `scripts/mutation/criterion-sweep-066.py` | Create | The mutation list proving a swept criterion keeps its verdict and nothing else does (task 32) |
 | `scripts/mutation/criteria-in-review-066.py` | Modify | M13 re-anchored on `owing_in`'s read (task 32) |
+| `runtime/src/primitives/check_review_gate.rs` | Modify | `spec_question_block`, check 2's first part (task 33) |
+| `runtime/src/schema/primitives.rs` | Modify | `ReviewGateBlock::SpecOpenQuestions` (task 33) |
+| `runtime/src/schema/descriptions.rs` | Modify | `CHECK_REVIEW_GATE` names the check in its order (task 33) |
+| `runtime/CHANGELOG.md` | Modify | The breaking entry (task 33) |
+| `scripts/mutation/gate-body-questions-066.py` | Create | The mutation list proving the check and its place (task 33) |
 
 ## Data Model
 
