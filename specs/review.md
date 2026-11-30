@@ -1,25 +1,25 @@
 ---
 spec: project
-last-run: 2026-11-30T15:46:34Z
-reviewed-against: 49f3985c47f3834dfc9e44efdba1d9c2b0448e0f
-diff-base: 17fc028204ce7dcf3760d06bb8aeed54e116c2ba
+last-run: 2026-11-30T20:53:25Z
+reviewed-against: 9aba6d1cfc6f0bbaf772a8caef40b0b467fa417b
+diff-base: 99aead4bc8d086f9bb869e099ed08371bd48d385
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 2
-scope: 2
+examined: 1
+scope: 1
 unread: []
 excluded: 0
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 0
-re-reads: 0
+fix-rounds: 1
+re-reads: 1
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 1
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -35,11 +35,11 @@ decisions:
 
 ## Summary
 
-A review of the code no spec claims after `17fc0282`, the 0.65.1 release's project review: two commits, `chore: the adopter CI template installs ductus 0.65.1` and `chore: the lockfile takes cargo update's 1 change — sha2 0.11.3`, and their two paths, run in this checkout at `49f3985c`, clean, before it is pushed. The window's other commit, `ac1f5252`, changed only `.ductus/docs/agents/developing-ductus.md`, an artifact. One passes part ran all five passes against the five loaded rule files read whole (231,962 bytes, `wc -c`), and read `framework/templates/ci/adopter-generators.yml` (14,423 bytes) and `runtime/Cargo.lock` (64,413 bytes) whole, applying `AGENTS.md`'s sections from the copy loaded at its start. Every claim the window adds holds against the tree: `DUCTUS_VERSION` names the published 0.65.1 and `DUCTUS_SHA256` its x86_64 Linux sidecar, which the downloaded archive matches; the lockfile diff is `sha2` 0.11.2 to 0.11.3 alone, its checksum crates.io's and its `rust_version` 1.88 within the MSRV of 1.89; `scripts/check-runtime-currency.sh` reports every family current and no advisory; and the template commit's correction of `fb97080d` holds, v3.0.5's release lookup falling back to a GraphQL listing where v3.0.4 used REST. No MUST, SHOULD or observation. The Linux archive was not executed on this macOS host; the release run's acquisition jobs executed it on each target. `specs/errors.md` does not exist and `specs/system.md` names no part bearing on this code. The record's one stored decision, on `scripts/analyze/detect.py`, is outside this window and retained.
+The project review of the code no spec claims after `99aead4b`, at `9aba6d1c`: one commit, 1de06229 (chore: install-hooks.sh makes the pre-push hook executable too), and its one path, `scripts/install-hooks.sh` (3,012 bytes at that commit), read whole by one passes part running all five passes over the five loaded rule files (231,962 bytes, read whole); no pass was skipped, and seven rule files are judged by analysis alone, by their headers. The part also drove the script in a `git clone --local` copy with both hooks' bits cleared and cargo off PATH: the chmod restored both bits, a second run changed nothing, and it exits 0 with its missing-binary warning. No rule finding. One observation, fixed by the rule: the script's comment on the runtime check and its missing-cargo and failed-build warnings named only the pre-commit hook as halting without the runtime, while `.githooks/pre-push`, which the same script installs, halts too; they now name both hooks. The passes, re-run over the whole fix diff with the fixed file read whole (3,118 bytes) and driven again in a fresh clone, found nothing. The fix round's re-read, sent back once to read the fixed file whole, was clean. The record's one stored decision, on `scripts/analyze/detect.py`, is outside the window and retained.
 
-0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-3 of 3 commits in the window no spec claimed.
+1 of 7 commits in the window no spec claimed.
 
 ## MUST violations (blocking)
 
@@ -63,7 +63,7 @@ A review of the code no spec claims after `17fc0282`, the 0.65.1 release's proje
 
 ## Observations
 
-*None.*
+- other: `scripts/install-hooks.sh`'s comment on the runtime check and its missing-cargo and failed-build warnings say only the pre-commit hook halts until the runtime binary exists, while `.githooks/pre-push`, which the same script installs, halts too — `scripts/install-hooks.sh` — **fixed** (decided by the rule)
 
 ## Skipped passes
 

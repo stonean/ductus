@@ -26,12 +26,14 @@ fi
 # Make sure hook scripts are executable.
 chmod +x "$ROOT/.githooks/pre-commit" "$ROOT/.githooks/pre-push"
 
-# --- the runtime the hook calls ---------------------------------------------
+# --- the runtime the hooks call ---------------------------------------------
 #
 # `.githooks/pre-commit` derives the `dependencies:` and `references:`
 # frontmatter through the runtime (spec 067, adopter-generator-promotion) and
 # HALTS when the binary is unreachable, because those indexes are captured by
-# the commit and skipping them would land stale values.
+# the commit and skipping them would land stale values. `.githooks/pre-push`
+# runs `check-unreviewed-code` through it (spec 084) and halts the push the
+# same way.
 #
 # This check runs on every invocation, including the already-wired path above:
 # "hooks installed, binary absent" is reachable whenever the binary is missing,
@@ -43,7 +45,7 @@ chmod +x "$ROOT/.githooks/pre-commit" "$ROOT/.githooks/pre-push"
 # A cold `cargo build --release` is slow, so this builds only when the binary is
 # absent; cargo is a cheap no-op once it exists. A missing toolchain or a failed
 # build is a warning rather than a hard failure: the hooks are installed either
-# way, the pre-commit halt names the same fix, and `--no-verify` remains the
+# way, each hook's halt names the same fix, and `--no-verify` remains the
 # deliberate bypass. Refusing to finish the install would be the worse trade.
 
 RUNTIME_BIN="runtime/target/release/ductus"
@@ -52,17 +54,17 @@ if [ -x "$RUNTIME_BIN" ]; then
   echo "Runtime binary present at $RUNTIME_BIN"
 elif ! command -v cargo > /dev/null 2>&1; then
   echo "Warning: $RUNTIME_BIN is missing and cargo is not on PATH." >&2
-  echo "  The pre-commit hook derives spec frontmatter through the runtime and" >&2
-  echo "  will halt until the binary exists. Install Rust, then run:" >&2
+  echo "  The pre-commit and pre-push hooks call the runtime and will halt" >&2
+  echo "  until the binary exists. Install Rust, then run:" >&2
   echo "    (cd runtime && cargo build --release)" >&2
 else
-  echo "Building the runtime the hook calls ($RUNTIME_BIN)..."
+  echo "Building the runtime the hooks call ($RUNTIME_BIN)..."
   if (cd runtime && cargo build --release --quiet); then
     echo "Runtime built."
   else
     echo "Warning: cargo build --release failed." >&2
-    echo "  Hooks are installed, but the pre-commit hook will halt until the" >&2
-    echo "  build succeeds. Re-run: (cd runtime && cargo build --release)" >&2
+    echo "  Hooks are installed, but the pre-commit and pre-push hooks will halt" >&2
+    echo "  until the build succeeds. Re-run: (cd runtime && cargo build --release)" >&2
   fi
 fi
 
