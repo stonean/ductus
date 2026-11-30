@@ -587,9 +587,9 @@ mod tests {
         assert_eq!(format_utc_date(1_747_612_800), "2025-05-19");
     }
 
-    /// A spec root that is a link leaving the project is refused: its
-    /// `inbox.md` is not read and never counted as this project's
-    /// (`BE-INPUT-004`; 022 task 42, F9).
+    /// A spec root that is a link leaving the project is never read: its
+    /// `inbox.md` reads as no readable inbox, never counted as this project's
+    /// (`BE-INPUT-004`; 022 task 42, F9; AC31).
     #[cfg(unix)]
     #[test]
     fn an_inbox_under_a_spec_root_linked_outside_the_project_is_no_readable_inbox() {

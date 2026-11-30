@@ -44,6 +44,8 @@
 #   AB. an `npm install -g` with no version is behind
 #   AC. with GH_TOKEN set, every GitHub API call refuses redirects (no -L, no
 #       --location; BE-DATA-013) and carries the token only as a header file
+#   AD. a GitHub API redirect's answer (a renamed repository's 301) leaves the
+#       pin NOT EXAMINED (exit 2), never current
 #
 # Usage: scripts/tests/test-check-runtime-currency.sh
 
@@ -318,6 +320,10 @@ elif grep -q -F stub-token-ac "$case_dir/stub/calls.log"; then
 else
   pass "AC: every GitHub API call refuses redirects and carries the token as a header file"
 fi
+
+probe ad-redirect 'stub/api-repos_actions_setup-node_releases_latest.json|s|.*|{"message":"Moved Permanently","url":"https://api.github.com/repositories/1/releases/latest"}|'
+expect "AD: a redirect's answer is not examined" 2 "could not read the tag's commit or the latest release from GitHub"
+if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "AD: a redirect's answer still printed current"; fi
 
 echo
 if [ "$failures" -ne 0 ]; then

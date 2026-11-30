@@ -176,10 +176,11 @@ fi
 # reported too: there is nothing to compare, and the build runs whatever its
 # upstream points at that day.
 #
-# It reads the forms this repository's workflows use: `uses:`, taiki-e's
-# `tool:`, `cargo install`, `npm install -g`, pip requirements, `toolchain:`
-# and the template's DUCTUS_* pair. A download written in any other form is
-# not seen.
+# It reads these forms: `uses:`, taiki-e's `tool:`, `cargo install`,
+# `npm install -g`, pip requirements, `toolchain:` and the template's DUCTUS_*
+# pair. No workflow here has run `npm install -g` since 531c4792; the form
+# stays read so one that adds it is checked. A download written in any other
+# form is not seen.
 #
 # It reports and never edits. A red run names each pin and where it is, and
 # the bump lands as its own commit like any other fix this script names.
