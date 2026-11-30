@@ -162,7 +162,7 @@ After the seed, the migration runs `check-unreviewed-code` once and reports its 
 - one runs `check-unreviewed-code` with its exit status, printing a `::warning` annotation per reported path under `warn` (AC9);
 - one runs `check-owed-work`'s corpus form once and fails naming each `done` spec's boxes and criteria (AC15).
 
-Both honour the job's commented `working-directory`. The pinned `DUCTUS_VERSION` predates both primitives, so the pin and its sha move in a `chore(022)` once the release that ships them has published the archive the sha names, as `93ff4777` did for 0.64.0 (AC13).
+Both honour the job's commented `working-directory`. The pin and its sha move in a `chore(022)` once the release that ships the primitives has published the archive the sha names, as `191f15a6` did for 0.65.0 and `93ff4777` for 0.64.0 (AC13).
 
 `scripts/audit/done-spec-criteria.sh` (Family 27) calls `check-owed-work`'s corpus form in place of its inline python parse of frontmatter and criteria. It then reports a `done` spec's unchecked box as it reports its criterion, through the runtime's one test. The corpus form keeps what the family does today: an untracked spec is skipped and counted, and an empty enumeration fails. A new `scripts/tests/test-done-spec-owed-work.sh`, modelled on `test-audit-path-containment.sh`'s `new_tree` and `run_family`, proves each condition fails present and passes absent. It is run from `.github/workflows/framework-checks.yml`.
 
