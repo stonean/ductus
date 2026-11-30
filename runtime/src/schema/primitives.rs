@@ -8053,11 +8053,13 @@ pub enum ReviewGateBlock {
     /// record with no mark, an older one or one from `ductus exec`, is
     /// unaffected.
     FixRoundLoopOpen,
-    /// `compute-review-scope` reads `review-owed`: the spec's code, scenarios or
-    /// data model changed since the last review (spec 079). Ordered after every
-    /// other review check and ahead of the analyze checks, since `review.md` is one
-    /// of an analysis's subjects, so an analysis run before an owed review is stale
-    /// when that review writes, and the reopening takes two.
+    /// `compute-review-scope` reads `review-owed`: the spec's code changed since
+    /// the last review, its record holds what only a review clears, or a
+    /// criterion no review judged met stands (specs 079 and 081; 066 task 27).
+    /// A changed scenario or data model owes an analysis, not a review. Ordered
+    /// after every other review check and ahead of the analyze checks, since
+    /// `review.md` is one of an analysis's subjects, so an analysis run before an
+    /// owed review is stale when that review writes, and the reopening takes two.
     ReviewOwed,
 }
 

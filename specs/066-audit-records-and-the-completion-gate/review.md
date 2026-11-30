@@ -1,56 +1,58 @@
 ---
 spec: 066-audit-records-and-the-completion-gate
-last-run: 2026-11-27T23:32:48Z
-reviewed-against: 0d0eaf2745c9a87f8b3d7087356e3d3d4c570013
-diff-base: fb4f198d1f9bdd7f88f3e769a2561ac686eb07bd
+last-run: 2026-11-30T22:50:58Z
+reviewed-against: 8b3013e28bb2bd661e23902244f05816a225e7d5
+diff-base: 90ad2a038fdfaa94a25663e6e8e928fe8b299738
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 24
-scope: 25
+examined: 15
+scope: 18
 unread:
   - runtime/CHANGELOG.md
-excluded: 282
+  - runtime/src/schema/descriptions.rs
+  - runtime/src/schema/primitives.rs
+excluded: 312
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 2
-re-reads: 2
+fix-rounds: 1
+re-reads: 1
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 reviewed-digest:
-  data-model.md: 9e33d5b883a7edcceeaeaf2d6ae5039d69447c3cdd7b01f910213273991aa7d6
-  scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md: 0816f5c6cd5c4a4d38da12d52352935b49c883592ecc524df8d5310fa7c50bfe
+  data-model.md: 980ab7195cb100351af3e5daa7ef1a63fe7888dddae4b3562cb6924800d3625f
+  scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md: b093db69d4af7026faccbd0cce9b273ef7f4a7fec15eb6342fbd2451aba7b3bb
   scenarios/a-done-spec-has-no-transition-to-gate.md: adaf8b75ee0e15ca259cb8a0156e824af99a28c28aab876466798daa4e219e3a
   scenarios/a-done-specs-plan-edit-leaves-its-analysis-current.md: 3d63a66653413cb90127966cf092b984c71d44dad6d9dda77eba08131f6737e6
-  scenarios/a-multi-number-renumber-is-one-rewrite.md: 918149e6f0137d420222d80b45c11ff0b415ed2af0349ea16da23457cf2bd589
+  scenarios/a-multi-number-renumber-is-one-rewrite.md: 2502eea6ac0341a333d03ec486ed97dc8a79f8859417fce83888b9d476d91620
   scenarios/a-renamed-file-contributes-its-rewrites.md: 1cef0dd96a49ce4d53eba5cbdf352f72589a8ce9945e3472a66c96ac7a2a0340
-  scenarios/a-review-states-what-it-read.md: a75902f6c548b664d670a03ef4642b8cb4ff20fbdccfa39468666fa5d9787490
+  scenarios/a-review-states-what-it-read.md: a62318ac9c64b091e194ffa554f078ad3cb19bf8fc02a6981c95b4cf7651894f
   scenarios/a-supplied-summary-carries-the-loops-account.md: 80f366f0462d15212f4c5ceb7c097095fd5c5cd87ee68f769056c3dc1c803882
   scenarios/a-write-result-states-what-it-wrote.md: 71d4b19f014d1bc19335c9ec29af30fa4e782d57538db9167962cd7064f649de
   scenarios/an-empty-scope-flag-does-not-decide-the-denominator.md: 89660ea69af57108cf4bdc725d23d77ca65f01dc39270839a04a017a4bfa1ae2
   scenarios/checkbox-state-is-outside-the-analysis-digest.md: ca9c4875ae8dec48c0c79edc74f3af3d4ee405601c6a8b1dee3c9a68f748834d
   scenarios/criteria-are-verified-in-review.md: 16aeca88696498509a0bc1dca3580fa9f6bf7f1d5054905ea61adaa1de9b3dd1
-  scenarios/freshness-results-have-a-bounded-size.md: 0365689904e4ca8d3a11c14ce4411acbe95373560bf6ffa390a17afda8c832e0
+  scenarios/freshness-results-have-a-bounded-size.md: 95e3b22a59aacc744970469439ba7f8ac3129b395468c0f7ea817afef4e15d49
   scenarios/only-gating-findings-hold-done.md: 27a6385fb7da6ccd6bf74303f92559b00998fe170248408e1df76bdf3a0b0f29
   scenarios/process-decisions-results-have-a-bounded-size.md: ef377a26ae73760cc642e3c8ca364ee8fb1d680b97f07d2bc18395de3c314013
   scenarios/process-waivers-file-lists.md: ae9414857f88794608b39b9abea16e76faa90a4ab21e5f325da80c27875719ae
   scenarios/process-waivers-notices-flatten-stored-text.md: a0fe96d2f894add12b9ed470dfdc011ce1383b1528871c8d68ec64bb85d64c03
   scenarios/record-paths-are-quoted-only-when-they-need-it.md: 729b1dccb47871d2a8f4fe1dc7e0cbe1449d92eb8c28004a1490859e88ff491d
   scenarios/review-base-includes-the-transition-commit.md: afeafa7f9bfe90edb08ece0420abf49620441b370abeb5dcbd487ea299a99948
-  scenarios/review-scope-includes-uncommitted-work.md: 0e24e90807ac2080c3ec6f2f796fe779c5e1e64c15b6a9818645d681e0f4917c
+  scenarios/review-scope-includes-uncommitted-work.md: aaaec93901164e0678d6fe7deb887360d86be972f4db195a461c4c6a75d1004a
   scenarios/review-scope-plan-affected-table-format.md: 501c1d9737e6d2b928318c02e1d13164817ba7c1054854cd599f14707caba767
   scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md: e33e76432da85f5cc661041515f0f3aae300ad9974065e5eadba696cc820748c
   scenarios/review-scope-union.md: 50722645d52601a9b8f0c799272f58923a7250623abc097ad38bb5a4ec62181e
   scenarios/review-staleness-on-done-specs.md: 2f8e0938b6f8528b1fb5c34fe0952e8555cb06f9dfd27e7d7508d94bc08387c5
   scenarios/scope-results-have-a-bounded-size.md: 99120b144942e06b365e220c30085592a02c477c548e6336f8c23400e1ee4c9d
-  scenarios/the-committed-tree-horizon.md: 046b6a8dcef5f85bdb9083308311729911f5afa49f0351c0505bc558b5adb96b
-  scenarios/the-cross-spec-impact-gate.md: f94b4a47110ad23eab638e824f87b4a50b926e3df6ae70fe18d0261a8377cb35
+  scenarios/the-committed-tree-horizon.md: 16580819c9be53b2523763886f9b90b824972a74afd587288b058c0d1deff6b6
+  scenarios/the-cross-spec-impact-gate.md: f9ffb669c440d6c5fbafac525b38ea0e61f75812398363192ec2b9cc4ff5dd87
   scenarios/the-fix-round-loop-is-recorded-and-gated.md: 93e7c7087a46831527685c57c1385cc5b5f1d1c45a4bcdae5b94d49559c15024
-  scenarios/write-analysis-and-the-second-gate.md: 0bf446e34a55a8da10f04327c86d0d872e081130545b21158f15e3f86444741c
+  scenarios/write-analysis-and-the-second-gate.md: 277edc06d557e4d890e07de2ea82784a33b6ad0c5ffa3592567f997894ebfdf6
   scenarios/write-review-known-field-quoting.md: 914954823ee3da52dccbb25749851013d5dd3be442dcc85b09661c27c7bea2a9
-criteria-judged: 6
-criteria-met: 6
+criteria-judged: 7
+criteria-met: 7
 criteria-verdicts:
   - label: AC1
     digest: 9e0e58b8b19eaa4f663946642909bbfc3fb0ea98da7d377348c4395302a42e96
@@ -64,11 +66,13 @@ criteria-verdicts:
     digest: 288faa8b2d4022c825de9c8c0047ae4ab2e6a8895cce3afe76089cd74d5b0c50
   - label: AC6
     digest: 88b2090833a6ba966c51f8bae38af79176ec376bd1440394ca2c91da3885fa12
+  - label: AC7
+    digest: 4764f9e94a76dac67d17a64e9fc41869c13768a4a10ce59558f6b3a6d7f227d8
 blocking: false
 dispositions:
-  fixed: 8
+  fixed: 12
   deferred: 0
-  waived: 21
+  waived: 17
   undispositioned: 0
 decisions:
   - key: "other: review's description and help row say it blocks done on MUST violations, while the gate also blocks an unwaived SHOULD — `framework/commands/review.md`"
@@ -276,11 +280,6 @@ decisions:
     reason: a project run costs one more ToolSearch call; the line is derived from the numbered steps by tool_loading::step_tools, the generator's code rather than 066's
     decided-at: 2026-11-27T23:11:21Z
     decided-by: rule
-  - key: "other: analysis.md's `analyzed-against` names no object in the repository, so a changed rule file's copy cannot be read at it — `specs/066-audit-records-and-the-completion-gate/analysis.md`"
-    outcome: waived
-    reason: the analysis that follows this review rewrites the record, and a carried verdict whose rule-file copy cannot be read is judged afresh, which costs a judge's read and loses no verdict
-    decided-at: 2026-11-27T23:11:21Z
-    decided-by: rule
   - key: "other: `mechanical_sweep.rs`'s module and function docs explain the rule through the retired Family 19 — `runtime/src/primitives/mechanical_sweep.rs`"
     outcome: waived
     reason: each comment narrates that history accurately beside the rule as it holds now, and code comments are outside 050's AC27 sweep of spec bodies, scenarios, plans and data models
@@ -296,19 +295,39 @@ decisions:
     reason: the two disagree only when a fired finding names a dangling link, which no pass can read, so no reachable input reaches the difference
     decided-at: 2026-11-27T23:32:11Z
     decided-by: rule
+  - key: "convention: spec_question_block adds a fifth module-level use of the bare literal \"Open Questions\" (read_spec.rs, append_question.rs, dashboard.rs and now check_review_gate.rs each pass it to read_spec::parse_open_questions) with no shared constant — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs`"
+    outcome: waived
+    reason: CFG-CONST-001's Verification is a plan-time check on a value a plan introduces; the literal is the heading read-spec's parser keys on, the new call copies four existing call sites, and a shared constant would edit three modules outside 066's plan
+    decided-at: 2026-11-30T22:50:58Z
+    decided-by: rule
+  - key: "bug: the new check counts only an exact `## Open Questions` heading (section_line_indices matches `h == heading`), so a spec body headed `## Open questions`, the spelling `specs/020-code-review/spec.md` uses, with a question under it passes the gate with no notice that the section was not found — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs`"
+    outcome: waived
+    reason: AC7 requires the parser that counts a spec's open questions, so the gate, read-spec, clarify and status agree by design; accepting another heading spelling is a change to that shared parser, not to this check
+    decided-at: 2026-11-30T22:50:58Z
+    decided-by: rule
+  - key: "perf: scenario_question_block still calls Host::load(repo) to read the project namespace, which run_with_lint already holds as `project`, while the new spec_question_block takes it as a parameter, so a blocked scenario verdict re-reads the host config a second time — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs`"
+    outcome: waived
+    reason: scenario_question_block is unchanged in the window and the second config read happens only on a blocked scenario verdict; passing the namespace would change its signature for no measured cost
+    decided-at: 2026-11-30T22:50:58Z
+    decided-by: rule
+  - key: "convention: the-committed-tree-horizon's Behavior still opens the paragraph with `reviewed-against` and `diff-base` staying in their records as provenance, a line the new `reviewed-against is read for two things` bullet now qualifies for compute-review-scope (the window start of a held record) — `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md`"
+    outcome: waived
+    reason: the sentence sits in the paragraph on the staleness check, where both fields are provenance, as the data model's never-the-staleness-basis says; the bullet below it states the window start
+    decided-at: 2026-11-30T22:50:58Z
+    decided-by: rule
 ---
 
 # Review — 066-audit-records-and-the-completion-gate
 
 ## Summary
 
-Review of 066's window fb4f198d..0d0eaf27 (base-source last-review), from a clean worktree at 0d0eaf27 holding this run's fixes uncommitted. The scope is 25 entries, the record itself aside: the 18 the window resolved, among them the five the last review left unread, and seven that joined through this run's fixes (`framework/commands/review.md`, `runtime/src/primitives/process_waivers.rs`, `runtime/tests/golden/review-basic.jsonl`, `scripts/mutation/prune-review-086.py`, whose M66 anchor moved with `still_on_disk`, and three scenarios). `docs/developing-ductus.md` is deleted (087 moved it), so no pass could read it. Five passes parts split by behaviour each ran all five passes over all five loaded rule files (231,962 bytes; `discover-rule-files` left out seven whose headers give them to analysis alone), and one criteria part judged every criterion. Each hand-back was checked against `wc -c`; part Pa read every rule's Statement and Verification but not its `**Source:**` line (10,802, 2,487, 2,206 and 4,965 bytes of `security-backend.md`, `configuration-cross.md`, `security-cross.md` and `security-frontend.md`). Examined 24 of 25: `runtime/CHANGELOG.md` is unread, its [Unreleased] section read whole, which holds every hunk of the window, and lines 1915 to 1945 for a stored decision, its released history from line 473 not. One MUST was found and fixed in the run, so the record carries no violation: `BE-INPUT-004` at `still_on_disk` in `runtime/src/primitives/compute_review_scope.rs`, which probed a path drawn from a record's committed text without containing it; sweeping the class found a second instance in `process_waivers.rs`'s `Pass::place`, fixed by the operator's decision (2026-11-27). Each now contains the path first, as 022's plan §Path arguments requires, and each new test is proven to fail without its guard. All six criteria are judged met, AC3 and AC6 on the text 0d0eaf27 gave them. Of 29 observations, 8 are fixed, 8 waived by the rule and 13 matched to stored decisions, four of those re-fired on `framework/commands/review.md` once a fix put it in scope; 10 stored decisions on files that do not belong to 066 are dropped and 24 retained. The run also rewrote three scenarios to state only what holds now, 050's AC27, which the operator assigned to this lane (2026-11-27). Unchecked: the data model's measured byte figures in its Size paragraphs, which no part re-derived. Outside the scope and recorded nowhere: a low-confidence `QUAL-TEST-001` finding that no test in `runtime/tests/mechanical_sweep_parity.rs` pins `RENAME_THRESHOLD`'s and `RENAME_LIMIT`'s values. Two stored rule waivers keep an outcome that still holds beside a reason whose premise does not: `criterion_verdicts::owing_in`'s (`compute-review-scope` does not read `spec.md` first) and the constitution's (its headroom is no longer one byte).
+Review of 066's window 90ad2a03..8b3013e2 (base-source last-review), run in this tree with no other session live and this run's fixes uncommitted. The scope is 18 entries, the record itself aside. 066's own code change in the window is 65f6f782 (task 33, AC7). `runtime/tests/golden/derive-generators/refs-wrong-root-rejected.md`, deleted by another spec's commit, could not be read. By the operator's decision (2026-11-30), `runtime/src/primitives/check_review_gate.rs` and every file up to 95 KB were read whole, and the three large files at 066's hunks: `runtime/src/schema/primitives.rs` at 65f6f782's hunks and `ReviewGateBlock` (14,224 of 580,115 bytes), `runtime/src/schema/descriptions.rs` at `CHECK_REVIEW_GATE` (4,829 of 184,909), and `runtime/CHANGELOG.md` at its `[Unreleased]` section (1,721 of 690,626). The window's other lines in those three files are other specs' commits. Examined 15 of 18, those three unread. Two passes parts, one for the code and one for the artifacts, each ran all five passes over all five loaded rule files read whole (231,962 bytes). `discover-rule-files` left out seven files whose headers give them to analysis alone. Each part was sent back once to finish what it had read short, and each re-ran over the fix diff. One criteria part judged every criterion. All seven criteria are met. AC7 was driven: its three tests pass, and `scripts/mutation/gate-body-questions-066.py` killed 5 of 5 mutants, naming every test 65f6f782 added. No MUST or SHOULD violation was found. Of 29 observations, 12 are fixed: a stale `ReviewGateBlock::ReviewOwed` doc comment, a canned lint closure repeated in two tests and the name it then shadowed, and nine false or stale claims in the plan, the data model and four scenarios. Four are waived by the rule, and 13 matched stored decisions. One stored decision expired, since `analysis.md`'s `analyzed-against` now resolves, and 31 on files outside the scope are retained. Unchecked: the data model's claim that `write-analysis`'s result counts are net of released findings, since no part read `gating_counts`. Outside the scope and recorded nowhere: `runtime/tests/mcp.rs`'s `descriptions_hold_the_review_gate_details_066_points_at` pins no clause of AC7's check in `CHECK_REVIEW_GATE`.
 
-2 fix round(s): 2 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-8 of 115 commits in the window no spec claimed.
+18 of 89 commits in the window no spec claimed.
 
-6 of 6 acceptance criteria judged met.
+7 of 7 acceptance criteria judged met.
 
 ## MUST violations (blocking)
 
@@ -332,44 +351,45 @@ Review of 066's window fb4f198d..0d0eaf27 (base-source last-review), from a clea
 
 ## Acceptance criteria
 
-- AC1 — met: write_analysis::run_between derives blocking from gating_counts (no blocking arg) and refuses unparseable spec.md frontmatter (test malformed_frontmatter_is_never_given_a_clean_record); check_review_gate::run_with_lint runs review_half_block before analyze_half_block, NotAnalyzed/AnalyzeFindings come from analyze_gate_block (tests a_reviewed_but_unanalyzed_spec_is_blocked, a_missing_review_is_reported_before_a_missing_analysis, what_only_a_review_clears_outranks_a_stale_analysis pass).
-- AC2 — met: write_analysis UNEXAMINED_REASONS closed set enforced by refuse_unknown_reasons, unexamined = by_reason.values().sum(), map omitted when empty, schema parse_reason_count rejects a malformed pair, result.unexamined returns the total; tests a_reason_outside_the_closed_set_is_refused, the_reason_list_is_the_data_models_table, a_bare_total_survives_a_derived_reason_beside_it pass.
-- AC3 — met: write_review::render_contracts always writes reviewed-digest ({} when empty); compute_review_scope::contracts_against_digest -> review_freshness -> freshness_of/exempt_renames (every candidate kept when no tree), hold_in_scope, is_project_artifact; check_review_gate compares no digest; reviewed-against guard read whole: write_review::resolve_scope calls moved_scope::refuse_a_moved_scope(&args.reviewed_against, repo, &entries) for a spec (and resolve_project_scope for the project record), which refuses a sha naming no commit, a HEAD not descending from it, and a commit after it changing a scope path, writes nothing, bounds the refusal at 3 paths x 3 commits; an empty diff-base skips it (resolve_scope early return) as the scenario says; held-record window start read in compute_review_scope::recorded_run (HeldRun.against); 12 moved_scope tests pass incl. write_review_refuses_a_write_whose_scope_a_later_commit_moved. Verdict confirmed.
-- AC4 — met: check_review_gate::already_done_block runs first (before markdown_lint_block), ReviewGateBlock::AlreadyDone with passed false, only the exact status done matches; tests a_done_spec_short_circuits_without_claiming_to_have_passed, a_done_spec_is_not_held_against_a_later_lint_violation, an_unrecognized_status_is_not_treated_as_done pass; reference/implement.md halts on not gated.
-- AC5 — met: cross_spec_impact_block runs after scenario_question_block and before the review-record load; classify_cross_spec_entry + links_back (pointer scope, blockquotes discharge); CrossSpecImpactState has exactly the five states; outside-project covers dir/spec.md/scenarios/scenario links and non-UTF-8 names (tests *_linked_outside_the_project_is_reported_and_never_read pass); check never writes. Clause 'reports each entry on a pass as well as a block': a pass carries cross_spec_impact: cross_spec (run_with_lint) and the check's own block carries entries.to_vec() (cross_spec_impact_block, test an_entry_naming_no_spec_directory_is_a_finding_not_a_pass), but a later check's block (review_owed_block, fix_round_block, disposition_block, analyze blocks) sets cross_spec_impact: vec![] so discharged entries are not reported there. Read as the criterion's own subject, 'a block' is this check's block, which the code meets, so met; read as any block it fails, never-true since delivery in 11fe1928 (later checks were already empty then).
-- AC6 — met: line_citations::find/strips_to cover :N, :N-M, :N:C, #LN, #LN-LM after a path with an extension (EXTENSIONS when no slash, hosts/ports excluded); mechanical_sweep::pair_run applies it; analyze_subjects::exempt_renames serves freshness_of and review_freshness (called from contracts_against_digest); other changes judged as before; tests a_strip_only_commit_leaves_the_records_current, a_strip_beside_another_change_is_judged_on_that_change, hosts_ports_and_other_colons_are_not_citations pass.
+- AC1 — met: `write_analysis::run` derives `blocking` from `gating_counts` (hard_fail or blocking_findings > 0), the frontmatter parse is refused (test `malformed_frontmatter_is_never_given_a_clean_record`), and `check_review_gate::run_with_lint` reads `review.md` then `analyze_half_block` (`not-analyzed`, `analyze-findings`) after every review check; 666 lib tests in the six primitives ran, 665 pass
+- AC2 — met: `write_analysis::run` sums `by_reason` into `unexamined` (breakdown is the authority, bare total becomes `unclassified`), `refuse_unknown_reasons` enforces the closed `UNEXAMINED_REASONS` set, `schema/primitives.rs` `parse_reason_count` rejects a malformed pair, the map is `skip_serializing_if` empty, and the result carries `unexamined`; tests at `write_analysis.rs` around `unexamined_by_reason` pass
+- AC3 — met: `write_review` writes `reviewed-digest` over `subject_digest(.., is_review_contract)` (scenarios/*.md and data-model.md, empty map written as `{}`), `compute_review_scope::contracts_against_digest` takes Stale paths via `review_freshness` -> `freshness_of` -> `exempt_renames` (keeps every candidate when a tree cannot be read; Undeterminable gives no contract), `check_review_gate` reads no digest, and `moved_scope::refuse_a_moved_scope` guards `reviewed-against`; tests pass
+- AC4 — met: `already_done_block` returns `ReviewGateBlock::AlreadyDone` only for the exact status `done`, called before `markdown_lint_block` in `run_with_lint`; test `a_done_spec_short_circuits_without_claiming_to_have_passed` passes
+- AC5 — met: `cross_spec_impact_block` runs after `scenario_question_block`, `unchecked_task_block` and `unticked_criterion_block` and before the review-record load in `run_with_lint`; `cross_spec_impact_states` / `classify_cross_spec_entry` report discharged, undischarged, target-missing, self-reference and outside-project (symlink and non-UTF-8 cases), carried on the pass too; the ~25 `cross_spec` tests pass
+- AC6 — met: `line_citations` (`colon_suffix_end`, `anchor_suffix_end`, `is_path` with `EXTENSIONS` for a slash-less path) defines the strip, `mechanical_sweep` applies it via `line_citations::strips_to`, and `analyze_subjects::exempt_renames` is reached by both `freshness_of` (analysis) and `review_freshness` (review digest, called from `compute_review_scope::contracts_against_digest`); `line_citations` and `mechanical_sweep` tests pass
+- AC7 — met: `check_review_gate::spec_question_block` counts with `read_spec::parse_open_questions(body, "Open Questions")` (the parser `read_spec` and `dashboard` use), returns its own `ReviewGateBlock::SpecOpenQuestions`, and runs after the lint and ahead of `scenario_question_block` and every record check in `run_with_lint`; tests `a_body_question_holds_done_though_its_analysis_finding_is_deferred` (defers the finding through `write_analysis::run`, asserts `!written.blocking`, still blocks), `a_body_question_moved_to_resolved_questions_holds_nothing` and `a_body_question_reads_after_the_lint_and_before_scenarios_and_records` pass; 5 of 5 mutants killed
 
 ## Observations
 
-- perf: SweepIndex::explained_by still re-sorts the repo-wide pair set on every call; task 32's respells now calls it per pair of each swept criterion too — `runtime/src/primitives/mechanical_sweep.rs` — **waived**: the repo-wide set is small and the window is capped at RENAME_LIMIT paths; no measured cost, and moving the sort changes no verdict (decided by the rule)
-- other: plan.md's Affected Files still omits files f65ef759 changed for task 25 — `specs/066-audit-records-and-the-completion-gate/plan.md` — **waived**: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims and is the owner's plan decision, not a mechanical edit; every one of these files is already in the window through the commit that changed it (decided by the rule)
-- other: the data model's compute-review-scope Size paragraph still says performReview's request names every in-scope file whole, while the exec walker's load_scope_files skips a missing or unreadable one — `specs/066-audit-records-and-the-completion-gate/data-model.md` — **waived**: the code is 022 and 080's exec walker, outside 066's primitives; the sentence cites 022's data model for the claim, a correction lands in 022's directory, and nothing in 066's code depends on it (decided by the rule)
-- convention: the constitution's mechanical-sweep definition, now in §drift-prevention's dead-references bullet, still does not say a line number set apart in its own code span is outside it — `framework/constitution.md` — **waived**: the plan's definition and CLASSIFY_SPEC_EDIT's compiled description state the exclusion, the case is a precision gap rather than a contradiction, and the constitution has one byte of headroom under its 50,000-byte ceiling, so a clarifying rewrite owes a cut elsewhere in a document 050 owns (decided by the rule)
-- bug: criterion_verdicts still keys met verdicts by text digest, so two criteria with the same text, labels set aside, share one verdict — `runtime/src/primitives/criterion_verdicts.rs` — **waived**: contrived: two criteria with the same text state one requirement, so a verdict judging it holds for both, and the scenario keys a verdict to the criterion's text (decided by the rule)
-- other: criterion_verdicts::owing_in still reads a spec.md that is not a file as owing nothing; a feature the pipeline creates always holds one, since create-feature writes it — `runtime/src/primitives/criterion_verdicts.rs` — **waived**: unreachable from its callers: compute-review-scope and check-review-gate read the spec before it, so a missing or non-file spec.md fails there first (decided by the rule)
-- other: plan.md's Affected Files still omits files task 27's commits changed — `specs/066-audit-records-and-the-completion-gate/plan.md` — **waived**: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims, the owner's plan decision rather than a mechanical edit; each is already in the window through the commit naming 066 that changed it (decided by the rule)
-- other: the task 22 CHANGELOG entry's BREAKING sentence still omits the inline notices change the entry's earlier sentence states — `runtime/CHANGELOG.md` — **waived**: The changed content of `notices` is stated two sentences earlier in the same entry, and the entry is already labelled BREAKING; repeating it adds no claim. (decided by the rule)
-- convention: plan.md's Affected Files table still omits files tasks 29 and 30 changed — `specs/066-audit-records-and-the-completion-gate/plan.md` — **waived**: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims, the owner's plan decision rather than a mechanical edit; each is already in the window through c6aa33df, whose subject names 066 (decided by the rule)
-- other: the 066 task 32 tick guard in `criterion_verdicts::respelled_since_the_run` had no test or mutation, so an unticked criterion a sweep alone changed could lose its owed review unseen; `an_unticked_swept_criterion_still_owes` and mutation M6 now pin it — `runtime/src/primitives/criterion_verdicts.rs` — **fixed** (decided by the rule)
-- bug: spec.md's completion-gate paragraph put the analyze record ahead of the review checks and never named review-owed, while `check_review_gate.rs` runs every review check, review-owed included, before the analyze checks; reordered — `specs/066-audit-records-and-the-completion-gate/spec.md` — **fixed** (decided by the rule)
-- other: task 31 named `git diff --name-only {reviewed-against} HEAD` as the moved-scope refusal's command, where `moved_scope.rs` and the plan give `git log --relative --name-only --format= {reviewed-against}..HEAD`; corrected — `specs/066-audit-records-and-the-completion-gate/tasks.md` — **fixed** (decided by the rule)
-- other: the review-base scenario said a first run's base is the transition commit's parent, which a `done` spec's first run, based at its done commit, does not take; qualified to a spec short of `done` — `specs/066-audit-records-and-the-completion-gate/scenarios/review-base-includes-the-transition-commit.md` — **fixed** (decided by the rule)
-- other: step 11 listed the scope among `write-review`'s arguments, though it takes none and derives the scope itself; dropped from `framework/commands/review.md` and the copies regenerated — `.claude/commands/ductus/review.md` — **fixed** (decided by the rule)
-- other: the data model's `diff-cross-spec` result named no `guidance`, present when the window cannot be read, no commit touching the spec directory or the history cut short; named — `specs/066-audit-records-and-the-completion-gate/data-model.md` — **fixed** (decided by the rule)
-- other: the data model's `check-review-gate` paragraph left out that the cross-spec list is empty when a later check blocks; it now says populated on a pass and on its own block, empty on any other check's block — `specs/066-audit-records-and-the-completion-gate/data-model.md` — **fixed** (decided by the rule)
-- other: three scenarios this run rewrote for 050's AC27 carried a false owing claim, a figure with no method, a dangling antecedent and a present-tense claim about step 1; each corrected — `specs/066-audit-records-and-the-completion-gate/scenarios/review-staleness-on-done-specs.md` — **fixed** (decided by the rule)
-- convention: `criterion.label.is_some()` in `respelled_since_the_run`'s candidate filter repeats the later `label.as_deref()?` — `runtime/src/primitives/criterion_verdicts.rs` — **waived**: it keeps an unlabelled criterion out of the candidates, whose emptiness skips sweep_since_the_run's history walk and sweep-index build, so it saves that walk and changes no result (decided by the rule)
-- convention: CHECK_REVIEW_GATE says the gate names each criterion no review judged met with its current text, while a criterion a mechanical sweep alone changed keeps its verdict — `runtime/src/schema/descriptions.rs` — **waived**: §drift-prevention reads a mechanical sweep as no change, so a respelled criterion keeps its current text in that rule's sense, and COMPUTE_REVIEW_SCOPE, whose review-owed the gate reads, states the exception (decided by the rule)
-- other: no test drives PROCESS_DECISIONS's new leaving-the-project clause through `process_decisions::run` — `runtime/src/schema/descriptions.rs` — **waived**: process-decisions reaches a stored key's file only through RunScope::why_unread, whose leaving-the-project cases a_stored_path_leaving_the_project_is_never_probed pins, so removing the containment fails that test (decided by the rule)
-- convention: the Claude copy's ToolSearch line omits check-unreviewed-code, the first call of a project review — `.claude/commands/ductus/review.md` — **waived**: a project run costs one more ToolSearch call; the line is derived from the numbered steps by tool_loading::step_tools, the generator's code rather than 066's (decided by the rule)
-- other: analysis.md's `analyzed-against` names no object in the repository, so a changed rule file's copy cannot be read at it — `specs/066-audit-records-and-the-completion-gate/analysis.md` — **waived**: the analysis that follows this review rewrites the record, and a carried verdict whose rule-file copy cannot be read is judged afresh, which costs a judge's read and loses no verdict (decided by the rule)
-- other: `mechanical_sweep.rs`'s module and function docs explain the rule through the retired Family 19 — `runtime/src/primitives/mechanical_sweep.rs` — **waived**: each comment narrates that history accurately beside the rule as it holds now, and code comments are outside 050's AC27 sweep of spec bodies, scenarios, plans and data models (decided by the rule)
-- other: the review command's description still says it blocks done on MUST violations, while the gate also blocks an unwaived SHOULD — `framework/commands/review.md` — **waived**: true of the review record, whose blocking flag is MUST-only, and 023's AC25 pins the exact text
-- other: step 1 still says a zero scope with deletions is empty because every path it would hold was deleted, though `deleted` holds every window deletion whoever's commit made it — `framework/commands/review.md` — **waived**: the scenario's edge case scopes the claim to the spec's own code deletions with review-owed true; the report over-names rather than hides a path, and no gate reads it. The wording fix reopens review.md's generated mirrors and 066 for a low-confidence imprecision (decided by the rule)
-- other: step 12's last write still takes step 11's arguments, while only step 11 states how to handle a changed-since-read refusal — `framework/commands/review.md` — **waived**: step 12's write is defined as step 11's arguments but for loop-open, and step 11's sentence is scoped to 'a write' of write-review, not to its first call; the operator reads one handling path for both. (decided by the rule)
-- other: still no step tells the host to compare write-review's and write-analysis's returned counts with what it passed — `framework/commands/review.md` — **waived**: the scenario adds the fields so a host can reconcile a record without reading it back and states no obligation to compare them; a step requiring the comparison is a new requirement about the pipeline's own machinery, not a mechanical fix (decided by the rule)
-- other: no mutation list removes the new leaves_project guard in still_on_disk or Pass::place, so run.py cannot re-prove their tests — `runtime/src/primitives/compute_review_scope.rs` — **waived**: each guard's test is proven by hand to fail without it, as the commit records, and QUAL-TEST-001 asks for that failure, not for a mutation entry (decided by the rule)
-- other: Pass::place probes an anchor's file with exists(), which reads a dangling link as gone, while still_on_disk reads one as on disk — `runtime/src/primitives/process_waivers.rs` — **waived**: the two disagree only when a fired finding names a dangling link, which no pass can read, so no reachable input reaches the difference (decided by the rule)
+- convention: ReviewGateBlock::ReviewOwed's doc comment in `runtime/src/schema/primitives.rs` still says review-owed reads 'the spec's code, scenarios or data model changed since the last review (spec 079)', while CHECK_REVIEW_GATE and 066's data model (Check 6, Check 10) say a review is owed for code alone, a criterion no review judged met, or a left-open finding, and a changed scenario or data model owes an analysis (spec 081) — `runtime/src/schema/primitives.rs` — **fixed** (decided by the rule)
+- convention: spec_question_block adds a fifth module-level use of the bare literal "Open Questions" (read_spec.rs, append_question.rs, dashboard.rs and now check_review_gate.rs each pass it to read_spec::parse_open_questions) with no shared constant — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs` — **waived**: CFG-CONST-001's Verification is a plan-time check on a value a plan introduces; the literal is the heading read-spec's parser keys on, the new call copies four existing call sites, and a shared constant would edit three modules outside 066's plan (decided by the rule)
+- bug: the new check counts only an exact `## Open Questions` heading (section_line_indices matches `h == heading`), so a spec body headed `## Open questions`, the spelling `specs/020-code-review/spec.md` uses, with a question under it passes the gate with no notice that the section was not found — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs` — **waived**: AC7 requires the parser that counts a spec's open questions, so the gate, read-spec, clarify and status agree by design; accepting another heading spelling is a change to that shared parser, not to this check (decided by the rule)
+- convention: the new test a_body_question_reads_after_the_lint_and_before_scenarios_and_records builds a dirty-lint closure byte-identical to the one in markdown_lint_still_wins_over_the_scenario_check, and a third (a_done_spec_is_not_held_against_a_later_lint_violation) differs only in path, line and rule — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs` — **fixed** (decided by the rule)
+- perf: scenario_question_block still calls Host::load(repo) to read the project namespace, which run_with_lint already holds as `project`, while the new spec_question_block takes it as a parameter, so a blocked scenario verdict re-reads the host config a second time — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs` — **waived**: scenario_question_block is unchanged in the window and the second config read happens only on a blocked scenario verdict; passing the namespace would change its signature for no measured cost (decided by the rule)
+- other — the new gate tests prove each of the three containments but not three neighbours: no test holds two scenarios (one linked outside, one linking back inside) to show the verdict does not depend on listing order, which the commit and plan state as the reason every scenario is contained before any is read; none shows a symbolic link that stays inside the project is still read and discharges; none asserts the outside-project guidance clause. A mutant that interleaves containment with the read, or refuses every link, survives — `runtime/src/primitives/check_review_gate.rs:1648-1760` — `runtime/src/primitives/check_review_gate.rs` — **waived**: each behavior the four tests and four mutants name is killed by reading (M1 to M4 each remove one containment and a named test asserts the state, the detail and the message); the order claim holds by construction of the separate loop, and a test of it would depend on read_dir order the OS controls, so it would fail only some of the time under its mutant. QUAL-TEST-001 judges a test that cannot fail, and none of the five does (decided by the rule)
+- other — classify_cross_spec_entry's outside closure maps every error validate_contained returns to the outside-project state, including a symbolic-link loop, a lexical refusal of the spec root and an Io error resolving the project root itself, each reported as reads outside the project with the error text as detail — `runtime/src/primitives/check_review_gate.rs:1149-1158` — `runtime/src/primitives/check_review_gate.rs` — **waived**: each such state holds done the same, nothing was read, and the detail carries the true reason; the spec root is validated before the gate runs and the project root exists, so the Io arm is unreachable in practice. A fourth state would add a response value with no distinct remedy (decided by the rule)
+- other — the gate could have contained the affected spec in one call with validate_feature_path, which walks the directory and refuses on any outward link under it; the commit contains three path kinds by hand instead — `runtime/src/primitives/check_review_gate.rs:1150-1207` — `runtime/src/primitives/check_review_gate.rs` — **waived**: validate_feature_path refuses the whole call on a link in any file under the directory, including files the gate never reads (research.md, a data model), and returns an error rather than a per-entry state; using it would widen what the gate refuses and lose the outside-project result the spec requires (QUAL-DELEG-001's shape: the shared check enforces more than the local one needed) (decided by the rule)
+- perf — each validate_contained call re-resolves the canonicalized project root, so one entry costs two calls plus one per scenario, each a resolve of the root and a symlink_metadata walk of the path — `runtime/src/primitives/check_review_gate.rs:1171-1205` — `runtime/src/primitives/check_review_gate.rs` — **waived**: an affected spec holds tens of scenarios and a spec declares a handful of entries, so the count is a small constant against the file reads the gate already makes for each; no measurement shows a cost and a shared canonical-base parameter would add a second containment entry point to mod.rs (decided by the rule)
+- other — check_review_gate's unticked_criterion_block enumerates and names criteria as criterion_verdicts::owing does, rather than through one shared helper — `runtime/src/primitives/check_review_gate.rs` — `runtime/src/primitives/check_review_gate.rs` — **waived**: the naming (criterion_verdicts::name) and the checkbox parse are already shared; what repeats is a loop of a few lines, and the two select different criteria, unticked against unjudged (decided by the rule)
+- other — the task 22 CHANGELOG entry's new BREAKING sentence names `matched`, `expired`, `retained` and `notices` as absent inline past the read size, which holds (process_decisions::run sets each None when bounded_lists::place returns a file), but not that in the inline form `notices` now carries one summary line per reason where 0.59.11 carried one line per retained decision; the entry's earlier sentence states it, so the BREAKING label is already earned and nothing is wrong — `runtime/CHANGELOG.md` — `runtime/CHANGELOG.md` — **waived**: The changed content of `notices` is stated two sentences earlier in the same entry, and the entry is already labelled BREAKING; repeating it adds no claim. (decided by the rule)
+- other: AC2's rejection of a malformed `--unexamined-reason` pair holds in code, driven by hand, but no test calls `parse_reason_count` in `runtime/src/schema/primitives.rs` — `runtime/src/schema/primitives.rs` — `runtime/src/schema/primitives.rs` — **waived**: not mechanical: a unit test is new authoring, and no contract breaks — the CLI refuses a pair with no `=`, a non-integer, a negative count and an empty reason, driven by hand in this review (decided by the rule)
+- convention: CHECK_REVIEW_GATE says the gate names each criterion no review judged met with its current text, while a criterion a mechanical sweep alone changed keeps its verdict — `runtime/src/schema/descriptions.rs` — `runtime/src/schema/descriptions.rs` — **waived**: §drift-prevention reads a mechanical sweep as no change, so a respelled criterion keeps its current text in that rule's sense, and COMPUTE_REVIEW_SCOPE, whose review-owed the gate reads, states the exception (decided by the rule)
+- other: no test drives PROCESS_DECISIONS's new leaving-the-project clause through `process_decisions::run` — `runtime/src/schema/descriptions.rs` — `runtime/src/schema/descriptions.rs` — **waived**: process-decisions reaches a stored key's file only through RunScope::why_unread, whose leaving-the-project cases a_stored_path_leaving_the_project_is_never_probed pins, so removing the containment fails that test (decided by the rule)
+- bug: the-committed-tree-horizon says `reviewed-against` is read for one thing, the rename exemption, and that an unresolvable one costs only that exemption, but `compute_review_scope::recorded_run` also reads it as the start of the next window for a record the gate holds (spec 079) and, when it names no commit, reads the run as stopped early — `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md` — **fixed** (decided by the rule)
+- bug: write-analysis-and-the-second-gate says `write-analysis` writes `specs/NNN/analysis.md` and nothing else, but past `[artifacts] read-size-bytes` it also writes the lists file `bounded_lists::place` names under `.ductus/results/write-analysis/{feature}/` (`write_analysis.rs` `bounded`, the data model's `contradictions` and `waived` bounds) — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **fixed** (decided by the rule)
+- convention: write-analysis-and-the-second-gate states `write-analysis` is registered at all five sites and lists them, but `.ductus/docs/agents/developing-ductus.md` §Adding or removing a runtime primitive lists seven (adding the `descriptions.rs` constant and the `result_sizes.rs` case), so the enumeration is stale and is a copy of a canonical list — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **fixed** (decided by the rule)
+- bug: plan.md's Freshness-paths decision says `write-review`'s result otherwise carries only the two departure lists 073 added, but `bound_lists` in `write_review.rs` bounds three (`malformed-departures`, `superseded-deferrals`, `departure-notices`), as the same section's next bullet states (073 tasks 13 and 18) — `specs/066-audit-records-and-the-completion-gate/plan.md` — **fixed** (decided by the rule)
+- convention: freshness-results-have-a-bounded-size says `check-review-gate`'s freshness answers carry `RecordFreshness.paths` and that the data model's only bound is still the inaccurate one, but the gate's result carries `analyze-stale-paths` and no `RecordFreshness`, and the data model's Size paragraph now states the bound — `specs/066-audit-records-and-the-completion-gate/scenarios/freshness-results-have-a-bounded-size.md` — **fixed** (decided by the rule)
+- convention: the-cross-spec-impact-gate's Behavior says an entry is discharged when the named spec's body links back and that the reading is the one `derive-dependencies` performs, but the gate also accepts a scenario's link (its own Edge Cases and the data model say so) and reads `derive-dependencies`' matcher over the pointer scope, not the edge scope — `specs/066-audit-records-and-the-completion-gate/scenarios/the-cross-spec-impact-gate.md` — **fixed** (decided by the rule)
+- convention: the data model's `process-waivers` paragraph lists what expires an anchor as not firing, firing more often than `covers`, or recorded before sites, but `process_waivers::compute` also expires a departure waiver's anchor, whatever the run's restrictions, when the spec's `## Applicable Rules` no longer decides it (`departure_gone`, spec 073), so the list reads as exhaustive and is not — `specs/066-audit-records-and-the-completion-gate/data-model.md` — **fixed** (decided by the rule)
+- other: plan.md Affected Files still omits `docs/analyze.md`, `runtime/src/primitives/mod.rs` and `scripts/mutation/reopen-measure.py`, which `f65ef759` changed for task 25 (`framework/reference/implement.md` now has a row for task 27) — `specs/066-audit-records-and-the-completion-gate/plan.md` — **waived**: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims and is the owner's plan decision, not a mechanical edit; every one of these files is already in the window through the commit that changed it (decided by the rule)
+- other: plan.md Affected Files still omits `invalidate_review.rs`, `main.rs`, `mod.rs`, `tests/mcp.rs`, `tests/review_command.rs`, the fixtures, `framework/reference/audit.md`, `docs/slash-commands.md` and four mutation lists from task 27 (`criterion_verdicts.rs` now has a row, for task 32) — `specs/066-audit-records-and-the-completion-gate/plan.md` — **waived**: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims, the owner's plan decision rather than a mechanical edit; each is already in the window through the commit naming 066 that changed it (decided by the rule)
+- convention: plan.md Affected Files still omits `runtime/src/primitives/write_review/departure_waivers.rs`, `runtime/tests/fix_rounds.rs`, `runtime/tests/parity.rs` and `runtime/tests/walker.rs` from tasks 29 and 30 (`runtime/CHANGELOG.md` now has a row, for task 33) — `specs/066-audit-records-and-the-completion-gate/plan.md` — **waived**: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims, the owner's plan decision rather than a mechanical edit; each is already in the window through c6aa33df, whose subject names 066 (decided by the rule)
+- other: the data model's compute-review-scope Size paragraph says `performReview`'s request names every in-scope file whole, but `load_scope_files` in `runtime/src/interpreter/payload.rs` skips a missing, unreadable or non-UTF-8 scope file and refuses only a path leaving the project — `specs/066-audit-records-and-the-completion-gate/data-model.md` — **waived**: the code is 022 and 080's exec walker, outside 066's primitives; the sentence cites 022's data model for the claim, a correction lands in 022's directory, and nothing in 066's code depends on it (decided by the rule)
+- convention: `a_done_spec_is_not_held_against_a_later_lint_violation` in `runtime/src/primitives/check_review_gate.rs` now declares a local closure named `dirty_lint` (MD041, line 1) that shadows the new module-level `fn dirty_lint` (MD012, line 3), so two different canned lints share one name in one test module — `runtime/src/primitives/check_review_gate.rs` — **fixed** (decided by the rule)
+- bug: the-committed-tree-horizon's new edge-case clause says a held record with an unresolvable `reviewed-against` leaves the next window starting where an earlier review ended, but `recorded_run`'s `stopped_early` documents it as starting no later than an earlier run that read its scope, and with no such run the base falls to the reopen or transition commit — `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md` — **fixed** (decided by the rule)
+- convention: the-committed-tree-horizon's Behavior still opens the paragraph with `reviewed-against` and `diff-base` staying in their records as provenance, a line the new `reviewed-against is read for two things` bullet now qualifies for compute-review-scope (the window start of a held record) — `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md` — **waived**: the sentence sits in the paragraph on the staleness check, where both fields are provenance, as the data model's never-the-staleness-basis says; the bullet below it states the window start (decided by the rule)
+- convention: write-analysis-and-the-second-gate's edited sentence now puts the lists-file clause before the dash clause, so 'the record in its frontmatter, the findings in a fixed body skeleton' reads as describing the lists file instead of `analysis.md` — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **fixed** (decided by the rule)
 
 ## Skipped passes
 
@@ -379,286 +399,316 @@ Review of 066's window fb4f198d..0d0eaf27 (base-source last-review), from a clea
 
 - `.claude/commands/ductus/analyze.md`
 - `.claude/commands/ductus/configure.md`
-- `.claude/commands/ductus/help.md`
-- `.claude/commands/ductus/plan.md`
-- `.claude/commands/ductus/prune.md`
-- `.claude/commands/ductus/target.md`
+- `.claude/commands/ductus/implement.md`
+- `.claude/commands/ductus/link.md`
+- `.claude/commands/ductus/review.md`
 - `.ductus/docs/agents/developing-ductus.md`
 - `.ductus/reference/analyze.md`
 - `.ductus/reference/implement.md`
-- `.ductus/reference/plan.md`
-- `.ductus/reference/prune.md`
-- `.githooks/pre-commit`
 - `.github/workflows/framework-checks.yml`
+- `.github/workflows/generators.yml`
+- `.github/workflows/runtime-currency.yml`
+- `.github/workflows/runtime-release.yml`
+- `.github/workflows/runtime.yml`
 - `.pi/prompts/ductus-analyze.md`
-- `.pi/prompts/ductus-help.md`
-- `.pi/prompts/ductus-plan.md`
-- `.pi/prompts/ductus-prune.md`
-- `.pi/prompts/ductus-target.md`
+- `.pi/prompts/ductus-link.md`
+- `.pi/prompts/ductus-review.md`
 - `AGENTS.md`
-- `README.md`
-- `docs/analyze.md`
-- `docs/runtime.md`
-- `docs/slash-commands.md`
+- `docs/cross-service-references.md`
 - `framework/bootstrap/configure/claude.md`
-- `framework/bootstrap/ductus.md`
-- `framework/bootstrap/govern.md`
 - `framework/commands/analyze.md`
-- `framework/commands/help.md`
-- `framework/commands/plan.md`
-- `framework/commands/prune.md`
-- `framework/commands/target.md`
-- `framework/migrations.toml`
-- `framework/migrations/report-project-file-links-into-docs.md`
-- `framework/migrations/section-digest-backfill.md`
+- `framework/commands/link.md`
+- `framework/commands/review.md`
+- `framework/constitution.md`
 - `framework/reference/analyze.md`
 - `framework/reference/implement.md`
-- `framework/reference/plan.md`
-- `framework/reference/prune.md`
-- `framework/reference/review.md`
 - `framework/runtime-tools.txt`
 - `framework/templates/ci/adopter-generators.yml`
-- `install.sh`
-- `runtime/src/interpreter/analyze_tally.rs`
+- `runtime/Cargo.lock`
+- `runtime/Cargo.toml`
+- `runtime/rust-toolchain.toml`
 - `runtime/src/interpreter/mod.rs`
 - `runtime/src/interpreter/payload.rs`
 - `runtime/src/main.rs`
 - `runtime/src/mcp/server.rs`
-- `runtime/src/parser/mod.rs`
-- `runtime/src/primitives/analyze_subjects.rs`
-- `runtime/src/primitives/backfill_section_digest.rs`
-- `runtime/src/primitives/bounded_lists.rs`
-- `runtime/src/primitives/check_artifact_size.rs`
-- `runtime/src/primitives/check_audit_records.rs`
-- `runtime/src/primitives/check_corpus_links.rs`
-- `runtime/src/primitives/check_owed_work.rs`
-- `runtime/src/primitives/check_rule_ids.rs`
-- `runtime/src/primitives/discover_rule_files.rs`
+- `runtime/src/primitives/append_task.rs`
+- `runtime/src/primitives/check_orphaned_references.rs`
+- `runtime/src/primitives/compute_review_scope.rs`
+- `runtime/src/primitives/create_scenario.rs`
+- `runtime/src/primitives/dashboard.rs`
+- `runtime/src/primitives/derive_references.rs`
+- `runtime/src/primitives/diff_cross_spec.rs`
 - `runtime/src/primitives/guarded.rs`
+- `runtime/src/primitives/inbox_standing.rs`
+- `runtime/src/primitives/invalidate_review.rs`
 - `runtime/src/primitives/mod.rs`
-- `runtime/src/primitives/process_decisions.rs`
 - `runtime/src/primitives/project_parts.rs`
-- `runtime/src/primitives/prune_project.rs`
-- `runtime/src/primitives/prune_project/moves.rs`
-- `runtime/src/primitives/prune_review.rs`
+- `runtime/src/primitives/register_service.rs`
+- `runtime/src/primitives/resolve_anchor.rs`
 - `runtime/src/primitives/resolve_constitutions.rs`
-- `runtime/src/primitives/rule_sections.rs`
-- `runtime/src/primitives/rule_verdicts.rs`
-- `runtime/src/primitives/spec_ownership.rs`
+- `runtime/src/primitives/resolve_references.rs`
 - `runtime/src/primitives/write_analysis.rs`
 - `runtime/src/primitives/write_review.rs`
 - `runtime/src/primitives/write_review/departure_waivers.rs`
-- `runtime/src/primitives/write_review/project_record.rs`
+- `runtime/src/schema/extensions.rs`
 - `runtime/src/schema/paths.rs`
-- `runtime/src/schema/primitives.rs`
 - `runtime/src/schema/registry.rs`
-- `runtime/src/session.rs`
-- `runtime/tests/check_artifact_size_cli.rs`
-- `runtime/tests/check_audit_records_cli.rs`
-- `runtime/tests/common/mod.rs`
 - `runtime/tests/crlf_preservation.rs`
-- `runtime/tests/fixtures/review-basic/specs/007-review/plan.md`
-- `runtime/tests/fixtures/review-basic/specs/007-review/spec.md`
+- `runtime/tests/cross_service.rs`
+- `runtime/tests/derive_references_golden.rs`
+- `runtime/tests/exec_subprocess.rs`
+- `runtime/tests/fixtures/cross-service-basic/checkouts/api/specs/003-user/scenarios/edge.md`
+- `runtime/tests/fixtures/cross-service-basic/specs/002-targets/spec.md`
+- `runtime/tests/golden/cross-service-targets.jsonl`
+- `runtime/tests/golden/derive-generators/refs-branch-refs.md`
+- `runtime/tests/golden/derive-generators/refs-directory-link.md`
+- `runtime/tests/golden/derive-generators/refs-mistyped-file.md`
+- `runtime/tests/golden/derive-generators/refs-no-feature-dir.md`
+- `runtime/tests/golden/derive-generators/refs-scenario-link.md`
+- `runtime/tests/golden/derive-generators/refs-unreachable-anchored-only.md`
+- `runtime/tests/golden/derive-generators/refs-wrong-root-harvested.md`
+- `runtime/tests/golden/review-basic.jsonl`
 - `runtime/tests/mcp.rs`
 - `runtime/tests/mechanical_sweep_parity.rs`
-- `runtime/tests/parity.rs`
 - `runtime/tests/result_sizes.rs`
-- `runtime/tests/walker.rs`
-- `scripts/analyze/analyze_lib.py`
-- `scripts/analyze/briefs.py`
-- `scripts/analyze/check.py`
-- `scripts/analyze/combine.py`
 - `scripts/analyze/detect.py`
-- `scripts/analyze/record.py`
-- `scripts/analyze/scenario-brief.md`
-- `scripts/analyze/split.py`
-- `scripts/analyze/step15-brief.md`
-- `scripts/lint-governing-size.sh`
-- `scripts/mutation/audit-records-085.py`
-- `scripts/mutation/compare-and-set-041.py`
-- `scripts/mutation/departure-waivers.py`
-- `scripts/mutation/exec-arguments.py`
-- `scripts/mutation/first-review-scope-086.py`
-- `scripts/mutation/outcomes-outside-the-scope-086.py`
+- `scripts/audit/promotion-coverage.sh`
+- `scripts/check-runtime-currency.sh`
+- `scripts/install-hooks.sh`
+- `scripts/mutation/create-scenario-exclusive.py`
+- `scripts/mutation/cross-service-references.py`
+- `scripts/mutation/owed-at-084.py`
 - `scripts/mutation/owner-reviews-067.py`
-- `scripts/mutation/process-decisions-results-bounded.py`
-- `scripts/mutation/process-decisions-retained.py`
 - `scripts/mutation/project-parts-087.py`
-- `scripts/mutation/project-record-084.py`
-- `scripts/mutation/prune-project-containment.py`
-- `scripts/mutation/prune-project.py`
-- `scripts/mutation/resolve-constitutions-size.py`
-- `scripts/mutation/review-drops-unowned-086.py`
-- `scripts/mutation/reviews-follow-what-changed.py`
-- `scripts/mutation/rule-judgments-088.py`
-- `scripts/mutation/rule-verdicts-converge.py`
-- `scripts/mutation/run.py`
+- `scripts/mutation/register-service-extension-022.py`
+- `scripts/mutation/review-022-since-1a71b69f.py`
+- `scripts/mutation/review-022-since-24497bf7.py`
+- `scripts/mutation/review-022-task-42.py`
+- `scripts/mutation/review-scope-cells-and-deletions.py`
 - `scripts/mutation/scope-attribution.py`
-- `scripts/mutation/spec-ownership-086.py`
 - `scripts/mutation/stderr-warnings-022.py`
-- `scripts/mutation/waivers-bounded.py`
-- `scripts/stale-literals.sh`
 - `scripts/tests/test-analyze-scripts.py`
-- `scripts/tests/test-audit-record-gate.sh`
-- `scripts/tests/test-lint-governing-size.sh`
-- `scripts/tests/test-pre-commit-staging.sh`
-- `scripts/tests/test-stale-literals.sh`
-- `specs/000-slash-commands/review.md`
-- `specs/002-project-scaffolding/analysis.md`
-- `specs/003-bootstrap-automation/analysis.md`
-- `specs/003-bootstrap-automation/review.md`
-- `specs/003-bootstrap-automation/tasks.md`
-- `specs/009-scenario-targeting/analysis.md`
-- `specs/009-scenario-targeting/review.md`
-- `specs/012-multi-agent-govern/review.md`
-- `specs/012-multi-agent-govern/tasks.md`
-- `specs/014-reclarify-backedge/review.md`
-- `specs/016-cross-cutting-rules/review.md`
-- `specs/017-derive-dont-ask/analysis.md`
+- `scripts/tests/test-check-runtime-currency.sh`
+- `specs/000-slash-commands/plan.md`
+- `specs/000-slash-commands/scenarios/a-done-stop-says-the-request-is-not-built.md`
+- `specs/000-slash-commands/scenarios/command-autocomplete-summary.md`
+- `specs/000-slash-commands/scenarios/criterion-route-after-draft.md`
+- `specs/000-slash-commands/scenarios/target-clear-flag.md`
+- `specs/000-slash-commands/spec.md`
+- `specs/002-project-scaffolding/plan.md`
+- `specs/002-project-scaffolding/spec.md`
+- `specs/003-bootstrap-automation/plan.md`
+- `specs/003-bootstrap-automation/spec.md`
+- `specs/006-bug-workflow/spec.md`
+- `specs/007-govern-workflow/plan.md`
+- `specs/007-govern-workflow/spec.md`
+- `specs/008-security-rules/plan.md`
+- `specs/008-security-rules/scenarios/a-statement-carries-one-obligation-keyword.md`
+- `specs/008-security-rules/spec.md`
+- `specs/009-scenario-targeting/spec.md`
+- `specs/010-agent-autonomy/plan.md`
+- `specs/010-agent-autonomy/spec.md`
+- `specs/011-brownfield-process/spec.md`
+- `specs/012-multi-agent-govern/scenarios/settings-template-bash-allowlist.md`
+- `specs/012-multi-agent-govern/spec.md`
+- `specs/013-text-first-artifacts/plan.md`
+- `specs/013-text-first-artifacts/scenarios/criterion-identifiers.md`
+- `specs/013-text-first-artifacts/spec.md`
+- `specs/014-reclarify-backedge/plan.md`
+- `specs/014-reclarify-backedge/scenarios/reopen-after-informal-edits.md`
+- `specs/014-reclarify-backedge/spec.md`
+- `specs/015-tarball-fetch/spec.md`
+- `specs/016-cross-cutting-rules/plan.md`
+- `specs/016-cross-cutting-rules/spec.md`
+- `specs/017-derive-dont-ask/data-model.md`
 - `specs/017-derive-dont-ask/plan.md`
-- `specs/017-derive-dont-ask/review.md`
-- `specs/017-derive-dont-ask/scenarios/a-path-list-commit-leaves-the-shared-index-current.md`
+- `specs/017-derive-dont-ask/scenarios/tracked-specs-not-worktree.md`
 - `specs/017-derive-dont-ask/spec.md`
-- `specs/017-derive-dont-ask/tasks.md`
-- `specs/018-adopter-owned-pre-commit/review.md`
-- `specs/019-config-decisions/analysis.md`
-- `specs/019-config-decisions/review.md`
+- `specs/018-adopter-owned-pre-commit/plan.md`
+- `specs/018-adopter-owned-pre-commit/spec.md`
+- `specs/019-config-decisions/spec.md`
+- `specs/020-code-review/data-model.md`
+- `specs/020-code-review/plan.md`
+- `specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md`
 - `specs/020-code-review/scenarios/waiver-expiry.md`
 - `specs/020-code-review/spec.md`
-- `specs/021-runtime-boundary/review.md`
+- `specs/021-runtime-boundary/plan.md`
+- `specs/021-runtime-boundary/spec.md`
+- `specs/022-deterministic-runtime/analysis.md`
 - `specs/022-deterministic-runtime/data-model.md`
 - `specs/022-deterministic-runtime/plan.md`
-- `specs/022-deterministic-runtime/scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md`
+- `specs/022-deterministic-runtime/review.md`
+- `specs/022-deterministic-runtime/scenarios/append-primitive-marker-normalization.md`
+- `specs/022-deterministic-runtime/scenarios/ask-consolidation.md`
+- `specs/022-deterministic-runtime/scenarios/commands-dir-parameterization.md`
 - `specs/022-deterministic-runtime/scenarios/coverage-expansion-primitives.md`
+- `specs/022-deterministic-runtime/scenarios/govern-bootstrap.md`
+- `specs/022-deterministic-runtime/scenarios/implement-completion-gate.md`
+- `specs/022-deterministic-runtime/scenarios/link-registration-is-an-extension-point.md`
 - `specs/022-deterministic-runtime/scenarios/parser-walker-conventions.md`
 - `specs/022-deterministic-runtime/scenarios/resolve-references-cli-exec-wiring.md`
 - `specs/022-deterministic-runtime/scenarios/review-runtime-acceleration.md`
+- `specs/022-deterministic-runtime/scenarios/review-scope-parse-fidelity.md`
+- `specs/022-deterministic-runtime/scenarios/routing-ranks-by-claimed-path.md`
+- `specs/022-deterministic-runtime/scenarios/runtime-review-019-hardening.md`
 - `specs/022-deterministic-runtime/scenarios/scaffolding-primitives.md`
+- `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md`
+- `specs/022-deterministic-runtime/scenarios/specify-routes-before-scaffolding.md`
+- `specs/022-deterministic-runtime/scenarios/the-pi-command-candidate.md`
+- `specs/022-deterministic-runtime/scenarios/write-session-primitive.md`
 - `specs/022-deterministic-runtime/spec.md`
-- `specs/023-govern-refinement/review.md`
-- `specs/024-rule-loader/review.md`
-- `specs/025-rule-opt-out/review.md`
+- `specs/022-deterministic-runtime/tasks.md`
+- `specs/023-govern-refinement/plan.md`
+- `specs/023-govern-refinement/scenarios/configure-inert-write-path-entries.md`
+- `specs/023-govern-refinement/scenarios/configure-permission-pattern-safety.md`
+- `specs/023-govern-refinement/scenarios/configure-retires-formerly-canonical-entries.md`
+- `specs/023-govern-refinement/scenarios/living-specs.md`
+- `specs/023-govern-refinement/spec.md`
+- `specs/024-rule-loader/plan.md`
+- `specs/024-rule-loader/spec.md`
+- `specs/025-rule-opt-out/scenarios/a-malformed-disabled-entry-fails-fast.md`
 - `specs/026-framework-self-audit/plan.md`
-- `specs/027-bootstrap-migration-registry/analysis.md`
-- `specs/027-bootstrap-migration-registry/review.md`
-- `specs/027-bootstrap-migration-registry/tasks.md`
-- `specs/029-bootstrap-runtime-autowire/review.md`
+- `specs/026-framework-self-audit/scenarios/audit-ci-hard-gate.md`
+- `specs/026-framework-self-audit/scenarios/family-18-marker-list-parity.md`
+- `specs/026-framework-self-audit/scenarios/family-28-audit-family-registry-parity.md`
+- `specs/026-framework-self-audit/spec.md`
+- `specs/027-bootstrap-migration-registry/plan.md`
+- `specs/027-bootstrap-migration-registry/scenarios/migration-chain-reference-integrity.md`
+- `specs/027-bootstrap-migration-registry/spec.md`
+- `specs/029-bootstrap-runtime-autowire/plan.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/archive-fetch-direct-codeload.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/project-inputs-asked-once.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/runtime-probe-parity-audit.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/state-a-deterministic-path-forcing.md`
 - `specs/029-bootstrap-runtime-autowire/spec.md`
-- `specs/033-rule-surface-setting/review.md`
-- `specs/034-performance-backend-rules/review.md`
-- `specs/035-groom-session-target/review.md`
-- `specs/036-quality-cross-rules/analysis.md`
-- `specs/036-quality-cross-rules/review.md`
-- `specs/037-observability-backend-rules/review.md`
-- `specs/038-concurrency-backend-rules/review.md`
-- `specs/039-reliability-backend-rules/review.md`
-- `specs/041-task-pruning/data-model.md`
+- `specs/030-cross-service-references/analysis.md`
+- `specs/030-cross-service-references/data-model.md`
+- `specs/030-cross-service-references/plan.md`
+- `specs/030-cross-service-references/review.md`
+- `specs/030-cross-service-references/scenarios/malformed-and-scenario-links-are-reported.md`
+- `specs/030-cross-service-references/scenarios/referenced-service-spec-root.md`
+- `specs/030-cross-service-references/scenarios/registration-writes-through-a-primitive.md`
+- `specs/030-cross-service-references/scenarios/unreachable-services-keep-their-entries.md`
+- `specs/030-cross-service-references/spec.md`
+- `specs/030-cross-service-references/tasks.md`
+- `specs/034-performance-backend-rules/spec.md`
+- `specs/035-groom-session-target/plan.md`
+- `specs/037-observability-backend-rules/spec.md`
+- `specs/038-concurrency-backend-rules/spec.md`
+- `specs/039-reliability-backend-rules/plan.md`
+- `specs/039-reliability-backend-rules/spec.md`
+- `specs/040-configurable-specs-dir/plan.md`
+- `specs/040-configurable-specs-dir/scenarios/command-prose-resolves-spec-root.md`
+- `specs/040-configurable-specs-dir/spec.md`
 - `specs/041-task-pruning/plan.md`
-- `specs/041-task-pruning/review.md`
 - `specs/041-task-pruning/scenarios/prune-reduces-the-spec-directory.md`
 - `specs/041-task-pruning/scenarios/prune-walks-the-project-files.md`
 - `specs/041-task-pruning/spec.md`
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/analysis.md`
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/review.md`
-- `specs/043-workflows-sunset/review.md`
-- `specs/045-decision-state-drift-detection/plan.md`
-- `specs/045-decision-state-drift-detection/review.md`
-- `specs/047-analyze-findings-durability/review.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/plan.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/spec.md`
+- `specs/043-workflows-sunset/spec.md`
+- `specs/044-relocate-constitution-under-govern-directory/plan.md`
+- `specs/045-decision-state-drift-detection/data-model.md`
+- `specs/045-decision-state-drift-detection/spec.md`
+- `specs/046-scenario-open-question-visibility/spec.md`
+- `specs/046-scenario-open-question-visibility/tasks.md`
+- `specs/047-analyze-findings-durability/plan.md`
 - `specs/047-analyze-findings-durability/scenarios/analyze-record-freshness.md`
-- `specs/049-rename-govern-to-ductus/review.md`
+- `specs/047-analyze-findings-durability/scenarios/analyze-run-durability.md`
+- `specs/047-analyze-findings-durability/spec.md`
+- `specs/048-govern-acquired-runtime/data-model.md`
+- `specs/048-govern-acquired-runtime/scenarios/fetch-archive-reads-its-proxy-once.md`
+- `specs/048-govern-acquired-runtime/scenarios/pin-is-readable-when-acquisition-needs-it.md`
+- `specs/048-govern-acquired-runtime/scenarios/pointer-follows-the-store.md`
+- `specs/048-govern-acquired-runtime/spec.md`
+- `specs/049-rename-govern-to-ductus/spec.md`
+- `specs/050-constitution/analysis.md`
 - `specs/050-constitution/plan.md`
+- `specs/050-constitution/review.md`
+- `specs/050-constitution/scenarios/a-canonical-source-is-pointed-at-not-copied.md`
 - `specs/050-constitution/scenarios/a-decision-is-attributed-to-whoever-made-it.md`
-- `specs/050-constitution/scenarios/a-primitive-is-probed-in-a-local-clone.md`
+- `specs/050-constitution/scenarios/a-declared-cross-spec-impact-gates-done.md`
+- `specs/050-constitution/scenarios/a-retired-filename-leaves-a-decision-record.md`
+- `specs/050-constitution/scenarios/adopter-practices-classified-for-promotion.md`
 - `specs/050-constitution/scenarios/findings-route-by-scope.md`
+- `specs/050-constitution/scenarios/knowledge-routes-by-population-not-by-kind.md`
 - `specs/050-constitution/spec.md`
 - `specs/050-constitution/tasks.md`
-- `specs/052-spec-supersession-and-consolidation/analysis.md`
-- `specs/052-spec-supersession-and-consolidation/review.md`
-- `specs/054-remove-supersession/review.md`
-- `specs/055-shared-constitution/data-model.md`
-- `specs/055-shared-constitution/review.md`
+- `specs/051-branch-scoped-spec-numbering/plan.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/a-fold-owed-to-another-tree-does-not-hold-done.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/a-pending-fold-never-holds-done.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/fold-target-checked-before-the-rewrite.md`
+- `specs/051-branch-scoped-spec-numbering/spec.md`
+- `specs/052-spec-supersession-and-consolidation/scenarios/stranded-session-after-removal.md`
+- `specs/054-remove-supersession/plan.md`
+- `specs/054-remove-supersession/spec.md`
 - `specs/055-shared-constitution/spec.md`
-- `specs/055-shared-constitution/tasks.md`
-- `specs/056-bootstrap-archive-boundary-split/analysis.md`
-- `specs/056-bootstrap-archive-boundary-split/review.md`
+- `specs/057-analyze-artifact-and-record-relocation/data-model.md`
 - `specs/057-analyze-artifact-and-record-relocation/spec.md`
-- `specs/058-findings-route-at-discovery/review.md`
+- `specs/058-findings-route-at-discovery/plan.md`
+- `specs/058-findings-route-at-discovery/scenarios/findings-cost-in-proportion-to-risk.md`
 - `specs/058-findings-route-at-discovery/spec.md`
-- `specs/059-project-in-a-repository-subdirectory/review.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/analysis.md`
+- `specs/059-project-in-a-repository-subdirectory/plan.md`
+- `specs/059-project-in-a-repository-subdirectory/spec.md`
 - `specs/060-exec-analyze-assesses-each-loaded-rule/plan.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/review.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/spec.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md`
-- `specs/061-updates-track-the-latest-release-tag/review.md`
-- `specs/062-concurrent-session-targets/review.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/data-model.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/scenarios/project-files-are-measured.md`
+- `specs/061-updates-track-the-latest-release-tag/plan.md`
+- `specs/061-updates-track-the-latest-release-tag/spec.md`
+- `specs/062-concurrent-session-targets/plan.md`
+- `specs/062-concurrent-session-targets/spec.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md`
 - `specs/063-oversized-artifacts-warn-with-a-fix/spec.md`
-- `specs/064-pi-host-support/analysis.md`
+- `specs/064-pi-host-support/scenarios/the-bridge-closes-its-server-at-shutdown.md`
+- `specs/064-pi-host-support/spec.md`
 - `specs/067-analyze-and-audit-checks/data-model.md`
-- `specs/067-analyze-and-audit-checks/review.md`
 - `specs/067-analyze-and-audit-checks/scenarios/adopter-generator-promotion.md`
+- `specs/067-analyze-and-audit-checks/scenarios/anchor-reference-kinds.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-references-unstaged-drift-is-reported.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-unparseable-frontmatter-is-reported.md`
+- `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-check.md`
+- `specs/067-analyze-and-audit-checks/scenarios/traverse-deps-cycle-check.md`
 - `specs/067-analyze-and-audit-checks/spec.md`
-- `specs/067-analyze-and-audit-checks/tasks.md`
-- `specs/068-api-backend-rules/review.md`
-- `specs/069-accessibility-frontend-rules/review.md`
-- `specs/070-performance-frontend-rules/review.md`
-- `specs/071-command-reference-split/plan.md`
-- `specs/071-command-reference-split/review.md`
-- `specs/071-command-reference-split/spec.md`
-- `specs/072-governing-documents-stay-within-one-read/spec.md`
+- `specs/068-api-backend-rules/spec.md`
+- `specs/069-accessibility-frontend-rules/spec.md`
+- `specs/070-performance-frontend-rules/spec.md`
+- `specs/072-governing-documents-stay-within-one-read/plan.md`
 - `specs/073-decided-rule-departures-are-recorded/plan.md`
-- `specs/073-decided-rule-departures-are-recorded/review.md`
-- `specs/075-agents-md-holds-what-every-session-needs/plan.md`
-- `specs/075-agents-md-holds-what-every-session-needs/review.md`
+- `specs/073-decided-rule-departures-are-recorded/spec.md`
 - `specs/075-agents-md-holds-what-every-session-needs/spec.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/review.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/plan.md`
+- `specs/077-security-cross-rules/data-model.md`
+- `specs/077-security-cross-rules/plan.md`
+- `specs/077-security-cross-rules/spec.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md`
 - `specs/079-review-and-analysis-work-converges/data-model.md`
 - `specs/079-review-and-analysis-work-converges/plan.md`
-- `specs/079-review-and-analysis-work-converges/review.md`
+- `specs/079-review-and-analysis-work-converges/research.md`
 - `specs/079-review-and-analysis-work-converges/spec.md`
-- `specs/080-deterministic-runtime-efficiency/research.md`
-- `specs/080-deterministic-runtime-efficiency/review.md`
 - `specs/081-reviews-and-checks-follow-what-changed/plan.md`
-- `specs/081-reviews-and-checks-follow-what-changed/review.md`
-- `specs/082-rule-assessments-converge-across-runs/data-model.md`
+- `specs/081-reviews-and-checks-follow-what-changed/spec.md`
 - `specs/082-rule-assessments-converge-across-runs/plan.md`
 - `specs/082-rule-assessments-converge-across-runs/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/review.md`
+- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
+- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/analysis.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/review.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/scenarios/review-owed-on-a-done-spec.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/tasks.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/analysis.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/data-model.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/review.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/spec.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/tasks.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/analysis.md`
 - `specs/086-review-records-hold-only-what-their-scope-judged/plan.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/review.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/spec.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/tasks.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/analysis.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/review.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/tasks.md`
-- `specs/088-rule-judgments-cost-only-what-changed/analysis.md`
-- `specs/088-rule-judgments-cost-only-what-changed/data-model.md`
 - `specs/088-rule-judgments-cost-only-what-changed/plan.md`
-- `specs/088-rule-judgments-cost-only-what-changed/review.md`
 - `specs/088-rule-judgments-cost-only-what-changed/spec.md`
-- `specs/088-rule-judgments-cost-only-what-changed/tasks.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/analysis.md`
 - `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/plan.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/review.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/spec.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/tasks.md`
+- `specs/README.md`
 - `specs/inbox.md`
+- `specs/review.md`
+- `version`
 
 ## Unexamined governance
 

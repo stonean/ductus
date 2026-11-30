@@ -1665,6 +1665,21 @@ mod tests {
         })
     }
 
+    // The wrapper matches the `run_with_lint` seam signature.
+    #[allow(clippy::unnecessary_wraps)]
+    fn dirty_lint(_: &LintMarkdownArgs, _: &Path) -> Result<lint_markdown::Lint> {
+        Ok(lint_markdown::Lint {
+            violations: vec![MarkdownViolation {
+                path: "specs/007-gate/spec.md".into(),
+                line: 3,
+                rule: "MD012".into(),
+                message: "Multiple consecutive blank lines".into(),
+            }],
+            clean: false,
+            exit_code: 1,
+        })
+    }
+
     /// A branch-scoped spec, reviewed clean and analyzed clean, declaring the
     /// upstream spec it folds into. Nothing in it holds `done`: the fold is
     /// owed after the transition, not before it.
@@ -2651,19 +2666,7 @@ mod tests {
         seed_scenario(tmp.path(), "wire-contract.md", SCENARIO_WITH_QUESTIONS);
 
         // Both checks would block; gate order must report the first.
-        let dirty = |_: &LintMarkdownArgs, _: &Path| {
-            Ok(lint_markdown::Lint {
-                violations: vec![MarkdownViolation {
-                    path: "specs/007-gate/spec.md".into(),
-                    line: 3,
-                    rule: "MD012".into(),
-                    message: "Multiple consecutive blank lines".into(),
-                }],
-                clean: false,
-                exit_code: 1,
-            })
-        };
-        let result = run_with_lint(&args(), tmp.path(), dirty).unwrap();
+        let result = run_with_lint(&args(), tmp.path(), dirty_lint).unwrap();
         assert_eq!(result.blocked_by, Some(ReviewGateBlock::MarkdownLint));
     }
 
@@ -3170,7 +3173,7 @@ mod tests {
     fn a_done_spec_is_not_held_against_a_later_lint_violation() {
         let tmp = tempdir().unwrap();
         seed(tmp.path(), ALREADY_DONE);
-        let dirty_lint = |_: &LintMarkdownArgs, _: &Path| {
+        let late_violation_lint = |_: &LintMarkdownArgs, _: &Path| {
             Ok(lint_markdown::Lint {
                 violations: vec![MarkdownViolation {
                     path: "specs/007-gate/spec.md".into(),
@@ -3182,7 +3185,7 @@ mod tests {
                 exit_code: 1,
             })
         };
-        let result = run_with_lint(&args(), tmp.path(), dirty_lint).unwrap();
+        let result = run_with_lint(&args(), tmp.path(), late_violation_lint).unwrap();
         assert_eq!(result.blocked_by, Some(ReviewGateBlock::AlreadyDone));
         assert!(
             result.violations.is_empty(),
@@ -4503,19 +4506,7 @@ mod tests {
             gate(repo).blocked_by,
             Some(ReviewGateBlock::SpecOpenQuestions)
         );
-        let dirty = |_: &LintMarkdownArgs, _: &Path| {
-            Ok(lint_markdown::Lint {
-                violations: vec![MarkdownViolation {
-                    path: "specs/007-gate/spec.md".into(),
-                    line: 3,
-                    rule: "MD012".into(),
-                    message: "Multiple consecutive blank lines".into(),
-                }],
-                clean: false,
-                exit_code: 1,
-            })
-        };
-        let result = run_with_lint(&args(), repo, dirty).unwrap();
+        let result = run_with_lint(&args(), repo, dirty_lint).unwrap();
         assert_eq!(result.blocked_by, Some(ReviewGateBlock::MarkdownLint));
     }
 }

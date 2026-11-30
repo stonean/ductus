@@ -12,9 +12,9 @@ The requirement is 047's: `/{project}:analyze` had no durable record, so `check-
 
 ## Behavior
 
-**`write-analysis`** — a new primitive, registered at all five sites (the CLI enum and its dispatch arm, the exec-path match arm, the `#[tool]`, `PRIMITIVE_REGISTRY`, and `framework/runtime-tools.txt`).
+**`write-analysis`** — a new primitive, registered at every site `.ductus/docs/agents/developing-ductus.md`'s **Adding or removing a runtime primitive** lists.
 
-It writes `specs/NNN/analysis.md` and nothing else — the record in its frontmatter, the findings in a fixed body skeleton — rendering the whole file and writing it atomically on every run rather than splicing a block into an existing file, so there are no sibling keys to disturb. The record never lives in the spec's frontmatter; `spec.md` is only read, for the no-record-on-unparseable-frontmatter guard below.
+It writes `specs/NNN/analysis.md` — the record in its frontmatter, the findings in a fixed body skeleton — rendering the whole file and writing it atomically on every run rather than splicing a block into an existing file, so there are no sibling keys to disturb; beside it, it writes only the lists file its result names past `[artifacts] read-size-bytes`. The record never lives in the spec's frontmatter; `spec.md` is only read, for the no-record-on-unparseable-frontmatter guard below.
 
 The field set is the constitution's §text-first-artifacts *Analyze record — `analysis.md`* table.
 

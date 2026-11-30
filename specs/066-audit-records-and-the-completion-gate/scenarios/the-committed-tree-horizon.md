@@ -23,7 +23,7 @@ Why it survived this long: it bites less often than the analyze half did. Only `
 **The check compares what was examined, not where `HEAD` was.** The record carries a digest of the content the command actually read, and the check is a digest comparison. `reviewed-against` and `diff-base` stay in their records as provenance.
 
 - **`write-review`** records a digest of the review's **durable contracts** — the `scenarios/*.md` and `data-model.md` files `compute-review-scope` compares — taken from disk as the review read them. The subject set is unchanged; only the reference point moves. `review.md` stays outside it because `write-review` writes the record there, so counting it would stale every review the instant it was recorded; `spec.md`, which `write-review` does not touch, stays outside because adding it would stale every review on any spec-body edit.
-- **`compute-review-scope`** compares that digest against the same files now, through `analyze_subjects::review_freshness`, to put each contract it says changed in the scope of a review that runs. `reviewed-against` is read for one thing, the mechanical-sweep rename exemption, which genuinely needs two trees — and its candidates are reported rather than dropped when those trees are unavailable.
+- **`compute-review-scope`** compares that digest against the same files now, through `analyze_subjects::review_freshness`, to put each contract it says changed in the scope of a review that runs. `reviewed-against` is read for two things: the mechanical-sweep rename exemption, which genuinely needs two trees, its candidates reported rather than dropped when those trees are unavailable; and, on a record the gate holds, where the next window starts (spec 079).
 
 **`unexaminable_contracts_guidance` is removed, not retained alongside.** Its entire subject is the horizon this change eliminates; keeping it would leave a notice that can only ever fire on a state the check now handles, which is worse than no notice because a reader would take its silence as meaning something. The `QUAL-CLAIM-001` obligation it discharged moves to the digest comparison itself, whose undeterminable arm reports a record it cannot judge.
 
@@ -33,7 +33,7 @@ Why it survived this long: it bites less often than the analyze half did. Only `
 
 - **A durable contract deleted after the review.** A subject the digest covered that no longer exists is a change, matching 047's handling of a deleted analyze subject.
 - **A contract that cannot be read** when the digest is taken, or when it is compared. Recorded as unreadable rather than digested as empty; an unreadable contract is not a matching one.
-- **`reviewed-against` unresolvable** (rebase, shallow clone). Staleness still answers — it needs no commit. Only the rename exemption is lost, and its candidates are reported.
+- **`reviewed-against` unresolvable** (rebase, shallow clone). Staleness still answers — it needs no commit. The rename exemption is lost, and its candidates are reported; a record the gate holds is passed over as a run stopped early, so the next window starts no later than an earlier review that read its scope (spec 079).
 - **An empty review scope.** `write-review` still records a digest; a spec with no durable contracts records an empty one, which is distinct from an absent one and reads as current rather than undeterminable.
 
 ## Open Questions
