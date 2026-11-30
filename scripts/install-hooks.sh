@@ -24,7 +24,7 @@ else
 fi
 
 # Make sure hook scripts are executable.
-chmod +x "$ROOT/.githooks/pre-commit"
+chmod +x "$ROOT/.githooks/pre-commit" "$ROOT/.githooks/pre-push"
 
 # --- the runtime the hook calls ---------------------------------------------
 #
