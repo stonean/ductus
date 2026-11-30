@@ -1337,6 +1337,21 @@ pub enum OwnershipState {
     NotExamined,
 }
 
+/// When an owed review runs (084 scenario `review-owed-on-a-done-spec`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum OwedAt {
+    /// The spec is not `done`, so its gate holds `done` until the review runs.
+    BeforeDone,
+    /// A `done` spec whose owing criteria alone make a review owed: an edit that
+    /// does not reopen a `done` spec owes nothing while it is `done`, and its next
+    /// reopening's review judges them (spec 084).
+    NextReopening,
+    /// A `done` spec owing a review for code, or holding what only a review clears,
+    /// which is owed whatever its status and without a reopen (spec 084).
+    Now,
+}
+
 // -- compute-review-scope ----------------------------------------------------
 
 /// Args for `compute-review-scope`.
@@ -1374,6 +1389,10 @@ pub struct ComputeReviewScopeResult {
     /// Whether a review is owed, by the rule `compute-review-scope`'s description
     /// states; the gate holds `done` while it is true.
     pub review_owed: bool,
+    /// When the review `review-owed` says is owed runs, present exactly when it is
+    /// true, inline in either form (084 scenario `review-owed-on-a-done-spec`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owed_at: Option<OwedAt>,
     /// Where the lists are: in this result, or, past the read size, in
     /// the file `lists-file` names (066 scenario
     /// `scope-results-have-a-bounded-size`).

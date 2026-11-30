@@ -1514,10 +1514,10 @@ async fn compute_review_scope_returns_structured_scope_via_mcp() {
 
 /// The `[artifacts] read-size-bytes` both bounded tests set: small enough
 /// that twelve paths pass it inline, large enough for the file form. The
-/// largest file form here is `compute-review-scope`'s on a first review, 461
-/// bytes since it carries its window's commit counts (spec 083) and
-/// `ownership` (spec 086).
-const SMALL_READ_SIZE: usize = 480;
+/// largest file form here is `compute-review-scope`'s on a first review, 485
+/// bytes since it carries its window's commit counts (spec 083), `ownership`
+/// (spec 086) and `owed-at` (spec 084).
+const SMALL_READ_SIZE: usize = 500;
 
 /// A repository whose `001-x` went in progress and then gained `n` source
 /// files, and whose sibling `002-y` gained `n` scenarios, with `[artifacts]
@@ -1757,7 +1757,11 @@ async fn an_artifact_size_result_past_the_read_size_reaches_the_host_through_its
     // Six scenarios over the read size, one that cannot be opened, and an
     // unknown `[artifacts]` key: every list is non-empty.
     for i in 0..6 {
-        fs::write(dir.join(format!("scenarios/s{i}.md")), "x".repeat(500)).unwrap();
+        fs::write(
+            dir.join(format!("scenarios/s{i}.md")),
+            "x".repeat(SMALL_READ_SIZE + 1),
+        )
+        .unwrap();
     }
     std::os::unix::fs::symlink(dir.join("gone.md"), dir.join("scenarios/z.md")).unwrap();
     fs::create_dir_all(tmp.path().join(".ductus")).unwrap();

@@ -20,6 +20,8 @@ Measured at `248b9236` by `runtime/target/release/ductus` 0.65.0 `compute-review
 
 - A `done` spec whose scope holds code only as unread entries: 084 at `248b9236` holds 62 code entries among its 108, every one from its record's `unread`, so its `review-owed` rests on its 3 owing criteria (AC11, AC19, AC21) alone.
 - `check-review-gate` stops a `done` spec at `already-done` before it reads `review-owed`, so a `done` spec's answer holds no gate.
+- Code under a `done` spec reads `now` whether it is committed or not, since uncommitted work joins the scope as committed work does.
+- A `done` spec holding an unticked criterion and owing no code reads `next-reopening`: it owes work, which reopens it (`check-owed-work`), and that reopening's review judges the criterion.
 - A `done` spec owing both code and criteria reads `now`: a review of a `done` spec's code is the whole review, its criteria step included (the parent spec's section "A review is owed wherever code changed").
 - A `done` spec whose `review.md` is absent or names no run reads `now`, since only a review clears that state; at `248b9236` every one of the 83 specs has a `review.md`.
 

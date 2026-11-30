@@ -2,6 +2,21 @@
 
 All notable changes to the `ductus` deterministic runtime are recorded here. The runtime ships in lockstep with the framework per [§runtime-boundary](../framework/constitution.md#runtime-boundary); release tags use the `ductus-v<MAJOR>.<MINOR>.<PATCH>` scheme (was `gvrn-v*` before 0.28.0, and `runtime-v*` before 0.2.0 — see those entries below). Entries below 0.28.0 name the runtime `gvrn` because that is what was published under those tags.
 
+## [Unreleased]
+
+### Added
+
+- **`compute-review-scope` says when an owed review runs (spec 084, scenario
+  `review-owed-on-a-done-spec`; the agent's recommendation, adopted by the
+  operator, 2026-11-29).** A new result field, `owed-at`, present exactly
+  when `review-owed` is true and inline in either form: `before-done` for a
+  spec not `done`; on a `done` spec, `next-reopening` when its owing criteria
+  alone make a review owed, since an edit that does not reopen a `done` spec
+  owes nothing while it is `done`, and `now` when code owes one, or its
+  record is absent or holds what only a review clears. `review-owed` and
+  `criteria-owing` keep their values, so `check-review-gate` and
+  `/{project}:review` read them as before. Additive under `BE-COMPAT-001`.
+
 ## [0.65.0] — 2026-11-29
 
 A minor release with breaking changes: 22 of the 64 entries below are marked

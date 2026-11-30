@@ -8,6 +8,6 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 34. A done spec's review-owed reads as its next reopening's work
 
-- [ ] Implement the behavior described in `scenarios/review-owed-on-a-done-spec.md`
+- [x] Implement the behavior described in `scenarios/review-owed-on-a-done-spec.md`
 
 - **Done when**: `compute-review-scope` answers a `done` spec in the shape the scenario's resolved questions give, with a test that fails without it; its description in `runtime/src/schema/descriptions.rs` states the `done` case; and a spec below `done` reads as it did, its gate unchanged.

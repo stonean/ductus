@@ -46,7 +46,7 @@ use crate::primitives::{
 };
 use crate::schema::paths;
 use crate::schema::primitives::{
-    BaseSource, ComputeReviewScopeArgs, ComputeReviewScopeResult, Frontmatter, ListsForm,
+    BaseSource, ComputeReviewScopeArgs, ComputeReviewScopeResult, Frontmatter, ListsForm, OwedAt,
     OwnershipState, RecordFreshness, ReviewBlock,
 };
 
@@ -66,6 +66,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         base_source: scope.base_source,
         head: scope.head.clone(),
         review_owed: scope.review_owed,
+        owed_at: scope.owed_at,
         form: ListsForm::Inline,
         scope_count: scope.scope.len(),
         modified_since_count: scope.modified_since.len(),
@@ -121,6 +122,8 @@ pub(crate) struct ReviewScope {
     pub(crate) head: String,
     /// See [`ComputeReviewScopeResult::review_owed`].
     pub(crate) review_owed: bool,
+    /// See [`ComputeReviewScopeResult::owed_at`].
+    pub(crate) owed_at: Option<OwedAt>,
     /// The changed paths, and those the last review left open, that make a review
     /// owed, which `check-review-gate` names.
     pub(crate) owed_by: Vec<String>,
@@ -306,12 +309,14 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     // analysis, and a review only for code (spec 081) or a criterion (066 task 27).
     let criteria_owing = super::criterion_verdicts::owing_in(repo, &rel_dir, record.as_present())?;
     let review_owed = owes_a_review(run, &owed_by, &criteria_owing);
+    let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, &owed_by));
 
     Ok(ReviewScope {
         diff_base,
         base_source,
         head: head_commit.id().to_string(),
         review_owed,
+        owed_at,
         owed_by,
         criteria_owing,
         scope: scope.into_iter().collect(),
@@ -378,6 +383,33 @@ fn deleted_paths(repo: &Path, modified_since: &[String]) -> BTreeSet<String> {
 /// current text (066 task 27).
 fn owes_a_review(run: Option<&ReviewBlock>, owed_by: &[String], criteria_owing: &[String]) -> bool {
     run.is_none_or(holds_done_until_reviewed) || !owed_by.is_empty() || !criteria_owing.is_empty()
+}
+
+/// When a review [`owes_a_review`] found owed runs (084 scenario
+/// `review-owed-on-a-done-spec`): before `done` below it, and on a `done` spec at its
+/// next reopening when the owing criteria alone owe it, since an edit that does not
+/// reopen a `done` spec owes nothing while it is `done`, and now when a path owes it or
+/// the record is absent or holds what only a review clears.
+fn owed_at(done: bool, run: Option<&ReviewBlock>, owed_by: &[String]) -> OwedAt {
+    if !done {
+        OwedAt::BeforeDone
+    } else if owed_by.is_empty() && run.is_some_and(|run| !holds_done_until_reviewed(run)) {
+        OwedAt::NextReopening
+    } else {
+        OwedAt::Now
+    }
+}
+
+/// Whether the spec's `spec.md` on disk states exactly `done`, as `check-review-gate`'s
+/// already-done test reads it. One that cannot be read is not `done`: reading the
+/// criteria has already failed the call for it.
+fn is_done(feature_dir: &Path) -> bool {
+    let spec = feature_dir.join("spec.md");
+    std::fs::read_to_string(&spec)
+        .ok()
+        .and_then(|content| frontmatter_status(&content, &spec))
+        .as_deref()
+        == Some("done")
 }
 
 /// The paths that make a review owed, whatever else the record holds: each in scope, or
@@ -4879,6 +4911,101 @@ mod tests {
         )
         .unwrap();
         assert_eq!(file["criteria-owing"], serde_json::json!(["AC1"]));
+    }
+
+    /// Where [`owed_at_with`] leaves code under the spec.
+    #[derive(Clone, Copy, Debug)]
+    enum Code {
+        Absent,
+        Committed,
+        Uncommitted,
+    }
+
+    /// 001-x at `status` with `criteria`, its record carrying `fields` committed beside
+    /// it unless `fields` is `None`, then `src/a.rs` written by a commit naming 001 or
+    /// left uncommitted, as `code` says (084 scenario `review-owed-on-a-done-spec`).
+    fn owed_at_with(
+        status: &str,
+        criteria: &str,
+        fields: Option<&str>,
+        code: Code,
+    ) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(tmp.path()).unwrap();
+        write(
+            &tmp.path().join("specs/001-x/spec.md"),
+            &format!("{}\n## Acceptance Criteria\n\n{criteria}", spec(status)),
+        );
+        if let Some(fields) = fields {
+            write(
+                &tmp.path().join("specs/001-x/review.md"),
+                &record(fields, "2026-10-01T00:00:00Z"),
+            );
+        }
+        commit_all(&repo, "chore: seed");
+        if !matches!(code, Code::Absent) {
+            write(&tmp.path().join("src/a.rs"), "fn a() {}\n");
+        }
+        if matches!(code, Code::Committed) {
+            commit_all(&repo, "fix(001): the code");
+        }
+        tmp
+    }
+
+    /// `owed-at` says when an owed review runs: before `done` below it; at a `done`
+    /// spec's next reopening when its owing criteria alone owe it, ticked or not; and
+    /// now when code owes it, committed or not, or the record is absent or holds what
+    /// only a review clears (084 scenario `review-owed-on-a-done-spec`).
+    #[test]
+    fn owed_at_says_when_the_owed_review_runs() {
+        let verdicts = verdicts_for(&[("AC1: One holds.", Some("AC1"))]);
+        let judged = format!("{DISPOSITIONS}{verdicts}");
+        let (met, reworded) = ("- [x] AC1: One holds.\n", "- [x] AC1: One holds now.\n");
+        let unticked = "- [x] AC1: One holds.\n- [ ] AC2: Two holds.\n";
+        // `held` has no `dispositions:` map, so it holds `done` until a review runs.
+        let (clean, held) = (Some(judged.as_str()), Some(verdicts.as_str()));
+        let cases = [
+            (
+                "in-progress",
+                reworded,
+                clean,
+                Code::Absent,
+                OwedAt::BeforeDone,
+            ),
+            ("done", reworded, clean, Code::Absent, OwedAt::NextReopening),
+            ("done", unticked, clean, Code::Absent, OwedAt::NextReopening),
+            ("done", met, clean, Code::Committed, OwedAt::Now),
+            ("done", reworded, clean, Code::Committed, OwedAt::Now),
+            ("done", met, clean, Code::Uncommitted, OwedAt::Now),
+            ("done", met, held, Code::Absent, OwedAt::Now),
+            ("done", met, None, Code::Absent, OwedAt::Now),
+        ];
+        for (status, criteria, fields, code, expected) in cases {
+            let scope = x(&owed_at_with(status, criteria, fields, code));
+            let case = format!("{status} {criteria:?} {code:?} record {}", fields.is_some());
+            assert!(scope.review_owed, "{case}");
+            assert_eq!(scope.owed_at, Some(expected), "{case}");
+        }
+    }
+
+    /// `owed-at` is absent while no review is owed, and inline past the read size while
+    /// one is (084 scenario `review-owed-on-a-done-spec`).
+    #[test]
+    fn owed_at_is_absent_unless_a_review_is_owed_and_inline_in_either_form() {
+        let verdicts = verdicts_for(&[("AC1: One holds.", Some("AC1"))]);
+        let judged = format!("{DISPOSITIONS}{verdicts}");
+        let met = "- [x] AC1: One holds.\n";
+        let tmp = owed_at_with("done", met, Some(&judged), Code::Absent);
+        let value = serde_json::to_value(run(&args("001-x", None), tmp.path()).unwrap()).unwrap();
+        assert_eq!(value["review-owed"], false, "{value}");
+        assert!(value.get("owed-at").is_none(), "{value}");
+        let reworded = "- [x] AC1: One holds now.\n";
+        let tmp = owed_at_with("done", reworded, Some(&judged), Code::Absent);
+        read_size(&tmp, 10);
+        let result = run(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(result.form, ListsForm::File);
+        let value = serde_json::to_value(&result).unwrap();
+        assert_eq!(value["owed-at"], "next-reopening", "{value}");
     }
 
     /// The criterion a review judged met, before a sweep respells its path.

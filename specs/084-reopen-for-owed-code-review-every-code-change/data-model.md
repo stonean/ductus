@@ -65,6 +65,10 @@ Under `block` the CLI exits 1 when `state` is `found` or `not-examined`, and 0 o
 | `held-owed-work` | each entry of `reopenings`, and of `not-counted` with a `start` | Whether any commit in the reopening that touched the spec's directory left its `tasks.md` holding an unchecked box or its `spec.md` an unticked criterion; absent on a `no-in-progress-commit` entry, which has no pass to read and is not judged |
 | `never-owed-count` | top level and `ReopeningCounts` | Closed reopenings, counted or not, with `held-owed-work: false` |
 
+## `compute-review-scope` addition
+
+`owed-at`: `before-done`, `next-reopening` or `now`, present exactly when `review-owed` is true, as the scenario `review-owed-on-a-done-spec` states; 066's data model (`specs/066-audit-records-and-the-completion-gate/data-model.md`) holds it beside the result's other fields.
+
 ## `dashboard` addition
 
 `unreviewed-code`: `{state, done-spec-count, path-count, unclaimed-path-count, reason}` from `check-unreviewed-code` at `HEAD`, rendered by `/{project}:status` on every run. `reason` is present on `not-examined` alone, naming each subject not examined with why, or the check's error when it failed, whose counts are then zero; the counts stand beside it, so code found where the check could read is not hidden by a subject it could not.
