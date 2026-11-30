@@ -150,6 +150,10 @@ Coverage:
   BR. split.py records the loaded rule files, and briefs.py names them
   BS. check.py fails a hand-back that is not a JSON object, never with a
      traceback
+  BT. detect.py exits 2 when discover-rule-files returns no selected list,
+      and writes no detection record
+  BU. detect.py's summary of a result names only the fields it carries,
+      never a count it lacks as None
   Z. the whole chain, detect.py through record.py --write, against the real
      release binary, its spec citing a shipped rule the fixture never
      installed, so check-rule-ids' not-installed is non-empty, and its
@@ -429,6 +433,19 @@ def a(p, name):
     r = p.run("detect.py", F)
     check_(name, r.returncode == 2 and "lint-markdown" in r.stderr
            and not os.path.exists(os.path.join(p.work, "det", "meta.json")), r.stderr)
+
+
+def bt(p, name):
+    p.answer("discover-rule-files", {"rules-dir": "rules", "notices": []})
+    r = p.run("detect.py", F)
+    check_(name, r.returncode == 2 and "no selected list" in r.stderr
+           and not os.path.exists(os.path.join(p.work, "det", "meta.json")), r.stderr)
+
+
+def bu(p, name):
+    r = p.run("detect.py", F)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("check-orphaned-references:")), "")
+    check_(name, r.returncode == 0 and line == "check-orphaned-references: skipped=[]", r.stdout)
 
 
 def b(p, name):
@@ -1412,6 +1429,8 @@ def z(name):
 def main():
     print("analyze scripts:", flush=True)
     case("A. detect.py exits 2 on a primitive with no result", a)
+    case("BT. detect.py exits 2 on a rule listing with no selected list", bt)
+    case("BU. detect.py's summary names only the fields a result carries", bu)
     case("B. split.py keeps rule files whole and judges no reusable rule", b)
     case("C. split.py groups overflowing scenarios, and only then", c)
     case("D. split.py refuses a judged rule no file holds", d)

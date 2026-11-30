@@ -173,7 +173,10 @@ def summary(name, r):
         return f"oversized={over} skipped={g('skipped')} notices={g('notices')} part-findings={parts}"
     if name == "resolve-references":
         return f"references={g('references')} duplicate-repos={g('duplicate-repos')}"
-    return f"findings={g('findings')} examined={g('examined')} skipped={g('skipped')}"
+    # Only the fields the result carries: a count it does not report prints
+    # nothing, never as `None`, which reads like a value.
+    shown = [f"{k}={r[k]}" for k in ("findings", "examined", "skipped") if k in r]
+    return " ".join(shown) or "(no findings, examined or skipped field)"
 
 
 def run(argv):
@@ -188,7 +191,11 @@ def run(argv):
     meta = os.path.join(det, "meta.json")
     rules, _ = lib.call("discover-rule-files", "--all")
     rules_dir = rules.get("rules-dir") or ""
-    rule_files = [s if "/" in s else f"{rules_dir}/{s}" for s in rules.get("selected") or []]
+    selected = rules.get("selected")
+    if not isinstance(selected, list):
+        raise lib.Unreadable("discover-rule-files returned no selected list, so the detection digest "
+                             "cannot name the loaded rule files")
+    rule_files = [s if "/" in s else f"{rules_dir}/{s}" for s in selected]
     digest = lib.detection_digest(feature, [*rule_files, constitution()])
     tree = lib.tree_state()
     spec, _ = lib.call("read-spec", "--feature", feature)

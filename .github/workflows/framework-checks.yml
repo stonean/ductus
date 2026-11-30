@@ -359,7 +359,8 @@ jobs:
       # rule-judging-runs-from-repo-scripts). It runs by hand, so nothing else
       # in CI exercises it. The test runs each script against a stubbed
       # runtime in a fixture repository it builds, and shows each fails on
-      # every case it claims to catch.
+      # every case it claims to catch; its case Z runs the whole chain against
+      # the release binary built above, and fails naming the build without it.
       - name: (ab) Analysis orchestration scripts
         run: python3 -I scripts/tests/test-analyze-scripts.py
 

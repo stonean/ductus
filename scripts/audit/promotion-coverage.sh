@@ -35,9 +35,10 @@
 #     shrinks when a section is renamed moves coverage in the flattering
 #     direction.
 #
-# MEASURED 2026-09-15: 121 rule-bearing across the four sections, 98 table
-# rows all matched, 74 pointer-citing, 119 classified, 2 unclassified,
-# 0 unmatched keys, 0 missing sections.
+# MEASURED 2026-11-29 at 98fe5f6b, by this family's own coverage line from
+# scripts/audit/run-all.sh: 134 rule-bearing across the four sections, 80
+# table-keyed, 59 pointer-citing, 96 classified, 38 unclassified, 0 unmatched
+# keys, 0 missing sections (2026-09-15: 121, 119 classified, 2 unclassified).
 #
 # Bash 3.2 compatible (macOS system bash). The runtime emits JSON; python3
 # renders tab-separated records and the shell renders those through `emit`,
@@ -124,7 +125,8 @@ for key in data.get("unmatched-keys", []):
     print("\t".join([
         table_file,
         "classification key matches no entry: %s" % key,
-        "the entry was reworded — re-key the row to its current lead phrase in %s" % rules_file,
+        "the entry was reworded or removed — re-key the row to its current lead phrase in %s, "
+        "or delete the row when the entry left it" % rules_file,
     ]))
 
 for section in data.get("missing-sections", []):

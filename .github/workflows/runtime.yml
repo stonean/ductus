@@ -11,6 +11,10 @@ on:
     paths:
       - 'runtime/**'
       - 'framework/commands/*.md'
+      # tests/mcp.rs copies the installed /ductus:target command into its
+      # fixture, so an edit to that generated copy, by its generator as well,
+      # is an edit to its subject.
+      - '.claude/commands/ductus/target.md'
       # src/primitives/resolve_anchor.rs holds a corpus test that every
       # command step's pointer into its reference names a
       # heading that file has (spec 071), so an edit to a reference file is an
@@ -88,6 +92,7 @@ on:
     paths:
       - 'runtime/**'
       - 'framework/commands/*.md'
+      - '.claude/commands/ductus/target.md'
       - 'framework/reference/*.md'
       - '.github/workflows/runtime.yml'
       # tests/lint_markdown_scope.rs runs the markdownlint package-lock.json
