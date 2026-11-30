@@ -102,9 +102,9 @@ MUTATIONS = [
     (
         'M12 the inbox row counts an inbox.md under a spec root linked outside the project',
         'src/primitives/inbox_standing.rs',
-        '    super::validate_contained(repo, &rel)?;\n',
+        '    if super::leaves_project(repo, &rel) {\n        return Ok(unread());\n    }\n',
         '',
-        'inbox_standing::tests::an_inbox_under_a_spec_root_linked_outside_the_project_is_refused',
+        'inbox_standing::tests::an_inbox_under_a_spec_root_linked_outside_the_project_is_no_readable_inbox',
     ),
     (
         'M13 resolve-references reads a spec value that leaves the checkout',

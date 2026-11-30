@@ -212,8 +212,13 @@ latest_npm() {
   fetch -A "$ua" "https://registry.npmjs.org/$(printf '%s' "$1" | sed 's|/|%2f|')/latest" 2>/dev/null |
     jq -r '.version // empty' 2>/dev/null
 }
-# The GitHub REST API, through the same bounded fetch. GH_TOKEN, which
-# runtime-currency.yml passes, raises the anonymous rate limit.
+# The GitHub REST API, bounded as `fetch` is but refusing redirects. GH_TOKEN,
+# which runtime-currency.yml passes, raises the anonymous rate limit and rides
+# as an Authorization header, which curl sends again after every redirect it
+# follows, other hosts included (curl 8.7.1's manual, --header), so this call
+# carries no -L and a credential never follows a redirect (BE-DATA-013). A
+# redirect's answer holds no field the callers read, so its pin reads NOT
+# EXAMINED, never current.
 github_api() {
   local args=(-H 'Accept: application/vnd.github+json')
   if [ -n "${GH_TOKEN:-}" ]; then
@@ -223,7 +228,8 @@ github_api() {
     fi
     args+=(-H "@$tmp/github-auth-header")
   fi
-  fetch "${args[@]}" "https://api.github.com/$1"
+  curl -fsS --connect-timeout "$lookup_connect_seconds" --max-time "$lookup_max_seconds" \
+    "${args[@]}" "https://api.github.com/$1"
 }
 # A repository's latest release tag, looked up once however many pins name it.
 latest_release_of() {

@@ -37,19 +37,24 @@ pub(crate) fn standing(repo: &Path) -> Result<InboxStanding> {
     let specs_root = paths::Paths::load(repo)?.specs_root;
     let rel = format!("{specs_root}/inbox.md");
     // A spec root, or an `inbox.md`, that is a link leaving the project is
-    // refused, never read: a count taken from the neighbour's file would read
-    // as this project's (`BE-INPUT-004`).
-    super::validate_contained(repo, &rel)?;
+    // never read, since a count taken from the neighbour's file would read as
+    // this project's (`BE-INPUT-004`), and is no readable inbox: the row is
+    // not the call's subject, so it reports the file unread and the dashboard
+    // keeps running, as 022's AC31 renders the row on every run.
+    let unread = || InboxStanding {
+        state: InboxState::NoFile,
+        outstanding: 0,
+        oldest: None,
+        path: rel.clone(),
+    };
+    if super::leaves_project(repo, &rel) {
+        return Ok(unread());
+    }
     let Ok(content) = std::fs::read_to_string(repo.join(&rel)) else {
         // No file, or one that is not readable UTF-8. Distinct from clean: a
         // project with no `inbox.md` has not been examined-and-found-empty,
         // and the two must not render alike.
-        return Ok(InboxStanding {
-            state: InboxState::NoFile,
-            outstanding: 0,
-            oldest: None,
-            path: rel,
-        });
+        return Ok(unread());
     };
 
     // The shared comment- and fence-aware bullet grammar, not a second parser:
@@ -587,7 +592,7 @@ mod tests {
     /// (`BE-INPUT-004`; 022 task 42, F9).
     #[cfg(unix)]
     #[test]
-    fn an_inbox_under_a_spec_root_linked_outside_the_project_is_refused() {
+    fn an_inbox_under_a_spec_root_linked_outside_the_project_is_no_readable_inbox() {
         let repo = tempfile::tempdir().unwrap();
         let _outside = crate::primitives::outward::dir(repo.path(), "specs", |dir| {
             std::fs::write(
@@ -596,6 +601,24 @@ mod tests {
             )
             .unwrap();
         });
-        assert!(crate::primitives::outward::refused(&standing(repo.path())));
+        let result = standing(repo.path()).unwrap();
+        assert_eq!(result.state, InboxState::NoFile, "{result:?}");
+        assert_eq!(result.outstanding, 0, "the outside file is never read");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_inbox_file_linked_outside_the_project_is_no_readable_inbox() {
+        let repo = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(repo.path().join("specs")).unwrap();
+        let _outside = crate::primitives::outward::file(
+            repo.path(),
+            "specs/inbox.md",
+            "# Inbox\n\n- [ ] a\n- [ ] b\n- [ ] c\n",
+        );
+        let result = standing(repo.path()).unwrap();
+        assert_eq!(result.state, InboxState::NoFile, "{result:?}");
+        assert_eq!(result.outstanding, 0, "the outside file is never read");
+        assert_eq!(result.oldest, None);
     }
 }

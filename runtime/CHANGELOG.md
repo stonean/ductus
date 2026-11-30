@@ -17,6 +17,17 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `criteria-owing` keep their values, so `check-review-gate` and
   `/{project}:review` read them as before. Additive under `BE-COMPAT-001`.
 
+### Fixed
+
+- **`dashboard` and `render-status` no longer fail on an `inbox.md` linked
+  outside the project (spec 022's AC31, scenario
+  `a-path-argument-resolves-inside-its-base`, `BE-INPUT-004`; the agent's
+  recommendation, adopted by the operator, 2026-11-29).** The inbox row
+  refused the whole call, so `/{project}:status` showed nothing. It now reads
+  such a file as `no-file`, no readable inbox, still never read, and the row
+  renders as on every run. A spec root linked outside the project still
+  refuses the dashboard's spec walk.
+
 ## [0.65.0] — 2026-11-29
 
 A minor release with breaking changes: 22 of the 64 entries below are marked

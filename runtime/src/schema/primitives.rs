@@ -8366,7 +8366,9 @@ pub enum InboxState {
     Clean,
     /// The inbox exists and holds one or more items.
     Outstanding,
-    /// There is no readable inbox at `{specs-root}/inbox.md`.
+    /// There is no readable inbox at `{specs-root}/inbox.md`: no file, one
+    /// that is not UTF-8, or one a link carries outside the project, which is
+    /// never read.
     ///
     /// Deliberately not folded into [`Self::Clean`]: a project with no inbox
     /// has not been examined-and-found-empty, and rendering the two alike is

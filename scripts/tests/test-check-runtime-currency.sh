@@ -42,6 +42,8 @@
 #      of it is current
 #   AA. an `npm install -g` of a scoped package behind npm's latest is behind
 #   AB. an `npm install -g` with no version is behind
+#   AC. with GH_TOKEN set, every GitHub API call refuses redirects (no -L, no
+#       --location; BE-DATA-013) and carries the token only as a header file
 #
 # Usage: scripts/tests/test-check-runtime-currency.sh
 
@@ -297,6 +299,25 @@ expect "AA: an npm install -g behind npm is behind" 1 "@scope/tool pins 1.2.3, l
 
 probe ab-npmnover 'repo/.github/workflows/ci.yml|s|@scope/tool@1.2.3|@scope/tool|'
 expect "AB: an npm install -g with no version is behind" 1 "npm install -g @scope/tool has no pinned version"
+
+case_dir="$WORK/ac-token"
+cp -R "$BASE" "$case_dir"
+: >"$case_dir/stub/calls.log"
+code=0
+out=$(cd "$case_dir/repo" && GH_TOKEN=stub-token-ac STUB_DIR="$case_dir/stub" PATH="$WORK/bin:$PATH" bash "$CHECK" pins 2>&1) || code=$?
+expect "AC: with GH_TOKEN set, a fixture matching upstream is current" 0 "pins: current"
+api_calls=$(grep -F 'https://api.github.com/' "$case_dir/stub/calls.log" || true)
+if [ -z "$api_calls" ]; then
+  fail "AC: no GitHub API call ran, so nothing was checked"
+elif printf '%s\n' "$api_calls" | grep -q -E '(^| )(-[A-Za-z]*L[A-Za-z]*|--location(-trusted)?)( |$)'; then
+  fail "AC: a GitHub API call follows redirects with the token: $api_calls"
+elif printf '%s\n' "$api_calls" | grep -v -q -F -e '-H @'; then
+  fail "AC: a GitHub API call carries no token header file: $api_calls"
+elif grep -q -F stub-token-ac "$case_dir/stub/calls.log"; then
+  fail "AC: the token appears in curl's arguments"
+else
+  pass "AC: every GitHub API call refuses redirects and carries the token as a header file"
+fi
 
 echo
 if [ "$failures" -ne 0 ]; then

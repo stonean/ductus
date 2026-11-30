@@ -2386,6 +2386,33 @@ reason = "Deferred until v2 perf budget lands."
         rendered.lines().find(|line| line.starts_with("Inbox:"))
     }
 
+    /// An `inbox.md` linked outside the project is never read and reads as no
+    /// readable inbox, so the row still renders and the dashboard runs, as
+    /// 022's AC31 has it on every run (`BE-INPUT-004`).
+    #[cfg(unix)]
+    #[test]
+    fn an_inbox_linked_outside_the_project_still_renders_the_row() {
+        let tmp = TempDir::new().unwrap();
+        pin_project(tmp.path(), "");
+        write_spec(
+            tmp.path(),
+            "001-x",
+            "status: draft\ndependencies: []\n",
+            "*None.*",
+        );
+        let _outside =
+            crate::primitives::outward::file(tmp.path(), "specs/inbox.md", "# Inbox\n\n- [ ] a\n");
+        let result = run(&DashboardArgs::default(), tmp.path()).unwrap();
+        assert_eq!(result.inbox_standing.state, InboxState::NoFile);
+        assert_eq!(result.inbox_standing.outstanding, 0);
+        assert_eq!(
+            inbox_line(&result.rendered_markdown),
+            Some("Inbox: ? no readable specs/inbox.md — nothing examined"),
+            "{}",
+            result.rendered_markdown
+        );
+    }
+
     #[test]
     fn the_inbox_row_renders_even_when_there_is_no_inbox() {
         let tmp = TempDir::new().unwrap();
@@ -2481,8 +2508,8 @@ reason = "Deferred until v2 perf budget lands."
 
     /// The dashboard's spec walk refuses a spec root that is a link out of the
     /// project rather than reading an empty corpus (`BE-INPUT-004`; 022
-    /// task 48). The call is refused a step later by the inbox check, so the
-    /// walk is held on its own.
+    /// task 48). The inbox row reads that root's inbox as no readable inbox,
+    /// so the refusal is the walk's alone, held here on its own.
     #[cfg(unix)]
     #[test]
     fn a_spec_root_linked_outside_the_project_refuses_the_spec_walk() {
