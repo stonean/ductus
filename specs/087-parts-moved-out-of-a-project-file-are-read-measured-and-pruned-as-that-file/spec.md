@@ -1,8 +1,8 @@
 ---
-status: done
+status: in-progress
 dependencies: [041-task-pruning, 050-constitution, 055-shared-constitution, 063-oversized-artifacts-warn-with-a-fix, 075-agents-md-holds-what-every-session-needs, 081-reviews-and-checks-follow-what-changed]
 cross-spec-impact: [022-deterministic-runtime, 041-task-pruning, 050-constitution, 055-shared-constitution, 063-oversized-artifacts-warn-with-a-fix, 067-analyze-and-audit-checks, 075-agents-md-holds-what-every-session-needs]
-next-criterion: 22
+next-criterion: 23
 ---
 
 # 087 — Parts moved out of a project file are read, measured and pruned as that file
@@ -105,6 +105,7 @@ Measured at `11941009` with the release build of its `runtime/`, over this repos
 - [x] AC17: `/analyze` records no finding for a shared constitution's part.
 - [x] AC18: The change that ships the command and runtime surfaces records each registry layout's impact (`claude-style`, `pi`).
 - [x] AC21: `/prune --project` makes its move proposals before the entry walk, and a run the operator ends after them reports each entry it did not judge as not examined, never as kept.
+- [ ] AC22: `check-orphaned-references` reports no finding for a reference that names a project file's parts directory itself while that directory is absent, as the `ductus:memory-routing` block's `.ductus/docs/agents/` does in an adopter that has written no part, and still reports a reference naming a missing file under a parts directory.
 
 ## Applicable Rules
 
