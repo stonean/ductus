@@ -21,12 +21,12 @@ Prior to this spec, the constitution §spec-lifecycle (`framework/constitution.m
 
 The first was implemented; the second was not, and its destination state was wrong on inspection (see below). This spec wires up the second back-edge and revises the constitution's wording so source and behavior match.
 
-Back-edge 1 is implemented in `framework/commands/elaborate.md` step 7 (deleted by 023, which moved it into `amend.md`). Back-edge 2 is not implemented anywhere:
+Back-edge 1 was implemented in `framework/commands/elaborate.md` step 7 (deleted by 023, which moved it into `amend.md`). Back-edge 2 was not implemented anywhere:
 
-- `framework/commands/amend.md` "Status warning" only warns the user and explicitly states "Do not change the status — this is informational only."
-- `framework/commands/clarify.md` Gate refuses any non-`draft` status with "Spec is already clarified. Run `/{project}:plan`…".
+- `framework/commands/amend.md` "Status warning" only warned the user and explicitly stated "Do not change the status — this is informational only."
+- `framework/commands/clarify.md` Gate refused any non-`draft` status with "Spec is already clarified. Run `/{project}:plan`…".
 
-A user who runs `/amend` on an `in-progress` spec gets a question recorded plus a hint to re-run `/clarify` — but `/clarify` then refuses to proceed. The documented back-edge has no working entry point. Worse, the spec ends up in an internally inconsistent state: `clarified` (or later) status, but with unresolved open questions in the body.
+A user who ran `/amend` on an `in-progress` spec got a question recorded plus a hint to re-run `/clarify` — but `/clarify` then refused to proceed. The documented back-edge had no working entry point. Worse, the spec ended up in an internally inconsistent state: `clarified` (or later) status, but with unresolved open questions in the body.
 
 The behavior is not academic. The most common moment a question surfaces is during `/implement`, when the abstract spec collides with concrete code. Adopters need a way to capture the question, see the implications, and resume work — without bookkeeping or workarounds.
 
@@ -89,7 +89,7 @@ After `/clarify` resolves the question and advances back to `clarified`, `/plan`
 
 ### Plan re-run safety
 
-Today, `/plan` unconditionally copies `framework/templates/spec/plan.md` over any existing `plan.md` (and the same for `tasks.md` and `data-model.md`). On a fresh `clarified` spec this is correct; on a re-clarified spec — or any spec where the user re-runs `/plan` — it destroys committed work.
+Before this spec, `/plan` unconditionally copied `framework/templates/spec/plan.md` over any existing `plan.md` (and the same for `tasks.md` and `data-model.md`). On a fresh `clarified` spec that was correct; on a re-clarified spec — or any spec where the user re-ran `/plan` — it destroyed committed work.
 
 `/plan` is updated to detect existing plan artifacts and prompt before overwriting:
 
@@ -160,7 +160,7 @@ Both back-edges are set by the command whose write introduces the new work or un
 
 - **`/amend` on a `clarified` spec where the question is identical to one already in `## Open Questions`** — the refinement loop is the natural place to detect duplicates. If the refined question matches an existing one, `/amend` reports "An equivalent question is already recorded: '{existing}'. Skip or refine further?" before any mutation. On skip, no question is added and no status mutation occurs.
 - **`/amend` on a feature whose `spec.md` does not exist** — same gate message the existing command emits ("Spec does not exist. Run `/{project}:specify` first."). The new back-edge logic does not bypass the spec-existence check.
-- **`/amend` on a `clarified` spec that is a dependency of an `in-progress` spec** — reverting the dependency to `draft` may temporarily block the dependent spec's pipeline gates (since `/clarify` and `/plan` both check that dependencies are at `clarified` or later). This is the correct behavior — a question on a dependency is information the dependent spec's author should know about. `/amend`'s impact display includes a one-line note: "Note: this spec is a dependency of {dependent specs}; their pipeline checks will block until this spec returns to `clarified`."
+- **`/amend` on a `clarified` spec that is a dependency of an `in-progress` spec** — reverting the dependency to `draft` may temporarily block the dependent spec's pipeline gates (since `/clarify` checks that dependencies are at `clarified` or later, in step 5 of `framework/reference/clarify.md`'s feature-targeted hot path, and `/analyze`'s dependency check is blocking for a dependent at `clarified` or later whose dependency is below `planned`, in step 3 of `framework/commands/analyze.md`). This is the correct behavior — a question on a dependency is information the dependent spec's author should know about. `/amend`'s impact display includes a one-line note: "Note: this spec is a dependency of {dependent specs}; their pipeline checks will block until this spec returns to `clarified`."
 - **User aborts the refinement loop** — `/amend` exits without recording a question and without mutating status, regardless of the spec's starting status. The status mutation only fires when a question is actually recorded.
 
 ### `/clarify` recovery path

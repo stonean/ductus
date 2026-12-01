@@ -35,11 +35,11 @@ The downstream artifacts themselves are not modified; surfacing them is what tel
 
 ### `/amend` duplicate detection
 
-The refinement loop already presents a final form for user approval. Before that approval, `/amend` compares the refined text against existing entries in `## Open Questions` using a normalized-whitespace match. On a hit, it reports the existing match and prompts skip-or-refine. Skip records nothing and exits without mutating status — the back-edge fires only when a question is actually recorded.
+The refinement loop already presents a final form for user approval. Before that approval, `/amend` compares the refined text against existing entries in `## Open Questions` using a normalized-whitespace match. On a hit, it reports the existing match and prompts skip-or-refine. Skip records nothing and exits without mutating status — the back-edge fires only when a question is actually recorded. The check sits in the refinement loop because that is where the wording is final and nothing is written yet: a duplicate caught there writes nothing, so a question already recorded gains neither a second copy nor a status change (the spec's Edge Cases, on an identical question).
 
 ### `/clarify` gate becomes data-driven
 
-The Gate subsection in `framework/commands/clarify.md` is replaced. Instead of branching only on `status`, it branches on the pair `(status, open-question count)`:
+The Gate subsection in `framework/commands/clarify.md` is replaced. Instead of branching only on `status`, it branches on the pair `(status, open-question count)`. Branching on the open-question count rather than a flag lets one invocation do the right thing for the state the spec is in, so the user never states the same intent twice, as a `--reopen` flag would require (the spec's Resolved Question on a flag-driven or implicit trigger):
 
 | Status | Open Qs? | Behavior |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ The `done → in-progress` back-edge is the constitution's *Backward via owed co
 
 ### Spec 000 signpost
 
-`specs/000-slash-commands/spec.md` already carries a "subsequent specs renamed several commands" note near the top. A new line in the same Note style is added recording that 014 made `/amend` the owner of the `clarified+ → draft` back-edge, gave `/clarify` a recovery path for hand-edited inconsistent state, and added overwrite-protection to `/plan`. This keeps spec 000 a useful entry point without forcing readers to chase across the spec graph.
+`specs/000-slash-commands/spec.md` records that 014 made `/amend` the owner of the `clarified+ → draft` back-edge, gave `/clarify` a recovery path for hand-edited inconsistent state, and added overwrite-protection to `/plan`, each in the bullet of 000's command list that describes the command and naming 014 there. This keeps spec 000 a useful entry point without forcing readers to chase across the spec graph.
 
 ### Regeneration of `.claude/commands/ductus/` mirrors
 
