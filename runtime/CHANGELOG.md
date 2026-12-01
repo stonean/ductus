@@ -77,6 +77,21 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   no longer reads them, and for one that expected the body's questions on a
   scenario-targeted walk; additive: step 3's gate, the stop's `halted`,
   `status` and `message`, and `scenario-unreadable`.
+- **BREAKING: `ductus exec clarify` lints the file each lint step names, and
+  stops at step 11 on a lint that is not clean (spec 022, task 70).** Steps
+  11 and 14 dispatched `lint-markdown` with no `paths`, which `write-session`
+  never writes, so a `draft` walk, a confirmed recovery and a
+  scenario-targeted walk halted there with `primitive-args-mismatch`
+  (`missing field paths`). Now step 11 binds the spec file,
+  `{specs-root}/{feature}/spec.md`, and step 14 the session's
+  `scenario-path`, each in place of a seeded `paths`. Step 11 is the
+  validation gate: a lint there that is not `clean` ends the walk before
+  step 12's gate with a clean `complete` (exit `0`) whose `result` carries
+  `halted` (`{step: "11", primitive: "lint-markdown"}`) beside the lint's
+  `clean`, `exit-code`, `violations-count` and `violations`, so no confirmed
+  gate writes `clarified` over a failed lint. Step 14's violations stop
+  nothing. Breaking for a host that seeded `paths` for a clarify walk, which
+  no longer reads them; additive: the step-11 stop.
 - **BREAKING: `ductus exec clarify` asks the feature's scenario open
   questions after the spec body's (spec 046, AC33).** On a feature-targeted
   walk, step 6's `askClarifyQuestion` round trips cover `read-spec`'s

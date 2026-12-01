@@ -52,11 +52,12 @@
 //! (`{step, primitive}`) beside fields of their own: a blocked
 //! `check-review-gate`, an unchecked box at `/implement`'s step 9, read
 //! before `/implement`'s step 1 a spec that is `draft`, `clarified` or
-//! `done`, which step 4 stops on, and a `/clarify` branch that stops after
-//! its step 6. Under `/implement` and `/clarify` each `set-status` step
-//! binds its own transition, and a `/clarify` walk dispatches only the steps
-//! its branch and target walk. The module [`stops`] states the rules (022
-//! tasks 66, 67 and 69).
+//! `done`, which step 4 stops on, a `/clarify` branch that stops after its
+//! step 6, and a lint at `/clarify`'s step 11 that is not clean. Under
+//! `/implement` and `/clarify` each `set-status` step binds its own
+//! transition, each `/clarify` `lint-markdown` step the file it lints, and a
+//! `/clarify` walk dispatches only the steps its branch and target walk. The
+//! module [`stops`] states the rules (022 tasks 66, 67, 69 and 70).
 //!
 //! At the end of the procedure the walker emits `complete`. Operational
 //! errors halt the walk and emit an `error` envelope before returning.
@@ -269,6 +270,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         // walk, and binds each `set-status` step's own transition (022 task
         // 69; [`stops`]).
         let mut bound = None;
+        let mut lint_paths = None;
         if let Some(walk) = &self.clarify {
             let branch = walk.branch.as_ref().map(|(branch, ..)| branch);
             match stops::clarify_step(walk.scenario_targeted, branch, step) {
@@ -286,6 +288,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                         to: "clarified",
                     });
                 }
+                stops::ClarifyStep::Lint(subject) => lint_paths = self.lint_subject(subject),
             }
         }
         // Gate convention (see the module docs): a `gate-confirm` primitive
@@ -303,7 +306,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 if name == "gate-confirm" {
                     return self.handle_gate(number, prose);
                 }
-                self.handle_primitive(number, name, prose, *location, bound)
+                self.handle_primitive(number, name, prose, *location, bound, lint_paths)
             }
             Step::Extension {
                 number,
@@ -572,8 +575,25 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         self.deny_gate(&gate)
     }
 
+    /// The `paths` a `/clarify` `lint-markdown` step binds: the file its
+    /// `subject` names (022 task 70). `None` when it cannot be resolved,
+    /// which leaves the step to dispatch unbound.
+    fn lint_subject(&self, subject: stops::LintSubject) -> Option<Vec<String>> {
+        let file = match subject {
+            stops::LintSubject::Spec => stops::targeted_spec_file(&self.repo, &self.context)?,
+            stops::LintSubject::Scenario => self
+                .context
+                .get("scenario-path")
+                .and_then(Value::as_str)?
+                .to_string(),
+        };
+        Some(vec![file])
+    }
+
     /// Dispatch a primitive step, with `bound` the transition a `/clarify`
-    /// `set-status` step binds in place of the session's (022 task 69).
+    /// `set-status` step binds in place of the session's (022 task 69), and
+    /// `lint_paths` the file a `/clarify` `lint-markdown` step lints in place
+    /// of the session's `paths` (022 task 70).
     fn handle_primitive(
         &mut self,
         number: &StepNumber,
@@ -581,6 +601,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         prose: &str,
         location: crate::schema::procedure::SourceRange,
         bound: Option<stops::StatusStep>,
+        lint_paths: Option<Vec<String>>,
     ) -> std::io::Result<Option<WalkOutcome>> {
         let step_label = format_step_number(number);
         // `/implement`'s two `set-status` steps each bind their own transition
@@ -615,7 +636,11 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             (Some(tally), "write-analysis") => Some(tally),
             _ => None,
         };
-        let dispatched = if tally.is_some() || self.gate_confirmed || transition.is_some() {
+        let dispatched = if tally.is_some()
+            || self.gate_confirmed
+            || transition.is_some()
+            || lint_paths.is_some()
+        {
             let mut bindings = self.context.clone();
             if let Some(tally) = tally {
                 tally.bind(&mut bindings);
@@ -626,6 +651,12 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             if let Some(stops::StatusStep::Bind { from, to }) = transition {
                 bindings.insert("from".into(), Value::String(from.into()));
                 bindings.insert("to".into(), Value::String(to.into()));
+            }
+            if let Some(paths) = lint_paths {
+                bindings.insert(
+                    "paths".into(),
+                    Value::Array(paths.into_iter().map(Value::String).collect()),
+                );
             }
             dispatch_primitive(name, &bindings, &self.repo)
         } else {
@@ -6646,6 +6677,15 @@ mod tests {
         );
         name_namespace(tmp.path());
         commit_all(&repository, "begin");
+        // The checkout's pinned markdownlint, as `implement_repo` links it, so
+        // steps 11 and 14 lint without reaching for `npx` (022 task 70).
+        let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
+        assert!(
+            modules.join(".bin/markdownlint-cli2").exists(),
+            "run `npm ci` at the checkout root: this test lints with the pinned markdownlint"
+        );
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&modules, tmp.path().join("node_modules")).unwrap();
         tmp
     }
 
@@ -6657,6 +6697,18 @@ mod tests {
         seeds: &[(&str, &str)],
         responses: &str,
     ) -> (WalkOutcome, Vec<Value>) {
+        let (outcome, envelopes, _) = walk_clarify_steps_in(steps, repo, seeds, responses);
+        (outcome, envelopes)
+    }
+
+    /// [`walk_clarify_steps`], returning the walker's context as the walk
+    /// left it too.
+    fn walk_clarify_steps_in(
+        steps: Vec<Step>,
+        repo: &Path,
+        seeds: &[(&str, &str)],
+        responses: &str,
+    ) -> (WalkOutcome, Vec<Value>, Map<String, Value>) {
         let procedure = Procedure {
             command: "clarify".into(),
             steps,
@@ -6677,12 +6729,14 @@ mod tests {
         )
         .unwrap();
         let outcome = walker.run().unwrap();
+        let context = std::mem::take(&mut walker.context);
+        drop(walker);
         let envelopes = std::str::from_utf8(&writer)
             .unwrap()
             .lines()
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
-        (outcome, envelopes)
+        (outcome, envelopes, context)
     }
 
     /// The real `framework/commands/clarify.md`'s steps.
@@ -7100,6 +7154,14 @@ mod tests {
         assert!(questions[0] < gates[0] && gates[0] < statuses[1]);
         assert_eq!(wrap_ups.len(), 1, "{wrap_ups:?}");
         assert!(statuses[1] < wrap_ups[0]);
+        // Step 11's lint is the one that requires a clean result, between the
+        // question step and the gate; step 14's is the wrap-up (022 task 70).
+        let lints = at(&|s| named(s, "lint-markdown"));
+        let clean_lints = at(&|s| prose_of(s).contains(stops::REQUIRES_A_CLEAN_LINT));
+        assert_eq!(lints.len(), 2, "{lints:?}");
+        assert_eq!(clean_lints, vec![lints[0]], "{clean_lints:?}");
+        assert!(questions[0] < lints[0] && lints[0] < gates[0]);
+        assert_eq!(lints[1], wrap_ups[0]);
         assert_eq!(
             [
                 number(sessions[0]),
@@ -7107,6 +7169,125 @@ mod tests {
                 number(wrap_ups[0])
             ],
             ["1", "6", "14"]
+        );
+    }
+
+    // --- 022 task 70: `/clarify`'s two lint steps ---------------------------
+
+    /// A paragraph markdownlint's defaults report: it follows two blank lines
+    /// (MD012).
+    const LINT_VIOLATION: &str = "\n\n\nA paragraph after two blank lines.\n";
+
+    fn append(path: &Path, text: &str) {
+        let mut body = std::fs::read_to_string(path).unwrap();
+        body.push_str(text);
+        std::fs::write(path, body).unwrap();
+    }
+
+    /// A `draft` walk of the real `clarify.md` lints the spec file alone at
+    /// step 11, never the session's `paths` nor the feature's other files,
+    /// and, confirmed at step 12, writes `clarified` at step 13 (022 task 70).
+    #[test]
+    fn a_draft_walk_of_the_real_clarify_md_lints_the_spec_file_and_writes_clarified() {
+        let tmp = clarify_repo("draft", false);
+        append(
+            &tmp.path().join("specs/007-gate/scenarios/retry.md"),
+            LINT_VIOLATION,
+        );
+        let responses = [
+            llm_response(1, "{\"answer\":\"sixty\"}"),
+            gate_response(2, true),
+        ]
+        .concat();
+        let (outcome, envelopes, context) = walk_clarify_steps_in(
+            real_clarify_steps(),
+            tmp.path(),
+            &[("paths", "specs/007-gate/scenarios/retry.md")],
+            &responses,
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert!(
+            envelopes.last().unwrap()["result"].get("halted").is_none(),
+            "{envelopes:?}"
+        );
+        let lint = envelopes
+            .iter()
+            .find(|e| e["message"] == "dispatching primitive `lint-markdown`")
+            .unwrap();
+        assert_eq!(lint["step"], "11", "{lint}");
+        assert_eq!(context["clean"], true, "the step-11 lint: {context:?}");
+        assert_eq!(clarify_status(tmp.path()), "clarified");
+    }
+
+    /// A lint violation in the spec file stops the walk at step 11, its
+    /// validation gate, with the lint's own result: no gate is asked and no
+    /// status written (022 task 70).
+    #[test]
+    fn a_lint_violation_at_step_eleven_stops_the_walk_before_its_gate() {
+        let tmp = clarify_repo("draft", false);
+        append(&tmp.path().join("specs/007-gate/spec.md"), LINT_VIOLATION);
+        let responses = [
+            llm_response(1, "{\"answer\":\"sixty\"}"),
+            gate_response(2, true),
+        ]
+        .concat();
+        let (outcome, envelopes) =
+            walk_clarify_steps(real_clarify_steps(), tmp.path(), &[], &responses);
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let last = envelopes.last().unwrap();
+        assert_eq!(
+            last["result"]["halted"],
+            serde_json::json!({ "step": "11", "primitive": "lint-markdown" }),
+            "{last}"
+        );
+        assert_eq!(last["result"]["clean"], false, "{last}");
+        assert_eq!(
+            last["result"]["violations"][0]["path"], "specs/007-gate/spec.md",
+            "{last}"
+        );
+        assert!(
+            !envelopes.iter().any(|e| e["type"] == "gate-confirm"),
+            "{envelopes:?}"
+        );
+        assert!(
+            !dispatches(&envelopes).contains(&"set-status"),
+            "{envelopes:?}"
+        );
+        assert_eq!(clarify_status(tmp.path()), "draft");
+    }
+
+    /// A scenario-targeted walk of the real `clarify.md` lints its scenario's
+    /// file at step 14, and a violation there is reported, not a stop: the
+    /// walk completes (022 task 70).
+    #[test]
+    fn a_scenario_targeted_walk_of_the_real_clarify_md_lints_its_scenario_at_step_fourteen() {
+        let tmp = clarify_repo("draft", true);
+        append(
+            &tmp.path().join("specs/007-gate/scenarios/retry.md"),
+            LINT_VIOLATION,
+        );
+        let (outcome, envelopes, context) = walk_clarify_steps_in(
+            real_clarify_steps(),
+            tmp.path(),
+            &[
+                ("scenario", "retry"),
+                ("scenario-path", "specs/007-gate/scenarios/retry.md"),
+            ],
+            &llm_response(1, "{\"answer\":\"sixty\"}"),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert!(
+            envelopes.last().unwrap()["result"].get("halted").is_none(),
+            "{envelopes:?}"
+        );
+        assert_eq!(context["clean"], false, "{context:?}");
+        let violations = context["violations"].as_array().unwrap();
+        assert!(
+            !violations.is_empty()
+                && violations
+                    .iter()
+                    .all(|v| v["path"] == "specs/007-gate/scenarios/retry.md"),
+            "{violations:?}"
         );
     }
 }

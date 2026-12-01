@@ -1,4 +1,4 @@
-"""Mutation list for spec 022 task 69: `ductus exec clarify` follows the branch
+"""Mutation list for spec 022 tasks 69 and 70: `ductus exec clarify` follows the branch
 its step 2 takes. Step 3's `set-status` dispatches only on the recovery branch,
 after its confirmation, from the spec's own status to `draft`; step 13's binds
 `draft` -> `clarified`; neither reads the session's `from` and `to`. A branch
@@ -6,8 +6,11 @@ that stops asks the scenarios' questions alone at step 6 and ends the walk
 there with `halted` naming step 2's `read-spec`, its status and the Gate
 table's message under the project's namespace. A scenario-targeted walk walks
 steps 1, 6 and 14 alone and asks its own scenario's questions, read from the
-file its session names, and a feature-targeted walk skips step 14. Each
-mutation drops, widens or moves one part of that rule; a test kills each.
+file its session names, and a feature-targeted walk skips step 14 (task 69).
+Each `lint-markdown` step binds the file it lints, never the session's `paths`:
+step 11 the spec file, step 14 the targeted scenario's; and step 11, its
+validation gate, stops the walk on a lint that is not clean (task 70, M30 on).
+Each mutation drops, widens or moves one part of that rule; a test kills each.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/exec-clarify-branches-022.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -87,8 +90,8 @@ MUTATIONS = [
     (
         'M10 a scenario-targeted walk walks every step',
         'src/interpreter/stops.rs',
-        '    if scenario_targeted {\n        return if name == "resolve-session" || questions || wrap_up {\n',
-        '    if false {\n        return if name == "resolve-session" || questions || wrap_up {\n',
+        '    if scenario_targeted {\n        return if lint && wrap_up {\n',
+        '    if false {\n        return if lint && wrap_up {\n',
         'interpreter::stops::tests::clarify_steps_walk_what_the_target_and_branch_walk interpreter::tests::a_scenario_targeted_walk_of_the_real_clarify_md_walks_steps_one_six_and_fourteen',
     ),
     (
@@ -229,5 +232,68 @@ MUTATIONS = [
         '    let questions = result.get("open-questions-count")?.as_u64()?;\n',
         '    let questions = result\n        .get("open-questions-count")\n        .and_then(Value::as_u64)\n        .unwrap_or(0);\n',
         'interpreter::stops::tests::a_read_spec_result_names_the_branch_its_status_and_count_give',
+    ),
+    (
+        "M30 a lint step binds the session's paths, not its own subject",
+        'src/interpreter/mod.rs',
+        '                stops::ClarifyStep::Lint(subject) => lint_paths = self.lint_subject(subject),\n',
+        '                stops::ClarifyStep::Lint(subject) => {\n                    let _ = subject;\n                }\n',
+        'interpreter::tests::a_draft_walk_of_the_real_clarify_md_lints_the_spec_file_and_writes_clarified interpreter::tests::a_scenario_targeted_walk_of_the_real_clarify_md_lints_its_scenario_at_step_fourteen',
+    ),
+    (
+        'M31 a lint that is not clean does not stop step 11',
+        'src/interpreter/stops.rs',
+        '                && result.get("clean") != Some(&Value::Bool(true)) =>\n',
+        '                && false =>\n',
+        'interpreter::stops::tests::a_lint_that_is_not_clean_stops_only_the_step_requiring_a_clean_result interpreter::tests::a_lint_violation_at_step_eleven_stops_the_walk_before_its_gate',
+    ),
+    (
+        'M32 every lint step stops on a lint that is not clean',
+        'src/interpreter/stops.rs',
+        '            if prose.to_lowercase().contains(REQUIRES_A_CLEAN_LINT)\n',
+        '            if true\n',
+        'interpreter::stops::tests::a_lint_that_is_not_clean_stops_only_the_step_requiring_a_clean_result interpreter::tests::a_scenario_targeted_walk_of_the_real_clarify_md_lints_its_scenario_at_step_fourteen',
+    ),
+    (
+        'M33 a lint result that does not say it is clean reads as a pass',
+        'src/interpreter/stops.rs',
+        '                && result.get("clean") != Some(&Value::Bool(true)) =>\n',
+        '                && result.get("clean") == Some(&Value::Bool(false)) =>\n',
+        'interpreter::stops::tests::a_lint_that_is_not_clean_stops_only_the_step_requiring_a_clean_result',
+    ),
+    (
+        "M34 step 11 lints the feature's directory, not its spec file",
+        'src/interpreter/stops.rs',
+        '    Some(format!("{root}/{feature}/spec.md"))\n',
+        '    Some(format!("{root}/{feature}"))\n',
+        'interpreter::tests::a_draft_walk_of_the_real_clarify_md_lints_the_spec_file_and_writes_clarified',
+    ),
+    (
+        'M35 the wrap-up lints the spec file, not its scenario',
+        'src/interpreter/stops.rs',
+        '        return if lint && wrap_up {\n            ClarifyStep::Lint(LintSubject::Scenario)\n',
+        '        return if lint && wrap_up {\n            ClarifyStep::Lint(LintSubject::Spec)\n',
+        'interpreter::stops::tests::clarify_steps_walk_what_the_target_and_branch_walk interpreter::tests::a_scenario_targeted_walk_of_the_real_clarify_md_lints_its_scenario_at_step_fourteen',
+    ),
+    (
+        'M36 a feature-targeted lint step dispatches unbound',
+        'src/interpreter/stops.rs',
+        '    if lint {\n        return ClarifyStep::Lint(LintSubject::Spec);\n    }\n',
+        '',
+        'interpreter::stops::tests::clarify_steps_walk_what_the_target_and_branch_walk interpreter::tests::a_draft_walk_of_the_real_clarify_md_lints_the_spec_file_and_writes_clarified',
+    ),
+    (
+        "M37 the clean-lint phrase no longer names clarify.md's step 11",
+        'src/interpreter/stops.rs',
+        'pub(super) const REQUIRES_A_CLEAN_LINT: &str = "requiring a clean result";\n',
+        'pub(super) const REQUIRES_A_CLEAN_LINT: &str = "requiring a clean lint";\n',
+        'interpreter::tests::clarify_md_keeps_the_steps_the_branches_read interpreter::tests::a_lint_violation_at_step_eleven_stops_the_walk_before_its_gate',
+    ),
+    (
+        "M38 the lint stop drops the lint's violations",
+        'src/interpreter/stops.rs',
+        '            for key in ["clean", "exit-code", "violations-count", "violations"] {\n',
+        '            for key in ["clean", "exit-code", "violations-count"] {\n',
+        'interpreter::stops::tests::a_lint_that_is_not_clean_stops_only_the_step_requiring_a_clean_result interpreter::tests::a_lint_violation_at_step_eleven_stops_the_walk_before_its_gate',
     ),
 ]

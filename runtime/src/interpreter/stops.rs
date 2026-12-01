@@ -15,6 +15,12 @@
 //!   completion gate's tally). The result names each task holding one. Its
 //!   step 1 reads the same primitive and carries no such phrase, so an
 //!   unchecked box there is the work the walk is about to do.
+//! - a `lint-markdown` result that is not `clean`, at a step whose prose
+//!   carries [`REQUIRES_A_CLEAN_LINT`] (`/{project}:clarify`'s step 11, its
+//!   validation gate, which proposes no transition on a failed check; 022
+//!   task 70). The result carries the lint's `clean`, `exit-code`,
+//!   `violations-count` and `violations`. Every other lint step's violations
+//!   are advisory.
 //!
 //! Another is a status: under `/{project}:implement`, a spec that is
 //! `draft`, `clarified` or `done` ends the walk at the step whose prose
@@ -45,7 +51,9 @@
 //! Gate table's `message` ([`clarify_stop_message`]; the agent's
 //! recommendation, adopted by the operator, 2026-12-01). Each `set-status`
 //! step binds its own transition: step 3 the recovery branch's `{status}` →
-//! `draft`, step 13 `draft` → `clarified`.
+//! `draft`, step 13 `draft` → `clarified`. Each `lint-markdown` step binds
+//! the file it lints ([`LintSubject`]; 022 task 70), never the session's
+//! `paths`: step 11 the spec file, step 14 the targeted scenario's file.
 
 use std::path::Path;
 
@@ -62,6 +70,11 @@ pub(super) const HALT_ON_UNCHECKED: &str = "halt with the incomplete-tasks repor
 /// walk on a spec that is `draft`, `clarified` or `done`. Matched
 /// case-insensitively in the step's prose (022 task 67).
 pub(super) const STOP_BEFORE_TASKS: &str = "before any task is walked, changing nothing";
+
+/// The phrase marking `/{project}:clarify`'s step 11, a `lint-markdown` step
+/// that stops the walk on a lint that is not clean. Matched
+/// case-insensitively in the step's prose (022 task 70).
+pub(super) const REQUIRES_A_CLEAN_LINT: &str = "requiring a clean result";
 
 /// Step 4's message for a `draft` spec, as its prose gives it.
 const DRAFT_STOP: &str = "Spec has unresolved open questions. Run `/{project}:clarify` first.";
@@ -115,6 +128,18 @@ pub(super) fn domain_stop(name: &str, prose: &str, result: &Value) -> Option<Map
                 fields.insert("unchecked-tasks".into(), Value::Array(unchecked));
                 fields
             })
+        }
+        "lint-markdown"
+            if prose.to_lowercase().contains(REQUIRES_A_CLEAN_LINT)
+                && result.get("clean") != Some(&Value::Bool(true)) =>
+        {
+            let mut fields = Map::new();
+            for key in ["clean", "exit-code", "violations-count", "violations"] {
+                if let Some(value) = result.get(key) {
+                    fields.insert(key.into(), value.clone());
+                }
+            }
+            Some(fields)
         }
         _ => None,
     }
@@ -308,6 +333,18 @@ pub(super) enum ClarifyStep {
     },
     /// Step 13: bind `draft` → `clarified`.
     Advance,
+    /// A `lint-markdown` step: bind the file it lints as its `paths`.
+    Lint(LintSubject),
+}
+
+/// The file a `/{project}:clarify` `lint-markdown` step lints, as its prose
+/// says: the subject a session never seeds (022 task 70).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LintSubject {
+    /// Step 11's validation lint: the spec file.
+    Spec,
+    /// Step 14's wrap-up: the targeted scenario's file.
+    Scenario,
 }
 
 /// Why a scenario-targeted walk skips a step.
@@ -341,8 +378,11 @@ pub(super) fn clarify_step(
     let prose = prose.to_lowercase();
     let questions = name == super::ASK_CLARIFY_QUESTION;
     let wrap_up = prose.contains(SCENARIO_WRAP_UP);
+    let lint = name == "lint-markdown";
     if scenario_targeted {
-        return if name == "resolve-session" || questions || wrap_up {
+        return if lint && wrap_up {
+            ClarifyStep::Lint(LintSubject::Scenario)
+        } else if name == "resolve-session" || questions || wrap_up {
             ClarifyStep::Walk
         } else {
             ClarifyStep::Skip(SCENARIO_TARGETED_SKIP)
@@ -358,6 +398,9 @@ pub(super) fn clarify_step(
             ClarifyStep::Skip(STOP_BRANCH_SKIP)
         };
     }
+    if lint {
+        return ClarifyStep::Lint(LintSubject::Spec);
+    }
     if name != "set-status" {
         return ClarifyStep::Walk;
     }
@@ -371,6 +414,17 @@ pub(super) fn clarify_step(
         },
         _ => ClarifyStep::Skip(NO_RECOVERY_SKIP),
     }
+}
+
+/// The targeted feature's spec file, `{specs-root}/{feature}/spec.md` from the
+/// project root, which `/{project}:clarify`'s step 11 lints. `None` when the
+/// config or the feature argument cannot be resolved, which leaves the step
+/// to dispatch unbound (022 task 70).
+pub(super) fn targeted_spec_file(repo: &Path, context: &Map<String, Value>) -> Option<String> {
+    let feature = context.get("feature")?.as_str()?;
+    let root = crate::schema::paths::Paths::load(repo).ok()?.specs_root;
+    crate::primitives::validate_feature_argument(repo, &root, feature).ok()?;
+    Some(format!("{root}/{feature}/spec.md"))
 }
 
 /// The targeted feature's `status`, read as `set-status` would find it:
@@ -410,6 +464,39 @@ mod tests {
         assert!(!fields.contains_key("violations"), "{fields:?}");
         let passed = json!({ "passed": true, "guidance": "a notice" });
         assert_eq!(domain_stop("check-review-gate", "", &passed), None);
+    }
+
+    /// Step 11's phrase stops on a lint that is not clean, carrying the lint's
+    /// own fields, and does not on a clean one; a lint step without the phrase
+    /// never stops, and a result that does not say it is clean stops, since it
+    /// cannot be read as a pass (022 task 70).
+    #[test]
+    fn a_lint_that_is_not_clean_stops_only_the_step_requiring_a_clean_result() {
+        let prose = "Run the validation gate: invoke `lint-markdown` against the modified spec \
+                     file, requiring a clean result.";
+        let dirty = json!({
+            "violations": [{ "path": "specs/x/spec.md", "line": 3, "rule": "MD012", "message": "m" }],
+            "violations-count": 1, "clean": false, "exit-code": 1, "form": "inline",
+        });
+        let fields = domain_stop("lint-markdown", prose, &dirty).unwrap();
+        assert_eq!(fields["clean"], false);
+        assert_eq!(fields["exit-code"], 1);
+        assert_eq!(fields["violations-count"], 1);
+        assert_eq!(fields["violations"][0]["rule"], "MD012");
+        assert!(!fields.contains_key("form"), "{fields:?}");
+        let clean =
+            json!({ "violations": [], "violations-count": 0, "clean": true, "exit-code": 0 });
+        assert_eq!(domain_stop("lint-markdown", prose, &clean), None);
+        assert_eq!(
+            domain_stop(
+                "lint-markdown",
+                "Invoke `lint-markdown` a second time.",
+                &dirty
+            ),
+            None
+        );
+        let unsaid = json!({ "violations-count": 0, "exit-code": 0 });
+        assert!(domain_stop("lint-markdown", prose, &unsaid).is_some());
     }
 
     /// Step 9's phrase stops on an unchecked subtask or done-when clause, and
@@ -638,9 +725,10 @@ mod tests {
     }
 
     /// A scenario-targeted walk walks only its session, question and wrap-up
-    /// steps; a feature-targeted one skips the wrap-up; step 3 reverts only
-    /// on the recovery branch; any other `set-status` advances; a branch that
-    /// stops walks only its question step.
+    /// steps, the wrap-up linting its scenario; a feature-targeted one skips
+    /// the wrap-up and lints the spec file at any other lint step; step 3
+    /// reverts only on the recovery branch; any other `set-status` advances; a
+    /// branch that stops walks only its question step.
     #[test]
     fn clarify_steps_walk_what_the_target_and_branch_walk() {
         let session = primitive("resolve-session", "Invoke `resolve-session`.");
@@ -662,15 +750,24 @@ mod tests {
             "lint-markdown",
             "Scenario-targeted wrap-up (scenario-targeted runs only): lint it.",
         );
+        let validation = primitive(
+            "lint-markdown",
+            "Run the validation gate: invoke `lint-markdown`, requiring a clean result.",
+        );
 
-        for step in [&session, &questions, &wrap_up] {
+        for step in [&session, &questions] {
             assert_eq!(
                 clarify_step(true, None, step),
                 ClarifyStep::Walk,
                 "{step:?}"
             );
         }
-        for step in [&read, &revert, &deps, &gate, &advance] {
+        // The wrap-up lints the targeted scenario (022 task 70).
+        assert_eq!(
+            clarify_step(true, None, &wrap_up),
+            ClarifyStep::Lint(LintSubject::Scenario)
+        );
+        for step in [&read, &revert, &deps, &gate, &advance, &validation] {
             assert_eq!(
                 clarify_step(true, Some(&ClarifyBranch::Advance), step),
                 ClarifyStep::Skip(SCENARIO_TARGETED_SKIP),
@@ -701,6 +798,11 @@ mod tests {
         }
         for branch in [None, Some(&ClarifyBranch::Advance), Some(&recovery)] {
             assert_eq!(clarify_step(false, branch, &advance), ClarifyStep::Advance);
+            // A feature-targeted lint step lints the spec file (022 task 70).
+            assert_eq!(
+                clarify_step(false, branch, &validation),
+                ClarifyStep::Lint(LintSubject::Spec)
+            );
             for step in [&session, &read, &deps, &questions, &gate] {
                 assert_eq!(
                     clarify_step(false, branch, step),
@@ -715,7 +817,7 @@ mod tests {
             clarify_step(false, Some(&stop), &questions),
             ClarifyStep::Walk
         );
-        for step in [&revert, &deps, &gate, &advance] {
+        for step in [&revert, &deps, &gate, &advance, &validation] {
             assert_eq!(
                 clarify_step(false, Some(&stop), step),
                 ClarifyStep::Skip(STOP_BRANCH_SKIP),

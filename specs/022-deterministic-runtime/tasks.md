@@ -1,5 +1,5 @@
 ---
-next-task: 71
+next-task: 72
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -46,8 +46,16 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 70. `ductus exec clarify` binds `lint-markdown`'s paths at steps 11 and 14, and stops on a failed validation lint
 
-- [ ] `runtime/src/interpreter/mod.rs`: `ductus exec clarify` dispatches steps 11 and 14's `lint-markdown` with no `paths`, so the walk halts there with `primitive-args-mismatch` (`missing field paths`), where `framework/commands/clarify.md` step 11 lints the modified spec file and step 14 the modified scenario file. Found while implementing task 69: a scratch-clone probe of a `draft` spec, seeded with `from` and `to` to pass step 3, asked every question at step 6 and halted at step 11, so no exec walk reaches step 12's gate or step 13, and a scenario-targeted walk would halt at step 14 after asking
-- [ ] Whether a `lint-markdown` result with violations at step 11 stops the walk before step 12's gate, as step 11 says ("do not propose the transition"), is checked and, if it does not, fixed here: once `paths` binds, a confirmed step 12 would write `clarified` over a failed lint, task 66's defect class
-- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a `draft` walk of the real `clarify.md` lints the spec file at step 11 and, confirmed, writes `clarified` at step 13; a scenario-targeted walk lints its scenario file at step 14; a lint violation at step 11 stops the walk with no gate asked and no status written
+- [x] `runtime/src/interpreter/mod.rs`: `ductus exec clarify` dispatches steps 11 and 14's `lint-markdown` with no `paths`, so the walk halts there with `primitive-args-mismatch` (`missing field paths`), where `framework/commands/clarify.md` step 11 lints the modified spec file and step 14 the modified scenario file. Found while implementing task 69: a scratch-clone probe of a `draft` spec, seeded with `from` and `to` to pass step 3, asked every question at step 6 and halted at step 11, so no exec walk reaches step 12's gate or step 13, and a scenario-targeted walk would halt at step 14 after asking
+- [x] Whether a `lint-markdown` result with violations at step 11 stops the walk before step 12's gate, as step 11 says ("do not propose the transition"), is checked and, if it does not, fixed here: once `paths` binds, a confirmed step 12 would write `clarified` over a failed lint, task 66's defect class
+- [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a `draft` walk of the real `clarify.md` lints the spec file at step 11 and, confirmed, writes `clarified` at step 13; a scenario-targeted walk lints its scenario file at step 14; a lint violation at step 11 stops the walk with no gate asked and no status written
 
 - **Done when**: a `ductus exec clarify` walk lints the spec file at step 11 and the targeted scenario file at step 14, a failed lint at step 11 writes no status, and the tests above pass and fail with their behavior removed
+
+## 71. `ductus exec plan`, `specify` and `log` bind what a real session does not seed: `lint-markdown`'s paths and `plan`'s transition
+
+- [ ] `runtime/src/interpreter/mod.rs`: under a session `write-session` wrote, which names the target alone, `ductus exec plan` halts at step 2 with `primitive-args-mismatch` (`missing field paths`): probed in a scratch clone on a `clarified` spec. `framework/commands/plan.md` steps 2 and 11 lint the feature directory's markdown files, `specify.md` step 8 the new spec file and `log.md` step 3 the inbox file its step 2 wrote, and the `plan-basic` and `specify-basic` goldens pass only because their fixture sessions seed `paths`, which `write-session` never writes, where `derive_analyze_seeds` derives `/analyze`'s (spec 060). Found while implementing task 69; `specify` step 8 and `log` step 3, not probed, are checked and fixed with it
+- [ ] `plan.md` step 10's `set-status` binds `clarified` → `planned` itself, never the session's `from` and `to`, which the `plan-basic` fixture session seeds and a real session does not, task 66's defect class: checked and, if it reads them, fixed here
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk of each command under a session naming only its target binds each `lint-markdown` step's subject, and `plan` writes `planned` at step 10; the `plan-basic` and `specify-basic` fixture sessions stop seeding `paths`, `from` and `to`, and their goldens are re-blessed alone
+
+- **Done when**: `ductus exec plan`, `specify` and `log` walk past each `lint-markdown` step under a session `write-session` wrote, `plan` writes `clarified` → `planned` with no session `from` or `to`, and the tests above pass and fail with their behavior removed
