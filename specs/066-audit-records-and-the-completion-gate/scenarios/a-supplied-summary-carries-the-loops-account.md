@@ -12,7 +12,6 @@ section: "The review record"
 
 - **The loop's account follows the Summary whoever wrote it.** When the run passes `fix-rounds`, `write-review` appends the account it renders today — the rounds run, the re-reads finished, the rounds diff-checked, each exempt round, each waived one and each un-re-read one without a waiver, and a budget stop — to a Summary the caller supplies, as a paragraph of its own, as it appends it after a space to the one it generates.
 - **A run that passes no `fix-rounds` renders a supplied Summary exactly as given**, as today.
-- **078's data model says the Summary, not the generated Summary, renders the account.**
 
 ## Edge Cases
 

@@ -26,17 +26,12 @@ and recorded as a low-confidence `QUAL-STUB-001` finding in the 022 review.
 
 ## Behavior
 
-- **Unify on the table parser.** Promote `payload::parse_affected_files` to a
-  shared `pub(crate)` helper and call it from `read_plan_affected` in place of
-  the bullet parser, so `compute-review-scope` and the writeCode plan reader
-  agree on one canonical format. For a real table-format plan, `plan_affected`
-  is non-empty and contributes to the scope, as `compute-review-scope` states
-  (`review-scope-union`).
-- **Fixture realignment.** The `review-basic` exec fixture's `plan.md` switches
-  from the bullet list back to the canonical table (dropping the interim
-  bullet-form workaround note added in 46b). The fixture's parity golden is
-  unchanged — the resolved scope is still `src/reviewed.rs` — so no re-bless is
-  needed.
+- **One canonical format.** `read_plan_affected` reads a plan's
+  `## Affected Files` through the shared `parse_affected_files`
+  (`runtime/src/primitives/mod.rs`), the parser the writeCode plan reader uses,
+  so `compute-review-scope` and that reader agree on one format. For a real
+  table-format plan, `plan_affected` is non-empty and contributes to the scope,
+  as `compute-review-scope` states (`review-scope-union`).
 
 ## Edge Cases
 
@@ -49,15 +44,6 @@ and recorded as a low-confidence `QUAL-STUB-001` finding in the 022 review.
   `modified-since` alone.
 - **No tie-break.** The scope draws on both sets by `compute-review-scope`'s rule, so neither wins
   over the other (`review-scope-union`).
-
-## Tests
-
-- Add a table-format case to `compute_review_scope::tests` asserting
-  `plan_affected` parses a `| File | Action | Purpose |` table (mirroring
-  `scope_unions_plan_affected_with_modified_since` in table form).
-- Switch the `scope_unions_plan_affected_with_modified_since` fixture and the
-  `review-basic` fixture `plan.md` to the table form; confirm the `review-basic`
-  parity golden needs no re-bless.
 
 ## Open Questions
 
