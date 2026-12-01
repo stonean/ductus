@@ -14,7 +14,7 @@ Found by running the command against `017-derive-dont-ask` while preparing that 
 
 That would be cosmetic if the scope rule ignored it, but the rule then was *whichever set is larger*, and the inflated set won (the scope is now their union, as the Edge Cases say) — so the review scoped ~50 files that mostly do not exist and missed the ones the work actually changed.
 
-**Captured issues counted comment lines.** The list was every line the inbox diff added. Restoring the shipped `<!-- Rules: … -->` guidance block reported roughly thirty captured issues, one per comment line, including the bare `-` lines inside it.
+**Captured issues counted comment lines.** The list was every line the inbox diff added. Restoring the shipped `<!-- Rules: … -->` guidance block reported roughly thirty captured issues, one per comment line, including the bare `-` lines inside it. That output was later retired with the inbox windows (spec 058, tasks 5 and 6, `c4b21ff4`), so this scenario's Behavior holds only the plan-affected fix.
 
 ## Behavior
 
