@@ -65,8 +65,8 @@ With `/amend` owning the back-edge, `/clarify`'s gate becomes simple:
 | `draft` | yes | Walk questions; advance to `clarified` (existing) |
 | `draft` | no | Verify acceptance criteria; advance to `clarified` (existing) |
 | `clarified` / `planned` / `in-progress` | yes | **Recovery path** — see below |
-| `clarified` / `planned` / `in-progress` | no | Stop with "Spec is already `{status}`. Run `/{project}:plan`/`/{project}:implement` to advance." (existing message, lightly tightened) |
-| `done` | (any) | Stop with the message constitution §spec-lifecycle's *A `done` stop never says the request is built* gives, then "Run `/{project}:amend` to capture this as a scenario instead." (000's scenario `a-done-stop-says-the-request-is-not-built`) |
+| `clarified` / `planned` / `in-progress` | no | Stop with "Spec is already `{status}`. Run `/{project}:plan`/`/{project}:implement` to advance." (existing message, lightly tightened); the run also walks the scenarios' open questions (046's AC33) |
+| `done` | (any) | Stop with the message constitution §spec-lifecycle's *A `done` stop never says the request is built* gives, then "Run `/{project}:amend` to capture this as a scenario instead." (000's scenario `a-done-stop-says-the-request-is-not-built`); the run also walks the scenarios' open questions (046's AC33) |
 
 ### `/clarify` recovery path
 
@@ -128,12 +128,12 @@ Both back-edges are set by the command whose write introduces the new work or un
 - [x] AC8: `framework/commands/clarify.md` Gate branches on the spec's open-question count, not on a flag
 - [x] AC9: On a `draft` spec (with or without open questions), the existing behavior is preserved — walk questions if present, verify ACs, advance to `clarified`
 - [x] AC10: On a `clarified` / `planned` / `in-progress` spec with no open questions, the command stops with the existing "Spec is already `{status}`" message (lightly tightened to mention the next pipeline command)
-- [x] AC11: On a `done` spec (any open-question count), the command stops with the message constitution §spec-lifecycle's *A `done` stop never says the request is built* gives, then "Run `/{project}:amend` to capture this as a scenario instead." (000's scenario `a-done-stop-says-the-request-is-not-built`), and exits without mutation.
-- [x] AC12: No downstream artifacts (`plan.md`, `tasks.md`, `data-model.md`, scenario files) are deleted or rewritten by `/clarify`
+- [x] AC11: On a `done` spec (any open-question count), the command stops with the message constitution §spec-lifecycle's *A `done` stop never says the request is built* gives, then "Run `/{project}:amend` to capture this as a scenario instead." (000's scenario `a-done-stop-says-the-request-is-not-built`), and exits with no mutation but its walk of the scenarios' open questions (046's AC33).
+- [x] AC12: No downstream artifacts (`plan.md`, `tasks.md`, `data-model.md`) are deleted or rewritten by `/clarify`, and a scenario file is written only to move each of its open questions the run resolves to its `## Resolved Questions` (046's AC33)
 
 ### `/clarify` recovery path
 
-- [x] AC13: On a `clarified` / `planned` / `in-progress` spec with one or more open questions (an inconsistent state usually arising from manual frontmatter edit), the command displays the current status, open-question titles, plan-artifact list with timestamps, and scenario-file list, then prompts: "Spec is `{status}` but has {N} unresolved open questions — revert status to `draft` and walk the questions?"
+- [x] AC13: On a `clarified` / `planned` / `in-progress` spec with one or more open questions (an inconsistent state usually arising from manual frontmatter edit), the command displays the current status, open-question titles, plan-artifact list with timestamps, and scenario-file list, then prompts to revert status to `draft` and walk the questions, in the words of step 2 of `framework/reference/clarify.md` §Recovery path: non-`draft` spec with open questions
 - [x] AC14: On confirm, the spec's frontmatter `status` field is updated to `draft` before the standard clarify walk proceeds
 - [x] AC15: On decline, no files are modified — the spec retains its inconsistent state and open questions remain in `## Open Questions`
 - [x] AC16: Previously-resolved questions in `## Resolved Questions` are never re-walked — `/clarify` only processes items in `## Open Questions`
