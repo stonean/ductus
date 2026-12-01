@@ -49,6 +49,34 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `status` and `message`: step 4's message for the status, naming commands
   under the config's `[host] project`. Breaking for a host that read the
   exit-`1` `error` as the walk's answer on such a spec.
+- **BREAKING: `ductus exec clarify` follows the branch its step 2 takes, and
+  its two `set-status` steps each write their own transition (spec 022,
+  task 69; `halted` naming step 2 is the agent's recommendation, adopted by
+  the operator, 2026-12-01).** Step 3's recovery `set-status` was dispatched
+  on every spec, so every walk halted there with `primitive-args-mismatch`
+  (`missing field from`) before step 6 asked a question, and a walk seeded
+  with `from` and `to` would have written that status first. Now the walk
+  reads the branch from step 2's `read-spec` result. A `draft` spec walks
+  steps 4–13, step 3 dispatching nothing and step 13 binding `draft` →
+  `clarified`. A `clarified`, `planned` or `in-progress` spec with a body
+  question takes the recovery branch: step 3 emits a `gate-confirm` (gate
+  `step-3`) and, confirmed, reverts the spec from its status to `draft`;
+  denied, the walk ends with `complete` (`confirmed: false`). Such a spec
+  with no body question, or a `done` one, dispatches none of steps 3–5,
+  asks the scenarios' questions alone at step 6, and ends with a clean
+  `complete` (exit `0`) whose `result` carries `halted`
+  (`{step: "2", primitive: "read-spec"}`), `status` and `message`, the Gate
+  table's message under the config's `[host] project`. A scenario-targeted
+  walk dispatches only steps 1, 6 and 14 and asks its own scenario's open
+  questions, read from the session's `scenario-path`, each naming that file
+  as `question.scenario-path`, where it asked the spec body's; a scenario
+  file it cannot read halts the walk with the new error code
+  `scenario-unreadable`, and one that leaves the project with
+  `path-outside-project`. A feature-targeted walk no longer dispatches step
+  14. Breaking for a host that seeded `from`/`to` for a clarify walk, which
+  no longer reads them, and for one that expected the body's questions on a
+  scenario-targeted walk; additive: step 3's gate, the stop's `halted`,
+  `status` and `message`, and `scenario-unreadable`.
 - **BREAKING: `ductus exec clarify` asks the feature's scenario open
   questions after the spec body's (spec 046, AC33).** On a feature-targeted
   walk, step 6's `askClarifyQuestion` round trips cover `read-spec`'s
@@ -60,9 +88,10 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `scenario-open-questions` entry now carries as `file`, the name the shared
   scenario listing gave it, so a scenario written `Retry.MD` or with a
   leading dot is named as written, never rebuilt from the slug. A
-  scenario-targeted walk asks the body's list alone, as before. Breaking for
-  a host that expects one request per spec-body question; additive:
-  `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`.
+  scenario-targeted walk asks its own scenario's questions (the task 69 entry
+  above). Breaking for a host that expects one request per spec-body
+  question; additive: `question.scenario-path`, and `read-spec`'s
+  `scenario-open-questions[].file`.
 
 ### Fixed
 

@@ -234,43 +234,58 @@ fn collect_scenario_open_questions_unlinked(
         if covered(&scenario_path) {
             continue;
         }
-        let Ok(content) = read_text(&scenario_path) else {
-            unreadable.push(
-                Path::new(&name)
-                    .file_stem()
-                    .and_then(|stem| stem.to_str())
-                    .unwrap_or(name.as_str())
-                    .to_string(),
-            );
+        let Ok(questions) = scenario_file_questions(&scenario_path, &name) else {
+            unreadable.push(scenario_slug(&name));
             unreadable_paths.push(scenario_path);
             continue;
         };
-        // A scenario normally carries `section:` frontmatter, but a
-        // hand-written one may not. Reuse the shared splitter and fall back
-        // to the whole file when there is no frontmatter block — the
-        // questions section is found by heading either way.
-        let body =
-            split_frontmatter(&content, &scenario_path).map_or(content.as_str(), |(_, body)| body);
-        let slug = Path::new(&name)
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .unwrap_or(name.as_str())
-            .to_string();
-        out.extend(
-            parse_open_questions(body, "Open Questions")
-                .into_iter()
-                .map(|q| ScenarioOpenQuestion {
-                    scenario: slug.clone(),
-                    file: name.clone(),
-                    text: q.text,
-                }),
-        );
+        out.extend(questions);
     }
     ScenarioQuestionScan {
         questions: out,
         unreadable,
         unreadable_paths,
     }
+}
+
+/// The unresolved questions of the one scenario file at `path`, listed as
+/// `name`, each tagged with its slug and file name: the parse every reader of
+/// scenario questions shares, the feature's scan above and a
+/// scenario-targeted `/{project}:clarify` walk (022 task 69), so both count a
+/// file's questions alike (spec 046).
+///
+/// # Errors
+///
+/// [`PrimitiveError::Io`] when the file cannot be read, or is not UTF-8 text.
+pub(crate) fn scenario_file_questions(
+    path: &Path,
+    name: &str,
+) -> Result<Vec<ScenarioOpenQuestion>> {
+    let content = read_text(path)?;
+    // A scenario normally carries `section:` frontmatter, but a
+    // hand-written one may not. Reuse the shared splitter and fall back
+    // to the whole file when there is no frontmatter block — the
+    // questions section is found by heading either way.
+    let body = split_frontmatter(&content, path).map_or(content.as_str(), |(_, body)| body);
+    let slug = scenario_slug(name);
+    Ok(parse_open_questions(body, "Open Questions")
+        .into_iter()
+        .map(|q| ScenarioOpenQuestion {
+            scenario: slug.clone(),
+            file: name.to_string(),
+            text: q.text,
+        })
+        .collect())
+}
+
+/// A scenario file name's slug: its stem, or the name itself when it has
+/// none that is UTF-8.
+fn scenario_slug(name: &str) -> String {
+    Path::new(name)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or(name)
+        .to_string()
 }
 
 /// The result of scanning a feature's `scenarios/` directory for open

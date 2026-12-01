@@ -128,6 +128,19 @@ pub enum PayloadError {
         /// The project-relative path that was refused.
         path: String,
     },
+    /// The scenario a scenario-targeted `/{project}:clarify` walk targets
+    /// cannot be read: the session names no `scenario-path`, names a file that
+    /// is not in the targeted feature's `scenarios/`, or names one that is
+    /// missing or unreadable. The walk halts before step 6 asks anything,
+    /// since asking nothing would read as a scenario with no open question
+    /// (`QUAL-CLAIM-001`; 022 task 69).
+    #[error("scenario-unreadable: '{path}': {reason}")]
+    ScenarioUnreadable {
+        /// The `scenario-path` the session names, empty when it names none.
+        path: String,
+        /// Why it could not be read.
+        reason: String,
+    },
 }
 
 /// Machine-readable code emitted in the `error` envelope when payload
@@ -146,6 +159,7 @@ impl PayloadError {
             Self::ConfigUnreadable(_) => "config-unreadable",
             Self::InvalidCommandName(_) => "invalid-command-name",
             Self::PathOutsideProject { .. } => "path-outside-project",
+            Self::ScenarioUnreadable { .. } => "scenario-unreadable",
         }
     }
 }
@@ -1001,11 +1015,81 @@ fn resolve_spec_path(context: &Map<String, Value>, repo: &Path) -> Result<String
 }
 
 /// The walker-context key a clarify walk seeds with the question each
-/// `askClarifyQuestion` round trip asks: one per entry of `read-spec`'s
-/// `open-questions` and, on a feature-targeted walk, then of its
-/// `scenario-open-questions`, removed after its round trip (spec 022,
-/// scenario `exec-clarify-asks-each-open-question`; spec 046, AC33).
+/// `askClarifyQuestion` round trip asks, removed after its round trip: one
+/// per entry of `read-spec`'s `open-questions` and then of its
+/// `scenario-open-questions` (spec 046, AC33), of the second alone on a
+/// branch that stops, or of the targeted scenario's own questions on a
+/// scenario-targeted walk ([`targeted_scenario_questions`]; spec 022, scenario
+/// `exec-clarify-asks-each-open-question`, task 69).
 pub(crate) const CLARIFY_QUESTION_KEY: &str = "question";
+
+/// The open questions of the scenario a scenario-targeted `/{project}:clarify`
+/// walk targets, which its step 6 asks alone (022 task 69): the session's
+/// `scenario-path`, read with the parse the feature's scenario scan uses, each
+/// entry shaped as a `scenario-open-questions` entry so its request names that
+/// file as `scenario-path`. The path must name a file directly in the targeted
+/// feature's `scenarios/`, the file a request built from the entry names, and
+/// stay in the project (`BE-INPUT-004`).
+///
+/// # Errors
+///
+/// [`PayloadError::ScenarioUnreadable`] when the session names no
+/// `scenario-path`, names one outside the feature's `scenarios/`, or one that
+/// cannot be read, or names a feature that is no feature argument;
+/// [`PayloadError::PathOutsideProject`] when the path, or a link under the
+/// feature's directory, leaves the project; [`PayloadError::ConfigUnreadable`]
+/// when the project config cannot be read.
+pub(crate) fn targeted_scenario_questions(
+    context: &Map<String, Value>,
+    repo: &Path,
+) -> Result<Vec<Value>, PayloadError> {
+    let path = context
+        .get("scenario-path")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let unreadable = |reason: String| PayloadError::ScenarioUnreadable {
+        path: path.to_string(),
+        reason,
+    };
+    if path.is_empty() {
+        return Err(unreadable(
+            "the session targets a scenario but names no scenario-path".into(),
+        ));
+    }
+    let feature = context
+        .get("feature")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let root = crate::schema::paths::Paths::load(repo)?.specs_root;
+    crate::primitives::validate_feature_argument(repo, &root, feature).map_err(
+        |err| match err {
+            crate::primitives::PrimitiveError::InvalidPath { path, .. } => {
+                PayloadError::PathOutsideProject { path }
+            }
+            other => unreadable(other.to_string()),
+        },
+    )?;
+    let dir = format!("{root}/{feature}/scenarios/");
+    let Some(name) = path
+        .strip_prefix(&dir)
+        .filter(|name| !name.is_empty() && !name.contains(['/', '\\']))
+    else {
+        return Err(unreadable(format!(
+            "not a scenario of `{feature}`, whose scenarios are in `{dir}`"
+        )));
+    };
+    let file = crate::primitives::contained_path(repo, path).map_err(|_| {
+        PayloadError::PathOutsideProject {
+            path: path.to_string(),
+        }
+    })?;
+    let questions = crate::primitives::read_spec::scenario_file_questions(&file, name)
+        .map_err(|err| unreadable(err.to_string()))?;
+    Ok(questions
+        .into_iter()
+        .map(|question| serde_json::to_value(question).unwrap_or(Value::Null))
+        .collect())
+}
 
 /// Resolve the question an `askClarifyQuestion` round trip carries. The
 /// question the walker seeded under [`CLARIFY_QUESTION_KEY`] wins — the
@@ -2526,7 +2610,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2561,7 +2646,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2612,7 +2698,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2657,7 +2744,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2700,7 +2788,8 @@ mod tests {
                 | PayloadError::RequestListsUnwritable { .. }
                 | PayloadError::ConfigUnreadable(_)
                 | PayloadError::InvalidCommandName(_)
-                | PayloadError::PathOutsideProject { .. }),
+                | PayloadError::PathOutsideProject { .. }
+                | PayloadError::ScenarioUnreadable { .. }),
             ) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
@@ -2814,7 +2903,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2862,7 +2952,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2909,7 +3000,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2968,7 +3060,8 @@ mod tests {
             | PayloadError::RequestListsUnwritable { .. }
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
-            | PayloadError::PathOutsideProject { .. }) => {
+            | PayloadError::PathOutsideProject { .. }
+            | PayloadError::ScenarioUnreadable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }

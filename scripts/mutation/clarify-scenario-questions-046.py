@@ -2,9 +2,10 @@
 clarify` walk asks the scenarios' open questions after the spec body's, each
 request naming the scenario file its answer goes to as `scenario-path`, the
 file `read-spec` listed the scenario under, without merging them into the
-body's list, and a scenario-targeted walk asks the body's list alone. Each
-mutation drops, moves, merges, rebuilds or widens one part of that rule; a test
-kills each.
+body's list. Each mutation drops, moves, merges, rebuilds or widens one part of
+that rule; a test kills each. A scenario-targeted walk asks its own scenario's
+questions alone, 022 task 69's rule, whose mutations are
+scripts/mutation/exec-clarify-branches-022.py.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/clarify-scenario-questions-046.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -33,13 +34,6 @@ MUTATIONS = [
         'interpreter::tests::an_exec_clarify_asks_each_scenario_question_after_the_bodys_naming_its_file',
     ),
     (
-        'M3 a scenario-targeted walk asks the scenario questions too',
-        'src/interpreter/mod.rs',
-        '        if !scenario_targeted\n            && let Some(Value::Array(scenarios)) = self.context.get("scenario-open-questions")\n',
-        '        if let Some(Value::Array(scenarios)) = self.context.get("scenario-open-questions")\n',
-        'interpreter::tests::a_scenario_targeted_exec_clarify_asks_no_scenario_question',
-    ),
-    (
         "M4 a scenario question's request names no file",
         'src/interpreter/payload.rs',
         '                    .and_then(|file| scenario_file(spec_path, file)),\n',
@@ -63,8 +57,8 @@ MUTATIONS = [
     (
         "M8 read-spec names a scenario's file by its slug",
         'src/primitives/read_spec.rs',
-        '                    file: name.clone(),\n',
-        '                    file: format!("{slug}.md"),\n',
+        '            file: name.to_string(),\n',
+        '            file: format!("{slug}.md"),\n',
         'primitives::read_spec::tests::scenario_questions_name_the_file_the_listing_names interpreter::payload::tests::ask_clarify_question_names_the_file_read_spec_listed',
     ),
     (

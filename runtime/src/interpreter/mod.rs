@@ -41,18 +41,22 @@
 //! follow. A primitive with an `apply` argument previews before the gate and
 //! writes after it, so the step after prune.md's gate performs the reduction
 //! the operator confirmed. The binding is an argument, never a context key,
-//! so no extension payload carries it. A denied gate ends the walk.
+//! so no extension payload carries it. `/clarify`'s step-3 confirmation, which
+//! a `set-status` step asks rather than a gate step, binds none: it authorizes
+//! the revert alone. A denied gate ends the walk.
 //!
 //! # Stops
 //!
-//! A primitive's domain outcome is merged and the walk goes on, but three
+//! A primitive's domain outcome is merged and the walk goes on, but these
 //! stops end it with a clean `complete` whose result carries `halted`
 //! (`{step, primitive}`) beside fields of their own: a blocked
-//! `check-review-gate`, an unchecked box at `/implement`'s step 9, and, read
-//! before `/implement`'s step 1, a spec that is `draft`, `clarified` or
-//! `done`, which step 4 stops on. Under `/implement` each `set-status` step
-//! binds its own transition. The module [`stops`] states the rules (022
-//! tasks 66 and 67).
+//! `check-review-gate`, an unchecked box at `/implement`'s step 9, read
+//! before `/implement`'s step 1 a spec that is `draft`, `clarified` or
+//! `done`, which step 4 stops on, and a `/clarify` branch that stops after
+//! its step 6. Under `/implement` and `/clarify` each `set-status` step
+//! binds its own transition, and a `/clarify` walk dispatches only the steps
+//! its branch and target walk. The module [`stops`] states the rules (022
+//! tasks 66, 67 and 69).
 //!
 //! At the end of the procedure the walker emits `complete`. Operational
 //! errors halt the walk and emit an `error` envelope before returning.
@@ -148,6 +152,28 @@ pub struct Walker<'a, R: BufRead, W: Write> {
     /// The command file's repo-relative path, `/`-separated: the `file` of an
     /// error's location ([`ErrorLocation`] says a payload path is repo-relative).
     command_file: String,
+    /// A `/clarify` walk's target and branch ([`stops`]); `None` for every
+    /// other command.
+    clarify: Option<ClarifyWalk>,
+}
+
+/// What a `/clarify` walk knows of its branches (022 task 69; [`stops`]).
+struct ClarifyWalk {
+    /// Whether the session targets a scenario, which walks steps 1, 6 and 14.
+    scenario_targeted: bool,
+    /// The branch step 2 took, with that step's label; `None` until its
+    /// `read-spec` result names one. A branch that stops holds its message
+    /// under the project's namespace.
+    branch: Option<(stops::ClarifyBranch, String)>,
+}
+
+/// Whether a walk's session targets a scenario: it names a non-empty
+/// `scenario`.
+fn scenario_targeted(context: &Map<String, Value>) -> bool {
+    context
+        .get("scenario")
+        .and_then(Value::as_str)
+        .is_some_and(|slug| !slug.is_empty())
 }
 
 /// Top-level outcome of [`Walker::run`].
@@ -187,6 +213,10 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             derive_analyze_seeds(&mut context, &repo)?;
         }
         let seeded_keys = context.keys().cloned().collect();
+        let clarify = (procedure.command == "clarify").then(|| ClarifyWalk {
+            scenario_targeted: scenario_targeted(&context),
+            branch: None,
+        });
         Ok(Self {
             procedure,
             repo,
@@ -199,6 +229,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             rules: None,
             gate_confirmed: false,
             command_file: format!("framework/commands/{}.md", procedure.command),
+            clarify,
         })
     }
 
@@ -234,6 +265,29 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
     }
 
     fn handle_step(&mut self, step: &Step) -> std::io::Result<Option<WalkOutcome>> {
+        // A `/clarify` walk dispatches only the steps its target and branch
+        // walk, and binds each `set-status` step's own transition (022 task
+        // 69; [`stops`]).
+        let mut bound = None;
+        if let Some(walk) = &self.clarify {
+            let branch = walk.branch.as_ref().map(|(branch, ..)| branch);
+            match stops::clarify_step(walk.scenario_targeted, branch, step) {
+                stops::ClarifyStep::Walk => {}
+                stops::ClarifyStep::Skip(reason) => return self.skip_step(step, reason),
+                stops::ClarifyStep::Revert { from, questions } => {
+                    if let Some(outcome) = self.ask_to_revert(step, from, questions)? {
+                        return Ok(Some(outcome));
+                    }
+                    bound = Some(stops::StatusStep::Bind { from, to: "draft" });
+                }
+                stops::ClarifyStep::Advance => {
+                    bound = Some(stops::StatusStep::Bind {
+                        from: "draft",
+                        to: "clarified",
+                    });
+                }
+            }
+        }
         // Gate convention (see the module docs): a `gate-confirm` primitive
         // step blocks by virtue of the primitive; the prose phrase trigger
         // is a fallback for steps with no dispatch. Primitive/extension
@@ -249,7 +303,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 if name == "gate-confirm" {
                     return self.handle_gate(number, prose);
                 }
-                self.handle_primitive(number, name, prose, *location)
+                self.handle_primitive(number, name, prose, *location, bound)
             }
             Step::Extension {
                 number,
@@ -306,6 +360,39 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         }
         for line in session_report_lines(name, &result) {
             self.emit_progress(line, Some(step_label.to_owned()), Some(name.into()))?;
+        }
+        // A feature-targeted `/clarify` walk takes its branch from step 2's
+        // `read-spec` result itself, never the merged context, whose seeded
+        // keys a result never replaces (022 task 69).
+        if name == "read-spec"
+            && self
+                .clarify
+                .as_ref()
+                .is_some_and(|walk| !walk.scenario_targeted)
+        {
+            let feature = self
+                .context
+                .get("feature")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let branch = match stops::clarify_branch_of(&result, feature) {
+                // A branch that stops names commands under the project's
+                // namespace, read here, so a config that cannot be read halts
+                // the walk before step 6 asks anything (`CFG-ENV-008`).
+                Some(stops::ClarifyBranch::Stop { status, message }) => {
+                    match self.project_namespace(location)? {
+                        Ok(project) => Some(stops::ClarifyBranch::Stop {
+                            status,
+                            message: message.replace("{project}", &project),
+                        }),
+                        Err(outcome) => return Ok(Some(outcome)),
+                    }
+                }
+                other => other,
+            };
+            if let Some(walk) = &mut self.clarify {
+                walk.branch = branch.map(|branch| (branch, step_label.to_owned()));
+            }
         }
         let stop = stop_prose.and_then(|prose| stops::domain_stop(name, prose, &result));
         self.merge_primitive_result(name, result);
@@ -386,21 +473,9 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         let Some(message) = stops::step_four_message(&status, feature) else {
             return Ok(None);
         };
-        // The namespace the messages name commands under, as
-        // `check-review-gate`'s do; a config that cannot be read halts the
-        // walk naming it (`CFG-ENV-008`).
-        let project = match crate::host::Host::load(&self.repo) {
-            Ok(host) => host.project,
-            Err(err) => {
-                let code = "config-unreadable".to_string();
-                let message = err.to_string();
-                self.emit_error(
-                    code.clone(),
-                    message.clone(),
-                    Some(self.error_location(location)),
-                )?;
-                return Ok(Some(WalkOutcome::Errored { code, message }));
-            }
+        let project = match self.project_namespace(location)? {
+            Ok(project) => project,
+            Err(outcome) => return Ok(Some(outcome)),
         };
         self.emit_progress(
             format!("the spec is `{status}`: step {label} stops the walk before any step runs"),
@@ -416,17 +491,101 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         self.emit_halted(&label, &name, fields)
     }
 
+    /// The namespace a stop's message names commands under, as
+    /// `check-review-gate`'s do: the config's `[host] project`. A config that
+    /// cannot be read halts the walk with an error located at the step
+    /// `location` spans, naming the file (`CFG-ENV-008`).
+    fn project_namespace(
+        &mut self,
+        location: crate::schema::procedure::SourceRange,
+    ) -> std::io::Result<Result<String, WalkOutcome>> {
+        match crate::host::Host::load(&self.repo) {
+            Ok(host) => Ok(Ok(host.project)),
+            Err(err) => {
+                let code = "config-unreadable".to_string();
+                let message = err.to_string();
+                self.emit_error(
+                    code.clone(),
+                    message.clone(),
+                    Some(self.error_location(location)),
+                )?;
+                Ok(Err(WalkOutcome::Errored { code, message }))
+            }
+        }
+    }
+
+    /// Pass over a step a `/clarify` walk does not walk, saying why: a
+    /// dispatching step and a gate name what is not done, and a plain prose
+    /// step, which does nothing under the walker, passes silently (022 task
+    /// 69).
+    fn skip_step(&mut self, step: &Step, reason: &str) -> std::io::Result<Option<WalkOutcome>> {
+        let (number, message, primitive) = match step {
+            Step::Primitive { number, name, .. } => (
+                number,
+                format!("skipping `{name}`: {reason}"),
+                Some(name.clone()),
+            ),
+            Step::Extension {
+                number, identifier, ..
+            } => (number, format!("skipping `{identifier}`: {reason}"), None),
+            Step::Prose { number, text, .. } => {
+                if !text.to_lowercase().contains(GATE_TRIGGER) {
+                    return Ok(None);
+                }
+                (number, format!("skipping the gate: {reason}"), None)
+            }
+        };
+        self.emit_progress(message, Some(format_step_number(number)), primitive)?;
+        Ok(None)
+    }
+
+    /// `/clarify`'s step 3 on the recovery branch: say why, then ask, as the
+    /// step says, before its `set-status` reverts the spec from `from` to
+    /// `draft`. A denial ends the walk as a denied gate does, having written
+    /// nothing. A confirmation binds no `apply`, so the walk after the revert
+    /// is the one a `draft` spec takes (022 task 69).
+    fn ask_to_revert(
+        &mut self,
+        step: &Step,
+        from: &str,
+        questions: u64,
+    ) -> std::io::Result<Option<WalkOutcome>> {
+        let (number, prose) = match step {
+            Step::Primitive { number, prose, .. } | Step::Extension { number, prose, .. } => {
+                (number, prose.as_str())
+            }
+            Step::Prose { number, text, .. } => (number, text.as_str()),
+        };
+        self.emit_progress(
+            format!(
+                "the spec is `{from}` with {questions} open question(s) in its body: step {} \
+                 asks to revert it to `draft`",
+                format_step_number(number)
+            ),
+            Some(format_step_number(number)),
+            Some("set-status".into()),
+        )?;
+        let (gate, confirmed) = self.ask_gate(number, prose)?;
+        if confirmed {
+            return Ok(None);
+        }
+        self.deny_gate(&gate)
+    }
+
+    /// Dispatch a primitive step, with `bound` the transition a `/clarify`
+    /// `set-status` step binds in place of the session's (022 task 69).
     fn handle_primitive(
         &mut self,
         number: &StepNumber,
         name: &str,
         prose: &str,
         location: crate::schema::procedure::SourceRange,
+        bound: Option<stops::StatusStep>,
     ) -> std::io::Result<Option<WalkOutcome>> {
         let step_label = format_step_number(number);
         // `/implement`'s two `set-status` steps each bind their own transition
-        // (022 task 66; [`stops`]).
-        let transition =
+        // (022 task 66; [`stops`]), as `/clarify`'s do through `bound`.
+        let transition = bound.or_else(|| {
             (name == "set-status" && self.procedure.command == "implement").then(|| {
                 // Only step 4 reads the status: a confirmed gate's step binds
                 // `in-progress` → `done` whatever it is.
@@ -434,7 +593,8 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                     .then(|| stops::spec_status(&self.repo, &self.context))
                     .flatten();
                 stops::implement_status_step(self.gate_confirmed, status.as_deref())
-            });
+            })
+        });
         if transition == Some(stops::StatusStep::Skip) {
             self.emit_progress(
                 format!("skipping `{name}`: the spec is already in-progress"),
@@ -660,10 +820,22 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         if identifier == ASSESS_SPEC_QUALITY {
             return self.handle_assessments(number, prose);
         }
-        if identifier == ASK_CLARIFY_QUESTION
-            && let Some(questions) = self.clarify_questions()
-        {
-            return self.handle_clarify_questions(number, prose, questions);
+        if identifier == ASK_CLARIFY_QUESTION {
+            let questions = match self.clarify_questions() {
+                Ok(questions) => questions,
+                Err(err) => {
+                    let code = err.code().to_string();
+                    let message = err.to_string();
+                    self.emit_error(code.clone(), message.clone(), None)?;
+                    return Ok(Some(WalkOutcome::Errored { code, message }));
+                }
+            };
+            if let Some(questions) = questions {
+                if let Some(outcome) = self.handle_clarify_questions(number, prose, questions)? {
+                    return Ok(Some(outcome));
+                }
+                return self.end_a_stop_branch();
+            }
         }
         let response = match self.exchange(identifier, prose)? {
             Ok(response) => response,
@@ -882,29 +1054,66 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         (asked, reused)
     }
 
-    /// The questions `/clarify` step 6 asks, in order: `read-spec`'s
-    /// `open-questions`, then, on a feature-targeted walk, its
-    /// `scenario-open-questions`, each naming the scenario that carries it,
-    /// so the run resolves the scenarios' questions after the spec body's
-    /// (spec 046, AC33). A scenario-targeted walk, whose session names a
-    /// `scenario`, asks the body's list alone, as before. `None` when no step
+    /// The questions `/clarify` step 6 asks, in order. A scenario-targeted
+    /// walk, whose session names a `scenario`, asks that scenario's own,
+    /// read from its `scenario-path` ([`payload::targeted_scenario_questions`];
+    /// 022 task 69). A feature-targeted walk asks `read-spec`'s
+    /// `open-questions`, then its `scenario-open-questions`, each naming the
+    /// scenario that carries it, so the run resolves the scenarios' questions
+    /// after the spec body's (spec 046, AC33), except on a branch that stops,
+    /// which asks the scenarios' alone (022 task 69). `None` when no step
     /// produced `open-questions`, which leaves the single request.
-    fn clarify_questions(&self) -> Option<Vec<Value>> {
+    ///
+    /// # Errors
+    ///
+    /// A targeted scenario that cannot be read, as
+    /// [`payload::targeted_scenario_questions`] says.
+    fn clarify_questions(&self) -> Result<Option<Vec<Value>>, payload::PayloadError> {
+        let walk = self.clarify.as_ref();
+        if walk.is_some_and(|walk| walk.scenario_targeted) {
+            return payload::targeted_scenario_questions(&self.context, &self.repo).map(Some);
+        }
+        if let Some((stops::ClarifyBranch::Stop { .. }, ..)) = walk.and_then(|w| w.branch.as_ref())
+        {
+            let scenarios = match self.context.get("scenario-open-questions") {
+                Some(Value::Array(scenarios)) => scenarios.clone(),
+                _ => Vec::new(),
+            };
+            return Ok(Some(scenarios));
+        }
         let Some(Value::Array(body)) = self.context.get("open-questions") else {
-            return None;
+            return Ok(None);
         };
         let mut questions = body.clone();
-        let scenario_targeted = self
-            .context
-            .get("scenario")
-            .and_then(Value::as_str)
-            .is_some_and(|slug| !slug.is_empty());
-        if !scenario_targeted
-            && let Some(Value::Array(scenarios)) = self.context.get("scenario-open-questions")
-        {
+        if let Some(Value::Array(scenarios)) = self.context.get("scenario-open-questions") {
             questions.extend(scenarios.iter().cloned());
         }
-        Some(questions)
+        Ok(Some(questions))
+    }
+
+    /// End a `/clarify` walk whose step 2 took a branch that stops, once its
+    /// step 6 has asked the scenarios' questions: a clean `complete` whose
+    /// `halted` names step 2's `read-spec`, beside the spec's `status` and the
+    /// Gate table's `message`, its commands named under the config's
+    /// `[host] project` (022 task 69; [`stops`]). Any other walk goes on.
+    fn end_a_stop_branch(&mut self) -> std::io::Result<Option<WalkOutcome>> {
+        let Some((stops::ClarifyBranch::Stop { status, message }, label)) =
+            self.clarify.as_ref().and_then(|walk| walk.branch.clone())
+        else {
+            return Ok(None);
+        };
+        self.emit_progress(
+            format!(
+                "the spec is `{status}`: step {label}'s branch stops the walk after the \
+                 scenarios' questions"
+            ),
+            Some(label.clone()),
+            Some("read-spec".into()),
+        )?;
+        let mut fields = Map::new();
+        fields.insert("status".into(), Value::String(status.into()));
+        fields.insert("message".into(), Value::String(message));
+        self.emit_halted(&label, "read-spec", fields)
     }
 
     /// `/clarify` step 6: one `askClarifyQuestion` round trip per open
@@ -1119,6 +1328,23 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         number: &StepNumber,
         prose: &str,
     ) -> std::io::Result<Option<WalkOutcome>> {
+        let (gate, confirmed) = self.ask_gate(number, prose)?;
+        if confirmed {
+            // A gate exists to authorize the writes after it, so a confirmed
+            // one binds `apply` for every later primitive. Without it, a
+            // primitive that previews unless told to apply — `prune-tasks` at
+            // prune.md step 8 — would preview a second time, and the walk
+            // would complete having written nothing.
+            self.gate_confirmed = true;
+            Ok(None)
+        } else {
+            self.deny_gate(&gate)
+        }
+    }
+
+    /// Ask the gate at the step numbered `number`, its prompt `prose`, and
+    /// await the host's answer: the gate's id and whether it was confirmed.
+    fn ask_gate(&mut self, number: &StepNumber, prose: &str) -> std::io::Result<(String, bool)> {
         let request_id = self.fresh_request_id();
         let gate = format!("step-{}", format_step_number(number));
         self.emit_gate_confirm(&gate, &request_id, prose)?;
@@ -1131,19 +1357,14 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             Some(format_step_number(number)),
             None,
         )?;
-        if confirmed {
-            // A gate exists to authorize the writes after it, so a confirmed
-            // one binds `apply` for every later primitive. Without it, a
-            // primitive that previews unless told to apply — `prune-tasks` at
-            // prune.md step 8 — would preview a second time, and the walk
-            // would complete having written nothing.
-            self.gate_confirmed = true;
-            Ok(None)
-        } else {
-            // Denial is a clean exit per §partial-failure-semantics.
-            self.emit_complete_with(serde_json::json!({ "confirmed": false, "gate": gate }))?;
-            Ok(Some(WalkOutcome::Complete))
-        }
+        Ok((gate, confirmed))
+    }
+
+    /// End the walk on the denied `gate`: a clean exit per
+    /// §partial-failure-semantics.
+    fn deny_gate(&mut self, gate: &str) -> std::io::Result<Option<WalkOutcome>> {
+        self.emit_complete_with(serde_json::json!({ "confirmed": false, "gate": gate }))?;
+        Ok(Some(WalkOutcome::Complete))
     }
 
     fn fresh_request_id(&mut self) -> String {
@@ -3983,7 +4204,31 @@ mod tests {
         seeds: &[(&str, Value)],
         responses: &str,
     ) -> (WalkOutcome, Vec<Value>, Map<String, Value>) {
+        walk_clarify_in(seeds, responses, |_| {})
+    }
+
+    /// A scenario carrying two open questions.
+    const SCENARIO_WITH_QUESTIONS: &str = "---\nsection: \"x\"\n---\n\n# retry\n\n\
+         ## Open Questions\n\n- What limit?\n- How long?\n\n## Resolved Questions\n\n*None yet.*\n";
+
+    /// [`walk_clarify_seeded`] over the `analyze_repo` spec with two
+    /// scenarios, `retry` carrying [`SCENARIO_WITH_QUESTIONS`] and `other` one
+    /// question of its own, after `setup` has changed the repo.
+    fn walk_clarify_in(
+        seeds: &[(&str, Value)],
+        responses: &str,
+        setup: impl FnOnce(&Path),
+    ) -> (WalkOutcome, Vec<Value>, Map<String, Value>) {
         let repo = analyze_repo(None);
+        let scenarios = repo.path().join("specs/001-x/scenarios");
+        std::fs::create_dir_all(&scenarios).unwrap();
+        std::fs::write(scenarios.join("retry.md"), SCENARIO_WITH_QUESTIONS).unwrap();
+        std::fs::write(
+            scenarios.join("other.md"),
+            "# other\n\n## Open Questions\n\n- Whose?\n",
+        )
+        .unwrap();
+        setup(repo.path());
         let procedure = Procedure {
             command: "clarify".into(),
             steps: vec![Step::Extension {
@@ -4116,30 +4361,109 @@ mod tests {
         );
     }
 
-    /// A scenario-targeted clarify asks the body's list alone, as before:
-    /// the other scenarios' questions are a feature-targeted run's to walk.
+    /// A scenario-targeted clarify asks its own scenario's open questions
+    /// alone, read from the scenario's file, each naming that file, as
+    /// `clarify.md` steps 1, 6 and 14 say: neither the spec body's nor another
+    /// scenario's, whatever the context holds (022 task 69).
     #[test]
-    fn a_scenario_targeted_exec_clarify_asks_no_scenario_question() {
+    fn a_scenario_targeted_exec_clarify_asks_its_own_scenarios_questions_alone() {
+        let responses = [
+            llm_response(1, "{\"answer\":\"first\"}"),
+            llm_response(2, "{\"answer\":\"second\"}"),
+        ]
+        .concat();
         let (outcome, envelopes, _) = walk_clarify_seeded(
             &[
                 ("scenario", Value::String("retry".into())),
+                (
+                    "scenario-path",
+                    Value::String("specs/001-x/scenarios/retry.md".into()),
+                ),
                 (
                     "open-questions",
                     serde_json::json!([{ "text": "Which store?" }]),
                 ),
                 (
                     "scenario-open-questions",
-                    serde_json::json!([{ "scenario": "retry", "file": "retry.md", "text": "What limit?" }]),
+                    serde_json::json!([{ "scenario": "other", "file": "other.md", "text": "Whose?" }]),
                 ),
             ],
-            &llm_response(1, "{\"answer\":\"first\"}"),
+            &responses,
         );
-        assert_eq!(outcome, WalkOutcome::Complete);
-        let asked: Vec<&str> = requests(&envelopes)
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let sent = requests(&envelopes);
+        let asked: Vec<&str> = sent
             .iter()
             .map(|envelope| envelope["request"]["question"]["text"].as_str().unwrap())
             .collect();
-        assert_eq!(asked, ["Which store?"], "{envelopes:?}");
+        assert_eq!(asked, ["What limit?", "How long?"], "{envelopes:?}");
+        for request in sent {
+            assert_eq!(
+                request["request"]["question"]["scenario-path"],
+                "specs/001-x/scenarios/retry.md"
+            );
+        }
+    }
+
+    /// A scenario-targeted clarify whose scenario cannot be read halts before
+    /// step 6 asks anything, naming the path: a session naming no file, a file
+    /// outside the feature's `scenarios/`, a missing file, and one that leaves
+    /// the project each halt, never reading as a scenario with no question.
+    #[test]
+    fn a_scenario_targeted_exec_clarify_halts_on_a_scenario_it_cannot_read() {
+        for (path, reason) in [
+            (None, "names no scenario-path"),
+            (Some("specs/001-x/retry.md"), "not a scenario of `001-x`"),
+            (
+                Some("specs/002-y/scenarios/retry.md"),
+                "not a scenario of `001-x`",
+            ),
+            (Some("specs/001-x/scenarios/gone.md"), "No such file"),
+        ] {
+            let mut seeds = vec![("scenario", Value::String("retry".into()))];
+            if let Some(path) = path {
+                seeds.push(("scenario-path", Value::String(path.into())));
+            }
+            let (outcome, envelopes, _) = walk_clarify_seeded(&seeds, "");
+            let WalkOutcome::Errored { code, message } = outcome else {
+                panic!("{path:?}: expected the walk to halt, got {outcome:?}: {envelopes:?}");
+            };
+            assert_eq!(code, "scenario-unreadable", "{path:?}: {message}");
+            assert!(message.contains(reason), "{path:?}: {message}");
+            assert!(requests(&envelopes).is_empty(), "{path:?}: {envelopes:?}");
+        }
+    }
+
+    /// A targeted scenario that is a link leaving the project is never read:
+    /// the walk halts with `path-outside-project` before step 6 asks
+    /// anything (`BE-INPUT-004`).
+    #[cfg(unix)]
+    #[test]
+    fn a_scenario_targeted_exec_clarify_reads_no_scenario_that_leaves_the_project() {
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("away.md"), SCENARIO_WITH_QUESTIONS).unwrap();
+        let (outcome, envelopes, _) = walk_clarify_in(
+            &[
+                ("scenario", Value::String("away".into())),
+                (
+                    "scenario-path",
+                    Value::String("specs/001-x/scenarios/away.md".into()),
+                ),
+            ],
+            "",
+            |repo| {
+                std::os::unix::fs::symlink(
+                    outside.path().join("away.md"),
+                    repo.join("specs/001-x/scenarios/away.md"),
+                )
+                .unwrap();
+            },
+        );
+        let WalkOutcome::Errored { code, message } = outcome else {
+            panic!("expected the walk to halt, got {outcome:?}: {envelopes:?}");
+        };
+        assert_eq!(code, "path-outside-project", "{message}");
+        assert!(requests(&envelopes).is_empty(), "{envelopes:?}");
     }
 
     /// With every question resolved there is nothing to ask: the step sends
@@ -6290,6 +6614,499 @@ mod tests {
         assert!(
             envelopes.last().unwrap()["result"].get("halted").is_none(),
             "{envelopes:?}"
+        );
+    }
+
+    // --- 022 task 69: `/clarify`'s branches and its two transitions ---------
+
+    /// A committed one-spec repo at `status`, under the command namespace
+    /// `acme`, its body holding the open question "Which store?" when
+    /// `body_question`, and its scenario `retry` holding "What limit?".
+    fn clarify_repo(status: &str, body_question: bool) -> tempfile::TempDir {
+        use crate::primitives::git_fixture::{commit_all, write};
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        let questions = if body_question {
+            "- Which store?\n"
+        } else {
+            "*None — all resolved.*\n"
+        };
+        write(
+            &tmp.path().join("specs/007-gate/spec.md"),
+            &format!(
+                "---\nstatus: {status}\ndependencies: []\n---\n\n# 007 — Gate\n\n\
+                 ## Acceptance Criteria\n\n- [ ] AC1: The walk reads this spec.\n\n\
+                 ## Open Questions\n\n{questions}\n## Resolved Questions\n\n*None yet.*\n"
+            ),
+        );
+        write(
+            &tmp.path().join("specs/007-gate/scenarios/retry.md"),
+            "---\nsection: \"Acceptance Criteria\"\n---\n\n# retry\n\n\
+             ## Open Questions\n\n- What limit?\n",
+        );
+        name_namespace(tmp.path());
+        commit_all(&repository, "begin");
+        tmp
+    }
+
+    /// Walk a `/clarify` procedure of `steps` over `repo`, the session
+    /// targeting `007-gate` with `seeds` beside it, reading `responses`.
+    fn walk_clarify_steps(
+        steps: Vec<Step>,
+        repo: &Path,
+        seeds: &[(&str, &str)],
+        responses: &str,
+    ) -> (WalkOutcome, Vec<Value>) {
+        let procedure = Procedure {
+            command: "clarify".into(),
+            steps,
+        };
+        let mut context = ctx_with_feature("007-gate");
+        context.insert("path".into(), Value::String("specs/007-gate".into()));
+        for (key, value) in seeds {
+            context.insert((*key).into(), Value::String((*value).into()));
+        }
+        let mut reader = Cursor::new(responses.to_string());
+        let mut writer: Vec<u8> = Vec::new();
+        let mut walker = Walker::new(
+            &procedure,
+            repo.to_path_buf(),
+            context,
+            &mut reader,
+            &mut writer,
+        )
+        .unwrap();
+        let outcome = walker.run().unwrap();
+        let envelopes = std::str::from_utf8(&writer)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        (outcome, envelopes)
+    }
+
+    /// The real `framework/commands/clarify.md`'s steps.
+    fn real_clarify_steps() -> Vec<Step> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/clarify.md");
+        let source = std::fs::read_to_string(&path).unwrap();
+        crate::parser::parse(&source, "clarify").unwrap().steps
+    }
+
+    fn gate_response(n: u32, confirmed: bool) -> String {
+        format!(
+            "{{\"type\":\"gate-response\",\"request-id\":\"req-{n}\",\"confirmed\":{confirmed}}}\n"
+        )
+    }
+
+    /// The text of each question the walk asked, in order.
+    fn asked(envelopes: &[Value]) -> Vec<&str> {
+        requests(envelopes)
+            .iter()
+            .map(|envelope| envelope["request"]["question"]["text"].as_str().unwrap())
+            .collect()
+    }
+
+    /// Each primitive the walk dispatched, in order.
+    fn dispatches(envelopes: &[Value]) -> Vec<&str> {
+        envelopes
+            .iter()
+            .filter(|e| {
+                e["message"]
+                    .as_str()
+                    .is_some_and(|m| m.starts_with("dispatching primitive"))
+            })
+            .filter_map(|e| e["primitive"].as_str())
+            .collect()
+    }
+
+    fn clarify_status(repo: &Path) -> String {
+        crate::primitives::prune_tasks::read_status(
+            &repo.join("specs/007-gate"),
+            "specs",
+            "007-gate",
+        )
+        .unwrap()
+    }
+
+    const RECOVERY_PROSE: &str = "Recovery-branch revert (only when step 2 took the recovery \
+         branch): on the user's confirmation, invoke `set-status` (from the current status, to \
+         `draft`).";
+    const ADVANCE_PROSE: &str =
+        "Invoke `set-status` to flip the spec frontmatter's status from `draft` to `clarified`.";
+
+    fn ask_step() -> Step {
+        Step::Extension {
+            number: StepNumber(vec![6]),
+            identifier: "askClarifyQuestion".into(),
+            prose: "Resolve open questions one at a time.".into(),
+            location: loc(),
+        }
+    }
+
+    /// The real `clarify.md` reaches step 6 on a spec at any status, where
+    /// its step 3's `set-status` halted every walk with
+    /// `primitive-args-mismatch` before a question was asked (046 task 11's
+    /// probe): each walk asks the scenario's question, and none dispatches
+    /// `set-status` before it (022 task 69).
+    #[test]
+    fn every_walk_of_the_real_clarify_md_reaches_step_six() {
+        for status in ["draft", "in-progress", "done"] {
+            let tmp = clarify_repo(status, false);
+            let responses = [
+                llm_response(1, "{\"answer\":\"sixty\"}"),
+                gate_response(2, false),
+            ]
+            .concat();
+            let (_, envelopes) =
+                walk_clarify_steps(real_clarify_steps(), tmp.path(), &[], &responses);
+            assert_eq!(
+                asked(&envelopes),
+                ["What limit?"],
+                "{status}: {envelopes:?}"
+            );
+            let first_request = envelopes
+                .iter()
+                .position(|e| e["type"] == "llm-request")
+                .unwrap();
+            assert!(
+                !dispatches(&envelopes[..first_request]).contains(&"set-status"),
+                "{status}: {envelopes:?}"
+            );
+        }
+    }
+
+    /// A spec `clarified`, `planned` or `in-progress` with no body question,
+    /// or a `done` one whatever its body holds, asks the scenarios' questions
+    /// alone at step 6 and ends the walk there: a clean `complete` naming
+    /// step 2's `read-spec` in `halted`, with the status and the Gate table's
+    /// message under the project's namespace, having asked no gate, written
+    /// no status and dispatched none of steps 3–5 (022 task 69).
+    #[test]
+    fn a_stop_branch_of_the_real_clarify_md_asks_the_scenarios_questions_and_ends_there() {
+        let cases = [
+            (
+                "clarified",
+                false,
+                "Spec is already `clarified`. Run `/acme:plan` to create the technical plan.",
+            ),
+            (
+                "planned",
+                false,
+                "Spec is already `planned`. Run `/acme:implement` to continue implementation.",
+            ),
+            (
+                "in-progress",
+                false,
+                "Spec is already `in-progress`. Run `/acme:implement` to continue implementation.",
+            ),
+            (
+                "done",
+                true,
+                "`007-gate` is `done` for what it specifies; this request is not part of it. \
+                 Run `/acme:amend` to capture this as a scenario instead.",
+            ),
+        ];
+        for (status, body_question, message) in cases {
+            let tmp = clarify_repo(status, body_question);
+            let before = snapshot(&tmp.path().join("specs"));
+            let (outcome, envelopes) = walk_clarify_steps(
+                real_clarify_steps(),
+                tmp.path(),
+                &[("from", "draft"), ("to", "clarified")],
+                &llm_response(1, "{\"answer\":\"sixty\"}"),
+            );
+            assert_eq!(outcome, WalkOutcome::Complete, "{status}: {envelopes:?}");
+            let last = envelopes.last().unwrap();
+            assert_eq!(last["type"], "complete", "{status}: {last}");
+            assert_eq!(
+                last["result"]["halted"],
+                serde_json::json!({ "step": "2", "primitive": "read-spec" }),
+                "{status}: {last}"
+            );
+            assert_eq!(last["result"]["status"], status, "{last}");
+            assert_eq!(last["result"]["message"], message, "{last}");
+            assert_eq!(
+                asked(&envelopes),
+                ["What limit?"],
+                "{status}: {envelopes:?}"
+            );
+            assert_eq!(
+                dispatches(&envelopes),
+                ["resolve-session", "read-spec"],
+                "{status}: {envelopes:?}"
+            );
+            assert!(
+                !envelopes.iter().any(|e| e["type"] == "gate-confirm"),
+                "{status}: {envelopes:?}"
+            );
+            assert_eq!(
+                snapshot(&tmp.path().join("specs")),
+                before,
+                "{status}: the walk wrote a file"
+            );
+        }
+    }
+
+    /// The recovery branch asks at step 3 before it reverts: declined, the
+    /// walk ends as a denied gate does, asking no question and writing
+    /// nothing (022 task 69).
+    #[test]
+    fn a_declined_recovery_of_the_real_clarify_md_writes_nothing() {
+        let tmp = clarify_repo("in-progress", true);
+        let before = snapshot(&tmp.path().join("specs"));
+        let (outcome, envelopes) = walk_clarify_steps(
+            real_clarify_steps(),
+            tmp.path(),
+            &[],
+            &gate_response(1, false),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let gate = envelopes
+            .iter()
+            .find(|e| e["type"] == "gate-confirm")
+            .unwrap();
+        assert_eq!(gate["gate"], "step-3", "{gate}");
+        assert!(
+            envelopes.iter().any(|e| e["message"]
+                == "the spec is `in-progress` with 1 open question(s) in its body: step 3 asks \
+                    to revert it to `draft`"),
+            "{envelopes:?}"
+        );
+        assert_eq!(
+            envelopes.last().unwrap()["result"],
+            serde_json::json!({ "confirmed": false, "gate": "step-3" })
+        );
+        assert!(requests(&envelopes).is_empty(), "{envelopes:?}");
+        assert!(
+            !dispatches(&envelopes).contains(&"set-status"),
+            "{envelopes:?}"
+        );
+        assert_eq!(snapshot(&tmp.path().join("specs")), before);
+    }
+
+    /// Confirmed, the recovery revert writes `draft` from the spec's own
+    /// status, never the session's `from` and `to`, only after its gate, and
+    /// the walk goes on as a `draft` spec's does, asking the body's question
+    /// and then the scenario's (022 task 69).
+    #[test]
+    fn a_confirmed_recovery_reverts_to_draft_only_after_its_confirmation() {
+        let tmp = clarify_repo("planned", true);
+        let steps = vec![
+            primitive_at(2, "read-spec", "Invoke `read-spec` and branch."),
+            primitive_at(3, "set-status", RECOVERY_PROSE),
+            ask_step(),
+        ];
+        let responses = [
+            gate_response(1, true),
+            llm_response(2, "{\"answer\":\"postgres\"}"),
+            llm_response(3, "{\"answer\":\"sixty\"}"),
+        ]
+        .concat();
+        let (outcome, envelopes) = walk_clarify_steps(
+            steps,
+            tmp.path(),
+            &[("from", "draft"), ("to", "clarified")],
+            &responses,
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let gate = envelopes
+            .iter()
+            .position(|e| e["type"] == "gate-confirm")
+            .unwrap();
+        let revert = envelopes
+            .iter()
+            .position(|e| e["message"] == "dispatching primitive `set-status`")
+            .unwrap();
+        assert!(gate < revert, "{envelopes:?}");
+        assert_eq!(clarify_status(tmp.path()), "draft");
+        assert_eq!(asked(&envelopes), ["Which store?", "What limit?"]);
+        assert!(
+            envelopes.last().unwrap()["result"].get("halted").is_none(),
+            "{envelopes:?}"
+        );
+    }
+
+    /// Step 3 dispatches nothing off the recovery branch, and step 13 writes
+    /// `draft` → `clarified` after its gate; neither reads the session's
+    /// `from` and `to`, seeded here for another transition (022 task 69).
+    #[test]
+    fn each_clarify_set_status_step_writes_its_own_transition_not_the_sessions() {
+        let tmp = clarify_repo("draft", false);
+        let steps = vec![
+            primitive_at(2, "read-spec", "Invoke `read-spec` and branch."),
+            primitive_at(3, "set-status", RECOVERY_PROSE),
+            prose_at(12, GATE_PROSE),
+            primitive_at(13, "set-status", ADVANCE_PROSE),
+        ];
+        let (outcome, envelopes) = walk_clarify_steps(
+            steps,
+            tmp.path(),
+            &[("from", "in-progress"), ("to", "done")],
+            &gate_response(1, true),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert!(
+            envelopes.iter().any(|e| e["message"]
+                == "skipping `set-status`: step 2 took no recovery branch"
+                && e["step"] == "3"),
+            "{envelopes:?}"
+        );
+        assert_eq!(
+            dispatches(&envelopes),
+            ["read-spec", "set-status"],
+            "{envelopes:?}"
+        );
+        assert_eq!(clarify_status(tmp.path()), "clarified");
+    }
+
+    /// A scenario-targeted walk of the real `clarify.md` walks steps 1, 6 and
+    /// 14 alone: it dispatches the session and wrap-up steps, asks its
+    /// scenario's question and no other, asks no gate and writes no status
+    /// (022 task 69).
+    #[test]
+    fn a_scenario_targeted_walk_of_the_real_clarify_md_walks_steps_one_six_and_fourteen() {
+        let tmp = clarify_repo("draft", true);
+        let (_, envelopes) = walk_clarify_steps(
+            real_clarify_steps(),
+            tmp.path(),
+            &[
+                ("scenario", "retry"),
+                ("scenario-path", "specs/007-gate/scenarios/retry.md"),
+            ],
+            &llm_response(1, "{\"answer\":\"sixty\"}"),
+        );
+        assert_eq!(asked(&envelopes), ["What limit?"], "{envelopes:?}");
+        assert_eq!(
+            requests(&envelopes)[0]["request"]["question"]["scenario-path"],
+            "specs/007-gate/scenarios/retry.md"
+        );
+        assert_eq!(
+            dispatches(&envelopes),
+            ["resolve-session", "lint-markdown"],
+            "{envelopes:?}"
+        );
+        let lint = envelopes
+            .iter()
+            .find(|e| e["message"] == "dispatching primitive `lint-markdown`")
+            .unwrap();
+        assert_eq!(lint["step"], "14", "{lint}");
+        assert!(
+            !envelopes.iter().any(|e| e["type"] == "gate-confirm"),
+            "{envelopes:?}"
+        );
+        assert_eq!(clarify_status(tmp.path()), "draft");
+    }
+
+    /// A feature-targeted walk passes over the scenario wrap-up, saying so.
+    #[test]
+    fn a_feature_targeted_clarify_skips_the_scenario_wrap_up() {
+        let tmp = clarify_repo("draft", false);
+        let steps = vec![primitive_at(
+            14,
+            "lint-markdown",
+            "Scenario-targeted wrap-up (scenario-targeted runs only): lint the scenario.",
+        )];
+        let (outcome, envelopes) = walk_clarify_steps(steps, tmp.path(), &[], "");
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert!(dispatches(&envelopes).is_empty(), "{envelopes:?}");
+        assert!(
+            envelopes.iter().any(|e| e["message"]
+                == "skipping `lint-markdown`: the scenario wrap-up is a scenario-targeted run's"),
+            "{envelopes:?}"
+        );
+    }
+
+    /// A host config that cannot be read halts a branch that stops at step 2,
+    /// before step 6 asks anything, with an error naming it (`CFG-ENV-008`).
+    #[test]
+    fn a_host_config_that_cannot_be_read_halts_a_clarify_stop_before_any_question() {
+        let tmp = clarify_repo("in-progress", false);
+        std::fs::write(tmp.path().join(".ductus/session.toml"), "not = [toml\n").unwrap();
+        let steps = vec![
+            primitive_at(2, "read-spec", "Invoke `read-spec` and branch."),
+            ask_step(),
+        ];
+        let (outcome, envelopes) = walk_clarify_steps(steps, tmp.path(), &[], "");
+        let WalkOutcome::Errored { code, message } = outcome else {
+            panic!("expected the walk to halt, got {outcome:?}: {envelopes:?}");
+        };
+        assert_eq!(code, "config-unreadable");
+        assert!(message.contains("session.toml"), "{message}");
+        assert!(requests(&envelopes).is_empty(), "{envelopes:?}");
+    }
+
+    /// The rules above read `/clarify`'s own steps: the source must keep a
+    /// first `resolve-session` step, one `read-spec` step, one `set-status`
+    /// carrying the recovery phrase between it and the one question step,
+    /// one more `set-status` after the gate, and one wrap-up step after that,
+    /// numbered 1, 6 and 14 as its scenario-targeted sentence says. A
+    /// reworded step that broke any of it would silently drop a branch.
+    #[test]
+    fn clarify_md_keeps_the_steps_the_branches_read() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/clarify.md");
+        let source = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            source.contains("a scenario-targeted session runs steps 1, 6, and 14"),
+            "clarify.md no longer says which steps a scenario-targeted run walks"
+        );
+        let steps = crate::parser::parse(&source, "clarify").unwrap().steps;
+        let at = |pred: &dyn Fn(&Step) -> bool| -> Vec<usize> {
+            steps
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| pred(s))
+                .map(|(i, _)| i)
+                .collect()
+        };
+        let prose_of = |step: &Step| -> String {
+            match step {
+                Step::Primitive { prose, .. } | Step::Extension { prose, .. } => {
+                    prose.to_lowercase()
+                }
+                Step::Prose { text, .. } => text.to_lowercase(),
+            }
+        };
+        let named =
+            |step: &Step, want: &str| matches!(step, Step::Primitive { name, .. } if name == want);
+        let number = |i: usize| match &steps[i] {
+            Step::Primitive { number, .. }
+            | Step::Extension { number, .. }
+            | Step::Prose { number, .. } => format_step_number(number),
+        };
+        let sessions = at(&|s| named(s, "resolve-session"));
+        let reads = at(&|s| named(s, "read-spec"));
+        let statuses = at(&|s| named(s, "set-status"));
+        let reverts = at(&|s| prose_of(s).contains(stops::RECOVERY_REVERT));
+        let questions = at(
+            &|s| matches!(s, Step::Extension { identifier, .. } if identifier == ASK_CLARIFY_QUESTION),
+        );
+        let gates = at(&|s| match s {
+            Step::Primitive { name, .. } => name == "gate-confirm",
+            Step::Prose { text, .. } => text.to_lowercase().contains(GATE_TRIGGER),
+            Step::Extension { .. } => false,
+        });
+        let wrap_ups = at(&|s| prose_of(s).contains(stops::SCENARIO_WRAP_UP));
+        assert_eq!(sessions, vec![0], "resolve-session is the first step");
+        assert_eq!(reads.len(), 1, "{reads:?}");
+        assert_eq!(questions.len(), 1, "{questions:?}");
+        assert_eq!(gates.len(), 1, "{gates:?}");
+        assert_eq!(statuses.len(), 2, "{statuses:?}");
+        assert_eq!(
+            reverts,
+            vec![statuses[0]],
+            "the recovery phrase is on the first set-status"
+        );
+        assert!(reads[0] < statuses[0] && statuses[0] < questions[0]);
+        assert!(questions[0] < gates[0] && gates[0] < statuses[1]);
+        assert_eq!(wrap_ups.len(), 1, "{wrap_ups:?}");
+        assert!(statuses[1] < wrap_ups[0]);
+        assert_eq!(
+            [
+                number(sessions[0]),
+                number(questions[0]),
+                number(wrap_ups[0])
+            ],
+            ["1", "6", "14"]
         );
     }
 }

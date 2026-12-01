@@ -141,9 +141,9 @@ MUTATIONS = [
     (
         'M18 an unreadable host config is read as a default namespace',
         'src/interpreter/mod.rs',
-        '            Err(err) => {\n                let code = "config-unreadable".to_string();\n                let message = err.to_string();\n                self.emit_error(\n                    code.clone(),\n                    message.clone(),\n                    Some(self.error_location(location)),\n                )?;\n                return Ok(Some(WalkOutcome::Errored { code, message }));\n            }\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
-        '            Err(_) => String::from("ductus"),\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
-        'interpreter::tests::a_host_config_that_cannot_be_read_halts_step_fours_stop',
+        '            Err(err) => {\n                let code = "config-unreadable".to_string();\n                let message = err.to_string();\n                self.emit_error(\n                    code.clone(),\n                    message.clone(),\n                    Some(self.error_location(location)),\n                )?;\n                Ok(Err(WalkOutcome::Errored { code, message }))\n            }\n',
+        '            Err(_) => Ok(Ok(String::from("ductus"))),\n',
+        'interpreter::tests::a_host_config_that_cannot_be_read_halts_step_fours_stop interpreter::tests::a_host_config_that_cannot_be_read_halts_a_clarify_stop_before_any_question',
     ),
     (
         "M19 the stop phrase no longer names implement.md's step 4",
