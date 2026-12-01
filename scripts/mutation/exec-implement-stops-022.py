@@ -52,7 +52,7 @@ MUTATIONS = [
         'src/interpreter/stops.rs',
         '            let done_when_open = task.get("done-when-checked") == Some(&Value::Bool(false));\n',
         '            let done_when_open = false;\n',
-        'interpreter::stops::tests::an_unchecked_box_stops_only_the_step_carrying_the_phrase',
+        'interpreter::stops::tests::an_unchecked_box_stops_only_the_step_carrying_the_phrase interpreter::tests::the_tally_step_stops_on_an_unchecked_done_when_clause_read_tasks_reports',
     ),
     (
         'M6 step 4 does not skip a spec already in-progress',
@@ -141,7 +141,7 @@ MUTATIONS = [
     (
         'M18 an unreadable host config is read as a default namespace',
         'src/interpreter/mod.rs',
-        '            Err(err) => {\n                let code = "config-unreadable".to_string();\n                let message = err.to_string();\n                self.emit_error(\n                    code.clone(),\n                    message.clone(),\n                    Some(ErrorLocation {\n                        file: self.command_file.clone(),\n                        line: location.start_line,\n                        col: location.start_col,\n                    }),\n                )?;\n                return Ok(Some(WalkOutcome::Errored { code, message }));\n            }\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
+        '            Err(err) => {\n                let code = "config-unreadable".to_string();\n                let message = err.to_string();\n                self.emit_error(\n                    code.clone(),\n                    message.clone(),\n                    Some(self.error_location(location)),\n                )?;\n                return Ok(Some(WalkOutcome::Errored { code, message }));\n            }\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
         '            Err(_) => String::from("ductus"),\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
         'interpreter::tests::a_host_config_that_cannot_be_read_halts_step_fours_stop',
     ),
@@ -172,5 +172,19 @@ MUTATIONS = [
         '        fields.insert("status".into(), Value::String(status));\n',
         '',
         'interpreter::tests::step_four_stops_a_draft_clarified_or_done_spec_before_any_step interpreter::tests::the_real_implement_md_stops_a_clarified_spec_at_step_four',
+    ),
+    (
+        'M23 an unreadable status stops the walk as a draft',
+        'src/interpreter/mod.rs',
+        '        let Some(status) = stops::spec_status(&self.repo, &self.context) else {\n            return Ok(None);\n        };\n',
+        '        let status = stops::spec_status(&self.repo, &self.context).unwrap_or_else(|| "draft".into());\n',
+        'interpreter::tests::an_unreadable_status_leaves_the_walk_to_run_its_steps',
+    ),
+    (
+        'M24 the tally stop is judged on the result before its lists are restored',
+        'src/interpreter/mod.rs',
+        '        let restored = match payload::restore_lists(name, &mut result, &self.repo) {\n',
+        '        let restored = match payload::restore_lists(name, &mut result.clone(), &self.repo) {\n',
+        'interpreter::tests::the_tally_step_stops_on_a_read_tasks_result_in_its_list_file_form',
     ),
 ]

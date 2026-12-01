@@ -292,11 +292,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 self.emit_error(
                     code.clone(),
                     message.clone(),
-                    Some(ErrorLocation {
-                        file: self.command_file.clone(),
-                        line: location.start_line,
-                        col: location.start_col,
-                    }),
+                    Some(self.error_location(location)),
                 )?;
                 return Ok(Some(WalkOutcome::Errored { code, message }));
             }
@@ -323,6 +319,16 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             Some(name.into()),
         )?;
         self.emit_halted(step_label, name, fields)
+    }
+
+    /// The location of an error raised at the step `location` spans, in the
+    /// command file the walk read.
+    fn error_location(&self, location: crate::schema::procedure::SourceRange) -> ErrorLocation {
+        ErrorLocation {
+            file: self.command_file.clone(),
+            line: location.start_line,
+            col: location.start_col,
+        }
     }
 
     /// End the walk with a clean `complete` whose result carries `halted`,
@@ -391,11 +397,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 self.emit_error(
                     code.clone(),
                     message.clone(),
-                    Some(ErrorLocation {
-                        file: self.command_file.clone(),
-                        line: location.start_line,
-                        col: location.start_col,
-                    }),
+                    Some(self.error_location(location)),
                 )?;
                 return Ok(Some(WalkOutcome::Errored { code, message }));
             }
@@ -426,7 +428,11 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         // (022 task 66; [`stops`]).
         let transition =
             (name == "set-status" && self.procedure.command == "implement").then(|| {
-                let status = stops::spec_status(&self.repo, &self.context);
+                // Only step 4 reads the status: a confirmed gate's step binds
+                // `in-progress` → `done` whatever it is.
+                let status = (!self.gate_confirmed)
+                    .then(|| stops::spec_status(&self.repo, &self.context))
+                    .flatten();
                 stops::implement_status_step(self.gate_confirmed, status.as_deref())
             });
         if transition == Some(stops::StatusStep::Skip) {
@@ -491,11 +497,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 self.emit_error(
                     code.clone(),
                     message.clone(),
-                    Some(ErrorLocation {
-                        file: self.command_file.clone(),
-                        line: location.start_line,
-                        col: location.start_col,
-                    }),
+                    Some(self.error_location(location)),
                 )?;
                 Ok(Some(WalkOutcome::Errored { code, message }))
             }
@@ -6062,5 +6064,92 @@ mod tests {
         assert!(message.contains("session.toml"), "{message}");
         assert_eq!(envelopes.last().unwrap()["type"], "error", "{envelopes:?}");
         assert!(!dispatched(&envelopes, "read-tasks"), "{envelopes:?}");
+    }
+
+    /// Step 9 reads a clause's state from the real `read-tasks` result: a task
+    /// whose every subtask is checked and whose checkbox-form done-when clause
+    /// is not stops the walk, named with `done-when-unchecked`, so a renamed
+    /// result key fails here rather than rounding the clause up to complete.
+    #[test]
+    fn the_tally_step_stops_on_an_unchecked_done_when_clause_read_tasks_reports() {
+        let tasks = "# 007 — Tasks\n\n## 1. A task whose clause is open\n\n\
+                     - [x] A checked subtask.\n- [ ] **Done when**: the clause is ticked.\n";
+        let tmp = implement_repo("in-progress", tasks, false);
+        let steps = vec![primitive_at(9, "read-tasks", TALLY_PROSE)];
+        let (outcome, envelopes) = walk_implement(steps, tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let last = envelopes.last().unwrap();
+        assert_eq!(
+            last["result"]["halted"],
+            serde_json::json!({ "step": "9", "primitive": "read-tasks" }),
+            "{last}"
+        );
+        assert_eq!(
+            last["result"]["unchecked-tasks"],
+            serde_json::json!([{
+                "number": "1", "heading": "A task whose clause is open",
+                "unchecked-subtasks": 0, "done-when-unchecked": true,
+            }]),
+            "{last}"
+        );
+    }
+
+    /// Step 9's stop judges a `read-tasks` result past the read size by the
+    /// list the walk restores from the file it names, never by the counts
+    /// left inline.
+    #[test]
+    fn the_tally_step_stops_on_a_read_tasks_result_in_its_list_file_form() {
+        let tmp = implement_repo("in-progress", OPEN_TASK, false);
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(
+            tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        )
+        .unwrap();
+        let steps = vec![primitive_at(9, "read-tasks", TALLY_PROSE)];
+        let (outcome, envelopes) = walk_implement(steps, tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let last = envelopes.last().unwrap();
+        assert_eq!(
+            last["result"]["halted"],
+            serde_json::json!({ "step": "9", "primitive": "read-tasks" }),
+            "{last}"
+        );
+        assert_eq!(
+            last["result"]["unchecked-tasks"],
+            serde_json::json!([{
+                "number": "1", "heading": "A task left open",
+                "unchecked-subtasks": 1, "done-when-unchecked": false,
+            }]),
+            "{last}"
+        );
+    }
+
+    /// A status step 4's stop cannot read, here a frontmatter naming none,
+    /// leaves the walk to run its steps rather than stopping it.
+    #[test]
+    fn an_unreadable_status_leaves_the_walk_to_run_its_steps() {
+        let tmp = implement_repo("draft", OPEN_TASK, false);
+        std::fs::write(
+            tmp.path().join("specs/007-gate/spec.md"),
+            "---\ndependencies: []\n---\n\n# 007 — Gate\n",
+        )
+        .unwrap();
+        let steps = vec![
+            primitive_at(
+                1,
+                "read-tasks",
+                "Invoke `read-tasks` to load the ordered task list.",
+            ),
+            primitive_at(4, "read-tasks", STOP_PROSE),
+        ];
+        let (outcome, envelopes) =
+            walk_implement(steps, tmp.path(), ("planned", "in-progress"), true);
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert!(dispatched(&envelopes, "read-tasks"), "{envelopes:?}");
+        assert!(
+            envelopes.last().unwrap()["result"].get("halted").is_none(),
+            "{envelopes:?}"
+        );
     }
 }

@@ -127,7 +127,7 @@ Invoked as `ductus exec <command> [args...]`. The agent host spawns the runtime 
 - `{"type":"gate-confirm","gate":"<name>","request-id":"<id>","prompt":"..."}` — runtime suspends; awaits user confirmation routed through the host.
 - `{"type":"gate-response","request-id":"<id>","confirmed":<bool>}` — host returns the user's decision, echoing the gate's `request-id`.
 - `{"type":"progress","message":"..."}` — informational, non-blocking.
-- `{"type":"complete","result":{...}}` — procedure finished; runtime exits 0.
+- `{"type":"complete","result":{...}}` — procedure finished, or a stop ended it, its `result` carrying `halted` (the data model's **Stops** paragraph); runtime exits 0.
 - `{"type":"error","code":"...","message":"..."}` — procedure halted; runtime exits non-zero.
 
 Stderr is reserved for human-readable logs.

@@ -101,7 +101,7 @@ Newline-delimited JSON. Each line is one complete JSON object terminated by `\n`
 }
 ```
 
-`location` is present on a parse error and on an error raised at a primitive step, its `file` the command file the walk read (repo-relative, `/` separators); every other error omits it, `unknown-extension` and `schema-mismatch` (raised at an extension step) and `invalid-argument` (raised before the walk) among them, since `ProtocolMessage::Error`'s `location` is optional and the walker's `emit_error` (`runtime/src/interpreter/mod.rs`) passes one only for a primitive dispatch failure or a list file that cannot be restored.
+`location` is present on a parse error and on an error raised at a primitive step, its `file` the command file the walk read (repo-relative, `/` separators); every other error omits it, `unknown-extension` and `schema-mismatch` (raised at an extension step) and `invalid-argument` (raised before the walk) among them, since `ProtocolMessage::Error`'s `location` is optional and the walker's `emit_error` (`runtime/src/interpreter/mod.rs`) passes one only for a primitive dispatch failure, a list file that cannot be restored, or a host config that `/{project}:implement`'s step-4 stop cannot read (`config-unreadable`, located at that step).
 
 ### Inbound (host → runtime) messages
 
@@ -238,6 +238,8 @@ Result:
   "path": "specs/022-deterministic-runtime/tasks.md"
 }
 ```
+
+A task whose done-when is the checkbox form (`- [ ] **Done when**: …`) also carries `done-when-checked`, that box's state; it is absent for every other form, so `false` is the one case where every subtask is checked while an unchecked box stands in the block, which `/{project}:implement`'s step-9 stop reads (the **Stops** paragraph).
 
 ### A refused write — the guarded read-modify-writes
 
