@@ -10,13 +10,13 @@ Spec 014 §`/amend` status mutation defines the `done`-spec branch: the question
 
 That flow is correct when the user is starting from a fresh observation: they have something to add, they describe it, `/amend` classifies it, the scenario file is created, status flips. The gap surfaces when the agent (acting on the user's behalf during conversation) has *already* informally edited the feature directory — adding scenario files under `scenarios/`, appending lines to `spec.md`, or appending tasks to `tasks.md` — and the spec status is the only remaining inconsistency. The work that justifies the re-open exists on disk; the user just needs the status flipped.
 
-`/amend`'s current contract does not have an entry point for this case. The refinement loop requires an input string to classify, and producing a synthetic input ("re-open because I edited scenarios/foo.md on disk") is friction the user notices: the classifier will either insist on a scenario shape (creating a second scenario file the user does not want) or accept the input as a no-op, neither of which matches intent.
+`/amend`'s contract, before this scenario, had no entry point for this case. Its refinement loop required an input string to classify, and producing a synthetic input ("re-open because I edited scenarios/foo.md on disk") was friction the user noticed: the classifier would either insist on a scenario shape (creating a second scenario file the user does not want) or accept the input as a no-op, neither of which matched intent.
 
 Surfaced during the gvrn 0.10.0 session-consolidation cycle, where scenario edits were made conversationally and the agent then prompted `/ductus:amend` to handle the re-open — which led directly to this UX gap.
 
 ## Behavior
 
-Two fixes are viable; this scenario is the place to pick one (or accept both) during implementation. Both keep the spec lifecycle invariant intact — `done` is reverted only when work that should be tracked has been added.
+Two fixes were viable; this scenario was the place to pick one (or accept both) during implementation. Both keep the spec lifecycle invariant intact — `done` is reverted only when work that should be tracked has been added.
 
 > **Both shipped.** The Resolved Questions below picked A and B, and both have since landed, so the options are a record of the choice rather than work outstanding. **Option B** is `framework/commands/amend.md` §Re-open precondition and reconcile pass (spec target), whose delta definition and prompt match what this scenario specified, except that the delta only nominates candidates: whether it reopens is `check-owed-work`'s answer from the spec's state, never the diff (spec 084), so an edit leaving no unchecked box and no unticked criterion owes no prompt and the spec stays `done`. **Option A** is the contributor rule in `AGENTS.md` §Workflow, promoted to `framework/constitution.md` §spec-lifecycle as *"Re-open a `done` spec with the status primitive when edits already on disk left it owing work."*
 

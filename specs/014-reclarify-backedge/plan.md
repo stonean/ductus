@@ -45,9 +45,9 @@ The Gate subsection in `framework/commands/clarify.md` is replaced. Instead of b
 | --- | --- | --- |
 | `draft` | yes | Walk questions, advance to `clarified` (existing) |
 | `draft` | no | Verify acceptance criteria, advance to `clarified` (existing) |
-| `clarified` / `planned` / `in-progress` | no | Stop with the existing "already `{status}`" message, lightly tightened |
+| `clarified` / `planned` / `in-progress` | no | Stop with the existing "already `{status}`" message, lightly tightened; the run also walks the scenarios' open questions (046's AC33) |
 | `clarified` / `planned` / `in-progress` | yes | Recovery path (below) |
-| `done` | (any) | Stop with the message constitution §spec-lifecycle's *A `done` stop never says the request is built* gives, then "Run `/{project}:amend` to capture this as a scenario instead." (000's scenario `a-done-stop-says-the-request-is-not-built`) |
+| `done` | (any) | Stop with the message constitution §spec-lifecycle's *A `done` stop never says the request is built* gives, then "Run `/{project}:amend` to capture this as a scenario instead." (000's scenario `a-done-stop-says-the-request-is-not-built`); the run also walks the scenarios' open questions (046's AC33) |
 
 ### `/clarify` recovery path
 
@@ -60,12 +60,12 @@ A new subsection runs only when `(status ∈ {clarified, planned, in-progress}) 
 
 ### `/plan` overwrite-protection
 
-In `framework/commands/plan.md`, before copying `specs/templates/plan.md` and `specs/templates/tasks.md`, the command checks for existing `plan.md`, `tasks.md`, and `data-model.md` in the feature directory. If any exists:
+In `framework/commands/plan.md` step 3, `create-plan-artifacts` copies the templates only for the plan artifacts the feature directory lacks, and reports each existing `plan.md`, `tasks.md` or `data-model.md` as `kept`, never touching it. When any is kept, the prompt in `framework/reference/plan.md` §Detect existing artifacts runs:
 
 - List the existing files with their last-modified timestamps.
 - Prompt: keep (default) or replace.
-- Keep → skip the template copy, run the existing readiness check on the kept files, advance status to `planned` only if all checks pass. Failures are reported and the user edits and retries.
-- Replace → copy fresh templates over the existing files, then proceed with the standard plan flow.
+- Keep → proceed with the kept files as they stand, run the existing readiness check on them, advance status to `planned` only if all checks pass. Failures are reported and the user edits and retries.
+- Replace → re-invoke `create-plan-artifacts` with `overwrite: true` to copy fresh templates over the existing files, then proceed with the standard plan flow.
 
 The protection applies to every `/plan` run, not only those triggered after a back-edge cycle.
 
@@ -90,9 +90,9 @@ Per `AGENTS.md` §Boundaries ("Never edit an installed command file directly"), 
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `framework/commands/amend.md` | Modify | Replace "Status warning" with the status-mutation branch; add duplicate-question detection; add impact display; add `done` refusal; update next-step hint |
+| `framework/commands/amend.md` | Modify | Replace "Status warning" with the status-mutation branch; add duplicate-question detection; add impact display; route a `done` spec's input to the scenario path, rejecting `flip` toward the question route; update next-step hint |
 | `framework/commands/clarify.md` | Modify | Replace gate with `(status, open-Qs)` branching; add recovery path; add explicit `done` redirect |
-| `framework/commands/plan.md` | Modify | Add existing-artifact detection and keep/replace prompt before template copy |
+| `framework/commands/plan.md` | Modify | Add existing-artifact detection and a keep/replace prompt when `create-plan-artifacts` reports any artifact `kept` |
 | `framework/constitution.md` | Modify | Rewrite §spec-lifecycle back-edge bullet for `/amend` |
 | `specs/000-slash-commands/spec.md` | Modify | Add a 014 signpost note for `/amend`, `/clarify`, `/plan` |
 | `.claude/commands/ductus/amend.md` | Regenerate | Generated mirror of `framework/commands/amend.md` |
