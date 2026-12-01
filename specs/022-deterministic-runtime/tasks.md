@@ -30,6 +30,6 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 68. Disposition out-of-spec finding: 000's scenario states a done message implement.md no longer gives
 
-- [ ] `specs/000-slash-commands/scenarios/implement-stops-below-planned.md` — its Behavior says step 4 reports "Spec is `done`. Run `/{project}:amend` to capture new work as a scenario." on a `done` spec, but 000's task 21 (`78a6ff34`) changed `framework/commands/implement.md` step 4 to give §spec-lifecycle's *A `done` stop never says the request is built* message before the amend sentence and left the scenario stating the prior message (§decision-resolution). Found while implementing task 67, whose stop words the step's message.
+- [x] `specs/000-slash-commands/scenarios/implement-stops-below-planned.md` — its Behavior says step 4 reports "Spec is `done`. Run `/{project}:amend` to capture new work as a scenario." on a `done` spec, but 000's task 21 (`78a6ff34`) changed `framework/commands/implement.md` step 4 to give §spec-lifecycle's *A `done` stop never says the request is built* message before the amend sentence and left the scenario stating the prior message (§decision-resolution). Found while implementing task 67, whose stop words the step's message. — fixed: the scenario's `done` line points at that rule as step 4 does (the agent's recommendation, adopted by the operator, 2026-11-30)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

@@ -13,7 +13,7 @@ The constitution's Readiness Check requires a spec to be `planned` before implem
 - Before walking any task, `implement` reads the spec's status. When it is `draft`, `clarified` or `done`, it stops, changes nothing, and reports:
   - `draft` → "Spec has unresolved open questions. Run `/{project}:clarify` first."
   - `clarified` → "No plan exists. Run `/{project}:plan` first."
-  - `done` → "Spec is `done`. Run `/{project}:amend` to capture new work as a scenario."
+  - `done` → the message §spec-lifecycle's *A `done` stop never says the request is built* says, then "Run `/{project}:amend` to capture new work as a scenario."
 - A `planned` spec moves to `in-progress` with no prompt, as before, and an `in-progress` spec continues; the walk proceeds for both.
 - The stop sits in step 4 of `framework/commands/implement.md`, beside the transition it guards, so no step number moves.
 
