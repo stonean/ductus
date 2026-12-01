@@ -10,7 +10,7 @@ section: "Follow-on scenarios"
 
 ## Behavior
 
-Edit paths in a `writeCode` response are validated before boundary matching: absolute paths and paths containing `.` or `..` segments are rejected outright (or resolved and re-checked for containment), so no edit path can escape the declared write boundary via traversal segments. The rejection is a domain outcome reported to the host, consistent with the existing out-of-boundary rejection semantics.
+Edit paths in a `writeCode` response are validated before boundary matching: absolute paths and paths containing `.` or `..` segments are rejected outright, never resolved and re-checked, so no edit path can escape the declared write boundary via traversal segments. The rejection is a domain outcome reported to the host, consistent with the existing out-of-boundary rejection semantics.
 
 ## Edge Cases
 
