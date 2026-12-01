@@ -1,22 +1,22 @@
 ---
 spec: 066-audit-records-and-the-completion-gate
-last-run: 2026-11-30T23:10:20Z
-analyzed-against: d98e4926229eb9ad7b65d7ee3cbc79b1692b376d
+last-run: 2026-12-01T19:56:07Z
+analyzed-against: 762dbd0cd7fe1b5b906762c9352872c1f719b0bd
 hard-fail: 0
 blocking-findings: 0
 advisory: 1
-unexamined: 8
+unexamined: 7
 analyzed-digest:
-  data-model.md: 980ab7195cb100351af3e5daa7ef1a63fe7888dddae4b3562cb6924800d3625f
-  plan.md: 4be098c5592716802919cd40fd942a7a7c9b02fed70c12aed1e13c79f5caadf1
-  review.md: 785d68f62858d11b6663709508969b751c1eefb78c301d5da5f06ea54f8b0b29
+  data-model.md: 866315d0cda1dc283273c5695f496bc286767a36ac609031a3ec240990940be7
+  plan.md: d01748d83d80da4d6f2e0fd0f68e165186deb1f73eda820fd5159a4ad39ab2ab
+  review.md: 43f369aba0b821969fa63eff37d444820da02f8c55354a552a8862dd8e0315f6
   scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md: b093db69d4af7026faccbd0cce9b273ef7f4a7fec15eb6342fbd2451aba7b3bb
   scenarios/a-done-spec-has-no-transition-to-gate.md: adaf8b75ee0e15ca259cb8a0156e824af99a28c28aab876466798daa4e219e3a
   scenarios/a-done-specs-plan-edit-leaves-its-analysis-current.md: 3d63a66653413cb90127966cf092b984c71d44dad6d9dda77eba08131f6737e6
   scenarios/a-multi-number-renumber-is-one-rewrite.md: 2502eea6ac0341a333d03ec486ed97dc8a79f8859417fce83888b9d476d91620
   scenarios/a-renamed-file-contributes-its-rewrites.md: 1cef0dd96a49ce4d53eba5cbdf352f72589a8ce9945e3472a66c96ac7a2a0340
   scenarios/a-review-states-what-it-read.md: a62318ac9c64b091e194ffa554f078ad3cb19bf8fc02a6981c95b4cf7651894f
-  scenarios/a-supplied-summary-carries-the-loops-account.md: 80f366f0462d15212f4c5ceb7c097095fd5c5cd87ee68f769056c3dc1c803882
+  scenarios/a-supplied-summary-carries-the-loops-account.md: e07f9e5380ab3863be51aedd822f3133a9a9a621a9888d7dbb6c5d90b1a96afc
   scenarios/a-write-result-states-what-it-wrote.md: 71d4b19f014d1bc19335c9ec29af30fa4e782d57538db9167962cd7064f649de
   scenarios/an-empty-scope-flag-does-not-decide-the-denominator.md: 89660ea69af57108cf4bdc725d23d77ca65f01dc39270839a04a017a4bfa1ae2
   scenarios/checkbox-state-is-outside-the-analysis-digest.md: ca9c4875ae8dec48c0c79edc74f3af3d4ee405601c6a8b1dee3c9a68f748834d
@@ -29,7 +29,7 @@ analyzed-digest:
   scenarios/record-paths-are-quoted-only-when-they-need-it.md: 729b1dccb47871d2a8f4fe1dc7e0cbe1449d92eb8c28004a1490859e88ff491d
   scenarios/review-base-includes-the-transition-commit.md: afeafa7f9bfe90edb08ece0420abf49620441b370abeb5dcbd487ea299a99948
   scenarios/review-scope-includes-uncommitted-work.md: aaaec93901164e0678d6fe7deb887360d86be972f4db195a461c4c6a75d1004a
-  scenarios/review-scope-plan-affected-table-format.md: 501c1d9737e6d2b928318c02e1d13164817ba7c1054854cd599f14707caba767
+  scenarios/review-scope-plan-affected-table-format.md: 771b6ba0c6b37e382e4cabec94519870a4bac3b47245d080ebc6a455f2b8bab4
   scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md: e33e76432da85f5cc661041515f0f3aae300ad9974065e5eadba696cc820748c
   scenarios/review-scope-union.md: 50722645d52601a9b8f0c799272f58923a7250623abc097ad38bb5a4ec62181e
   scenarios/review-staleness-on-done-specs.md: 2f8e0938b6f8528b1fb5c34fe0952e8555cb06f9dfd27e7d7508d94bc08387c5
@@ -39,17 +39,17 @@ analyzed-digest:
   scenarios/the-fix-round-loop-is-recorded-and-gated.md: 93e7c7087a46831527685c57c1385cc5b5f1d1c45a4bcdae5b94d49559c15024
   scenarios/write-analysis-and-the-second-gate.md: e7c192187758493fa4dd40e37a5273e4fc09b5ec0c75957db25779de51830682
   scenarios/write-review-known-field-quoting.md: 914954823ee3da52dccbb25749851013d5dd3be442dcc85b09661c27c7bea2a9
-  spec.md: 506a38ad71f7d5fa05407c4f8e573024a42ffd7992f56b2683a56fbc97f01dfd
+  spec.md: 83fc07ffb2734bb882933d8d4660f6e440e14076d3e22335fe4fec0957784222
   tasks.md: 9b44eae9df950aa5935e200a25bc5621ef069e94537d524c7a17f5c8087d5c2a
 unexamined-by-reason:
   not-a-live-claim: 3
-  root-absent: 5
+  root-absent: 4
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
@@ -63,7 +63,7 @@ section-digest:
   "data-model.md#Cross-spec impact": 9c182ddd61b86b7c
   "data-model.md#Record freshness": fa92806d0a716018
   "data-model.md#`check-review-gate` — evaluate implement's pre-done review gate": 090d75999e201435
-  "data-model.md#`compute-review-scope` — the review's diff base and scope": 4eaf5c6034d28d4d
+  "data-model.md#`compute-review-scope` — the review's diff base and scope": c8b136b868fdc5d5
   "data-model.md#`diff-cross-spec` — implement's cross-spec impact surface": 7f7719761edf6932
   "data-model.md#`process-decisions` — classify stored decisions before dispositions": fa0ad24eec42cfcb
   "data-model.md#`process-waivers` — classify recorded waivers before the write": 34281220a540aa85
@@ -79,7 +79,7 @@ section-digest:
   "plan.md#Criteria are judged in review, and the gate judges nothing (task 27)": 160865626351b6b7
   "plan.md#Data Model": c84d1eb9b86e1a97
   "plan.md#Freshness paths go to a file past the read size": 4a61365dddb066b6
-  "plan.md#One subject per spec, and the dependency runs one way": 2aee9f0a7d0d5036
+  "plan.md#One subject per spec, and the dependency runs one way": 42a6044024a3c940
   "plan.md#Overview": e4770a2f81072b47
   "plan.md#Scenarios move with `git mv`": 03b1becf4b8c63c4
   "plan.md#Technical Decisions": ad85a1d406c0b799
@@ -134,7 +134,7 @@ section-digest:
   "scenarios/a-review-states-what-it-read.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/a-supplied-summary-carries-the-loops-account.md": d616699402c1569d
   "scenarios/a-supplied-summary-carries-the-loops-account.md#A-supplied-summary-carries-the-loops-account": f23279f5775aed85
-  "scenarios/a-supplied-summary-carries-the-loops-account.md#Behavior": b90b80f522ec381c
+  "scenarios/a-supplied-summary-carries-the-loops-account.md#Behavior": f6cf3fa478dad264
   "scenarios/a-supplied-summary-carries-the-loops-account.md#Context": 135b2e572f0bba12
   "scenarios/a-supplied-summary-carries-the-loops-account.md#Edge Cases": 0502078e29c59fe5
   "scenarios/a-supplied-summary-carries-the-loops-account.md#Open Questions": 9fc5979d590cdb97
@@ -224,13 +224,12 @@ section-digest:
   "scenarios/review-scope-includes-uncommitted-work.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/review-scope-includes-uncommitted-work.md#Review-scope-includes-uncommitted-work": 09556e38719d8e72
   "scenarios/review-scope-plan-affected-table-format.md": d616699402c1569d
-  "scenarios/review-scope-plan-affected-table-format.md#Behavior": d57af67e92474d85
+  "scenarios/review-scope-plan-affected-table-format.md#Behavior": 8fe2f63f1723ce4c
   "scenarios/review-scope-plan-affected-table-format.md#Context": 554118523ca9340c
   "scenarios/review-scope-plan-affected-table-format.md#Edge Cases": c976c2a75a696371
   "scenarios/review-scope-plan-affected-table-format.md#Open Questions": a6986b646fae7792
   "scenarios/review-scope-plan-affected-table-format.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/review-scope-plan-affected-table-format.md#Review-scope plan-affected — parse the canonical `## Affected Files` table": 23cb8888cee32ddb
-  "scenarios/review-scope-plan-affected-table-format.md#Tests": 5ff8e28c193cecf5
   "scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md": d616699402c1569d
   "scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md#Behavior": db117607e6c22660
   "scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md#Context": 5f6adf1435a0127f
@@ -293,7 +292,7 @@ section-digest:
   "scenarios/write-review-known-field-quoting.md#Open Questions": 9fc5979d590cdb97
   "scenarios/write-review-known-field-quoting.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/write-review-known-field-quoting.md#Write-review-known-field-quoting": 0cff1e9d4376b359
-  "spec.md": 2b378a381960391e
+  "spec.md": 6dad5ab7d63e0739
   "spec.md#066 — Audit Records and the Completion Gate": c216f708f16cbdeb
   "spec.md#Acceptance Criteria": 88f9de8046d45ed9
   "spec.md#Motivation": 693fe38e6ed04cc4
@@ -305,16 +304,16 @@ section-digest:
   "spec.md#The review record": 1a514d41efd4ea70
 rule-verdicts:
   BE-AUTHZ-007: {verdict: addressed, cite: "data-model.md#`write-analysis` — record that analyze ran"}
-  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#The gate reads the spec body's open questions (AC7, task 33)"}
+  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#Criteria are judged in review, and the gate judges nothing (task 27)"}
   BE-ERR-002: {verdict: addressed, cite: "plan.md#The two record writes are guarded (`BE-TXN-002`)"}
   BE-ERR-004: {verdict: addressed, cite: "data-model.md#`write-review` — observations and the review's denominator"}
   BE-INPUT-001: {verdict: addressed, cite: "data-model.md#`write-review` — observations and the review's denominator"}
   BE-INPUT-002: {verdict: addressed, cite: "plan.md#The unexamined reasons are a closed set (AC2, task 26)"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#The gate contains each path it builds from a `cross-spec-impact:` slug"}
+  BE-INPUT-004: {verdict: addressed, cite: "data-model.md#`compute-review-scope` — the review's diff base and scope"}
   BE-INPUT-008: {verdict: addressed, cite: "data-model.md#066 — Audit Records and the Completion Gate Data Model"}
   BE-INPUT-011: {verdict: addressed, cite: "data-model.md#`process-waivers` — classify recorded waivers before the write"}
   BE-LOCK-001: {verdict: addressed, cite: "plan.md#The two record writes are guarded (`BE-TXN-002`)"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#Freshness paths go to a file past the read size"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`compute-review-scope` — the review's diff base and scope"}
   BE-RACE-003: {verdict: addressed, cite: "scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md#Edge Cases"}
   BE-REPR-001: {verdict: addressed, cite: "data-model.md#066 — Audit Records and the Completion Gate Data Model"}
   BE-REPR-002: {verdict: addressed, cite: "data-model.md#066 — Audit Records and the Completion Gate Data Model"}
@@ -329,7 +328,7 @@ rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 3
+  fixed: 2
   deferred: 0
   waived: 1
   undispositioned: 0
@@ -345,7 +344,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 1 advisory; not blocking. 8 unexamined target(s). Dispositions: 3 fixed, 0 deferred, 1 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 1 advisory; not blocking. 7 unexamined target(s). Dispositions: 2 fixed, 0 deferred, 1 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -357,7 +356,7 @@ decisions:
 
 ## Advisory findings
 
-- scenario-consistency — scenarios/write-analysis-and-the-second-gate.md: Behavior still carries design history and rationale (the 'shipping a bare unexamined total first was a mistake' account, the unexamined-versus-ReviewBlock argument) beyond the requirement; Context holds almost none. — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **waived**: separating the reason each record shape is required from the account of how it was reached is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement (decided by the rule)
+- scenario-consistency — scenarios/write-analysis-and-the-second-gate.md: Behavior carries design history and rationale (a first shipped field called a mistake, why the primitive keeps its name, drift-check history) beside the contract; the reasoning belongs in Context or Resolved Questions. — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **waived**: separating the reason each record shape is required from the account of how it was reached is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement (decided by the rule)
 
 ## Deferred to other specs
 
@@ -370,10 +369,9 @@ decisions:
 ## Unexamined targets
 
 - not-a-live-claim: 3
-- root-absent: 5
+- root-absent: 4
 
 ## Fixed in this run
 
-- grounding — Technical Decisions, 'One subject per spec': '022 names neither by link' is a descriptive claim about 022's current text with no file citation or command (low confidence; the traverse-deps result beside it covers only the dependency direction). — `specs/066-audit-records-and-the-completion-gate/plan.md` — **fixed** (decided by the rule)
-- grounding — Technical Decisions, 'The two record writes are guarded': 'The owner closed the class on 2026-11-16 by fixing each owner's primitives rather than waiving them' is stated as a fact about a prior decision with no artifact or commit cited (low confidence). — `specs/066-audit-records-and-the-completion-gate/plan.md` — **fixed** (decided by the rule)
-- grounding — Overview and Technical Decisions: the Overview's 'six acceptance criteria' (the spec holds seven), task 30's 'five result fields' (c6aa33df adds six) and task 32's '82 of 83', which states no method, no longer match what they count — `specs/066-audit-records-and-the-completion-gate/plan.md` — **fixed** (decided by the rule)
+- scenario-consistency — Behavior lists implementation steps (promote a helper to pub(crate), realign fixtures, re-bless goldens) and a Tests section rather than the observable scope behavior; those are tasks. — `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-plan-affected-table-format.md` — **fixed** (decided by the rule)
+- scenario-consistency — Third Behavior bullet ('078's data model says the Summary...') is an edit to another artifact, not system behavior. — `specs/066-audit-records-and-the-completion-gate/scenarios/a-supplied-summary-carries-the-loops-account.md` — **fixed** (decided by the rule)
