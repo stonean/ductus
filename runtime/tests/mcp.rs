@@ -1375,7 +1375,7 @@ async fn process_waivers_applies_via_mcp() {
     );
 }
 
-/// `process-waivers` past the read size over MCP: its four lists reach the host through
+/// `process-waivers` past the read size over MCP: its five lists reach the host through
 /// the file `lists-file` names, with each count inline in both forms (BE-PAYLOAD-001).
 #[tokio::test]
 async fn process_waivers_past_the_read_size_reaches_the_host_through_its_list_file_via_mcp() {
@@ -1418,7 +1418,7 @@ async fn process_waivers_past_the_read_size_reaches_the_host_through_its_list_fi
     assert_eq!(obj["form"], "file");
     assert_eq!(obj["applied-count"], 1);
     assert_eq!(obj["expired-count"], 0);
-    for list in ["applied", "expired", "retained", "notices"] {
+    for list in ["applied", "expired", "retained", "dropped", "notices"] {
         assert!(obj.get(list).is_none(), "{list} is in the file");
     }
     let listed: Value = serde_json::from_str(
@@ -1428,6 +1428,7 @@ async fn process_waivers_past_the_read_size_reaches_the_host_through_its_list_fi
     assert_eq!(listed["applied"][0]["rule"], "SEC-BE-014");
     assert_eq!(listed["applied"][0]["file"], "src/x.ts");
     assert_eq!(listed["expired"], json!([]));
+    assert_eq!(listed["dropped"], json!([]));
 }
 
 /// `process-decisions` answers over MCP with the kebab-case wire names the
