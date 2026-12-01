@@ -1237,4 +1237,85 @@ mod tests {
         }
         markers
     }
+
+    /// Each primitive step of `procedure` whose prose never invokes the
+    /// primitive it backticks: `invoke `name`` or `invokes `name``, as every
+    /// step that means the call is written. The walker dispatches each
+    /// backticked name it parses, so a step that only names a primitive, a
+    /// report naming a result's source, dispatches it anyway (022 task 72).
+    fn uninvoked_primitive_steps(procedure: &crate::schema::procedure::Procedure) -> Vec<String> {
+        procedure
+            .steps
+            .iter()
+            .filter_map(|step| match step {
+                Step::Primitive {
+                    number,
+                    name,
+                    prose,
+                    ..
+                } => {
+                    let prose = prose.to_lowercase();
+                    let invoked = ["invoke", "invokes"]
+                        .iter()
+                        .any(|verb| prose.contains(&format!("{verb} `{name}`")));
+                    (!invoked).then(|| format!("step {:?}: `{name}`", number.0))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The predicate is held both ways on a fixture: a step that invokes its
+    /// primitive passes, and a report step that only names one is reported.
+    #[test]
+    fn a_step_that_names_a_primitive_it_does_not_invoke_is_reported() {
+        let source = "# Cmd\n\n## Instructions\n\n\
+                      1. Invoke `append-inbox` with the item text.\n\
+                      2. Report the total (`append-inbox`'s `item-count` result).\n";
+        let procedure = parse(source, "cmd").unwrap();
+        assert_eq!(procedure.steps.len(), 2, "{procedure:?}");
+        assert_eq!(
+            uninvoked_primitive_steps(&procedure),
+            ["step [2]: `append-inbox`"]
+        );
+    }
+
+    /// Every procedure `ductus exec` can walk keeps 022's convention: a step
+    /// that backticks a primitive's name invokes it, since the walker
+    /// dispatches each one it parses. `log.md` step 4, a report naming
+    /// `append-inbox`'s result, appended its item a second time (022 task 72;
+    /// `.ductus/docs/agents/developing-ductus.md`, Editing a command's
+    /// steps). The walked set is the command sources, the bootstrap
+    /// procedures and the configure sources an installed `configure.md`
+    /// copies; a file that is legacy prose is not walked.
+    #[test]
+    fn every_walkable_procedure_invokes_each_primitive_its_steps_name() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework");
+        let mut files = Vec::new();
+        for dir in ["commands", "bootstrap", "bootstrap/configure"] {
+            for entry in std::fs::read_dir(root.join(dir)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.extension().is_some_and(|ext| ext == "md") {
+                    files.push(path);
+                }
+            }
+        }
+        files.sort();
+        let (mut walked, mut uninvoked) = (0, Vec::new());
+        for path in &files {
+            let source = std::fs::read_to_string(path).unwrap();
+            let command = path.file_stem().and_then(|s| s.to_str()).unwrap();
+            let procedure = match parse(&source, command) {
+                Ok(procedure) => procedure,
+                Err(ParseError::LegacyProse) => continue,
+                Err(err) => panic!("{}: {err}", path.display()),
+            };
+            walked += 1;
+            for step in uninvoked_primitive_steps(&procedure) {
+                uninvoked.push(format!("{}: {step}", path.display()));
+            }
+        }
+        assert!(walked > 0, "no procedure under {} parsed", root.display());
+        assert!(uninvoked.is_empty(), "{uninvoked:#?}");
+    }
 }

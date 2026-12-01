@@ -356,6 +356,13 @@ Under a session `write-session` wrote, which names the target alone, `ductus exe
 
 **`BE-COMPAT-001`:** breaking for a `ductus exec plan`, `specify` or `log` host that seeded `paths`, `from` or `to`, which those steps no longer read; a walk under a session that names its target alone, which exited `1` at a lint step, now runs. It ships with the pending minor bump.
 
+### A step backticks only the primitive it invokes (task 72)
+
+The procedure convention makes every backticked primitive name in a step a call, and the walker dispatches each, so a step that only names one dispatches it too: `framework/commands/log.md` step 4, its report, named `append-inbox`'s result and appended the item a second time, `framework/commands/fold.md` step 2's host-responsibility `resolve-feature` halted the walk with `missing field identifier`, and fold's report step 14 and `framework/bootstrap/configure/claude.md` step 4, a list of retired entries, re-dispatched `rewrite-spec-links` and `merge-permissions`. Each now names what it does not invoke without backticks, as `.ductus/docs/agents/developing-ductus.md` (Editing a command's steps) says, fold's step 2 marked `audit:ignore-promotion` as its other host-responsibility steps are.
+
+- **A test holds the convention, not a reader**: `every_walkable_procedure_invokes_each_primitive_its_steps_name` (`runtime/src/parser/mod.rs`) parses every procedure `ductus exec` can walk, the command sources, the bootstrap procedures and the configure sources an installed `configure.md` copies, and fails a primitive step whose prose does not invoke its primitive, the wording every step that means the call uses; a fixture holds the predicate both ways. Rejected: dispatching only a primitive the prose says to invoke, which changes the convention 022's spec states for every command and moves what every other step dispatches.
+- **Cost.** One parse of each walkable procedure per test run; nothing at a walk.
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:

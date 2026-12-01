@@ -124,6 +124,17 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
+- **`ductus exec fold` walks past its step 2, and no `fold`, `log` or
+  `configure` step dispatches a primitive it only names (spec 022, task
+  72).** The procedure convention makes a backticked primitive name a call,
+  so `fold.md` step 2's host-responsibility `resolve-feature` halted every
+  exec fold with `primitive-args-mismatch` (`missing field identifier`),
+  `log.md` step 4, its report, would have appended the item a second time
+  once task 71 let the walk reach it, and `fold.md` step 14 and
+  `configure/claude.md` step 4 re-dispatched `rewrite-spec-links` and
+  `merge-permissions`. Each names them without backticks now, and a test
+  fails any step, in a procedure `ductus exec` can walk, that backticks a
+  primitive its prose does not invoke.
 - **`check-artifacts` names the scenario file or directory it could not read
   (spec 046, task 12).** The `scenario-open-questions` family recorded an
   unreadable scenario at `scenarios/{slug}.md`, rebuilt from `read-spec`'s

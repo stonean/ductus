@@ -7503,4 +7503,31 @@ mod tests {
             "{violations:?}"
         );
     }
+
+    // --- 022 task 72: a step dispatches only the primitive it invokes -------
+
+    /// A walk of the real `log.md` appends its item once: its step 4, the
+    /// report, names the result of step 2's `append-inbox` without
+    /// dispatching it a second time (022 task 72).
+    #[test]
+    fn a_walk_of_the_real_log_md_appends_its_item_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join("specs")).unwrap();
+        std::fs::write(tmp.path().join("specs/inbox.md"), "# Inbox\n").unwrap();
+        link_markdownlint(tmp.path());
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/log.md");
+        let source = std::fs::read_to_string(&path).unwrap();
+        let steps = crate::parser::parse(&source, "log").unwrap().steps;
+        let mut context = Map::new();
+        context.insert("text".into(), Value::String("A logged item.".into()));
+        let (outcome, envelopes, _) = walk_command("log", steps, tmp.path(), context, "");
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert_eq!(
+            dispatches(&envelopes),
+            ["append-inbox", "lint-markdown"],
+            "{envelopes:?}"
+        );
+        let inbox = std::fs::read_to_string(tmp.path().join("specs/inbox.md")).unwrap();
+        assert_eq!(inbox.matches("A logged item.").count(), 1, "{inbox}");
+    }
 }
