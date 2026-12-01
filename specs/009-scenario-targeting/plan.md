@@ -42,15 +42,15 @@ After creating a scenario file, `amend`'s scenario route writes the session targ
 
 ### Feature-only commands ignore the scenario field
 
-Specify, plan, and analyze read the session file for the feature but disregard the scenario field entirely. No changes needed to these commands beyond documenting the behavior (which the spec already covers).
+Plan and analyze resolve the session target for its feature alone, and their Context sections read no scenario field (`framework/commands/plan.md`, `framework/commands/analyze.md`); specify reads no target at all, since it creates the feature and writes the target (`framework/commands/specify.md`, Context). No changes needed to these commands beyond documenting the behavior (which the spec already covers).
 
 ### Command file parity maintained by the generator
 
-Every command change is made in `framework/commands/` (templates with `{project}` and `{cli-config-dir}` placeholders). `scripts/gen-claude-commands.sh` regenerates the dogfooded copies in `.claude/commands/ductus/` (with `ductus` and `.claude` substituted), and the pre-commit hook runs it. The bootstrap's manifest already includes these command files, so adopting projects get the updates on their next `/ductus` run.
+Every command change is made in `framework/commands/` (templates with `{project}` and `{cli-config-dir}` placeholders). `scripts/gen-claude-commands.sh` regenerates the dogfooded copies in `.claude/commands/ductus/` (with `ductus` and `.claude` substituted), and the pre-commit hook runs it (`.githooks/pre-commit`). The bootstrap's manifest lists each of these command files (`framework/bootstrap/ductus.md`, its Slash commands (strategy: update) table), so adopting projects get the updates on their next `/ductus` run.
 
 ### The bootstrap needs no structural change
 
-The scenario template's Open Questions section is already in the bootstrap's manifest (`framework/templates/spec/scenario.md` → `specs/templates/scenario.md`). No new files need to be added to the manifest, and the bootstrap itself needs no structural change — only the command files it installs are updated.
+The scenario template's Open Questions section is already in the bootstrap's manifest (`framework/templates/spec/scenario.md` → `specs/templates/scenario.md`, a row of `framework/bootstrap/ductus.md`'s `ductus`-owned shared files table). No new files need to be added to the manifest, and the bootstrap itself needs no structural change — only the command files it installs are updated.
 
 ## Affected Files
 
