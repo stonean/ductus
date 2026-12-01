@@ -8,8 +8,8 @@
 //! [`CommitClaims::named`], and AC6 then gives an unplanned path outside the
 //! other claimants' directories to every claimant. A named commit's code is the
 //! named specs' to review (spec 081). A commit claimed neither way gives each
-//! path exactly one spec's plan names to that spec, path by path, and leaves the
-//! rest to no spec (spec 083, AC17).
+//! path the plan of exactly one spec below `done` names to that spec, path by
+//! path, and leaves the rest to no spec (spec 083, AC17).
 //!
 //! A merge commit claims nothing, since its branch's commits are in the walk,
 //! and its [`CommitClaims::paths`] are only what it changed itself: the paths
@@ -36,8 +36,8 @@ use crate::primitives::compute_review_scope::{
     PlanEntries, project_diff_options, project_paths, read_plan_affected,
 };
 use crate::primitives::{
-    FeatureForm, ProjectRepository, Result, blob_text, leaves_project, list_feature_dirs,
-    parse_affected_files, parse_feature_dir, spec_feature_slug,
+    FeatureForm, ProjectRepository, Result, blob_text, frontmatter_status, leaves_project,
+    list_feature_dirs, parse_affected_files, parse_feature_dir, read_text, spec_feature_slug,
 };
 
 /// What one commit contributes to a window, and who it belongs to.
@@ -55,9 +55,9 @@ pub(crate) struct CommitClaims {
     /// out.
     pub(crate) paths: Vec<String>,
     /// For a commit with no claimant that touches no spec directory, each path
-    /// whose Affected Files entry exactly one spec's plan holds, with that spec,
-    /// which reviews the path (spec 083, AC17). A path no plan or several plans
-    /// name is not here. Empty for a commit with a claimant.
+    /// whose Affected Files entry the plan of exactly one spec below `done` holds,
+    /// with that spec, which reviews the path (spec 083, AC17). A path no such plan
+    /// or several name is not here. Empty for a commit with a claimant.
     pub(crate) planned: BTreeMap<String, FeatureForm>,
 }
 
@@ -117,9 +117,9 @@ pub(crate) struct Attributor<'a> {
     /// The commit's tree the specs and their plans are read from, or `None` for
     /// the working tree.
     tree: Option<Tree<'a>>,
-    /// Every spec's plan, read once, when a commit with no claimant first needs
-    /// them (spec 083, AC17).
-    plans: OnceCell<Vec<(FeatureForm, PlanEntries)>>,
+    /// The plan of each spec below `done`, read once, when a commit with no
+    /// claimant first needs them (spec 083, AC17).
+    open_plans: OnceCell<Vec<(FeatureForm, PlanEntries)>>,
 }
 
 impl<'a> Attributor<'a> {
@@ -145,7 +145,7 @@ impl<'a> Attributor<'a> {
             specs_root,
             known,
             tree: None,
-            plans: OnceCell::new(),
+            open_plans: OnceCell::new(),
         })
     }
 
@@ -184,7 +184,7 @@ impl<'a> Attributor<'a> {
             specs_root,
             known,
             tree: Some(tree.clone()),
-            plans: OnceCell::new(),
+            open_plans: OnceCell::new(),
         })
     }
 
@@ -219,34 +219,58 @@ impl<'a> Attributor<'a> {
         Ok(PlanEntries::new(&read_plan_affected(&self.repo.join(dir))?))
     }
 
-    /// Each spec's plan, as [`Self::plan_of`] reads it, in [`Self::specs`]' order,
-    /// read on the first call and kept.
+    /// The status the spec directory `directory`'s `spec.md` states, in the
+    /// attributor's source, or `None` when it holds none that parses, or the file
+    /// is missing, not UTF-8 text, or on disk a link leaving the project.
     ///
     /// # Errors
     ///
-    /// As [`Self::plan_of`].
-    pub(crate) fn plans(&self) -> Result<&[(FeatureForm, PlanEntries)]> {
-        if self.plans.get().is_none() {
-            let plans = self
-                .known
-                .iter()
-                .map(|(form, directory)| Ok((form.clone(), self.plan_of(directory)?)))
-                .collect::<Result<Vec<_>>>()?;
-            // Set only here, so it was empty and the value is kept.
-            let _ = self.plans.set(plans);
-        }
-        Ok(self.plans.get().map_or(&[], Vec::as_slice))
+    /// [`crate::primitives::PrimitiveError::Git`] when the tree cannot be searched.
+    fn status_of(&self, directory: &str) -> Result<Option<String>> {
+        let spec = format!("{}/{directory}/spec.md", self.specs_root);
+        let text = match &self.tree {
+            Some(tree) => blob_text(&self.project.repository, tree, &self.project.to_git(&spec))?,
+            None if leaves_project(self.repo, &spec) => None,
+            None => read_text(&self.repo.join(&spec)).ok(),
+        };
+        Ok(text.and_then(|text| frontmatter_status(&text, Path::new(&spec))))
     }
 
-    /// Each of `paths` exactly one spec's plan names, with that spec: what a commit
-    /// with no claimant gives a spec (spec 083, AC17). A spec whose number two
-    /// directories carry is one spec, so its two plans name a path once.
+    /// The plan of each spec below `done`, as [`Self::plan_of`] reads it, read on
+    /// the first call and kept. A `done` spec's plan records delivered work, so it
+    /// gives no path, and neither does a spec whose status cannot be read, which is
+    /// not known to be below `done` (spec 083, AC17; the operator, 2026-12-01).
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::plan_of`] and [`Self::status_of`].
+    fn open_plans(&self) -> Result<&[(FeatureForm, PlanEntries)]> {
+        if self.open_plans.get().is_none() {
+            let mut plans = Vec::new();
+            for (form, directory) in &self.known {
+                if self
+                    .status_of(directory)?
+                    .is_some_and(|status| status != "done")
+                {
+                    plans.push((form.clone(), self.plan_of(directory)?));
+                }
+            }
+            // Set only here, so it was empty and the value is kept.
+            let _ = self.open_plans.set(plans);
+        }
+        Ok(self.open_plans.get().map_or(&[], Vec::as_slice))
+    }
+
+    /// Each of `paths` the plan of exactly one spec below `done` names, with that
+    /// spec: what a commit with no claimant gives a spec (spec 083, AC17). A spec
+    /// whose number two directories carry is one spec, so its two plans name a
+    /// path once.
     fn planned(&self, paths: &[String]) -> Result<BTreeMap<String, FeatureForm>> {
         let mut planned = BTreeMap::new();
         if paths.is_empty() {
             return Ok(planned);
         }
-        let plans = self.plans()?;
+        let plans = self.open_plans()?;
         for path in paths {
             let mut naming: Vec<&FeatureForm> = Vec::new();
             for (form, plan) in plans {
@@ -643,14 +667,36 @@ mod tests {
         )
     }
 
+    /// Write the spec `directory`'s `spec.md` stating `status`.
+    fn status(root: &Path, directory: &str, status: &str) {
+        write(
+            &root.join(format!("specs/{directory}/spec.md")),
+            &format!("---\nstatus: {status}\ndependencies: []\n---\n\n# S\n"),
+        );
+    }
+
     /// A code-only commit no spec claims, its subject naming a spec only in prose,
-    /// gives a path one plan alone lists to that plan's spec, and leaves a path no
-    /// plan lists and one two plans list to the project, so it is unclaimed; a
-    /// commit a spec claims gives nothing by a plan (spec 083, AC17).
+    /// gives a path the plan of one spec below `done` alone lists to that spec, and
+    /// leaves to the project a path no plan lists, one two open plans list, and one
+    /// only a `done` spec's plan lists, so it is unclaimed; a commit a spec claims
+    /// gives nothing by a plan (spec 083, AC17).
     #[test]
     fn a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
+        status(tmp.path(), "012-a", "in-progress");
+        status(tmp.path(), "034-b", "planned");
+        status(tmp.path(), "056-c", "done");
+        write(
+            &tmp.path().join("specs/056-c/plan.md"),
+            &plan(&["src/none.rs"]),
+        );
+        // A spec whose status cannot be read is not known to be below `done`.
+        write(&tmp.path().join("specs/078-d/spec.md"), "d\n");
+        write(
+            &tmp.path().join("specs/078-d/plan.md"),
+            &plan(&["src/unread.rs"]),
+        );
         write(
             &tmp.path().join("specs/012-a/plan.md"),
             &plan(&["src/one.rs", "src/both.rs"]),
@@ -660,7 +706,7 @@ mod tests {
             &plan(&["src/both.rs"]),
         );
         commit_all(&repository, "chore: plans");
-        for file in ["src/one.rs", "src/none.rs", "src/both.rs"] {
+        for file in ["src/one.rs", "src/none.rs", "src/both.rs", "src/unread.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
         let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
@@ -677,7 +723,11 @@ mod tests {
         assert_eq!(
             project_share(claims),
             (
-                vec!["src/both.rs".to_string(), "src/none.rs".to_string()],
+                vec![
+                    "src/both.rs".to_string(),
+                    "src/none.rs".to_string(),
+                    "src/unread.rs".to_string()
+                ],
                 vec!["src/one.rs".to_string()]
             )
         );
@@ -1040,6 +1090,7 @@ mod tests {
         let branch = diverged_branch(tmp.path(), &repository);
         write(&tmp.path().join("src/evil.rs"), "only in the merge\n");
         let merge = merge_commit(&repository, branch, "Merge branch 'story'");
+        status(tmp.path(), "034-b", "in-progress");
         write(
             &tmp.path().join("specs/034-b/plan.md"),
             &plan(&["src/evil.rs"]),
@@ -1066,6 +1117,7 @@ mod tests {
             "only in the merge\n",
         );
         let merge = merge_commit(&repository, branch, "Merge branch 'story'");
+        status(tmp.path(), "034-b", "in-progress");
         write(
             &tmp.path().join("specs/034-b/plan.md"),
             &plan(&["src/evil.rs"]),

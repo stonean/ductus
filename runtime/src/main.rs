@@ -520,7 +520,7 @@ fn unreviewed_code_blocks(r: &CheckUnreviewedCodeResult) -> bool {
 /// line when nothing is reported.
 /// How a commit is claimed, which the report of code no spec claims states so an
 /// operator can attribute that code (spec 083, AC17).
-const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's whose plan alone lists it under Affected Files";
+const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone lists it under Affected Files";
 
 fn unreviewed_code_lines(
     found: &primitives::check_unreviewed_code::Unreviewed,
@@ -2048,7 +2048,7 @@ mod tests {
                 "check-unreviewed-code:   src/gone.rs (deleted)",
                 "check-unreviewed-code: code no spec claims: 1 path(s) changed by 1 commit(s) after cccccccc with no committed review",
                 "check-unreviewed-code:   src/u.rs",
-                "check-unreviewed-code: a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's whose plan alone lists it under Affected Files",
+                "check-unreviewed-code: a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone lists it under Affected Files",
                 "check-unreviewed-code: 003-c was not examined: its record does not parse",
                 "check-unreviewed-code: review it (`/acme:review` on each spec, `--project` for code no spec claims) and commit the record, or set `[review] unreviewed-push = \"warn\"` to be warned instead",
             ]

@@ -147,7 +147,7 @@ MUTATIONS = [
         'src/primitives/commit_attribution.rs',
         '        .partition(|path| !planned.contains_key(path))',
         '        .partition(|_: &String| true)',
-        'check_unreviewed_code::tests::a_path_one_plan_lists_is_its_specs_and_not_unclaimed',
+        'check_unreviewed_code::tests::a_path_an_open_specs_plan_alone_lists_is_not_unclaimed',
     ),
     (
         "M21 a spec's share takes no path its plan gives",
@@ -161,21 +161,14 @@ MUTATIONS = [
         'src/primitives/commit_attribution.rs',
         '        self.is_claimed_by(form) || self.planned.values().any(|planned| planned == form)',
         '        self.is_claimed_by(form)',
-        'check_unreviewed_code::tests::a_path_one_plan_lists_is_its_specs_and_not_unclaimed',
+        'primitives::spec_ownership::tests::a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit',
     ),
     (
         'M23 a walk skips the diff of a commit naming no spec on disk',
         'src/primitives/commit_attribution.rs',
         '        may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())',
         '        may_claim.contains(form)',
-        'check_unreviewed_code::tests::a_path_one_plan_lists_is_its_specs_and_not_unclaimed',
-    ),
-    (
-        'M24 the memo keeps claims made under other plans',
-        'src/primitives/check_unreviewed_code.rs',
-        '        if specs != self.specs || plans != self.plans {',
-        '        if specs != self.specs {',
-        'check_unreviewed_code::tests::the_memo_forgets_claims_made_under_other_plans',
+        'primitives::spec_ownership::tests::a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit',
     ),
     (
         'M25 a merge gives no path by a plan',
@@ -197,5 +190,19 @@ MUTATIONS = [
         '        lines.push(format!("{name}: {HOW_A_COMMIT_IS_CLAIMED}"));\n',
         '',
         '--bin ductus the_unreviewed_code_report_names_each_subject_and_path',
+    ),
+    (
+        "M28 a done spec's plan gives a path of a commit no spec claims",
+        'src/primitives/commit_attribution.rs',
+        '                    .is_some_and(|status| status != "done")',
+        '                    .is_some_and(|_| true)',
+        'commit_attribution::tests::a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec',
+    ),
+    (
+        'M29 a spec whose status cannot be read gives a path by its plan',
+        'src/primitives/commit_attribution.rs',
+        '                    .is_some_and(|status| status != "done")',
+        '                    .is_none_or(|status| status != "done")',
+        'commit_attribution::tests::a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec',
     ),
 ]

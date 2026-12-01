@@ -9,15 +9,17 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 - **A path of a commit no spec claims goes to the one spec whose plan lists
   it (spec 083, AC17).** A commit that touches no spec directory and whose
   subject's leading `kind(scope)` names no spec gives each path it changed
-  that exactly one spec's `plan.md` lists under Affected Files, at any
-  status, to that spec: `compute-review-scope` puts the path in that spec's
-  scope, and `check-unreviewed-code` reports it as a `done` spec's code
-  rather than as code no spec claims. A path no plan lists, or several plans
-  list, stays the project record's to review. `commits-unclaimed` counts a
-  commit that leaves a path to no spec, so one whose every path a plan gives
-  a spec is no longer counted (the agent's recommendation, adopted by the
-  operator, 2026-12-01), and `write-review`'s Summary reads "N of M commits
-  in the window left a path to no spec." Fix rounds and the first review's
+  that the `plan.md` of exactly one spec below `done` lists under Affected
+  Files to that spec: `compute-review-scope` puts the path in that spec's
+  scope, and `check-unreviewed-code` no longer reports it as code no spec
+  claims. A `done` spec's plan gives no such path (the agent's
+  recommendation, adopted by the operator, 2026-12-01), and a path no open
+  plan lists, or several do, stays the project record's to review.
+  `commits-unclaimed` counts a commit that leaves a path to no spec (the
+  agent's recommendation, adopted by the operator, 2026-12-01), so one whose
+  every path a plan gives a spec is no longer counted, and
+  `write-review`'s Summary reads "N of M commits in the window left a path to
+  no spec." Fix rounds and the first review's
   ownership walk read the same rule. `check-unreviewed-code`'s report of code
   no spec claims states how a commit is claimed, and both primitives'
   descriptions state the three ways. No field is added, removed or retyped.

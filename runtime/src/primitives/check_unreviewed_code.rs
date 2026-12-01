@@ -610,31 +610,26 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
 
 /// Each commit's claims, attributed once per walk of `since`: a `done` spec's
 /// window and the project's overlap, and so do the windows of neighbouring
-/// commits. Claims depend on which specs the tree holds and on their plans, which
-/// give a path of a commit no spec claims (spec 083, AC17), so the memo is kept
-/// only while both are the same.
+/// commits. Claims depend on which specs the tree holds, so the memo is kept
+/// only while that list is the same.
 #[derive(Default)]
 struct ClaimsMemo {
     specs: Vec<String>,
-    /// Each spec's `plan.md` blob in the tree, in `specs`' order.
-    plans: Vec<Option<Oid>>,
     claims: HashMap<Oid, CommitClaims>,
     /// [`Attributor::may_claim`] by commit, which reads no spec list.
     may_claim: HashMap<Oid, std::rc::Rc<Vec<FeatureForm>>>,
 }
 
 impl ClaimsMemo {
-    /// Forget claims made under another list of specs, or other plans, which
-    /// `plans` gives as each spec's `plan.md` blob in the tree, in `specs`' order.
-    fn for_specs(&mut self, attributor: &Attributor<'_>, plans: Vec<Option<Oid>>) {
+    /// Forget claims made under another list of specs.
+    fn for_specs(&mut self, attributor: &Attributor<'_>) {
         let specs: Vec<String> = attributor
             .specs()
             .iter()
             .map(|(_, directory)| directory.clone())
             .collect();
-        if specs != self.specs || plans != self.plans {
+        if specs != self.specs {
             self.specs = specs;
-            self.plans = plans;
             self.claims.clear();
         }
     }
@@ -683,21 +678,9 @@ fn check_at(
     let repository = &project.repository;
     let tree = at.tree()?;
     let attributor = Attributor::at_tree(project, repo, specs_root, &tree)?;
-    let plan_blobs = attributor
-        .specs()
-        .iter()
-        .map(|(_, directory)| {
-            tree_entry_id(
-                &tree,
-                &project.to_git(&format!("{specs_root}/{directory}/plan.md")),
-            )
-        })
-        .collect();
-    memo.for_specs(&attributor, plan_blobs);
+    memo.for_specs(&attributor);
     let mut specs = Vec::new();
-    // The plans the attributor gives a path of a commit no spec claims by, read
-    // once for both.
-    for ((form, directory), (_, plan)) in attributor.specs().iter().zip(attributor.plans()?) {
+    for (form, directory) in attributor.specs() {
         let spec = project.to_git(&format!("{specs_root}/{directory}/spec.md"));
         let status = blob_text(repository, &tree, &spec)?
             .and_then(|text| frontmatter_status(&text, Path::new(&spec)));
@@ -705,7 +688,7 @@ fn check_at(
             form: form.clone(),
             directory: directory.clone(),
             status,
-            plan: plan.clone(),
+            plan: attributor.plan_of(directory)?,
         });
     }
     let mut shares: Vec<SpecShare<'_>> = specs
@@ -865,9 +848,9 @@ impl DoneSubject<'_> {
             // may have folded a staging spec: most of a long window is neither.
             let may_fold = fold.may_have_folded(&commit)?;
             if !may_fold
-                && !self
-                    .attributor
-                    .may_give(&memo.may_claim(self.attributor, &commit)?, &spec.form)
+                && !memo
+                    .may_claim(self.attributor, &commit)?
+                    .contains(&spec.form)
             {
                 continue;
             }
@@ -875,7 +858,7 @@ impl DoneSubject<'_> {
             if may_fold {
                 folded.extend(fold.committed(&commit, &claims.paths)?);
             }
-            if !claims.gives_to(&spec.form) {
+            if !claims.is_claimed_by(&spec.form) {
                 continue;
             }
             let mut in_hand: BTreeSet<String> = BTreeSet::new();
@@ -883,7 +866,7 @@ impl DoneSubject<'_> {
                 let candidate = &self.specs[other];
                 if other != index
                     && candidate.status.as_deref() == Some("in-progress")
-                    && claims.gives_to(&candidate.form)
+                    && claims.is_claimed_by(&candidate.form)
                 {
                     in_hand.extend(share.split(claims.clone())?.0);
                 }
@@ -1564,104 +1547,55 @@ mod tests {
         assert_eq!(found.done_specs[0].commits, 2);
     }
 
-    /// A code-only commit no spec claims gives a path the `done` spec's plan alone
-    /// lists to that spec, reported as its code and not as unclaimed, while a path
-    /// no plan lists and one both plans list stay the project's, the commit counted
-    /// for them; a commit whose only path one plan alone lists is not counted
-    /// (spec 083, AC17).
+    /// A code-only commit no spec claims gives a path the `in-progress` spec's plan
+    /// alone lists to that spec, whose gate reviews it, so it is reported nowhere; a
+    /// path only the `done` spec's plan lists, and one no plan lists, stay code no
+    /// spec claims, the commit counted for them; a commit whose only path the open
+    /// spec's plan lists is not counted (spec 083, AC17).
     #[test]
-    fn a_path_one_plan_lists_is_its_specs_and_not_unclaimed() {
+    fn a_path_an_open_specs_plan_alone_lists_is_not_unclaimed() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_a_spec(tmp.path());
         let added = install(tmp.path(), &repository);
         a_done_spec(tmp.path(), &repository);
-        let plan = |rows: &[&str]| {
-            let rows: Vec<String> = rows
-                .iter()
-                .map(|row| format!("| `{row}` | Edit |"))
-                .collect();
+        let plan = |row: &str| {
             format!(
-                "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n{}\n",
-                rows.join("\n")
+                "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `{row}` | Edit |\n"
             )
         };
         put(
             tmp.path(),
             &repository,
-            "specs/002-b/plan.md",
-            &plan(&["src/one.rs", "src/both.rs"]),
-            "plan(002): affected files",
+            "specs/001-a/plan.md",
+            &plan("src/one.rs"),
+            "plan(001): affected files",
         );
         put(
             tmp.path(),
             &repository,
-            "specs/001-a/plan.md",
-            &plan(&["src/both.rs"]),
-            "plan(001): affected files",
+            "specs/002-b/plan.md",
+            &plan("src/done.rs"),
+            "plan(002): affected files",
         );
-        for file in ["src/one.rs", "src/none.rs", "src/both.rs"] {
+        for file in ["src/one.rs", "src/done.rs", "src/none.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
         commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        let unclaimed = Some(UnreviewedUnclaimed {
+            window_start: added.to_string(),
+            paths: strings(&["src/done.rs", "src/none.rs"]),
+            deleted: Vec::new(),
+            commits: 1,
+        });
         let found = check(tmp.path());
-        assert_eq!(found.done_specs.len(), 1);
-        assert_eq!(found.done_specs[0].paths, ["src/one.rs"]);
-        assert_eq!(found.done_specs[0].commits, 1);
-        assert_eq!(
-            found.unclaimed,
-            Some(UnreviewedUnclaimed {
-                window_start: added.to_string(),
-                paths: strings(&["src/both.rs", "src/none.rs"]),
-                deleted: Vec::new(),
-                commits: 1,
-            })
-        );
+        assert_eq!(found.done_specs, []);
+        assert_eq!(found.unclaimed, unclaimed);
 
         write(&tmp.path().join("src/one.rs"), "fn again() {}\n");
         commit_all(&repository, "PROJ-42 fix foo for spec 101");
         let found = check(tmp.path());
-        assert_eq!(found.done_specs[0].commits, 2);
-        assert_eq!(found.unclaimed.map(|code| code.commits), Some(1));
-    }
-
-    /// A walk's memo forgets claims made under other plans: a code-only commit is
-    /// the `done` spec's at a later commit whose plan lists its path, and not at its
-    /// own, where no plan does, whichever is checked first (spec 083, AC17).
-    #[test]
-    fn the_memo_forgets_claims_made_under_other_plans() {
-        let tmp = tempfile::tempdir().unwrap();
-        let repository = project_with_a_spec(tmp.path());
-        install(tmp.path(), &repository);
-        a_done_spec(tmp.path(), &repository);
-        let code = change(
-            tmp.path(),
-            &repository,
-            "src/one.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
-        let planned = put(
-            tmp.path(),
-            &repository,
-            "specs/002-b/plan.md",
-            "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `src/one.rs` | Edit |\n",
-            "plan(002): affected files",
-        );
-        let project = ProjectRepository::discover(tmp.path()).unwrap();
-        let mut memo = ClaimsMemo::default();
-        let at = |oid: Oid, memo: &mut ClaimsMemo| {
-            let commit = project.repository.find_commit(oid).unwrap();
-            check_at(&project, tmp.path(), "specs", &commit, memo).unwrap()
-        };
-        let later = at(planned, &mut memo);
-        assert_eq!(later.done_specs.len(), 1);
-        assert_eq!(later.done_specs[0].paths, ["src/one.rs"]);
-        assert!(later.unclaimed.is_none());
-        let own = at(code, &mut memo);
-        assert_eq!(own.done_specs, []);
-        assert_eq!(
-            own.unclaimed.map(|code| code.paths),
-            Some(strings(&["src/one.rs"]))
-        );
+        assert_eq!(found.done_specs, []);
+        assert_eq!(found.unclaimed, unclaimed);
     }
 
     /// The check at a commit reads that commit alone: moving `HEAD` and the disk

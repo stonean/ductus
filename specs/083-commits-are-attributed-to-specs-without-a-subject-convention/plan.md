@@ -4,7 +4,7 @@ Implements [083 — Commits are attributed to specs without a subject convention
 
 ## Overview
 
-Three changes. `/{project}:implement`'s per-task commit holds the task's code and its `tasks.md` tick, so the attribution rule that already reads spec directories claims it. `compute-review-scope` counts the commits its window walk examined and those that left a path to no spec, and `write-review` renders both in `review.md`'s `## Summary`. And a commit no spec claims by its subject or a directory gives each path exactly one spec's plan lists to that spec (AC17). That rule sits in `Attributor::claims` in `runtime/src/primitives/commit_attribution.rs`, so every caller of the one answer reads it; `subject_scope_forms` is untouched.
+Three changes. `/{project}:implement`'s per-task commit holds the task's code and its `tasks.md` tick, so the attribution rule that already reads spec directories claims it. `compute-review-scope` counts the commits its window walk examined and those that left a path to no spec, and `write-review` renders both in `review.md`'s `## Summary`. And a commit no spec claims by its subject or a directory gives each path the plan of exactly one spec below `done` lists to that spec (AC17). That rule sits in `Attributor::claims` in `runtime/src/primitives/commit_attribution.rs`, so every caller of the one answer reads it; `subject_scope_forms` is untouched.
 
 ## Technical Decisions
 
@@ -22,20 +22,20 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 
 ### A plan gives a path of a commit no spec claims
 
-`Attributor::claims` fills a new `CommitClaims::planned`, path to spec, for a commit whose `claimants` is empty: a path the Affected Files of exactly one spec the attributor's source holds name (`PlanEntries::names`, by name or pattern), at any status, is that spec's. A path no plan or several plans name is left out. Plans are read through `Attributor::plan_of`, from the attributor's tree or the disk as every plan read is, once per attributor and only when its walk meets a commit with no claimant. On that field:
+`Attributor::claims` fills a new `CommitClaims::planned`, path to spec, for a commit whose `claimants` is empty: a path the Affected Files of exactly one spec below `done` the attributor's source holds name (`PlanEntries::names`, by name or pattern) is that spec's. A `done` spec's plan records delivered work and gives none, nor does a spec whose status cannot be read, which is not known to be below `done` (`Attributor::open_plans`; the agent's recommendation, adopted by the operator, 2026-12-01). A path no such plan or several name is left out. Statuses and plans are read through `Attributor::status_of` and `Attributor::plan_of`, from the attributor's tree or the disk as every plan read is, once per attributor and only when its walk meets a commit with no claimant. On that field:
 
 - `CommitClaims::is_unclaimed` holds when the commit has no claimant and a path outside `planned`.
 - `project_share` gives the project only the paths outside `planned`.
 - `SpecShare::split` gives a spec, for a commit with no claimant, the paths `planned` maps to it.
-- A new `CommitClaims::gives_to`, true for a claimant or a spec `planned` names, replaces `is_claimed_by` where a caller asks whether a commit gives a spec code: `check-unreviewed-code`'s `done` spec walk and its `in-progress` share test, and `spec_ownership`. Each skips a commit's diff on `Attributor::may_claim`, which reads none, so each reads the diff of a commit `may_claim` names no spec the source holds for.
-- `ClaimsMemo` in `runtime/src/primitives/check_unreviewed_code.rs` keeps its claims only while the plans, as well as the list of specs, are those they were made under.
+- A new `CommitClaims::gives_to`, true for a claimant or a spec `planned` names, replaces `is_claimed_by` in `spec_ownership`, a first review's ownership walk, which skips a commit's diff on `Attributor::may_claim`, reading none, so it reads the diff of each commit `may_claim` names no spec the source holds for (`Attributor::may_give`).
+- `check-unreviewed-code`'s `done` spec walk keeps `is_claimed_by`, its `may_claim` filter and its `ClaimsMemo`: a commit with no claimant gives a `done` spec nothing, and a commit a spec claims has no `planned` paths. Its project walk reads the rule through `project_share`.
 - `diff-cross-spec` keeps `is_claimed_by`: a commit with no claimant touches no spec directory, so it adds no sibling path. The fold walk (`Attributor::belongs_to`) and `moved_scope` read `paths` alone and are unchanged; a fold moves the staging plan's entries upstream, whose plan then names the path.
 
 `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` in `runtime/src/schema/descriptions.rs` state the three ways a commit is claimed: its subject's leading `kind(scope)`, a spec directory it touches, and, path by path for a commit claimed neither way, the one plan listing the path. The CLI report of code no spec claims (`runtime/src/main.rs`) names them.
 
-**Cost:** `compute-review-scope` reads every plan once per walk that meets a commit with no claimant, 1,676,160 bytes over 83 plans in this repository at `baf13936` (`cat specs/*/plan.md | wc -c`). `check-unreviewed-code` already reads every plan at each tree it checks, and now reads the diff of each commit `may_claim` names no spec for. No check is retired: the rule extends to a commit with no claimant the plan rule 079's AC6 applies among claimants.
+**Cost:** a walk that meets a commit with no claimant reads each spec's `spec.md` once for its status, 1,823,363 bytes over 83 specs in this repository at `8c53adc7` (`cat specs/*/spec.md | wc -c`), and the plan of each spec below `done`, one of the 83 there (`dashboard`'s statuses). `compute-review-scope` and `check-unreviewed-code`'s project walk pay it once each; the `done` spec walk pays nothing more, and `spec_ownership` reads the diff of each commit no spec claims by its subject or a directory. No check is retired: the rule extends to a commit with no claimant the plan rule 079's AC6 applies among claimants.
 
-**`BE-COMPAT-001`:** no field is added, removed or retyped. A path exactly one plan lists moves from the project record's scope to that spec's and leaves the counts, a behavior change the `runtime/CHANGELOG.md` entry states.
+**`BE-COMPAT-001`:** no field is added, removed or retyped. A path exactly one open spec's plan lists moves from the project record's scope to that spec's and leaves the counts, a behavior change the `runtime/CHANGELOG.md` entry states.
 
 ### Result fields
 
@@ -59,8 +59,8 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 | `framework/commands/implement.md` | Modify | The `--auto` bullet and step 7 point at the commit step |
 | `runtime/src/primitives/commit_attribution.rs` | Modify | `CommitClaims::planned` and the rules reading it (AC17) |
 | `runtime/src/primitives/compute_review_scope.rs` | Modify | Count examined and unclaimed commits; fixtures for AC11, AC12, AC13, AC17 |
-| `runtime/src/primitives/check_unreviewed_code.rs` | Modify | `gives_to` in the done-spec walk, the memo kept per plans, AC17 fixtures |
-| `runtime/src/primitives/spec_ownership.rs` | Modify | `gives_to` |
+| `runtime/src/primitives/check_unreviewed_code.rs` | Modify | The path-led count's docs, and the AC17 fixture |
+| `runtime/src/primitives/spec_ownership.rs` | Modify | `gives_to` and `may_give`, and an AC17 fixture |
 | `runtime/src/main.rs` | Modify | The unclaimed-code report names how a commit is claimed |
 | `runtime/src/schema/primitives.rs` | Modify | `commits-examined` and `commits-unclaimed` on the result |
 | `runtime/src/schema/descriptions.rs` | Modify | `COMPUTE_REVIEW_SCOPE`, `WRITE_REVIEW` and `CHECK_UNREVIEWED_CODE` |

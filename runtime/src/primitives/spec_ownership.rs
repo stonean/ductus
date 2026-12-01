@@ -451,6 +451,31 @@ mod tests {
         assert!(owned.belongs("specs/012-a/notes.md"));
     }
 
+    /// A file a commit no spec claims changed is the spec's when the spec, below
+    /// `done`, is the only one whose plan names it, here by a pattern, and not when
+    /// no plan does (spec 083, AC17).
+    #[test]
+    fn a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = two_specs(tmp.path());
+        write(
+            &tmp.path().join("specs/012-a/spec.md"),
+            "---\nstatus: in-progress\ndependencies: []\n---\n\n# A\n",
+        );
+        write(&tmp.path().join("specs/012-a/plan.md"), PLAN);
+        commit_all(&repository, "plan(012): affected files");
+        write(&tmp.path().join("docs/guide.md"), "g\n");
+        write(&tmp.path().join("src/none.rs"), "n\n");
+        commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        let owned = owned(tmp.path(), "012-a");
+        assert!(
+            owned.changed().contains("docs/guide.md"),
+            "{:?}",
+            owned.changed()
+        );
+        assert!(!owned.belongs("src/none.rs"), "{:?}", owned.changed());
+    }
+
     /// A merge changing the spec's directory and a file itself gives the spec
     /// neither, since a merge claims nothing; the branch's own commit still gives
     /// it its paths.

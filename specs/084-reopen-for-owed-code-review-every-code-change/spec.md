@@ -11,7 +11,7 @@ A `done` spec reopens only when it owes code: an unchecked task or an unticked a
 
 > **Signpost:** [086 — Review records hold only what their scope judged](../086-review-records-hold-only-what-their-scope-judged/spec.md) makes the project record's review refuse an outcome on a file outside its scope and inherit no feature record's decision on code no spec claims, which that feature's next unrestricted review or `/{project}:prune` drops, and keeps in a first review's scope a file the spec's own commits changed although another open plan holds it, which AC23's "only when" allows.
 >
-> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC17 gives each path exactly one spec's plan lists, of a commit no spec claims by its subject or a directory, to that spec, so `check-unreviewed-code` reports that path as the spec's code, and its description and report of code no spec claims state every way a commit is claimed.
+> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a commit no spec claims by its subject or a directory, to that spec, so `check-unreviewed-code` no longer reports that path as code no spec claims, and its description and report of code no spec claims state every way a commit is claimed.
 
 ## Motivation
 
