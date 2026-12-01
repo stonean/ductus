@@ -196,7 +196,7 @@ Result:
   ],
   "open-questions": [],
   "scenario-open-questions": [
-    { "scenario": "framework-list-dedup", "text": "Format argument or separate primitive?" }
+    { "scenario": "framework-list-dedup", "file": "framework-list-dedup.md", "text": "Format argument or separate primitive?" }
   ],
   "scenario-files-unreadable": ["broken-scenario"],
   "path": "specs/022-deterministic-runtime/spec.md"
@@ -205,9 +205,9 @@ Result:
 
 `open-questions` comes from the **spec body only**; feature-targeted `/{project}:clarify` branches on exactly this list.
 
-`scenario-open-questions` is a **sibling** signal, never merged into it: the unresolved questions carried by `scenarios/*.md`, each tagged with its slug, in the shared scenario order. They gate `done`, not `clarified` ([046 — Scenario open-question visibility](../046-scenario-open-question-visibility/spec.md); scenario `scenario-open-question-signal`).
+`scenario-open-questions` is a **sibling** signal, never merged into it: the unresolved questions carried by `scenarios/*.md`, each tagged with its slug and its `file`, the name the shared scenario listing gave it, `.md` extension in its written case, in the shared scenario order. They gate `done`, not `clarified` ([046 — Scenario open-question visibility](../046-scenario-open-question-visibility/spec.md); scenario `scenario-open-question-signal`).
 
-`scenario-files-unreadable` lists the slugs of scenario files the shared collector could not read, **omitted when empty**, so a zero `scenario-files-unreadable-count` means every scenario was read (scenario `unreadable-scenario-is-reported`).
+`scenario-files-unreadable` lists the slugs of scenario files the shared collector could not read, or `scenarios/` itself when the directory refuses a listing, **omitted when empty**, so a zero `scenario-files-unreadable-count` means every scenario was read (scenario `unreadable-scenario-is-reported`).
 
 `label` is the criterion's stable `AC{n}` identifier, or `null` before the labelling pass reaches it ([013 — Text-First Artifacts](../013-text-first-artifacts/scenarios/criterion-identifiers.md)); `text` keeps the `AC{n}:` prefix as authored. The label is parsed by `label-criteria`'s `parse_label`, the function `mark-criterion` resolves a `label` through, so the two cannot disagree.
 
@@ -854,7 +854,7 @@ Request payload:
 }
 ```
 
-`spec-content` is bounded (§Request bodies past the read size). `question.section` is optional and omitted when the walker cannot attribute the question to a section. The question comes from an explicit `question` walker-context value when present, else the first entry of `read-spec`'s merged `open-questions` result. A clarify walk asks one per entry of `open-questions` and then, on a feature-targeted walk, one per entry of `scenario-open-questions`, whose request's `question.scenario-path` names the scenario file holding it, `scenarios/<slug>.md` beside `spec-path`, the file whose `## Resolved Questions` takes its answer; a spec-body question omits it, and so does a scenario-targeted walk, which asks the body's list alone (046, AC33).
+`spec-content` is bounded (§Request bodies past the read size). `question.section` is optional and omitted when the walker cannot attribute the question to a section. The question comes from an explicit `question` walker-context value when present, else the first entry of `read-spec`'s merged `open-questions` result. A clarify walk asks one per entry of `open-questions` and then, on a feature-targeted walk, one per entry of `scenario-open-questions`, whose request's `question.scenario-path` names the scenario file holding it, the entry's `file` in `scenarios/` beside `spec-path`, never one rebuilt from the slug, the file whose `## Resolved Questions` takes its answer; a spec-body question omits it, and so does a scenario-targeted walk, which asks the body's list alone (046, AC33).
 
 **Exec-path scope** (scenario [coverage-residue-cleanup](scenarios/coverage-residue-cleanup.md)): `ductus exec clarify` no-ops clarify steps 7–8, spec-wide passes with no extension marker that must run even when this loop makes no round trip; a host driving exec performs them itself, as `clarify.md`'s Instructions preamble states.
 

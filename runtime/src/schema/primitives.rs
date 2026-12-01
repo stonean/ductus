@@ -2743,14 +2743,20 @@ pub struct OpenQuestion {
 
 /// One unresolved open question carried by a scenario, tagged with the
 /// scenario it came from. Distinct from [`OpenQuestion`] (the spec body's
-/// own list) on purpose: spec-level and scenario-level questions are
-/// independent concerns for resolution, so the two lists are never merged
-/// (spec 046).
+/// own list) on purpose: the two are counted apart and never merged, though
+/// a feature-targeted clarify walks both (spec 046, AC33).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ScenarioOpenQuestion {
-    /// Slug of the scenario carrying the question (filename without `.md`).
+    /// Slug of the scenario carrying the question: its file's name without
+    /// the `.md` extension, whatever the extension's case.
     pub scenario: String,
+    /// The scenario's file name as the shared scenario listing names it,
+    /// its `.md` extension in the case it is written in, so a reader that
+    /// needs the file takes it from here rather than rebuilding it from the
+    /// slug (spec 046, AC33).
+    #[serde(default)]
+    pub file: String,
     /// Question text.
     pub text: String,
 }
@@ -10111,6 +10117,7 @@ mod tests {
             open_questions_count: 1,
             scenario_open_questions: Some(vec![ScenarioOpenQuestion {
                 scenario: "framework-list-dedup".into(),
+                file: "framework-list-dedup.md".into(),
                 text: "Format argument or separate primitive?".into(),
             }]),
             scenario_open_questions_count: 1,

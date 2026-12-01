@@ -46,14 +46,14 @@ The dashboard already carries the two shapes needed: a Next Action override and 
 
 ### Feature-targeted clarify resolves scenario questions
 
-AC33 supersedes AC3 (the owner's report from an adopting project, 2026-11-30): a feature-targeted `/{project}:clarify` walks each scenario's open questions after the spec body's, or when the body holds none, in `read-spec`'s scenario order and one at a time, writing each answer to that scenario's `## Resolved Questions`.
+AC33 replaced the former AC3, which held resolution to the scenario-targeted branch (the owner's report from an adopting project, 2026-11-30): a feature-targeted `/{project}:clarify` walks each scenario's open questions after the spec body's, or when the body holds none, in `read-spec`'s scenario order and one at a time, writing each answer to that scenario's `## Resolved Questions`.
 
-- **Every gate branch walks them**, the `already {status}` and `done` branches included, which then modify no file but those scenarios; AC31's no-write clause says so (corrected at the operator's decision, 2026-11-30). The count each branch turns on stays the body's, so the `draft → clarified` edge and the branches are unchanged; the report names only what the walk left open (`framework/commands/clarify.md` step 2, `framework/reference/clarify.md` §Scenario open-question report).
-- **Under `ductus exec` the walker writes no answer**, for a body question or a scenario's, since applying each answer is host work (`clarify.md` step 6). Step 6's fan-out asks `open-questions` and then `scenario-open-questions` (`Walker::clarify_questions` in `runtime/src/interpreter/mod.rs`), and a scenario question's request carries `question.scenario-path`, the file its answer goes to (`scenario_file` in `runtime/src/interpreter/payload.rs`), so the host writes it there. A scenario-targeted walk asks the body's list alone, as before. The exec walk reaches step 6 on every status, since every branch walks the scenarios' questions; the step-3 `set-status` that halts it there first is a defect of 022's exec walker, deferred to 022's tasks.
+- **Every gate branch walks them** but a declined recovery, which exits at step 3 before the walk, the `already {status}` and `done` branches included, which then modify no file but those scenarios; AC31's no-write clause says so (corrected at the operator's decision, 2026-11-30). The count each branch turns on stays the body's, so the `draft → clarified` edge and the branches are unchanged; the report names what is left open wherever the run ends, at step 13 or at the stop of a branch, a declined recovery, a failed validation gate or a denied transition (`framework/commands/clarify.md` step 2, `framework/reference/clarify.md` §Scenario open-question report).
+- **Under `ductus exec` the walker writes no answer**, for a body question or a scenario's, since applying each answer is host work (`clarify.md` step 6). Step 6's fan-out asks `open-questions` and then `scenario-open-questions` (`Walker::clarify_questions` in `runtime/src/interpreter/mod.rs`), and a scenario question's request carries `question.scenario-path`, the file its answer goes to (`scenario_file` in `runtime/src/interpreter/payload.rs`), so the host writes it there. The path names the `file` each `read-spec` entry carries (`ScenarioOpenQuestion.file`), the name the shared scenario listing gave it, never one rebuilt from the slug, since the listing also takes an `.MD` extension or a leading dot. A scenario-targeted walk asks the body's list alone, as before; that it should ask its own scenario's, as `clarify.md` steps 1, 6 and 14 say, is deferred to 022's tasks. The exec walk reaches step 6 on every status, since every branch walks the scenarios' questions; the step-3 `set-status` that halts it there first is a defect of 022's exec walker, deferred to 022's tasks.
 - **No `cross-spec-impact:` entry**: the exec walker is 022's surface, and 022's scenarios already link here, so an entry would read discharged at once and hold nothing; correcting 022's `scenario-open-question-signal` records the change in 022 instead, and 009's spec and plan say the same.
 - **Cost.** One `askClarifyQuestion` round trip per scenario question, the same per question as a body question's; no primitive call is added, since step 2's `read-spec` already returns the field.
 
-**`BE-COMPAT-001`:** breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`. It ships with the pending minor bump.
+**`BE-COMPAT-001`:** breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`. It ships with the pending minor bump.
 
 ### No `data-model.md` for this feature
 
@@ -71,17 +71,21 @@ Authored under this spec:
 | --- | --- | --- |
 | `framework/constitution.md` | Modify | §spec-lifecycle `done` row and §readiness-check include scenario questions |
 | `specs/046-scenario-open-question-visibility/tasks.md` | Modify | Track this feature's work |
-| `framework/commands/clarify.md` | Modify | Feature-targeted run walks scenario questions after the body's (task 10) |
-| `framework/reference/clarify.md` | Modify | The walk and the report of what it leaves open (task 10) |
-| `runtime/src/interpreter/mod.rs` | Modify | Step 6's fan-out covers scenario questions (task 10) |
-| `runtime/src/interpreter/payload.rs` | Modify | A scenario question's request names its file (task 10) |
-| `runtime/src/schema/extensions.rs` | Modify | `ClarifyQuestion.scenario-path` (task 10) |
-| `runtime/src/primitives/check_review_gate.rs` | Modify | Its doc comment names both clarify routes (task 10) |
-| `runtime/CHANGELOG.md` | Modify | The protocol change (task 10) |
-| `scripts/mutation/clarify-scenario-questions-046.py` | Create | Mutations proving the fan-out and the scenario path (task 10) |
-| `specs/022-deterministic-runtime/data-model.md` | Modify | `askClarifyQuestion`'s fan-out and `scenario-path` (task 10) |
-| `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md` | Modify | Clarify resolves as well as reports (task 10) |
-| `specs/009-scenario-targeting/spec.md`, `specs/009-scenario-targeting/plan.md` | Modify | Feature-level clarify resolves scenario questions (task 10) |
+| `framework/commands/clarify.md` | Modify | Feature-targeted run walks scenario questions after the body's |
+| `framework/reference/clarify.md` | Modify | The walk and the report of what it leaves open |
+| `runtime/src/interpreter/mod.rs` | Modify | Step 6's fan-out covers scenario questions |
+| `runtime/src/interpreter/payload.rs` | Modify | A scenario question's request names its file |
+| `runtime/src/schema/extensions.rs` | Modify | `ClarifyQuestion.scenario-path` |
+| `runtime/src/schema/primitives.rs` | Modify | `ScenarioOpenQuestion.file`, the listed name a scenario question's path is built from |
+| `runtime/src/primitives/read_spec.rs` | Modify | Each scenario question carries its listed file name |
+| `runtime/src/primitives/check_review_gate.rs` | Modify | Its doc comment names both clarify routes |
+| `runtime/CHANGELOG.md` | Modify | The protocol change |
+| `scripts/mutation/clarify-scenario-questions-046.py` | Create | Mutations proving the fan-out and the scenario path |
+| `specs/022-deterministic-runtime/data-model.md` | Modify | `askClarifyQuestion`'s fan-out and `scenario-path` |
+| `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md` | Modify | Clarify resolves as well as reports |
+| `specs/022-deterministic-runtime/scenarios/exec-clarify-asks-each-open-question.md` | Modify | The fan-out covers scenario questions |
+| `.ductus/docs/agents/developing-ductus.md` | Modify | Its fan-out note covers scenario questions |
+| `specs/009-scenario-targeting/spec.md`, `specs/009-scenario-targeting/plan.md` | Modify | Feature-level clarify resolves scenario questions |
 
 Authored as 022 scenarios (each back-linking here):
 

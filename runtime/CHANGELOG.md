@@ -56,9 +56,13 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `read-spec`'s order. A scenario question's request carries
   `question.scenario-path`, the scenario file whose `## Resolved Questions`
   takes its answer, which the host writes, as it applies every answer; a
-  spec-body question omits the field. A scenario-targeted walk asks the
-  body's list alone, as before. Breaking for a host that expects one request
-  per spec-body question; additive: `question.scenario-path`.
+  spec-body question omits the field. The path names the file each
+  `scenario-open-questions` entry now carries as `file`, the name the shared
+  scenario listing gave it, so a scenario written `Retry.MD` or with a
+  leading dot is named as written, never rebuilt from the slug. A
+  scenario-targeted walk asks the body's list alone, as before. Breaking for
+  a host that expects one request per spec-body question; additive:
+  `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`.
 
 ### Fixed
 

@@ -4063,7 +4063,7 @@ mod tests {
                 ("open-questions-count", serde_json::json!(1)),
                 (
                     "scenario-open-questions",
-                    serde_json::json!([{ "scenario": "retry", "text": "What limit?" }]),
+                    serde_json::json!([{ "scenario": "retry", "file": "retry.md", "text": "What limit?" }]),
                 ),
             ],
             &responses,
@@ -4101,7 +4101,7 @@ mod tests {
                 ("open-questions", serde_json::json!([])),
                 (
                     "scenario-open-questions",
-                    serde_json::json!([{ "scenario": "retry", "text": "What limit?" }]),
+                    serde_json::json!([{ "scenario": "retry", "file": "retry.md", "text": "What limit?" }]),
                 ),
             ],
             &llm_response(1, "{\"answer\":\"sixty\"}"),
@@ -4129,7 +4129,7 @@ mod tests {
                 ),
                 (
                     "scenario-open-questions",
-                    serde_json::json!([{ "scenario": "retry", "text": "What limit?" }]),
+                    serde_json::json!([{ "scenario": "retry", "file": "retry.md", "text": "What limit?" }]),
                 ),
             ],
             &llm_response(1, "{\"answer\":\"first\"}"),

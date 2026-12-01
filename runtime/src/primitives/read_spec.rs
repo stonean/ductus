@@ -165,7 +165,8 @@ pub(crate) fn read_checked_unlinked(
 }
 
 /// Collect every unresolved question from this feature's `scenarios/*.md`,
-/// tagged with its source scenario slug, in shared scenario order.
+/// tagged with its source scenario's slug and file name, in shared scenario
+/// order.
 ///
 /// Enumerates through [`list_scenario_files`] so the set and the order
 /// match every other scenario-aware surface, and parses each file's
@@ -250,6 +251,7 @@ fn collect_scenario_open_questions_unlinked(
                 .into_iter()
                 .map(|q| ScenarioOpenQuestion {
                     scenario: slug.clone(),
+                    file: name.clone(),
                     text: q.text,
                 }),
         );
@@ -269,9 +271,10 @@ fn collect_scenario_open_questions_unlinked(
 /// are disproportionately the states where something is wrong.
 pub(crate) struct ScenarioQuestionScan {
     /// Unresolved questions, in shared scenario order, each tagged with its
-    /// source scenario slug.
+    /// source scenario's slug and file name.
     pub(crate) questions: Vec<ScenarioOpenQuestion>,
-    /// Slugs of scenario files that could not be read. Never blocking — an
+    /// Slugs of scenario files that could not be read, or `scenarios/`
+    /// itself when the directory refuses a listing. Never blocking — an
     /// unknown is not a defect — but always reported.
     pub(crate) unreadable: Vec<String>,
 }
@@ -1334,6 +1337,23 @@ dependencies: []
         assert_eq!(result.scenario_files_unreadable, [] as [String; 0]);
     }
 
+    /// Each entry carries the file name the shared listing gave, so a reader
+    /// that needs the file never rebuilds it from the slug: an `.MD`
+    /// extension and a leading dot, both names the listing accepts, come
+    /// through as written (spec 046, AC33).
+    #[test]
+    fn scenario_questions_name_the_file_the_listing_names() {
+        let body = "---\nsection: Behavior\n---\n\n# S\n\n## Open Questions\n\n- Which limit?\n";
+        let tmp = seed_feature(SPEC_NO_QUESTIONS, &[("Retry.MD", body), (".hid.md", body)]);
+        let result = probe(&tmp);
+        let named: Vec<(&str, &str)> = result
+            .scenario_open_questions
+            .iter()
+            .map(|q| (q.scenario.as_str(), q.file.as_str()))
+            .collect();
+        assert_eq!(named, [(".hid", ".hid.md"), ("Retry", "Retry.MD")]);
+    }
+
     #[test]
     fn scenario_questions_are_reported_separately_from_the_body_count() {
         let tmp = seed_feature(
@@ -1375,6 +1395,7 @@ dependencies: []
         // each file's questions contiguous.
         let q = |scenario: &str| ScenarioOpenQuestion {
             scenario: scenario.into(),
+            file: format!("{scenario}.md"),
             text: "?".into(),
         };
         assert_eq!(

@@ -433,7 +433,8 @@ pub struct PassObservation {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ClarifyQuestion {
-    /// Question text, verbatim from the spec's Open Questions list.
+    /// Question text, verbatim from the Open Questions list of the spec, or
+    /// of the scenario `scenario-path` names.
     pub text: String,
     /// Spec section the question is attributed to; omitted when the
     /// walker cannot attribute it.

@@ -944,8 +944,9 @@ fn load_template(command_name: &str, repo: &Path) -> Result<(String, String), Pa
 ///   (BE-INPUT-004); content empty when missing. Past the read size the
 ///   content is absent and `content-form` is `path`.
 /// - `question` — an explicit `question` context value when the walker
-///   seeds one (string, or object with `text` / optional `section`),
-///   falling back to the first entry of `read-spec`'s merged
+///   seeds one (string, or object with `text`, an optional `section`, and,
+///   for a scenario's question, the `scenario` and `file` `read-spec` gives
+///   it), falling back to the first entry of `read-spec`'s merged
 ///   `open-questions` result.
 fn build_ask_clarify_question_request(
     context: &Map<String, Value>,
@@ -1001,8 +1002,9 @@ fn resolve_spec_path(context: &Map<String, Value>, repo: &Path) -> Result<String
 
 /// The walker-context key a clarify walk seeds with the question each
 /// `askClarifyQuestion` round trip asks: one per entry of `read-spec`'s
-/// `open-questions`, removed after its round trip (spec 022, scenario
-/// `exec-clarify-asks-each-open-question`).
+/// `open-questions` and, on a feature-targeted walk, then of its
+/// `scenario-open-questions`, removed after its round trip (spec 022,
+/// scenario `exec-clarify-asks-each-open-question`; spec 046, AC33).
 pub(crate) const CLARIFY_QUESTION_KEY: &str = "question";
 
 /// Resolve the question an `askClarifyQuestion` round trip carries. The
@@ -1012,8 +1014,9 @@ pub(crate) const CLARIFY_QUESTION_KEY: &str = "question";
 /// question list to fan out over sends. The typed shape is always present —
 /// an unseeded context yields an empty question text. A seeded question
 /// naming the `scenario` that carries it, as `read-spec`'s
-/// `scenario-open-questions` entries do, names that scenario's file under
-/// `spec_path`'s directory as its `scenario-path` (spec 046, AC33).
+/// `scenario-open-questions` entries do, names the `file` `read-spec` listed
+/// that scenario under, beside `spec_path`, as its `scenario-path` (spec 046,
+/// AC33).
 fn resolve_clarify_question(context: &Map<String, Value>, spec_path: &str) -> ClarifyQuestion {
     if let Some(question) = context.get(CLARIFY_QUESTION_KEY) {
         if let Some(text) = question.as_str() {
@@ -1036,8 +1039,9 @@ fn resolve_clarify_question(context: &Map<String, Value>, spec_path: &str) -> Cl
                     .map(str::to_string),
                 scenario_path: object
                     .get("scenario")
+                    .and(object.get("file"))
                     .and_then(Value::as_str)
-                    .and_then(|slug| scenario_file(spec_path, slug)),
+                    .and_then(|file| scenario_file(spec_path, file)),
             };
         }
     }
@@ -1056,16 +1060,18 @@ fn resolve_clarify_question(context: &Map<String, Value>, spec_path: &str) -> Cl
     }
 }
 
-/// The repo-relative file a scenario question's answer is written to:
-/// `scenarios/{slug}.md` beside `spec_path`, since `read-spec` names a
-/// scenario by its file stem (spec 046, AC33). `None` for a slug that is not
-/// one plain file name, or a spec path with no directory.
-fn scenario_file(spec_path: &str, slug: &str) -> Option<String> {
-    if slug.is_empty() || slug.starts_with('.') || slug.contains(['/', '\\']) {
+/// The repo-relative file a scenario question's answer is written to: the
+/// `file` `read-spec` listed the scenario under, in `scenarios/` beside
+/// `spec_path`. It is the listed name itself, never one rebuilt from the
+/// slug, since the shared listing also takes an `.MD` extension or a
+/// leading dot (spec 046, AC33). `None` for a name that is not one plain
+/// file name, or a spec path with no directory.
+fn scenario_file(spec_path: &str, file: &str) -> Option<String> {
+    if file.is_empty() || file == "." || file == ".." || file.contains(['/', '\\']) {
         return None;
     }
     let (dir, _) = spec_path.rsplit_once('/')?;
-    Some(format!("{dir}/scenarios/{slug}.md"))
+    Some(format!("{dir}/scenarios/{file}"))
 }
 
 /// The groom decision tree's route vocabulary, in walk order (see the
@@ -4362,32 +4368,75 @@ mod tests {
         assert_eq!(value["question"]["section"], "Behavior");
     }
 
-    /// A seeded question naming its scenario names that scenario's file
-    /// beside the spec, and a slug that is no plain file name names none
-    /// (spec 046, AC33).
+    /// A seeded question naming its scenario names the file `read-spec`
+    /// listed it under, beside the spec; a name that is no plain file name,
+    /// or a scenario with no file, names none (spec 046, AC33).
     #[test]
     fn ask_clarify_question_names_the_scenario_file_a_scenario_question_lives_in() {
         let tmp = tempdir().unwrap();
-        let ask = |scenario: &str| {
+        let ask = |question: Value| {
             let mut ctx = Map::new();
             ctx.insert("feature".into(), Value::String("001-x".into()));
-            ctx.insert(
-                "question".into(),
-                serde_json::json!({ "text": "What limit?", "scenario": scenario }),
-            );
+            ctx.insert("question".into(), question);
             build_ask_clarify_question_request(&ctx, tmp.path()).unwrap()
         };
+        let named = |file: &str| serde_json::json!({ "text": "What limit?", "scenario": "retry", "file": file });
         assert_eq!(
-            ask("retry")["question"]["scenario-path"],
+            ask(named("retry.md"))["question"]["scenario-path"],
             "specs/001-x/scenarios/retry.md"
         );
-        for slug in ["", "..", ".hidden", "a/b", "a\\b"] {
+        assert_eq!(
+            ask(named(".hid.md"))["question"]["scenario-path"],
+            "specs/001-x/scenarios/.hid.md"
+        );
+        for file in ["", ".", "..", "a/b", "a\\b"] {
             assert!(
-                ask(slug)["question"].get("scenario-path").is_none(),
-                "{slug:?}"
+                ask(named(file))["question"].get("scenario-path").is_none(),
+                "{file:?}"
             );
         }
-        assert_eq!(scenario_file("spec.md", "retry"), None);
+        let unnamed = serde_json::json!({ "text": "What limit?", "scenario": "retry" });
+        assert!(ask(unnamed)["question"].get("scenario-path").is_none());
+        assert_eq!(scenario_file("spec.md", "retry.md"), None);
+    }
+
+    /// The scenario path is bound to the shape `read-spec` really emits: its
+    /// own `scenario-open-questions` entry for a scenario written `Retry.MD`,
+    /// which the shared listing accepts, names that file as written, never
+    /// `Retry.md` rebuilt from the slug (spec 046, AC33; `QUAL-GROUND-001`).
+    #[test]
+    fn ask_clarify_question_names_the_file_read_spec_listed() {
+        let tmp = tempdir().unwrap();
+        let scenarios = tmp.path().join("specs/001-x/scenarios");
+        fs::create_dir_all(&scenarios).unwrap();
+        fs::write(
+            tmp.path().join("specs/001-x/spec.md"),
+            "---\nstatus: draft\ndependencies: []\n---\n\n# X\n\n## Open Questions\n\n*None — all resolved.*\n",
+        )
+        .unwrap();
+        fs::write(
+            scenarios.join("Retry.MD"),
+            "---\nsection: Behavior\n---\n\n# Retry\n\n## Open Questions\n\n- What limit?\n",
+        )
+        .unwrap();
+        let read = crate::primitives::read_spec::run(
+            &crate::schema::primitives::ReadSpecArgs {
+                feature: "001-x".into(),
+                include_body: false,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        let entry = serde_json::to_value(&read.scenario_open_questions.unwrap()[0]).unwrap();
+        let mut ctx = Map::new();
+        ctx.insert("feature".into(), Value::String("001-x".into()));
+        ctx.insert("question".into(), entry);
+        let request = build_ask_clarify_question_request(&ctx, tmp.path()).unwrap();
+        assert_eq!(
+            request["question"]["scenario-path"],
+            "specs/001-x/scenarios/Retry.MD"
+        );
+        assert_eq!(request["question"]["text"], "What limit?");
     }
 
     #[test]
