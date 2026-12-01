@@ -35,8 +35,8 @@ MUTATIONS = [
     (
         'M4 a merge is attributed like any commit',
         'src/primitives/commit_attribution.rs',
-        'let paths = self.own_paths(commit)?;\n        if commit.parent_count() > 1 {',
-        'let paths = self.own_paths(commit)?;\n        if commit.parent_count() > 99 {',
+        '        if commit.parent_count() > 1 {\n            let planned = if touched.is_empty() {',
+        '        if commit.parent_count() > 99 {\n            let planned = if touched.is_empty() {',
         'commit_attribution::tests::a_clean_merge_claims_nothing_and_contributes_no_path',
     ),
     (

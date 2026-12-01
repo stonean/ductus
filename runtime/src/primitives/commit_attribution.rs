@@ -7,7 +7,9 @@
 //! naming any. A project whose subjects name no spec has no
 //! [`CommitClaims::named`], and AC6 then gives an unplanned path outside the
 //! other claimants' directories to every claimant. A named commit's code is the
-//! named specs' to review (spec 081).
+//! named specs' to review (spec 081). A commit claimed neither way gives each
+//! path exactly one spec's plan names to that spec, path by path, and leaves the
+//! rest to no spec (spec 083, AC17).
 //!
 //! A merge commit claims nothing, since its branch's commits are in the walk,
 //! and its [`CommitClaims::paths`] are only what it changed itself: the paths
@@ -23,6 +25,7 @@
 //! spec on disk claims nothing unless the commit touches that spec's directory,
 //! which is how a retired spec's commits stay its own.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -51,32 +54,54 @@ pub(crate) struct CommitClaims {
     /// those differing from every parent. A path outside the project is left
     /// out.
     pub(crate) paths: Vec<String>,
+    /// For a commit with no claimant that touches no spec directory, each path
+    /// whose Affected Files entry exactly one spec's plan holds, with that spec,
+    /// which reviews the path (spec 083, AC17). A path no plan or several plans
+    /// name is not here. Empty for a commit with a claimant.
+    pub(crate) planned: BTreeMap<String, FeatureForm>,
 }
 
 impl CommitClaims {
-    /// Whether `form` is one of the specs the commit belongs to.
+    /// Whether `form` is one of the specs the commit belongs to, by its subject
+    /// or a directory it touches.
     pub(crate) fn is_claimed_by(&self, form: &FeatureForm) -> bool {
         self.claimants.contains(form)
     }
 
-    /// Whether no spec claims the commit although it changed a path in the
-    /// project: a clean merge changed none itself, so it is never unclaimed.
-    /// Such a commit's code is the project record's to review (spec 084, AC6).
+    /// Whether the commit gives the spec `form` a path: it belongs to the spec,
+    /// or the spec's plan is the one naming a path of a commit with no claimant.
+    pub(crate) fn gives_to(&self, form: &FeatureForm) -> bool {
+        self.is_claimed_by(form) || self.planned.values().any(|planned| planned == form)
+    }
+
+    /// Whether the commit leaves a path it changed to no spec: it has no
+    /// claimant, and no plan alone names one of its paths. A clean merge changed
+    /// none itself, so it is never unclaimed. That path is the project record's
+    /// to review (spec 084, AC6), and the count of such commits measures
+    /// attribution path by path (spec 083).
     pub(crate) fn is_unclaimed(&self) -> bool {
-        self.claimants.is_empty() && !self.paths.is_empty()
+        self.claimants.is_empty()
+            && self
+                .paths
+                .iter()
+                .any(|path| !self.planned.contains_key(path))
     }
 }
 
 /// The project record's share of a commit: [`SpecShare`]'s rule inverted (spec
-/// 084, AC6). A commit no spec claims is the project's whole, and one any spec
-/// claims gives the project nothing, since that spec's review reads it. Returns
-/// the paths the project's review reads, and those it leaves to a spec's.
+/// 084, AC6). Of a commit no spec claims, every path no plan alone names is the
+/// project's, and one any spec claims gives the project nothing, since that
+/// spec's review reads it. Returns the paths the project's review reads, and
+/// those it leaves to a spec's.
 pub(crate) fn project_share(claims: CommitClaims) -> (Vec<String>, Vec<String>) {
-    if claims.is_unclaimed() {
-        (claims.paths, Vec::new())
-    } else {
-        (Vec::new(), claims.paths)
+    if !claims.claimants.is_empty() {
+        return (Vec::new(), claims.paths);
     }
+    let planned = claims.planned;
+    claims
+        .paths
+        .into_iter()
+        .partition(|path| !planned.contains_key(path))
 }
 
 /// Attributes commits for one project. Built once per walk, since it lists the
@@ -92,6 +117,9 @@ pub(crate) struct Attributor<'a> {
     /// The commit's tree the specs and their plans are read from, or `None` for
     /// the working tree.
     tree: Option<Tree<'a>>,
+    /// Every spec's plan, read once, when a commit with no claimant first needs
+    /// them (spec 083, AC17).
+    plans: OnceCell<Vec<(FeatureForm, PlanEntries)>>,
 }
 
 impl<'a> Attributor<'a> {
@@ -117,6 +145,7 @@ impl<'a> Attributor<'a> {
             specs_root,
             known,
             tree: None,
+            plans: OnceCell::new(),
         })
     }
 
@@ -155,6 +184,7 @@ impl<'a> Attributor<'a> {
             specs_root,
             known,
             tree: Some(tree.clone()),
+            plans: OnceCell::new(),
         })
     }
 
@@ -189,6 +219,48 @@ impl<'a> Attributor<'a> {
         Ok(PlanEntries::new(&read_plan_affected(&self.repo.join(dir))?))
     }
 
+    /// Each spec's plan, as [`Self::plan_of`] reads it, in [`Self::specs`]' order,
+    /// read on the first call and kept.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::plan_of`].
+    pub(crate) fn plans(&self) -> Result<&[(FeatureForm, PlanEntries)]> {
+        if self.plans.get().is_none() {
+            let plans = self
+                .known
+                .iter()
+                .map(|(form, directory)| Ok((form.clone(), self.plan_of(directory)?)))
+                .collect::<Result<Vec<_>>>()?;
+            // Set only here, so it was empty and the value is kept.
+            let _ = self.plans.set(plans);
+        }
+        Ok(self.plans.get().map_or(&[], Vec::as_slice))
+    }
+
+    /// Each of `paths` exactly one spec's plan names, with that spec: what a commit
+    /// with no claimant gives a spec (spec 083, AC17). A spec whose number two
+    /// directories carry is one spec, so its two plans name a path once.
+    fn planned(&self, paths: &[String]) -> Result<BTreeMap<String, FeatureForm>> {
+        let mut planned = BTreeMap::new();
+        if paths.is_empty() {
+            return Ok(planned);
+        }
+        let plans = self.plans()?;
+        for path in paths {
+            let mut naming: Vec<&FeatureForm> = Vec::new();
+            for (form, plan) in plans {
+                if plan.names(path) && !naming.contains(&form) {
+                    naming.push(form);
+                }
+            }
+            if let [form] = naming.as_slice() {
+                planned.insert(path.clone(), (*form).clone());
+            }
+        }
+        Ok(planned)
+    }
+
     /// The directory of the spec `form`, when the attributor's source holds it.
     pub(crate) fn directory_of(&self, form: &FeatureForm) -> Option<&str> {
         self.known
@@ -197,26 +269,37 @@ impl<'a> Attributor<'a> {
             .map(|(_, directory)| directory.as_str())
     }
 
-    /// Who `commit` belongs to, and the paths it contributes.
+    /// Who `commit` belongs to, and the paths it contributes: each spec its
+    /// subject's leading `kind(scope)` names and each whose directory it touches,
+    /// and, for a commit claimed neither way, each path one plan alone names, which
+    /// is that plan's spec's (spec 083, AC17). A merge claims nothing, and gives a
+    /// path by a plan only when it touches no spec directory.
     ///
     /// # Errors
     ///
     /// [`crate::primitives::PrimitiveError::Git`] when a tree or a diff cannot
-    /// be read, so a commit that could not be attributed never reads as one no
-    /// spec claims.
+    /// be read, and as [`Self::plan_of`] when a commit with no claimant needs the
+    /// plans, so a commit that could not be attributed never reads as one no spec
+    /// claims.
     pub(crate) fn claims(&self, commit: &Commit<'_>) -> Result<CommitClaims> {
         let paths = self.own_paths(commit)?;
-        if commit.parent_count() > 1 {
-            return Ok(CommitClaims {
-                paths,
-                ..CommitClaims::default()
-            });
-        }
         let touched: Vec<FeatureForm> = paths
             .iter()
             .filter_map(|path| spec_feature_slug(path, self.specs_root))
             .filter_map(|slug| parse_feature_dir(&slug))
             .collect();
+        if commit.parent_count() > 1 {
+            let planned = if touched.is_empty() {
+                self.planned(&paths)?
+            } else {
+                BTreeMap::new()
+            };
+            return Ok(CommitClaims {
+                paths,
+                planned,
+                ..CommitClaims::default()
+            });
+        }
         // A subject that is not UTF-8 names nothing, so the commit is still
         // claimed by the directories it touches.
         let subject = commit.summary().ok().flatten().unwrap_or_default();
@@ -230,11 +313,30 @@ impl<'a> Attributor<'a> {
                 claimants.push(form);
             }
         }
+        // No claimant means no subject named a spec on disk and no spec
+        // directory was touched.
+        let planned = if claimants.is_empty() {
+            self.planned(&paths)?
+        } else {
+            BTreeMap::new()
+        };
         Ok(CommitClaims {
             claimants,
             named,
             paths,
+            planned,
         })
+    }
+
+    /// Whether a commit [`Self::may_claim`] gave `may_claim` for may give the spec
+    /// `form` a path: it may name the spec, or it names no spec the source holds,
+    /// so it may have no claimant and give a path by a plan (spec 083, AC17). A
+    /// walk skips the diff of a commit this answers `false` for.
+    pub(crate) fn may_give(&self, may_claim: &[FeatureForm], form: &FeatureForm) -> bool {
+        may_claim.contains(form)
+            || !may_claim
+                .iter()
+                .any(|claimant| self.directory_of(claimant).is_some())
     }
 
     /// Every spec [`Self::claims`] could name a claimant of `commit`, and possibly
@@ -337,9 +439,10 @@ impl<'a> Attributor<'a> {
 /// and its fix rounds share, so the two cannot disagree (spec 079, AC6; spec 081;
 /// spec 084).
 ///
-/// A commit no spec claims gives the spec nothing: its code is reviewed under the
-/// project record, never in an open spec's window (spec 084, AC6). Neither does a
-/// commit only other specs claim. Of a commit the spec claims, alone or with others,
+/// A commit no spec claims gives the spec only the paths its plan alone names
+/// (spec 083, AC17): the rest is reviewed under the project record, never in an
+/// open spec's window (spec 084, AC6). A commit only other specs claim gives it
+/// nothing. Of a commit the spec claims, alone or with others,
 /// a path in another claimant's directory is that claimant's, whose own review reads
 /// it: a groom commit routing scenarios to many specs would otherwise put every one
 /// of them in each claimant's scope (owner, 2026-11-08). A subject naming specs gives
@@ -383,7 +486,12 @@ impl<'a> SpecShare<'a> {
     /// As [`Attributor::plan_of`], for another claimant's plan.
     pub(crate) fn split(&mut self, claims: CommitClaims) -> Result<(Vec<String>, Vec<String>)> {
         if !claims.is_claimed_by(self.form) {
-            return Ok((Vec::new(), claims.paths));
+            let planned = claims.planned;
+            let form = self.form;
+            return Ok(claims
+                .paths
+                .into_iter()
+                .partition(|path| planned.get(path) == Some(form)));
         }
         let specs_root = self.attributor.specs_root;
         let others_directories: Vec<String> = claims
@@ -521,6 +629,87 @@ mod tests {
         let empty = CommitClaims::default();
         assert!(!empty.is_unclaimed());
         assert_eq!(project_share(empty), (Vec::new(), Vec::new()));
+    }
+
+    /// A plan listing `entries` under Affected Files.
+    fn plan(entries: &[&str]) -> String {
+        let rows: Vec<String> = entries
+            .iter()
+            .map(|entry| format!("| `{entry}` | Edit |"))
+            .collect();
+        format!(
+            "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n{}\n",
+            rows.join("\n")
+        )
+    }
+
+    /// A code-only commit no spec claims, its subject naming a spec only in prose,
+    /// gives a path one plan alone lists to that plan's spec, and leaves a path no
+    /// plan lists and one two plans list to the project, so it is unclaimed; a
+    /// commit a spec claims gives nothing by a plan (spec 083, AC17).
+    #[test]
+    fn a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        write(
+            &tmp.path().join("specs/012-a/plan.md"),
+            &plan(&["src/one.rs", "src/both.rs"]),
+        );
+        write(
+            &tmp.path().join("specs/034-b/plan.md"),
+            &plan(&["src/both.rs"]),
+        );
+        commit_all(&repository, "chore: plans");
+        for file in ["src/one.rs", "src/none.rs", "src/both.rs"] {
+            write(&tmp.path().join(file), "fn changed() {}\n");
+        }
+        let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
+
+        let claims = attribute(tmp.path(), oid);
+        assert_eq!(claims.claimants, []);
+        assert_eq!(
+            claims.planned,
+            BTreeMap::from([("src/one.rs".to_string(), seq(12))])
+        );
+        assert!(claims.is_unclaimed());
+        assert!(claims.gives_to(&seq(12)));
+        assert!(!claims.gives_to(&seq(34)));
+        assert_eq!(
+            project_share(claims),
+            (
+                vec!["src/both.rs".to_string(), "src/none.rs".to_string()],
+                vec!["src/one.rs".to_string()]
+            )
+        );
+
+        // Every path one plan alone lists: the commit leaves none to no spec.
+        let only_planned = claims_for(
+            tmp.path(),
+            &repository,
+            "src/one.rs",
+            "PROJ-42 fix foo for spec 101",
+        );
+        assert!(!only_planned.is_unclaimed());
+        assert_eq!(project_share(only_planned).0, Vec::<String>::new());
+
+        let claimed = claims_for(tmp.path(), &repository, "src/one.rs", "fix(034): x");
+        assert_eq!(claimed.planned, BTreeMap::new());
+        assert!(!claimed.gives_to(&seq(12)));
+    }
+
+    /// A walk reads the diff of a commit `may_claim` names no spec on disk for,
+    /// since it may give a path by a plan, and skips one naming only another spec
+    /// (spec 083, AC17).
+    #[test]
+    fn may_give_reads_a_commit_naming_no_spec_on_disk() {
+        let tmp = tempfile::tempdir().unwrap();
+        project_with_two_specs(tmp.path());
+        let project = ProjectRepository::discover(tmp.path()).unwrap();
+        let attributor = Attributor::new(&project, tmp.path(), "specs").unwrap();
+        assert!(attributor.may_give(&[], &seq(12)));
+        assert!(attributor.may_give(&[seq(999)], &seq(12)));
+        assert!(attributor.may_give(&[seq(12)], &seq(12)));
+        assert!(!attributor.may_give(&[seq(34)], &seq(12)));
     }
 
     /// `may_claim` names every claimant `claims` does, so a walk that skips the
@@ -838,6 +1027,54 @@ mod tests {
         let claims = attribute(tmp.path(), merge);
         assert_eq!(claims.claimants, Vec::<FeatureForm>::new());
         assert_eq!(claims.paths, vec!["src/evil.rs".to_string()]);
+        assert_eq!(claims.planned, BTreeMap::new());
+    }
+
+    /// A merge touching no spec directory gives a path it changed itself that one
+    /// plan alone lists to that plan's spec, as any commit no spec claims does
+    /// (spec 083, AC17).
+    #[test]
+    fn a_merges_own_path_one_plan_lists_is_that_specs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let branch = diverged_branch(tmp.path(), &repository);
+        write(&tmp.path().join("src/evil.rs"), "only in the merge\n");
+        let merge = merge_commit(&repository, branch, "Merge branch 'story'");
+        write(
+            &tmp.path().join("specs/034-b/plan.md"),
+            &plan(&["src/evil.rs"]),
+        );
+
+        let claims = attribute(tmp.path(), merge);
+        assert_eq!(
+            claims.planned,
+            BTreeMap::from([("src/evil.rs".to_string(), seq(34))])
+        );
+        assert!(!claims.is_unclaimed());
+    }
+
+    /// A merge that changed a spec directory itself gives no path by a plan, as
+    /// AC17 reads only a commit touching none (spec 083).
+    #[test]
+    fn a_merge_touching_a_spec_directory_gives_no_path_by_a_plan() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let branch = diverged_branch(tmp.path(), &repository);
+        write(&tmp.path().join("src/evil.rs"), "only in the merge\n");
+        write(
+            &tmp.path().join("specs/012-a/notes.md"),
+            "only in the merge\n",
+        );
+        let merge = merge_commit(&repository, branch, "Merge branch 'story'");
+        write(
+            &tmp.path().join("specs/034-b/plan.md"),
+            &plan(&["src/evil.rs"]),
+        );
+
+        let claims = attribute(tmp.path(), merge);
+        assert_eq!(claims.claimants, Vec::<FeatureForm>::new());
+        assert_eq!(claims.planned, BTreeMap::new());
+        assert!(claims.is_unclaimed());
     }
 
     #[test]

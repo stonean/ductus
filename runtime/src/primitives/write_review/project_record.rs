@@ -109,7 +109,7 @@ fn a_project_review_records_the_unclaimed_commit_in_the_spec_roots_record() {
     assert!(text.starts_with("---\nspec: project\nlast-run: 2026-11-24T00:00:00Z\n"));
     assert!(text.contains(&format!("\ndiff-base: {added}\n")));
     assert!(text.contains("\n# Review — project\n"));
-    assert!(text.contains("1 of 1 commits in the window no spec claimed."));
+    assert!(text.contains("1 of 1 commits in the window left a path to no spec."));
     for absent in ["reviewed-digest", "criteria-", "scenario:"] {
         assert!(
             !text.contains(absent),

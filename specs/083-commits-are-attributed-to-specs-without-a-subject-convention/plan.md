@@ -45,7 +45,7 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 
 ### The Summary line
 
-`write-review`'s `resolve_scope` in `runtime/src/primitives/write_review.rs` already calls `compute_review_scope::compute` with the run's diff base, and returns early when that base is empty. It returns the counts from that call alongside the scope count and `excluded`. `Record` carries them, and `report_summary` appends one line on both its branches, as it appends `loop_summary`: `{unclaimed} of {examined} commits in the window no spec claimed.`, or `The scope had no window, so no commit was examined.` when the counts are `None`. The record's frontmatter gains no field. 020's data model lists `## Summary` among the body sections without fixing its lines (its **Body sections (in order)** table's row reads only `Always`), so it needs no edit. The `WRITE_REVIEW` description states the line.
+`write-review`'s `resolve_scope` in `runtime/src/primitives/write_review.rs` already calls `compute_review_scope::compute` with the run's diff base, and returns early when that base is empty. It returns the counts from that call alongside the scope count and `excluded`. `Record` carries them, and `report_summary` appends one line on both its branches, as it appends `loop_summary`: `{unclaimed} of {examined} commits in the window left a path to no spec.`, or `The scope had no window, so no commit was examined.` when the counts are `None`. The record's frontmatter gains no field. 020's data model lists `## Summary` among the body sections without fixing its lines (its **Body sections (in order)** table's row reads only `Always`), so it needs no edit. The `WRITE_REVIEW` description states the line.
 
 ### Where the shape is documented
 
@@ -65,10 +65,20 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 | `runtime/src/schema/primitives.rs` | Modify | `commits-examined` and `commits-unclaimed` on the result |
 | `runtime/src/schema/descriptions.rs` | Modify | `COMPUTE_REVIEW_SCOPE`, `WRITE_REVIEW` and `CHECK_UNREVIEWED_CODE` |
 | `runtime/src/primitives/write_review.rs` | Modify | Summary line, and its tests, including those asserting the Summary's exact text |
+| `runtime/src/primitives/write_review/project_record.rs` | Modify | Its test asserting the Summary line |
+| `scripts/mutation/commit-counts.py` | Modify | AC17's mutants, and anchors the change moved |
+| `scripts/mutation/project-record-084.py` | Modify | Anchors the change moved |
+| `scripts/mutation/scope-attribution.py` | Modify | Anchors the change moved |
+| `scripts/mutation/spec-ownership-086.py` | Modify | Anchors the change moved |
 | `runtime/CHANGELOG.md` | Modify | Unreleased entry |
-| `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | The two fields and the re-measured Size figures |
+| `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | The two fields and the re-measured Size figures; `commits-unclaimed` counted path by path (AC17) |
 | `specs/066-audit-records-and-the-completion-gate/spec.md` | Modify | Signpost linking back to 083 |
 | `specs/084-reopen-for-owed-code-review-every-code-change/spec.md` | Modify | Signpost linking back to 083 |
+| `specs/079-review-and-analysis-work-converges/spec.md` | Modify | Signpost linking back to 083, and the passages AC17 makes false |
+| `specs/081-reviews-and-checks-follow-what-changed/spec.md` | Modify | Signpost linking back to 083, and the passages AC17 makes false |
+| `specs/079-review-and-analysis-work-converges/plan.md` | Modify | The passages AC17 makes false |
+| `specs/081-reviews-and-checks-follow-what-changed/plan.md` | Modify | The passages AC17 makes false |
+| `specs/084-reopen-for-owed-code-review-every-code-change/plan.md` | Modify | The passages AC17 makes false |
 
 ## Trade-offs
 
@@ -82,3 +92,4 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 
 - **066 — Audit Records and the Completion Gate** owes the data-model sync above. An edit to a data model leaves a `done` spec `done` (spec 084), and because the change is confined to artifacts it owes an analysis and no review (081). Its signpost discharges 083's `cross-spec-impact:` entry.
 - **084 — Reopen for owed code, review every code change** owns `check-unreviewed-code`, whose description and report change. A blockquoted signpost in its `spec.md` links back to 083, which discharges the `cross-spec-impact:` entry 083 gains for it; a signpost leaves a `done` spec `done`.
+- **079 — Review and analysis work converges** and **081 — Reviews and checks follow what changed** state the scope rule AC17 changes: 079's AC6 and 081's AC10 and AC13, ticked, are corrected to it and stay ticked, as are their Behavior, Resolved Questions and plans, and a blockquoted signpost in each `spec.md` links back to 083. Neither spec owes work, so each stays `done`.

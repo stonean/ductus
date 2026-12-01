@@ -514,9 +514,14 @@ fn unreviewed_code_blocks(r: &CheckUnreviewedCodeResult) -> bool {
 }
 
 /// The stderr report of `check-unreviewed-code`: one line per subject with its
-/// counts, one per path, and one per subject not examined with its reason, and
-/// under `block` the review command to run, in the project's namespace
-/// `project`. No line when nothing is reported.
+/// counts, one per path, after the code no spec claims how a commit is claimed
+/// (spec 083, AC17), and one per subject not examined with its reason, and under
+/// `block` the review command to run, in the project's namespace `project`. No
+/// line when nothing is reported.
+/// How a commit is claimed, which the report of code no spec claims states so an
+/// operator can attribute that code (spec 083, AC17).
+const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's whose plan alone lists it under Affected Files";
+
 fn unreviewed_code_lines(
     found: &primitives::check_unreviewed_code::Unreviewed,
     project: &str,
@@ -563,6 +568,7 @@ fn unreviewed_code_lines(
             &code.paths,
             &code.deleted,
         );
+        lines.push(format!("{name}: {HOW_A_COMMIT_IS_CLAIMED}"));
     }
     lines.extend(checked.not_examined.iter().map(|skip| {
         format!(
@@ -2035,22 +2041,23 @@ mod tests {
             "acme",
         );
         assert_eq!(
-            lines[..7],
+            lines[..8],
             [
                 "check-unreviewed-code: `done` spec 002-b: 2 path(s) changed by 2 commit(s) after bbbbbbbb with no committed review",
                 "check-unreviewed-code:   src/b.rs",
                 "check-unreviewed-code:   src/gone.rs (deleted)",
                 "check-unreviewed-code: code no spec claims: 1 path(s) changed by 1 commit(s) after cccccccc with no committed review",
                 "check-unreviewed-code:   src/u.rs",
+                "check-unreviewed-code: a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's whose plan alone lists it under Affected Files",
                 "check-unreviewed-code: 003-c was not examined: its record does not parse",
                 "check-unreviewed-code: review it (`/acme:review` on each spec, `--project` for code no spec claims) and commit the record, or set `[review] unreviewed-push = \"warn\"` to be warned instead",
             ]
         );
-        assert_eq!(lines.len(), 7);
+        assert_eq!(lines.len(), 8);
         let warned = unreviewed_code_lines(&unreviewed(UnreviewedPushMode::Warn, checked), "acme");
-        assert_eq!(warned[..6], lines[..6], "the same report");
+        assert_eq!(warned[..7], lines[..7], "the same report");
         assert_eq!(
-            warned[6],
+            warned[7],
             "check-unreviewed-code: `[review] unreviewed-push = \"warn\"`: reported, not blocked"
         );
     }

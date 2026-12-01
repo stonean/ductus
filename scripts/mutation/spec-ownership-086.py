@@ -42,11 +42,11 @@ MUTATIONS = [
         'M4 a merge claims what it changed itself',
         'src/primitives/commit_attribution.rs',
         [
-            '        if commit.parent_count() > 1 {\n            return Ok(CommitClaims {',
+            '        if commit.parent_count() > 1 {\n            let planned = if touched.is_empty() {',
             '        if commit.parent_count() > 1 {\n            return Ok(Vec::new());',
         ],
         [
-            '        if false {\n            return Ok(CommitClaims {',
+            '        if false {\n            let planned = if touched.is_empty() {',
             '        if false {\n            return Ok(Vec::new());',
         ],
         'primitives::spec_ownership::tests::a_merge_touching_the_specs_directory_gives_it_nothing',
@@ -54,7 +54,7 @@ MUTATIONS = [
     (
         'M5 the walk pre-filters by belongs_to, which a rename-only commit passes by',
         'src/primitives/spec_ownership.rs',
-        '        let may = attributor.may_claim(&commit)?;\n        if !asked.iter().any(|(_, form, _)| may.contains(form)) {',
+        '        let may = attributor.may_claim(&commit)?;\n        if !asked\n            .iter()\n            .any(|(_, form, _)| attributor.may_give(&may, form))\n        {',
         '        let mut admitted = false;\n        for (_, form, _) in asked {\n            admitted = admitted || attributor.belongs_to(&commit, form)?;\n        }\n        if !admitted {',
         'primitives::spec_ownership::tests::a_commit_only_renaming_the_specs_directory_gives_it_the_new_paths',
     ),

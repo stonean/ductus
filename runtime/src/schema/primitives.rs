@@ -1412,10 +1412,11 @@ pub struct ComputeReviewScopeResult {
     /// Absent when there is no window to walk: an empty `diff-base`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commits_examined: Option<usize>,
-    /// How many of those commits no spec claimed although they changed a path in
-    /// the project, so a clean merge is examined and never unclaimed (spec 083).
-    /// Their paths are in `excluded`: code no spec claims is reviewed under the
-    /// project record, not in a spec's scope (spec 084). Absent with
+    /// How many of those commits left a path they changed in the project to no
+    /// spec, so a clean merge is examined and never unclaimed, and a commit every
+    /// path of which a plan gives a spec is not counted (spec 083, AC17). The
+    /// paths they left are in `excluded`: code no spec claims is reviewed under
+    /// the project record, not in a spec's scope (spec 084). Absent with
     /// `commits-examined`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commits_unclaimed: Option<usize>,
@@ -7351,13 +7352,13 @@ pub struct UnreviewedUnclaimed {
     /// The commit the project record's window starts after.
     pub window_start: String,
     /// What a project review reads: each code path the commit's tree holds that
-    /// a commit no spec claims changed in the window, and each path the project
-    /// record leaves open or left unread. Sorted.
+    /// a commit in the window changed and no spec claims, and each path the
+    /// project record leaves open or left unread. Sorted.
     pub paths: Vec<String>,
     /// Each code path such a commit changed that the commit's tree no longer
     /// holds. Sorted.
     pub deleted: Vec<String>,
-    /// The commits no spec claims that changed code in the window.
+    /// The commits in the window that left a code path to no spec.
     pub commits: usize,
 }
 

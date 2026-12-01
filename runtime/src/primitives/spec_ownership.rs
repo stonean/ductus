@@ -316,12 +316,15 @@ fn walk(
     for &oid in commits.as_slice() {
         let commit = repository.find_commit(oid)?;
         let may = attributor.may_claim(&commit)?;
-        if !asked.iter().any(|(_, form, _)| may.contains(form)) {
+        if !asked
+            .iter()
+            .any(|(_, form, _)| attributor.may_give(&may, form))
+        {
             continue;
         }
         let claims = attributor.claims(&commit)?;
         for (index, (_, form, _)) in asked.iter().enumerate() {
-            if claims.is_claimed_by(form) {
+            if claims.gives_to(form) {
                 let (own, _) = shares[index].split(claims.clone())?;
                 changed[index].extend(own);
             }

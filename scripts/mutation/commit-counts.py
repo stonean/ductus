@@ -3,11 +3,13 @@
 claimed although they changed a path, reports neither
 without a window and keeps both inline in the file form; a commit holding a
 task's tick is its spec's to review whatever its subject, while one holding
-none leaves every window (spec 084); and `write-review`'s Summary states both counts,
+none, no plan listing its paths, leaves every window (spec 084); and `write-review`'s Summary states both counts,
 or that the scope had no window
 (`runtime/src/primitives/compute_review_scope.rs`,
 `runtime/src/primitives/commit_attribution.rs`,
-`runtime/src/primitives/write_review.rs`).
+`runtime/src/primitives/write_review.rs`); and a commit no spec claims gives
+each path exactly one plan lists to that plan's spec, the rest to no spec,
+counted path by path (AC17: `commit_attribution.rs`, `check_unreviewed_code.rs`).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/commit-counts.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -24,7 +26,7 @@ MUTATIONS = [
     (
         'M1 a clean merge counts as unclaimed',
         'src/primitives/commit_attribution.rs',
-        'self.claimants.is_empty() && !self.paths.is_empty()',
+        'self.claimants.is_empty()\n            && self\n                .paths\n                .iter()\n                .any(|path| !self.planned.contains_key(path))',
         'self.claimants.is_empty()',
         'compute_review_scope::tests::a_clean_merge_is_examined_and_never_unclaimed',
     ),
@@ -102,7 +104,7 @@ MUTATIONS = [
         'M14 a scope with no window reads as one fully attributed',
         'src/primitives/write_review.rs',
         'None => "The scope had no window, so no commit was examined.".to_string(),',
-        'None => "0 of 0 commits in the window no spec claimed.".to_string(),',
+        'None => "0 of 0 commits in the window left a path to no spec.".to_string(),',
         'write_review::tests::the_summary_counts_the_windows_unclaimed_commits',
     ),
     (
@@ -118,5 +120,82 @@ MUTATIONS = [
         '        result.form = ListsForm::File;\n',
         '        result.form = ListsForm::File;\n        result.commits_examined = None;\n        result.commits_unclaimed = None;\n',
         '--test mcp a_scope_past_the_read_size_reaches_the_host_through_its_list_file_via_mcp',
+    ),
+    (
+        'M17 no plan gives a path of a commit no spec claims',
+        'src/primitives/commit_attribution.rs',
+        '        let planned = if claimants.is_empty() {',
+        '        let planned = if false {',
+        'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
+    ),
+    (
+        "M18 a path several plans list is the first one's",
+        'src/primitives/commit_attribution.rs',
+        '            if let [form] = naming.as_slice() {',
+        '            if let [form, ..] = naming.as_slice() {',
+        'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
+    ),
+    (
+        'M19 a commit every path of which a plan gives counts as unclaimed',
+        'src/primitives/commit_attribution.rs',
+        '                .any(|path| !self.planned.contains_key(path))',
+        '                .any(|_| true)',
+        'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
+    ),
+    (
+        "M20 the project's share keeps a path a plan gives",
+        'src/primitives/commit_attribution.rs',
+        '        .partition(|path| !planned.contains_key(path))',
+        '        .partition(|_: &String| true)',
+        'check_unreviewed_code::tests::a_path_one_plan_lists_is_its_specs_and_not_unclaimed',
+    ),
+    (
+        "M21 a spec's share takes no path its plan gives",
+        'src/primitives/commit_attribution.rs',
+        '                .partition(|path| planned.get(path) == Some(form)));',
+        '                .partition(|_: &String| false));',
+        'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
+    ),
+    (
+        'M22 a commit gives a spec code only by claiming it',
+        'src/primitives/commit_attribution.rs',
+        '        self.is_claimed_by(form) || self.planned.values().any(|planned| planned == form)',
+        '        self.is_claimed_by(form)',
+        'check_unreviewed_code::tests::a_path_one_plan_lists_is_its_specs_and_not_unclaimed',
+    ),
+    (
+        'M23 a walk skips the diff of a commit naming no spec on disk',
+        'src/primitives/commit_attribution.rs',
+        '        may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())',
+        '        may_claim.contains(form)',
+        'check_unreviewed_code::tests::a_path_one_plan_lists_is_its_specs_and_not_unclaimed',
+    ),
+    (
+        'M24 the memo keeps claims made under other plans',
+        'src/primitives/check_unreviewed_code.rs',
+        '        if specs != self.specs || plans != self.plans {',
+        '        if specs != self.specs {',
+        'check_unreviewed_code::tests::the_memo_forgets_claims_made_under_other_plans',
+    ),
+    (
+        'M25 a merge gives no path by a plan',
+        'src/primitives/commit_attribution.rs',
+        '            let planned = if touched.is_empty() {',
+        '            let planned = if false {',
+        'commit_attribution::tests::a_merges_own_path_one_plan_lists_is_that_specs',
+    ),
+    (
+        'M26 a merge touching a spec directory gives a path by a plan',
+        'src/primitives/commit_attribution.rs',
+        '            let planned = if touched.is_empty() {',
+        '            let planned = if true {',
+        'commit_attribution::tests::a_merge_touching_a_spec_directory_gives_no_path_by_a_plan',
+    ),
+    (
+        'M27 the report of code no spec claims says nothing of how a commit is claimed',
+        'src/main.rs',
+        '        lines.push(format!("{name}: {HOW_A_COMMIT_IS_CLAIMED}"));\n',
+        '',
+        '--bin ductus the_unreviewed_code_report_names_each_subject_and_path',
     ),
 ]

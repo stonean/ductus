@@ -2148,12 +2148,12 @@ fn report_summary(
 }
 
 /// The window's commit counts as the Summary states them (spec 083): how many of the
-/// commits the scope examined no spec claimed, or that the scope had no window, so a
-/// project whose commits are never attributed sees it on every review.
+/// commits the scope examined left a path to no spec, or that the scope had no window,
+/// so a project whose commits are never attributed sees it on every review.
 fn commits_summary(commits: Option<WindowCommits>) -> String {
     match commits {
         Some(commits) => format!(
-            "{} of {} commits in the window no spec claimed.",
+            "{} of {} commits in the window left a path to no spec.",
             commits.unclaimed, commits.examined
         ),
         None => "The scope had no window, so no commit was examined.".to_string(),
@@ -3800,7 +3800,7 @@ mod tests {
         );
     }
 
-    /// The Summary states how many of the window's commits no spec claimed beside how
+    /// The Summary states how many of the window's commits left a path to no spec beside how
     /// many the scope examined, or that it had no window, and the record's frontmatter
     /// gains no field for either (spec 083, AC16).
     #[test]
@@ -3817,7 +3817,7 @@ mod tests {
         let report = review_md(&tmp, "001-x");
         // The transition, 002-y's commit, this spec's and the unnamed chore.
         assert!(
-            report.contains("1 of 4 commits in the window no spec claimed."),
+            report.contains("1 of 4 commits in the window left a path to no spec."),
             "{report}"
         );
         let frontmatter = &report[..report.find("\n---\n").unwrap()];

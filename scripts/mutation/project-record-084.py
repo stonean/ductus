@@ -19,15 +19,15 @@ MUTATIONS = [
     (
         'M1 a commit no spec claims gives the project nothing',
         'src/primitives/commit_attribution.rs',
-        '    if claims.is_unclaimed() {\n        (claims.paths, Vec::new())',
-        '    if false {\n        (claims.paths, Vec::new())',
+        '        .partition(|path| !planned.contains_key(path))',
+        '        .partition(|_: &String| false)',
         'commit_attribution::tests::the_projects_share_is_the_commits_no_spec_claims',
     ),
     (
         'M2 a commit a spec claims is the project\'s too',
         'src/primitives/commit_attribution.rs',
-        '    if claims.is_unclaimed() {\n        (claims.paths, Vec::new())',
-        '    if true {\n        (claims.paths, Vec::new())',
+        '    if !claims.claimants.is_empty() {\n        return (Vec::new(), claims.paths);',
+        '    if false {\n        return (Vec::new(), claims.paths);',
         'commit_attribution::tests::the_projects_share_is_the_commits_no_spec_claims',
     ),
     (

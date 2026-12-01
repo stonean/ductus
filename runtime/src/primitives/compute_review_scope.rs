@@ -1381,6 +1381,7 @@ impl FoldTest<'_> {
 /// `*`, `?`, `**` or `{a, b}`, as the corpus's plans write them. Every entry it
 /// is given is read as a possible pattern, so give it a plan's entries alone: a
 /// path a diff reports is the path it is ([`RunScope`], QUAL-DELEG-001).
+#[derive(Clone)]
 pub(crate) struct PlanEntries {
     literal: BTreeSet<String>,
     patterns: Vec<Regex>,
@@ -4087,7 +4088,7 @@ mod tests {
         }
     }
 
-    /// The window counts every commit it walked and those no spec claimed, and the
+    /// The window counts every commit it walked and those that left a path to no spec, and the
     /// result carries both (spec 083, AC13).
     #[test]
     fn the_window_counts_its_commits_and_those_no_spec_claimed() {
@@ -4122,6 +4123,49 @@ mod tests {
             unclaimed: 0,
         };
         assert_eq!(x(&tmp).commits, Some(counts));
+    }
+
+    /// A code-only commit no spec claims gives each path exactly one plan lists to
+    /// that plan's spec's scope and leaves a path no plan lists, and one both plans
+    /// list, to the project record's review, so the commit is counted; a commit whose
+    /// every path one plan alone lists, by a pattern here, is not (spec 083, AC17).
+    #[test]
+    fn a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects() {
+        let (tmp, repo, _) =
+            two_specs(&["src/one.rs", "src/both.rs", "src/x/**"], &["src/both.rs"]);
+        for file in ["src/one.rs", "src/none.rs", "src/both.rs"] {
+            write(&tmp.path().join(file), "fn changed() {}\n");
+        }
+        commit_all(&repo, "PROJ-42 fix foo for spec 101");
+
+        let (scope_x, scope_y) = (x(&tmp), y(&tmp));
+        assert!(has(&scope_x, "src/one.rs"), "{:?}", scope_x.scope);
+        assert!(!scope_x.excluded.contains("src/one.rs"));
+        assert!(!has(&scope_y, "src/one.rs"), "{:?}", scope_y.scope);
+        assert!(scope_y.excluded.contains("src/one.rs"));
+        for scope in [&scope_x, &scope_y] {
+            for path in ["src/none.rs", "src/both.rs"] {
+                assert!(!has(scope, path), "{path}: {:?}", scope.scope);
+                assert!(scope.excluded.contains(path), "{path}");
+            }
+        }
+        // The reopening's status commit and this one, which left two paths to no spec.
+        let counts = WindowCommits {
+            examined: 2,
+            unclaimed: 1,
+        };
+        assert_eq!(scope_x.commits, Some(counts));
+
+        write(&tmp.path().join("src/x/deep.rs"), "fn x() {}\n");
+        commit_all(&repo, "PROJ-42 fix foo for spec 101");
+        let scope_x = x(&tmp);
+        assert!(has(&scope_x, "src/x/deep.rs"), "{:?}", scope_x.scope);
+        let counts = WindowCommits {
+            examined: 3,
+            unclaimed: 1,
+        };
+        assert_eq!(scope_x.commits, Some(counts));
+        assert!(!has(&y(&tmp), "src/x/deep.rs"));
     }
 
     /// A clean merge changed no path itself, so it is examined and never unclaimed
