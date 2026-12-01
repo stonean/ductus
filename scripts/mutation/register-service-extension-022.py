@@ -33,7 +33,7 @@ MUTATIONS = [
     (
         'M3 a refused registration does not halt the walk',
         'src/interpreter/mod.rs',
-        '        self.take_dispatched(\n            REGISTER_SERVICE_PRIMITIVE,\n            dispatched,\n            location,\n            &step_label,\n        )',
+        '        self.take_dispatched(\n            REGISTER_SERVICE_PRIMITIVE,\n            dispatched,\n            location,\n            &step_label,\n            None,\n        )',
         '        let _ = (dispatched, location, step_label);\n        Ok(None)',
         'interpreter::tests::a_refused_registration_halts_the_walk',
     ),
