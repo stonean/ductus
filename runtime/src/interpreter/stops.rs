@@ -6,7 +6,7 @@
 //! A domain outcome never ends a walk by default: its result is merged and
 //! the walk goes on (022's partial-failure semantics). The stops below end
 //! it, each with a clean `complete` whose result carries `halted`, as a
-//! denied gate is a clean `complete`. Two are results:
+//! denied gate is a clean `complete`. Three are results:
 //!
 //! - a `check-review-gate` result with `passed: false`, wherever it is
 //!   dispatched, since its description makes a blocked gate a domain outcome
@@ -462,10 +462,20 @@ pub(super) fn clarify_step(
 /// config or the feature argument cannot be resolved, which leaves the step
 /// to dispatch unbound (022 task 70).
 pub(super) fn targeted_spec_file(repo: &Path, context: &Map<String, Value>) -> Option<String> {
+    let (root, feature) = targeted_feature(repo, context)?;
+    Some(format!("{root}/{feature}/spec.md"))
+}
+
+/// The feature the context targets and the spec root it lies under, the
+/// feature argument checked as `set-status` checks it: `None` when the
+/// context names none, the config cannot be read or the argument is
+/// refused. The one reading [`targeted_spec_file`],
+/// [`targeted_feature_markdown`] and [`spec_status`] share.
+fn targeted_feature<'a>(repo: &Path, context: &'a Map<String, Value>) -> Option<(String, &'a str)> {
     let feature = context.get("feature")?.as_str()?;
     let root = crate::schema::paths::Paths::load(repo).ok()?.specs_root;
     crate::primitives::validate_feature_argument(repo, &root, feature).ok()?;
-    Some(format!("{root}/{feature}/spec.md"))
+    Some((root, feature))
 }
 
 /// The glob of the targeted feature directory's markdown files, which
@@ -476,9 +486,7 @@ pub(super) fn targeted_feature_markdown(
     repo: &Path,
     context: &Map<String, Value>,
 ) -> Option<String> {
-    let feature = context.get("feature")?.as_str()?;
-    let root = crate::schema::paths::Paths::load(repo).ok()?.specs_root;
-    crate::primitives::validate_feature_argument(repo, &root, feature).ok()?;
+    let (root, feature) = targeted_feature(repo, context)?;
     Some(crate::primitives::lint_markdown::feature_markdown_glob(
         &format!("{root}/{feature}"),
     ))
@@ -488,9 +496,7 @@ pub(super) fn targeted_feature_markdown(
 /// the feature argument validated, then the spec's frontmatter. `None` when
 /// any of it cannot be read.
 pub(super) fn spec_status(repo: &Path, context: &Map<String, Value>) -> Option<String> {
-    let feature = context.get("feature")?.as_str()?;
-    let root = crate::schema::paths::Paths::load(repo).ok()?.specs_root;
-    crate::primitives::validate_feature_argument(repo, &root, feature).ok()?;
+    let (root, feature) = targeted_feature(repo, context)?;
     crate::primitives::prune_tasks::read_status(&repo.join(&root).join(feature), &root, feature)
         .ok()
 }

@@ -75,4 +75,11 @@ MUTATIONS = [
         '    (!command.is_empty()).then_some(StatusStep::Bind {\n',
         'interpreter::stops::tests::each_command_binds_the_subject_and_transition_its_steps_name interpreter::tests::each_set_status_step_writes_its_own_transition_not_the_sessions',
     ),
+    (
+        "M9 specify's lint step lints the session's earlier spec, not the one the walk created",
+        'src/interpreter/mod.rs',
+        '        let retargets_session = (name == "create-feature"\n',
+        '        let retargets_session = (name == "never"\n',
+        'interpreter::tests::a_specify_walk_lints_the_spec_its_create_feature_step_created',
+    ),
 ]

@@ -174,7 +174,7 @@ MUTATIONS = [
     (
         "M22 a scenario-path outside the feature's scenarios is read",
         'src/interpreter/payload.rs',
-        "    let Some(name) = path\n        .strip_prefix(&dir)\n        .filter(|name| !name.is_empty() && !name.contains(['/', '\\\\']))\n    else {\n",
+        "    let Some(name) = path\n        .strip_prefix(&dir)\n        .filter(|name| !matches!(*name, \"\" | \".\" | \"..\") && !name.contains(['/', '\\\\']))\n    else {\n",
         '    let Some(name) = Path::new(path).file_name().and_then(|name| name.to_str()) else {\n',
         'interpreter::tests::a_scenario_targeted_exec_clarify_halts_on_a_scenario_it_cannot_read',
     ),
@@ -193,17 +193,11 @@ MUTATIONS = [
         'interpreter::tests::a_scenario_targeted_exec_clarify_halts_on_a_scenario_it_cannot_read',
     ),
     (
-        'M25 a scenario that leaves the project is read',
+        'M25 a feature holding a link that leaves the project has its scenario read',
         'src/interpreter/payload.rs',
-        [
-            '    crate::primitives::validate_feature_argument(repo, &root, feature).map_err(\n        |err| match err {\n            crate::primitives::PrimitiveError::InvalidPath { path, .. } => {\n                PayloadError::PathOutsideProject { path }\n            }\n            other => unreadable(other.to_string()),\n        },\n    )?;\n',
-            '    let file = crate::primitives::contained_path(repo, path).map_err(|_| {\n        PayloadError::PathOutsideProject {\n            path: path.to_string(),\n        }\n    })?;\n',
-        ],
-        [
-            '',
-            '    let file = repo.join(path);\n',
-        ],
-        'interpreter::tests::a_scenario_targeted_exec_clarify_reads_no_scenario_that_leaves_the_project',
+        '    crate::primitives::validate_feature_argument(repo, &root, feature).map_err(\n        |err| match err {\n            crate::primitives::PrimitiveError::InvalidPath { path, .. } => {\n                PayloadError::PathOutsideProject { path }\n            }\n            other => unreadable(other.to_string()),\n        },\n    )?;\n',
+        '',
+        'interpreter::tests::a_scenario_targeted_exec_clarify_reads_no_scenario_of_a_feature_holding_an_outward_link',
     ),
     (
         "M26 a link under the feature reads as a scenario that cannot be read",
@@ -295,5 +289,19 @@ MUTATIONS = [
         '            for key in ["clean", "exit-code", "violations-count", "violations"] {\n',
         '            for key in ["clean", "exit-code", "violations-count"] {\n',
         'interpreter::stops::tests::a_lint_that_is_not_clean_stops_only_the_step_requiring_a_clean_result interpreter::tests::a_lint_violation_at_step_eleven_stops_the_walk_before_its_gate',
+    ),
+    (
+        "M39 a scenario-path naming `.` or `..` reads as a scenario",
+        'src/interpreter/payload.rs',
+        '        .filter(|name| !matches!(*name, "" | "." | "..") && !name.contains([\'/\', \'\\\\\']))\n',
+        '        .filter(|name| !name.is_empty() && !name.contains([\'/\', \'\\\\\']))\n',
+        'interpreter::tests::a_scenario_targeted_exec_clarify_halts_on_a_scenario_it_cannot_read',
+    ),
+    (
+        "M40 a scenario inside an unlistable directory that leaves the project is read",
+        'src/interpreter/payload.rs',
+        '    let file = crate::primitives::contained_path(repo, path).map_err(|_| {\n        PayloadError::PathOutsideProject {\n            path: path.to_string(),\n        }\n    })?;\n',
+        '    let file = repo.join(path);\n',
+        'interpreter::tests::a_scenario_targeted_exec_clarify_reads_no_outward_link_in_an_unlistable_scenarios_directory',
     ),
 ]

@@ -81,6 +81,12 @@ on:
       # and its canonical call's deny and retired sets to steps 3 and 4
       # (spec 080), so an edit to any of them is an edit to the tests' subject.
       - 'framework/bootstrap/configure/claude.md'
+      # src/parser/mod.rs's every_walkable_procedure_invokes_each_primitive_its_steps_name
+      # parses every procedure `ductus exec` can walk, each bootstrap procedure
+      # and configure source among them (spec 022 task 72), so an edit to any
+      # is an edit to that test's subject.
+      - 'framework/bootstrap/*.md'
+      - 'framework/bootstrap/configure/*.md'
       # src/primitives/apply_manifest.rs holds the shipped Pi bridge to holding
       # no key Pi's substitutions replace (spec 080, AC26), so an edit to the
       # bridge is an edit to that test's subject.
@@ -119,6 +125,8 @@ on:
       - 'framework/rules/**'
       - 'framework/bootstrap/ductus.md'
       - 'framework/bootstrap/configure/claude.md'
+      - 'framework/bootstrap/*.md'
+      - 'framework/bootstrap/configure/*.md'
       - 'framework/bootstrap/pi/ductus-bridge.ts'
       - 'scripts/measure-replace-under-server.sh'
 

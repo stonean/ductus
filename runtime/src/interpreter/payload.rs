@@ -1028,17 +1028,20 @@ pub(crate) const CLARIFY_QUESTION_KEY: &str = "question";
 /// `scenario-path`, read with the parse the feature's scenario scan uses, each
 /// entry shaped as a `scenario-open-questions` entry so its request names that
 /// file as `scenario-path`. The path must name a file directly in the targeted
-/// feature's `scenarios/`, the file a request built from the entry names, and
-/// stay in the project (`BE-INPUT-004`).
+/// feature's `scenarios/`, the file a request built from the entry names, one
+/// plain file name, never `.` or `..`, and stay in the project: the feature
+/// argument's check refuses a link beneath the feature directory that leaves
+/// it, and the path's own check one inside a directory that walk could not
+/// list (`BE-INPUT-004`).
 ///
 /// # Errors
 ///
 /// [`PayloadError::ScenarioUnreadable`] when the session names no
-/// `scenario-path`, names one outside the feature's `scenarios/`, or one that
-/// cannot be read, or names a feature that is no feature argument;
-/// [`PayloadError::PathOutsideProject`] when the path, or a link under the
-/// feature's directory, leaves the project; [`PayloadError::ConfigUnreadable`]
-/// when the project config cannot be read.
+/// `scenario-path`, names one that is not a file name directly in the feature's
+/// `scenarios/`, or one that cannot be read, or names a feature that is no
+/// feature argument; [`PayloadError::PathOutsideProject`] when the path, or a
+/// link under the feature's directory, leaves the project;
+/// [`PayloadError::ConfigUnreadable`] when the project config cannot be read.
 pub(crate) fn targeted_scenario_questions(
     context: &Map<String, Value>,
     repo: &Path,
@@ -1072,7 +1075,7 @@ pub(crate) fn targeted_scenario_questions(
     let dir = format!("{root}/{feature}/scenarios/");
     let Some(name) = path
         .strip_prefix(&dir)
-        .filter(|name| !name.is_empty() && !name.contains(['/', '\\']))
+        .filter(|name| !matches!(*name, "" | "." | "..") && !name.contains(['/', '\\']))
     else {
         return Err(unreadable(format!(
             "not a scenario of `{feature}`, whose scenarios are in `{dir}`"

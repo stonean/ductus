@@ -619,10 +619,11 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         Some(vec![file])
     }
 
-    /// Dispatch a primitive step, with `bound` the transition a `/clarify`
-    /// `set-status` step binds in place of the session's (022 task 69), and
-    /// `lint_paths` the file a `/clarify` `lint-markdown` step lints in place
-    /// of the session's `paths` (022 task 70).
+    /// Dispatch a primitive step, with `bound` the transition a `set-status`
+    /// step binds in place of the session's `from` and `to`, and `lint_paths`
+    /// the file a `lint-markdown` step lints in place of the session's
+    /// `paths`, as [`Self::handle_step`] derives them for `/clarify`, `/plan`,
+    /// `/specify` and `/log` (022 tasks 69 to 71).
     fn handle_primitive(
         &mut self,
         number: &StepNumber,
@@ -4465,6 +4466,76 @@ mod tests {
         }
     }
 
+    /// A feature holding a link that leaves the project, anywhere beneath its
+    /// directory, is refused as `read-spec` refuses it, before its targeted
+    /// scenario, a plain file, is read (022 task 69).
+    #[cfg(unix)]
+    #[test]
+    fn a_scenario_targeted_exec_clarify_reads_no_scenario_of_a_feature_holding_an_outward_link() {
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("notes.md"), "# notes\n").unwrap();
+        let (outcome, envelopes, _) = walk_clarify_in(
+            &[
+                ("scenario", Value::String("retry".into())),
+                (
+                    "scenario-path",
+                    Value::String("specs/001-x/scenarios/retry.md".into()),
+                ),
+            ],
+            "",
+            |repo| {
+                std::os::unix::fs::symlink(
+                    outside.path().join("notes.md"),
+                    repo.join("specs/001-x/notes.md"),
+                )
+                .unwrap();
+            },
+        );
+        let WalkOutcome::Errored { code, message } = outcome else {
+            panic!("expected the walk to halt, got {outcome:?}: {envelopes:?}");
+        };
+        assert_eq!(code, "path-outside-project", "{message}");
+        assert!(requests(&envelopes).is_empty(), "{envelopes:?}");
+    }
+
+    /// A targeted scenario that is a link leaving the project, inside a
+    /// `scenarios/` the feature check's walk cannot list, is refused by the
+    /// path's own check, which that walk leaves to it (022 task 69).
+    #[cfg(unix)]
+    #[test]
+    fn a_scenario_targeted_exec_clarify_reads_no_outward_link_in_an_unlistable_scenarios_directory()
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("away.md"), SCENARIO_WITH_QUESTIONS).unwrap();
+        let mut scenarios = None;
+        let (outcome, envelopes, _) = walk_clarify_in(
+            &[
+                ("scenario", Value::String("away".into())),
+                (
+                    "scenario-path",
+                    Value::String("specs/001-x/scenarios/away.md".into()),
+                ),
+            ],
+            "",
+            |repo| {
+                let dir = repo.join("specs/001-x/scenarios");
+                std::os::unix::fs::symlink(outside.path().join("away.md"), dir.join("away.md"))
+                    .unwrap();
+                std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o100)).unwrap();
+                scenarios = Some(dir);
+            },
+        );
+        if let Some(dir) = scenarios {
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let WalkOutcome::Errored { code, message } = outcome else {
+            panic!("expected the walk to halt, got {outcome:?}: {envelopes:?}");
+        };
+        assert_eq!(code, "path-outside-project", "{message}");
+        assert!(requests(&envelopes).is_empty(), "{envelopes:?}");
+    }
+
     /// A scenario-targeted clarify whose scenario cannot be read halts before
     /// step 6 asks anything, naming the path: a session naming no file, a file
     /// outside the feature's `scenarios/`, a missing file, and one that leaves
@@ -4479,6 +4550,11 @@ mod tests {
                 "not a scenario of `001-x`",
             ),
             (Some("specs/001-x/scenarios/gone.md"), "No such file"),
+            (
+                Some("specs/001-x/scenarios/.."),
+                "not a scenario of `001-x`",
+            ),
+            (Some("specs/001-x/scenarios/."), "not a scenario of `001-x`"),
         ] {
             let mut seeds = vec![("scenario", Value::String("retry".into()))];
             if let Some(path) = path {
@@ -7439,9 +7515,7 @@ mod tests {
     }
 
     /// A `/specify` walk's lint step lints the spec file alone, not the
-    /// feature's other files (022 task 71); that it lints the spec the walk
-    /// created is the `specify-basic` golden's, whose session seeds no
-    /// `paths`.
+    /// feature's other files (022 task 71).
     #[test]
     fn a_specify_walk_lints_the_spec_file_alone() {
         let tmp = bind_repo("draft");
@@ -7455,6 +7529,50 @@ mod tests {
         assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
         assert_eq!(dispatches(&envelopes), ["lint-markdown"], "{envelopes:?}");
         assert_eq!(context["clean"], true, "{context:?}");
+    }
+
+    /// A `/specify` walk's step 8 lints the spec its step 5 created, which
+    /// `create-feature` retargeted the walk to, never the session's earlier
+    /// feature: the created spec carries the template's violation, and the
+    /// earlier spec is clean (022 task 71).
+    #[test]
+    fn a_specify_walk_lints_the_spec_its_create_feature_step_created() {
+        let tmp = bind_repo("draft");
+        std::fs::create_dir_all(tmp.path().join("specs/templates")).unwrap();
+        std::fs::write(
+            tmp.path().join("specs/templates/spec.md"),
+            format!("---\nstatus: draft\ndependencies: []\n---\n\n# {{NNN}} — {{Feature Name}}\n{LINT_VIOLATION}"),
+        )
+        .unwrap();
+        let steps = vec![
+            primitive_at(
+                5,
+                "create-feature",
+                "Invoke `create-feature` with the title.",
+            ),
+            primitive_at(
+                8,
+                "lint-markdown",
+                "Invoke `lint-markdown` against the new spec file.",
+            ),
+        ];
+        let (outcome, envelopes, context) = walk_command(
+            "specify",
+            steps,
+            tmp.path(),
+            target_context(&[("title", "Webhook Delivery")]),
+            "",
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert_eq!(context["feature"], "009-webhook-delivery", "{context:?}");
+        let violations = context["violations"].as_array().unwrap();
+        assert!(
+            !violations.is_empty()
+                && violations
+                    .iter()
+                    .all(|v| v["path"] == "specs/009-webhook-delivery/spec.md"),
+            "{violations:?}"
+        );
     }
 
     /// A `/log` walk lints the inbox its `append-inbox` step reports writing,
