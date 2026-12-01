@@ -765,6 +765,14 @@ fn descriptions_hold_the_review_gate_details_066_points_at() {
         ),
         (
             descriptions::CHECK_REVIEW_GATE,
+            "an unresolved open question in spec.md's ## Open Questions, counted by read-spec's parser, which no record, deferral or waiver releases (066 AC7)",
+        ),
+        (
+            descriptions::CHECK_REVIEW_GATE,
+            "A spec-body open-question block names spec.md and the count, and its guidance points at clarify's recovery path",
+        ),
+        (
+            descriptions::CHECK_REVIEW_GATE,
             "names the count and the scenarios, and its guidance points at scenario-targeted clarify",
         ),
         (
