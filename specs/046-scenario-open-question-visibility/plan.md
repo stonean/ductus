@@ -4,7 +4,7 @@ Implements [046 — Scenario open-question visibility](spec.md).
 
 ## Overview
 
-Scenario open questions become a first-class signal that is **separate from** the spec body's count, gates `done`, and surfaces as remaining work — while resolution stays scenario-targeted and unchanged.
+Scenario open questions become a first-class signal that is **separate from** the spec body's count, gates `done`, and surfaces as remaining work. Feature-targeted `/{project}:clarify` resolves them after the spec body's questions (AC33), while the count each gate branch turns on stays the body's.
 
 Per the spec's Implementation ownership section, the work splits across two specs. This plan sequences both, but only the constitution amendments and this spec's own artifacts are authored here; the primitive and command-doc changes are authored as scenarios under [022 — Deterministic Runtime](../022-deterministic-runtime/spec.md), each back-linking to this spec.
 
@@ -24,7 +24,7 @@ The placeholder guard (`push_question` in `read_spec.rs`) widens in the same cha
 
 ### Scenario questions are a sibling field, never merged
 
-`read-spec`'s result gains a field parallel to `open-questions`, each entry carrying its source scenario. `open-questions` itself is untouched — the spec-body count keeps its current meaning, its current value, and its current routing effect. That is what keeps feature-targeted `/{project}:clarify`'s **branching** unchanged: it still branches on the field it always read. It now also *reports* the sibling field (corrected 2026-08-16 — see the spec's design-decision section and [022's `scenario-open-question-signal`](../022-deterministic-runtime/scenarios/scenario-open-question-signal.md)), which changes no branch and adds no write.
+`read-spec`'s result gains a field parallel to `open-questions`, each entry carrying its source scenario. `open-questions` itself is untouched — the spec-body count keeps its current meaning, its current value, and its current routing effect. That is what keeps feature-targeted `/{project}:clarify`'s **branching** unchanged: it still branches on the field it always read. It now also *reports* the sibling field (corrected 2026-08-16 — see the spec's design-decision section and [022's `scenario-open-question-signal`](../022-deterministic-runtime/scenarios/scenario-open-question-signal.md)), and since AC33 resolves it, neither of which changes a branch (§Feature-targeted clarify resolves scenario questions below).
 
 Rejected: unioning into `open-questions`. Merging would make a spec's status contradict its own body — the body's count is what `clarified` asserts and what the `draft → clarified` edge turns on, while scenario questions are remaining work that gates `done`. The two answer different questions, so the field stays separate and additive.
 
@@ -44,6 +44,17 @@ No grandfather clause, unlike review-state drift. An absent `review:` block genu
 
 The dashboard already carries the two shapes needed: a Next Action override and a callout naming specs. The Scenarios column gains a suffix rather than the table gaining a column, so the glance stays glanceable. Recovery state wins the Next Action cell when both apply; both callouts render.
 
+### Feature-targeted clarify resolves scenario questions
+
+AC33 supersedes AC3 (the owner's report from an adopting project, 2026-11-30): a feature-targeted `/{project}:clarify` walks each scenario's open questions after the spec body's, or when the body holds none, in `read-spec`'s scenario order and one at a time, writing each answer to that scenario's `## Resolved Questions`.
+
+- **Every gate branch walks them**, the `already {status}` and `done` branches included, which then modify no file but those scenarios; AC31's no-write clause says so (corrected at the operator's decision, 2026-11-30). The count each branch turns on stays the body's, so the `draft → clarified` edge and the branches are unchanged; the report names only what the walk left open (`framework/commands/clarify.md` step 2, `framework/reference/clarify.md` §Scenario open-question report).
+- **Under `ductus exec` the walker writes no answer**, for a body question or a scenario's, since applying each answer is host work (`clarify.md` step 6). Step 6's fan-out asks `open-questions` and then `scenario-open-questions` (`Walker::clarify_questions` in `runtime/src/interpreter/mod.rs`), and a scenario question's request carries `question.scenario-path`, the file its answer goes to (`scenario_file` in `runtime/src/interpreter/payload.rs`), so the host writes it there. A scenario-targeted walk asks the body's list alone, as before. The exec walk also runs the steps a host stops at, so it reaches step 6 on every status; that it halts at step 3 first is task 11's finding.
+- **No `cross-spec-impact:` entry**: the exec walker is 022's surface, and 022's scenarios already link here, so an entry would read discharged at once and hold nothing; correcting 022's `scenario-open-question-signal` records the change in 022 instead, and 009's spec and plan say the same.
+- **Cost.** One `askClarifyQuestion` round trip per scenario question, the same per question as a body question's; no primitive call is added, since step 2's `read-spec` already returns the field.
+
+**`BE-COMPAT-001`:** breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`. It ships with the pending minor bump.
+
 ### No `data-model.md` for this feature
 
 The schema changes are primitive request/response shapes, whose canonical source is [022's data-model](../022-deterministic-runtime/data-model.md) — the `read-spec`, `check-review-gate`, `check-artifacts` and `dashboard` sections. Restating them here would create a second source for one fact, which §drift-prevention forbids. The 022 scenarios update those sections in place.
@@ -60,6 +71,17 @@ Authored under this spec:
 | --- | --- | --- |
 | `framework/constitution.md` | Modify | §spec-lifecycle `done` row and §readiness-check include scenario questions |
 | `specs/046-scenario-open-question-visibility/tasks.md` | Modify | Track this feature's work |
+| `framework/commands/clarify.md` | Modify | Feature-targeted run walks scenario questions after the body's (task 10) |
+| `framework/reference/clarify.md` | Modify | The walk and the report of what it leaves open (task 10) |
+| `runtime/src/interpreter/mod.rs` | Modify | Step 6's fan-out covers scenario questions (task 10) |
+| `runtime/src/interpreter/payload.rs` | Modify | A scenario question's request names its file (task 10) |
+| `runtime/src/schema/extensions.rs` | Modify | `ClarifyQuestion.scenario-path` (task 10) |
+| `runtime/src/primitives/check_review_gate.rs` | Modify | Its doc comment names both clarify routes (task 10) |
+| `runtime/CHANGELOG.md` | Modify | The protocol change (task 10) |
+| `scripts/mutation/clarify-scenario-questions-046.py` | Create | Mutations proving the fan-out and the scenario path (task 10) |
+| `specs/022-deterministic-runtime/data-model.md` | Modify | `askClarifyQuestion`'s fan-out and `scenario-path` (task 10) |
+| `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md` | Modify | Clarify resolves as well as reports (task 10) |
+| `specs/009-scenario-targeting/spec.md`, `specs/009-scenario-targeting/plan.md` | Modify | Feature-level clarify resolves scenario questions (task 10) |
 
 Authored as 022 scenarios (each back-linking here):
 

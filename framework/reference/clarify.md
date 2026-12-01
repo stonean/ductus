@@ -19,6 +19,7 @@ Read `spec.md`. If it does not exist, stop and report: "Spec does not exist. Run
    6. If resolving one question invalidates or changes another, note the impact when presenting the affected question.
    - Do NOT present multiple questions at once. Do NOT batch resolutions.
    - Process only items in `## Open Questions`. Items already in `## Resolved Questions` are never re-walked.
+   - Then walk the open questions the feature's scenarios carry, `read-spec`'s `scenario-open-questions`, in its scenario order: each one as above, naming its scenario, and moved on confirmation to that scenario's `## Resolved Questions`, never the spec's. Run this walk in every branch of the command's Gate, the `already {status}` and `done` branches included, which modify no file but those scenarios.
 2. **Enumerate edge cases** — for each behavior, identify what happens with empty inputs, missing data, duplicates, boundary values, and concurrent access.
 3. **Confirm error scenarios** — verify every failure mode has a defined behavior (HTTP status, error code, message). Flag gaps.
 4. **Verify acceptance criteria** — check each is concrete, testable, and unambiguous. Rewrite vague ones. Flag missing criteria.
@@ -60,9 +61,9 @@ Before mutating anything, surface the inconsistency to the user:
 
 ## Scenario open-question report
 
-Rendered by a **feature-targeted** run in whichever gate branch it takes, whenever the feature's scenarios carry unresolved questions. It reports; it never resolves, never writes, and never gates.
+Rendered by a **feature-targeted** run in whichever gate branch it takes, for the scenario open questions the run's walk left open: skipped, or awaiting the user's input. It reports; it writes nothing and never gates.
 
-**Deriving the list.** It is `read-spec`'s `scenario-open-questions` field, read with `scenario-files-unreadable` from the file its `lists-file` names when its `form` is `file` — already loaded at step 2, so no extra call. A scenario file that cannot be read or parsed contributes nothing and is not escalated into a defect: nothing can be proven about a file that will not parse. It is still named, from `read-spec`'s `scenario-files-unreadable`, appended as `(N scenario file(s) could not be read: {slug}, … — these were not examined)`. Reporting zero questions over a scenario nothing could read would assert exactly what was never checked.
+**Deriving the list.** It is `read-spec`'s `scenario-open-questions` field less the questions the walk resolved, the field read with `scenario-files-unreadable` from the file its `lists-file` names when its `form` is `file` — already loaded at step 2, so no extra call. A scenario file that cannot be read or parsed contributes nothing and is not escalated into a defect: nothing can be proven about a file that will not parse. It is still named, from `read-spec`'s `scenario-files-unreadable`, appended as `(N scenario file(s) could not be read: {slug}, … — these were not examined)`. Reporting zero questions over a scenario nothing could read would assert exactly what was never checked.
 
 **Wording.** Name every carrying scenario and its count — no cap, since a truncated list reads as "these are the ones that need attention" while hiding others — then the command that resolves them:
 
@@ -72,9 +73,9 @@ These do not block this transition; they block `done`.
 Run /{project}:target {feature}/<scenario> then /{project}:clarify on each to resolve them.
 ```
 
-**Suppression.** When no scenario carries a question the report is omitted **entirely** — not rendered as "0 outstanding". A feature with clean scenarios reads exactly as it did before this report existed.
+**Suppression.** When no scenario question is left open the report is omitted **entirely** — not rendered as "0 outstanding". A feature with clean scenarios reads exactly as it did before this report existed.
 
-**Placement.** After the branch's own message. On the two terminating branches (`already {status}`, `done`) it follows the stop message and neither branch gains a write — both keep their guarantee of modifying no file. On the advancing branch it precedes the "Run `/{project}:plan`" line, so the outstanding work is read before the affirmative next step rather than after it. That ordering is the point of the report: the pre-`done` gate blocks on exactly these questions, and a command holding the signal must not answer an unresolved spec with an affirmative next step alone.
+**Placement.** After the branch's own message. On the two branches that stop (`already {status}`, `done`) it follows the stop message and the scenario walk, and neither branch writes anything but the scenarios that walk resolved. On the advancing branch it precedes the "Run `/{project}:plan`" line, so the outstanding work is read before the affirmative next step rather than after it. That ordering is the point of the report: the pre-`done` gate blocks on exactly these questions, and a command holding the signal must not answer an unresolved spec with an affirmative next step alone.
 
 **Not a gate.** `draft → clarified` still advances carrying scenario questions. The mechanized block stays at `done` (`check-review-gate`), and §readiness-check already counts the spec body's questions *and* those carried by any scenario at `planned → implement`. Adding a second gate here would change what `clarified` means.
 

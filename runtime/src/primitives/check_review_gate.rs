@@ -1488,9 +1488,10 @@ fn spec_question_block(body: &str, rel_dir: &str, project: &str) -> Option<Verdi
 /// A scenario is an organizational split of the spec — it exists to keep
 /// `spec.md` from becoming one huge document — so its questions are the
 /// spec's questions for the purpose of completeness, and the spec is not
-/// `done` while any remain (spec 046). Resolution stays independent:
-/// the guidance points at scenario-targeted clarify, the only command that
-/// can act on them.
+/// `done` while any remain (spec 046). The guidance points at
+/// scenario-targeted clarify, which resolves one scenario's questions;
+/// feature-targeted clarify walks every scenario's after the spec body's
+/// (spec 046, AC33).
 ///
 /// Only `## Open Questions` counts. Per §spec-requirements an open
 /// question is an *undecided blocker*; one deferred pending a condition is

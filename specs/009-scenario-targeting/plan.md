@@ -34,7 +34,7 @@ Each scenario-aware command (`amend`'s question route, `clarify`, `status`, `imp
 
 ### Clarify operates on scenario Open Questions when scenario-targeted
 
-When a scenario is targeted, clarify resolves questions in the scenario file and enumerates scenario-specific edge cases. It does not touch the spec. When no scenario is targeted, clarify resolves spec-level questions only; since spec 046 it also reports which scenarios carry questions, and resolves none of them.
+When a scenario is targeted, clarify resolves questions in the scenario file and enumerates scenario-specific edge cases. It does not touch the spec. When no scenario is targeted, clarify resolves spec-level questions, and since spec 046 it also reports which scenarios carry questions and, by its AC33, resolves them after the spec's.
 
 ### `amend` sets the target after creating a scenario, without confirmation
 
@@ -86,7 +86,7 @@ Rejected per user decision during clarification. Over-prompting for confirmation
 
 ### Considered: surfacing scenario questions during feature-level clarify
 
-Rejected per user decision during clarification. Spec-level and scenario-level questions are independent concerns. Mixing them would blur scope boundaries and add noise. Spec 046 later adopted it for discovery only: a feature-targeted run names the scenarios carrying questions and resolves none, so resolution stays independent.
+Rejected per user decision during clarification. Spec-level and scenario-level questions are independent concerns. Mixing them would blur scope boundaries and add noise. Spec 046 later adopted it for discovery, a feature-targeted run naming the scenarios carrying questions, and then by its AC33 (2026-11-30) for resolution too: the run walks each scenario's questions after the spec's.
 
 ## Open Questions Resolved
 

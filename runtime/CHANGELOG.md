@@ -49,6 +49,16 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `status` and `message`: step 4's message for the status, naming commands
   under the config's `[host] project`. Breaking for a host that read the
   exit-`1` `error` as the walk's answer on such a spec.
+- **BREAKING: `ductus exec clarify` asks the feature's scenario open
+  questions after the spec body's (spec 046, AC33).** On a feature-targeted
+  walk, step 6's `askClarifyQuestion` round trips cover `read-spec`'s
+  `scenario-open-questions` after its `open-questions`, one request each, in
+  `read-spec`'s order. A scenario question's request carries
+  `question.scenario-path`, the scenario file whose `## Resolved Questions`
+  takes its answer, which the host writes, as it applies every answer; a
+  spec-body question omits the field. A scenario-targeted walk asks the
+  body's list alone, as before. Breaking for a host that expects one request
+  per spec-body question; additive: `question.scenario-path`.
 
 ### Fixed
 

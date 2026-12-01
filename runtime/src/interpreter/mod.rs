@@ -661,7 +661,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             return self.handle_assessments(number, prose);
         }
         if identifier == ASK_CLARIFY_QUESTION
-            && let Some(Value::Array(questions)) = self.context.get("open-questions").cloned()
+            && let Some(questions) = self.clarify_questions()
         {
             return self.handle_clarify_questions(number, prose, questions);
         }
@@ -882,12 +882,37 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         (asked, reused)
     }
 
+    /// The questions `/clarify` step 6 asks, in order: `read-spec`'s
+    /// `open-questions`, then, on a feature-targeted walk, its
+    /// `scenario-open-questions`, each naming the scenario that carries it,
+    /// so the run resolves the scenarios' questions after the spec body's
+    /// (spec 046, AC33). A scenario-targeted walk, whose session names a
+    /// `scenario`, asks the body's list alone, as before. `None` when no step
+    /// produced `open-questions`, which leaves the single request.
+    fn clarify_questions(&self) -> Option<Vec<Value>> {
+        let Some(Value::Array(body)) = self.context.get("open-questions") else {
+            return None;
+        };
+        let mut questions = body.clone();
+        let scenario_targeted = self
+            .context
+            .get("scenario")
+            .and_then(Value::as_str)
+            .is_some_and(|slug| !slug.is_empty());
+        if !scenario_targeted
+            && let Some(Value::Array(scenarios)) = self.context.get("scenario-open-questions")
+        {
+            questions.extend(scenarios.iter().cloned());
+        }
+        Some(questions)
+    }
+
     /// `/clarify` step 6: one `askClarifyQuestion` round trip per open
-    /// question, in `read-spec`'s order (spec 022, scenario
-    /// `exec-clarify-asks-each-open-question`). Each question is seeded as
-    /// the request's `question` and removed after its round trip; a `question`
-    /// seeded before the step is restored afterwards. With no question left
-    /// there is nothing to ask, and the step says so.
+    /// question [`Self::clarify_questions`] lists, in its order (spec 022,
+    /// scenario `exec-clarify-asks-each-open-question`; spec 046, AC33). Each
+    /// question is seeded as the request's `question` and removed after its
+    /// round trip; a `question` seeded before the step is restored afterwards.
+    /// With no question left there is nothing to ask, and the step says so.
     fn handle_clarify_questions(
         &mut self,
         number: &StepNumber,
@@ -3943,6 +3968,21 @@ mod tests {
     /// `open-questions` seeded as given (absent when `None`), answering from
     /// `responses`.
     fn walk_clarify(questions: Option<Value>, responses: &str) -> (WalkOutcome, Vec<Value>) {
+        let seeds: Vec<(&str, Value)> = questions
+            .map(|questions| ("open-questions", questions))
+            .into_iter()
+            .collect();
+        let (outcome, envelopes, _) = walk_clarify_seeded(&seeds, responses);
+        (outcome, envelopes)
+    }
+
+    /// Walk one `askClarifyQuestion` step over the `analyze_repo` spec, its
+    /// context seeded with `seeds` beside the target, answering from
+    /// `responses`; returns the walker's context as the walk left it too.
+    fn walk_clarify_seeded(
+        seeds: &[(&str, Value)],
+        responses: &str,
+    ) -> (WalkOutcome, Vec<Value>, Map<String, Value>) {
         let repo = analyze_repo(None);
         let procedure = Procedure {
             command: "clarify".into(),
@@ -3956,27 +3996,28 @@ mod tests {
         let mut context = Map::new();
         context.insert("feature".into(), Value::String("001-x".into()));
         context.insert("path".into(), Value::String("specs/001-x".into()));
-        if let Some(questions) = questions {
-            context.insert("open-questions".into(), questions);
+        for (key, value) in seeds {
+            context.insert((*key).into(), value.clone());
         }
         let mut reader = Cursor::new(responses.to_string());
         let mut writer: Vec<u8> = Vec::new();
-        let outcome = Walker::new(
+        let mut walker = Walker::new(
             &procedure,
             repo.path().to_path_buf(),
             context,
             &mut reader,
             &mut writer,
         )
-        .unwrap()
-        .run()
         .unwrap();
+        let outcome = walker.run().unwrap();
+        let context = std::mem::take(&mut walker.context);
+        drop(walker);
         let envelopes = String::from_utf8(writer)
             .unwrap()
             .lines()
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
-        (outcome, envelopes)
+        (outcome, envelopes, context)
     }
 
     /// Clarify step 6 is one round trip per open question (spec 022,
@@ -4000,6 +4041,105 @@ mod tests {
             .collect();
         assert_eq!(asked, ["Which store?", "What limit?"]);
         assert_eq!(progress_at(&envelopes, "6").len(), 2, "{envelopes:?}");
+    }
+
+    /// A feature-targeted clarify asks the scenarios' open questions after
+    /// the spec body's, each request naming the scenario file its answer is
+    /// written to, and a body question naming none, and leaves the body's
+    /// list and count as `read-spec` gave them (spec 046, AC33).
+    #[test]
+    fn an_exec_clarify_asks_each_scenario_question_after_the_bodys_naming_its_file() {
+        let responses = [
+            llm_response(1, "{\"answer\":\"first\"}"),
+            llm_response(2, "{\"answer\":\"second\"}"),
+        ]
+        .concat();
+        let (outcome, envelopes, context) = walk_clarify_seeded(
+            &[
+                (
+                    "open-questions",
+                    serde_json::json!([{ "text": "Which store?" }]),
+                ),
+                ("open-questions-count", serde_json::json!(1)),
+                (
+                    "scenario-open-questions",
+                    serde_json::json!([{ "scenario": "retry", "text": "What limit?" }]),
+                ),
+            ],
+            &responses,
+        );
+        assert_eq!(outcome, WalkOutcome::Complete);
+        let sent = requests(&envelopes);
+        assert_eq!(sent.len(), 2, "{envelopes:?}");
+        assert_eq!(sent[0]["request"]["question"]["text"], "Which store?");
+        assert!(
+            sent[0]["request"]["question"]
+                .get("scenario-path")
+                .is_none(),
+            "{envelopes:?}"
+        );
+        assert_eq!(sent[1]["request"]["question"]["text"], "What limit?");
+        assert_eq!(
+            sent[1]["request"]["question"]["scenario-path"],
+            "specs/001-x/scenarios/retry.md"
+        );
+        // The scenario's question never joins the body's: the count a gate
+        // branch turns on is still the body's alone.
+        assert_eq!(
+            context["open-questions"],
+            serde_json::json!([{ "text": "Which store?" }])
+        );
+        assert_eq!(context["open-questions-count"], 1);
+    }
+
+    /// A spec whose body holds no open question still has its scenario's
+    /// asked: the body's empty list no longer means nothing to ask.
+    #[test]
+    fn an_exec_clarify_with_only_a_scenario_question_asks_it() {
+        let (outcome, envelopes, _) = walk_clarify_seeded(
+            &[
+                ("open-questions", serde_json::json!([])),
+                (
+                    "scenario-open-questions",
+                    serde_json::json!([{ "scenario": "retry", "text": "What limit?" }]),
+                ),
+            ],
+            &llm_response(1, "{\"answer\":\"sixty\"}"),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete);
+        let sent = requests(&envelopes);
+        assert_eq!(sent.len(), 1, "{envelopes:?}");
+        assert_eq!(sent[0]["request"]["question"]["text"], "What limit?");
+        assert_eq!(
+            sent[0]["request"]["question"]["scenario-path"],
+            "specs/001-x/scenarios/retry.md"
+        );
+    }
+
+    /// A scenario-targeted clarify asks the body's list alone, as before:
+    /// the other scenarios' questions are a feature-targeted run's to walk.
+    #[test]
+    fn a_scenario_targeted_exec_clarify_asks_no_scenario_question() {
+        let (outcome, envelopes, _) = walk_clarify_seeded(
+            &[
+                ("scenario", Value::String("retry".into())),
+                (
+                    "open-questions",
+                    serde_json::json!([{ "text": "Which store?" }]),
+                ),
+                (
+                    "scenario-open-questions",
+                    serde_json::json!([{ "scenario": "retry", "text": "What limit?" }]),
+                ),
+            ],
+            &llm_response(1, "{\"answer\":\"first\"}"),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete);
+        let asked: Vec<&str> = requests(&envelopes)
+            .iter()
+            .map(|envelope| envelope["request"]["question"]["text"].as_str().unwrap())
+            .collect();
+        assert_eq!(asked, ["Which store?"], "{envelopes:?}");
     }
 
     /// With every question resolved there is nothing to ask: the step sends

@@ -81,7 +81,7 @@ Commands fall into three categories based on how they respond to scenario target
 These commands change behavior when a scenario is targeted:
 
 - **amend** (question route) — reads the scenario file for context, appends the refined question to the scenario's Open Questions section instead of the spec's
-- **clarify** — resolves open questions in the targeted scenario file; when no scenario is targeted, operates on the spec as today
+- **clarify** — resolves open questions in the targeted scenario file; when no scenario is targeted, resolves the spec's and then those of each scenario carrying one (spec 046, AC33)
 - **status** — displays scenario-level detail (open questions, section, context summary) when a scenario is targeted
 - **implement** — scopes implementation context to the targeted scenario when one is set
 
@@ -109,7 +109,7 @@ When `clarify` is run with a scenario targeted:
 When `clarify` is run with only a feature targeted (no scenario):
 
 - Existing behavior is unchanged — resolves spec-level open questions
-- Scenario-level open questions are reported but never resolved: the run names each scenario carrying questions and the scenario-targeted command that resolves them (`framework/commands/clarify.md`, Scope Boundaries). Spec-level and scenario-level questions stay independent concerns for resolution, so the user targets the scenario to resolve those. Spec 046 added the report; the run was silent before it
+- Scenario-level open questions are resolved after the spec-level ones: the run walks each scenario carrying one, a question at a time, moving each answer to that scenario's `## Resolved Questions`, and names any it leaves open with the scenario-targeted command that resolves them (`framework/commands/clarify.md`, Scope Boundaries; spec 046, AC33). Spec 046 added the report and then the walk; the run was silent before it
 
 ## Acceptance Criteria
 
@@ -138,7 +138,7 @@ When `clarify` is run with only a feature targeted (no scenario):
 
 ## Resolved Questions
 
-- **Feature-level clarify and scenario questions:** Stay silent. Spec-level and scenario-level open questions are independent concerns; the user must target the scenario to resolve those. Spec 046 later reversed the silence for discovery only: a feature-targeted run reports which scenarios carry questions and resolves none, so resolution stays independent.
+- **Feature-level clarify and scenario questions:** A feature-targeted run reports which scenarios carry open questions and resolves them after the spec body's, one at a time, each answer written to its scenario (spec 046, AC33); a scenario-targeted run still resolves that scenario's alone. 009 first kept the two independent, the user targeting each scenario to resolve its questions, and 046 reversed that for discovery and then for resolution.
 - **Target with no arguments:** Display the current target (including scenario) and inform the user how to change focus.
 - **Scenario command target switch confirmation:** Just do it — no confirmation prompt. The user explicitly asked to create the scenario, so switching is the obvious next step.
 

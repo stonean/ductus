@@ -854,7 +854,7 @@ Request payload:
 }
 ```
 
-`spec-content` is bounded (§Request bodies past the read size). `question.section` is optional and omitted when the walker cannot attribute the question to a section. The question comes from an explicit `question` walker-context value when present, else the first entry of `read-spec`'s merged `open-questions` result.
+`spec-content` is bounded (§Request bodies past the read size). `question.section` is optional and omitted when the walker cannot attribute the question to a section. The question comes from an explicit `question` walker-context value when present, else the first entry of `read-spec`'s merged `open-questions` result. A clarify walk asks one per entry of `open-questions` and then, on a feature-targeted walk, one per entry of `scenario-open-questions`, whose request's `question.scenario-path` names the scenario file holding it, `scenarios/<slug>.md` beside `spec-path`, the file whose `## Resolved Questions` takes its answer; a spec-body question omits it, and so does a scenario-targeted walk, which asks the body's list alone (046, AC33).
 
 **Exec-path scope** (scenario [coverage-residue-cleanup](scenarios/coverage-residue-cleanup.md)): `ductus exec clarify` no-ops clarify steps 7–8, spec-wide passes with no extension marker that must run even when this loop makes no round trip; a host driving exec performs them itself, as `clarify.md`'s Instructions preamble states.
 
@@ -864,7 +864,7 @@ Response payload:
 { "answer": "Exponential, capped at 60s." }
 ```
 
-The answer is the user's resolution verbatim; applying it to the spec body remains LLM work per the clarify scenario.
+The answer is the user's resolution verbatim; applying it to the spec body, or to the scenario `scenario-path` names, remains LLM work per the clarify scenario: the walker writes no answer.
 
 ### `routeInboxItem` (follow-on)
 

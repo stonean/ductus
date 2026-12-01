@@ -439,6 +439,12 @@ pub struct ClarifyQuestion {
     /// walker cannot attribute it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
+    /// The scenario file holding the question, repo-relative, when one of the
+    /// feature's scenarios carries it rather than the spec body: the file
+    /// whose `## Resolved Questions` takes its answer (spec 046, AC33).
+    /// Omitted for a spec-body question.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario_path: Option<String>,
 }
 
 /// Request payload for `askClarifyQuestion` (reserved by the
@@ -1665,6 +1671,7 @@ mod tests {
             question: ClarifyQuestion {
                 text: "Should retries back off exponentially or linearly?".into(),
                 section: Some("Open Questions".into()),
+                scenario_path: None,
             },
             content_form: None,
         };
@@ -1685,6 +1692,7 @@ mod tests {
             question: ClarifyQuestion {
                 text: "q".into(),
                 section: None,
+                scenario_path: None,
             },
             ..request
         };

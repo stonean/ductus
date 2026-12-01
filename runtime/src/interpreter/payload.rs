@@ -954,7 +954,7 @@ fn build_ask_clarify_question_request(
     let spec_path = resolve_spec_path(context, repo)?;
     let body = read_repo_file(repo, &spec_path);
     let read = body.is_some();
-    let question = resolve_clarify_question(context);
+    let question = resolve_clarify_question(context, &spec_path);
     let mut typed = AskClarifyQuestionRequest {
         spec_path,
         spec_content: Some(body.unwrap_or_default()),
@@ -1010,13 +1010,17 @@ pub(crate) const CLARIFY_QUESTION_KEY: &str = "question";
 /// clarify walk seeds one per open question; otherwise the first entry of
 /// the merged `open-questions` result, which is what a walk with no
 /// question list to fan out over sends. The typed shape is always present —
-/// an unseeded context yields an empty question text.
-fn resolve_clarify_question(context: &Map<String, Value>) -> ClarifyQuestion {
+/// an unseeded context yields an empty question text. A seeded question
+/// naming the `scenario` that carries it, as `read-spec`'s
+/// `scenario-open-questions` entries do, names that scenario's file under
+/// `spec_path`'s directory as its `scenario-path` (spec 046, AC33).
+fn resolve_clarify_question(context: &Map<String, Value>, spec_path: &str) -> ClarifyQuestion {
     if let Some(question) = context.get(CLARIFY_QUESTION_KEY) {
         if let Some(text) = question.as_str() {
             return ClarifyQuestion {
                 text: text.to_string(),
                 section: None,
+                scenario_path: None,
             };
         }
         if let Some(object) = question.as_object() {
@@ -1030,6 +1034,10 @@ fn resolve_clarify_question(context: &Map<String, Value>) -> ClarifyQuestion {
                     .get("section")
                     .and_then(Value::as_str)
                     .map(str::to_string),
+                scenario_path: object
+                    .get("scenario")
+                    .and_then(Value::as_str)
+                    .and_then(|slug| scenario_file(spec_path, slug)),
             };
         }
     }
@@ -1044,7 +1052,20 @@ fn resolve_clarify_question(context: &Map<String, Value>) -> ClarifyQuestion {
     ClarifyQuestion {
         text,
         section: None,
+        scenario_path: None,
     }
+}
+
+/// The repo-relative file a scenario question's answer is written to:
+/// `scenarios/{slug}.md` beside `spec_path`, since `read-spec` names a
+/// scenario by its file stem (spec 046, AC33). `None` for a slug that is not
+/// one plain file name, or a spec path with no directory.
+fn scenario_file(spec_path: &str, slug: &str) -> Option<String> {
+    if slug.is_empty() || slug.starts_with('.') || slug.contains(['/', '\\']) {
+        return None;
+    }
+    let (dir, _) = spec_path.rsplit_once('/')?;
+    Some(format!("{dir}/scenarios/{slug}.md"))
 }
 
 /// The groom decision tree's route vocabulary, in walk order (see the
@@ -4339,6 +4360,34 @@ mod tests {
         let value = build_ask_clarify_question_request(&ctx, tmp.path()).unwrap();
         assert_eq!(value["question"]["text"], "Cap at 60s?");
         assert_eq!(value["question"]["section"], "Behavior");
+    }
+
+    /// A seeded question naming its scenario names that scenario's file
+    /// beside the spec, and a slug that is no plain file name names none
+    /// (spec 046, AC33).
+    #[test]
+    fn ask_clarify_question_names_the_scenario_file_a_scenario_question_lives_in() {
+        let tmp = tempdir().unwrap();
+        let ask = |scenario: &str| {
+            let mut ctx = Map::new();
+            ctx.insert("feature".into(), Value::String("001-x".into()));
+            ctx.insert(
+                "question".into(),
+                serde_json::json!({ "text": "What limit?", "scenario": scenario }),
+            );
+            build_ask_clarify_question_request(&ctx, tmp.path()).unwrap()
+        };
+        assert_eq!(
+            ask("retry")["question"]["scenario-path"],
+            "specs/001-x/scenarios/retry.md"
+        );
+        for slug in ["", "..", ".hidden", "a/b", "a\\b"] {
+            assert!(
+                ask(slug)["question"].get("scenario-path").is_none(),
+                "{slug:?}"
+            );
+        }
+        assert_eq!(scenario_file("spec.md", "retry"), None);
     }
 
     #[test]
