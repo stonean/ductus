@@ -15,7 +15,7 @@ The routing was the owner's delegated disposition (2026-10-27): this spec owns t
 - **Every result of `compute-review-scope` and `diff-cross-spec` has a stated maximum size: the `[artifacts] read-size-bytes` setting, 50,000 bytes by default, of serialized result.** It is the size spec 063 already treats as what a host reads in one call, so one setting tunes it for a host with another cap, and it is stated in `data-model.md` beside each shape.
 - **Up to the bound, the lists are returned inline, as now. Past it, the result carries each list's count and the path of a file that holds the lists whole**, and no list inline. The file is derived state, gitignored and written whole by the call that names it, and the result says which form it took, so a counts-only result never reads as an empty scope.
 - **A bound never drops what the caller needs.** A review must read every in-scope file, and `write-review` derives `scope` itself, so a result that would exceed the bound gives the caller a way to reach every entry. It never truncates a list silently, and it never looks like a short complete list (`QUAL-CLAIM-001`).
-- **Both paths keep working.** A host on the MCP path and the `ductus exec` walker, which dispatches each step once with no per-step arguments, each obtain the whole scope.
+- **Both paths keep working.** A host on the MCP path and the `ductus exec` walker, which dispatches each step once and reads no argument from its text, each obtain the whole scope.
 
 ## Edge Cases
 

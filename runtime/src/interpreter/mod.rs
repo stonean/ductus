@@ -1942,8 +1942,8 @@ fn spec_file(repo: &Path, path: &str) -> String {
 /// - `project-files` — `true`, step 17's second subject set: the four project
 ///   files and their parts, which `check-artifact-size` measures beside the
 ///   feature's artifacts (spec 063, scenario `project-files-are-measured`;
-///   spec 087). A dispatch carries no
-///   per-step arguments, so the walk seeds the key rather than naming it.
+///   spec 087). The walker reads no argument from a step's text, so the
+///   walk seeds the key rather than naming it.
 ///
 /// `analyzed-at` and `analyzed-against` are not derived: the caller supplies
 /// them, as `/analyze`'s host does, and a missing one fails by name at

@@ -3005,9 +3005,9 @@ pub struct DeriveDependenciesArgs {
     /// Perform the rewrite. **Off by default: the primitive reports without
     /// writing.**
     ///
-    /// Read-only is the default because the subprocess interpreter has no
-    /// per-step argument binding — a step naming this primitive in a code span
-    /// is dispatched with no arguments at all. If writing were the default,
+    /// Read-only is the default because the subprocess interpreter binds no
+    /// argument for this primitive — a step naming it in a code span is
+    /// dispatched with no arguments at all. If writing were the default,
     /// every safety-net step in `/target`, `/clarify`, `/plan`, and
     /// `/implement` would silently rewrite `dependencies:` across the whole
     /// corpus. `run-generator` reaches the same guarantee by hardcoding
