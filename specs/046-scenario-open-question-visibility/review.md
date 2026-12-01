@@ -1,13 +1,13 @@
 ---
 spec: 046-scenario-open-question-visibility
-last-run: 2026-12-01T13:37:45Z
-reviewed-against: 320d3bd65d31e4a0b4bc99d4d83fb2aed09d46b9
-diff-base: 215168cca968937d88fc2823a38fba30ef18b75d
+last-run: 2026-12-01T20:59:12Z
+reviewed-against: 973674a5cb64dadd87af8414d9a9b6cbbd5ff949
+diff-base: 24fe2c2ea29fbe9bc34f9ce4211eb3419d857e34
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 7
-scope: 13
+examined: 6
+scope: 12
 unread:
   - runtime/CHANGELOG.md
   - runtime/src/interpreter/mod.rs
@@ -15,10 +15,10 @@ unread:
   - runtime/src/primitives/check_artifacts.rs
   - runtime/src/primitives/check_review_gate.rs
   - runtime/src/schema/primitives.rs
-excluded: 0
+excluded: 75
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 0
+fix-rounds: 1
 re-reads: 0
 diff-checked: 0
 not-re-read: 0
@@ -93,8 +93,8 @@ criteria-verdicts:
     digest: cbdc50818e88d5770d2ca825d519784daaa1e2f9877fa81fb1a1ccc0ee4f97a0
 blocking: false
 dispositions:
-  fixed: 0
-  deferred: 1
+  fixed: 1
+  deferred: 0
   waived: 3
   undispositioned: 0
 decisions:
@@ -113,13 +113,6 @@ decisions:
     reason: AC31 requires the report to name the scenario-targeted command that resolves the questions; naming the feature-targeted re-run instead is an edit to AC31, not a fix in the run
     decided-at: 2026-12-01T04:08:04Z
     decided-by: rule
-  - key: "bug: a scenario-targeted ductus exec clarify walk asks the spec body's questions rather than its scenario's, as clarify.md steps 1, 6 and 14 say it should not, and task 10 kept and documented that as asking the body's list alone — `runtime/src/interpreter/mod.rs`"
-    outcome: deferred
-    target: specs/022-deterministic-runtime/tasks.md
-    task: "69"
-    reason: "the agent's recommendation, adopted by the operator, 2026-11-30: the same defect class as task 69 (exec clarify not following the command's branches), unreachable until that task's step-3 fix lands"
-    decided-at: 2026-12-01T04:08:04Z
-    decided-by: andy@stone.dev
   - key: "other: AC32 says /analyze records an unreadable scenario as an unexamined target, while on a done spec check-artifacts records AC22's blocking finding instead — `specs/046-scenario-open-question-visibility/spec.md`"
     outcome: waived
     reason: AC22 states the done case, a blocking finding, and AC32 the case below done, a skipped target; both keep an unreadable scenario from reading as examined and clean, the distinction AC32 exists for, so the overlap misstates no behavior
@@ -130,17 +123,22 @@ decisions:
     reason: the two lists are pushed together at the scan's two sites in one function, and the recorded path is pinned by tests whose mutants (M1 and M2 of unreadable-scenario-paths-046.py) fail on a slip, so one list of pairs would change no behavior
     decided-at: 2026-12-01T13:37:45Z
     decided-by: rule
+  - key: "other: AC20, Implementation ownership and Resolved Questions call the scenario check the gate's third, and plan.md its third blocked-by variant, though 066 AC7's spec-body check now sits between lint and it — `specs/046-scenario-open-question-visibility/spec.md`"
+    outcome: waived
+    reason: the order AC20 states holds, after the lint and ahead of the review records, first failure winning; the ordinals count the checks as 046 found them, before 066 AC7 added one, and renumbering them rewords a ticked criterion, a change to the criterion rather than a mechanical edit
+    decided-at: 2026-12-01T20:59:12Z
+    decided-by: rule
 ---
 
 # Review — 046-scenario-open-question-visibility
 
 ## Summary
 
-Window 215168cc..320d3bd6 (base-source last-review: the review recorded at 215168cc), whose code change is 046 task 12 (320d3bd6): check-artifacts records an unreadable scenario at the path read-spec's scan read. Read by the rule the operator chose for this spec's review on 2026-11-30, entries up to 95 KB whole and larger ones at this window's hunks: runtime/src/primitives/read_spec.rs, both mutation lists and 046's spec.md, plan.md, tasks.md and analysis.md are read, the three artifacts as their whole read in the previous run plus this window's diff; runtime/src/primitives/check_artifacts.rs at its hunks (check_scenario_open_questions, its call site and the two new tests) and runtime/CHANGELOG.md at its [Unreleased] section are listed unread with mod.rs, payload.rs, check_review_gate.rs and schema/primitives.rs, which have no hunk in this window and stay unread from the last record. So 7 of 13 entries are examined. One passes part ran all five passes against the five loaded rule files (231,962 bytes, read whole earlier in this review) and found nothing; two criteria parts judged all 32 criteria met at 320d3bd6, driving AC1, AC14, AC22 and AC32 live with the rebuilt binary (an unreadable Foo.MD recorded at scenarios/Foo.MD below done and at done) and resting the rest on their earlier evidence where neither commit touches the code. Three stored decisions apply unchanged, and one observation, the scan's two parallel lists, is waived by the rule. No fix, so no fix round.
+Reviewed 046's window 24fe2c2e..973674a5 (base-source last-review; 34 commits examined, none unclaimed), owed by 973674a5, which rewords framework/commands/clarify.md step 2's recovery bullet to say a confirmed recovery walks the scenarios' questions after the body's. By the operator's decision (the agent's recommendation, adopted 2026-12-01), entries up to 95 KB were read whole: 6 of 12 (framework/commands/clarify.md, its .claude and .pi copies, and 046's spec.md, plan.md and analysis.md); runtime/CHANGELOG.md, runtime/src/interpreter/mod.rs, runtime/src/interpreter/payload.rs, runtime/src/primitives/check_artifacts.rs, runtime/src/primitives/check_review_gate.rs and runtime/src/schema/primitives.rs, carried from the last record's unread with no 046 commit in the window, not read. One passes part read the five loaded rule files whole (231,962 bytes) and checked clarify.md's steps against framework/reference/clarify.md and the exec walker, and the copies against the source (scripts/gen-claude-commands.sh --check exits 0); one part judged the criteria. Seven rule files are judged by analysis alone, by their headers: accessibility-frontend, api-backend, concurrency-backend, observability-backend, performance-backend, performance-frontend and reliability-backend. No MUST or SHOULD. All 32 criteria judged met, with filtered cargo test runs and read-spec and check-artifacts driven through the release binary on a fixture outside the tree; AC8 to AC10 and AC31 rest on command prose and the interpreter and dashboard tests, no end-to-end /target, /status or feature-targeted /clarify run. Fixed in the run by the rule: plan.md's claim that the scenario-open-questions blocked-by value shipped in ductus-v0.28.0, where gvrn-v0.25.0 first holds b9a217ef. Waived by the rule: the stale 'third check' ordinals in AC20, two spec sections and the plan. Two stored decisions on files the scope holds still stand and fired again; the deferral to 022 task 69 expired with that task's fix; three are retained. Outside the scope, named here and recorded nowhere: framework/reference/clarify.md's Recovery path step 3 says scenario files are not rewritten, which a confirmed recovery's scenario walk now does.
 
-0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+1 fix round(s): 0 re-read, 0 diff-checked, 1 exempt, 0 not re-read. Exempt: round 1.
 
-0 of 7 commits in the window no spec claimed.
+0 of 34 commits in the window left a path to no spec.
 
 32 of 32 acceptance criteria judged met.
 
@@ -166,45 +164,45 @@ Window 215168cc..320d3bd6 (base-source last-review: the review recorded at 21516
 
 ## Acceptance criteria
 
-- AC1 — met: read-spec at 320d3bd6 live: entry {scenario:Q,file:Q.MD,text} separate from open-questions; test scenario_questions_name_the_file_the_listing_names passes
-- AC2 — met: body-count derivation untouched; rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC32 — met: live at 320d3bd6, unreadable Foo.MD: read-spec lists it in scenario-files-unreadable; in-progress check-artifacts skipped artifact-unreadable at specs/995-i/scenarios/Foo.MD (listed name, case kept); done: blocking finding at that path per AC22; gate does not block
-- AC31 — met: framework/commands/clarify.md and framework/reference/clarify.md are unchanged since 215168cc (git log empty for framework/ over 215168cc..320d3bd6), so the earlier text read (report on every exit, naming, suppression) stands; 320d3bd6 touches no clarify text.
-- AC4 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6; check_review_gate.rs untouched by 320d3bd6
-- AC5 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC6 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC7 — met: framework/constitution.md unchanged since 2a67fb34's amendments (no commit in 215168cc..320d3bd6 touches it); §spec-lifecycle done row and §readiness-check still carry the scenario-question language.
-- AC8 — met: target.md unchanged; read-spec on the fixture with the current build still returns scenario-open-questions with scenario/file/text per entry.
-- AC9 — met: target.md unchanged; current-build read-spec/render-status order 'apple' before 'Zed' (case-insensitive filename order).
-- AC10 — met: target.md unchanged since the earlier read; recommends scenario-targeted clarify rather than implement.
-- AC11 — met: Re-ran render-status from the current build over the fixture: '3 (3 open)' and '2 (2 open)' suffixes, plain '1' where the only question sat in a comment; dashboard 64 and pipeline_view 18 lib tests pass; the changed scan (unreadable paths) is not read by the dashboard's counts.
-- AC12 — met: Current-build render-status: 'clarify (scenario)' for in-progress and done specs and a 'Scenario questions:' callout naming each spec and scenario.
-- AC13 — met: Current-build render-status: recovery specs with scenario questions show 'clarify (recovery)' with both the Recovery and Scenario-questions callouts.
-- AC14 — met: live at 320d3bd6: done spec with scenario Q.MD question gives blocking finding at specs/996-q/spec.md naming scenario Q; in-progress advisory (earlier run); check_artifacts scenario tests (3) and unreadable tests (8) pass
-- AC15 — met: check_scenario_open_questions still returns silently on empty questions and no unreadable paths; earlier live no-scenarios run; unreadable-path change adds nothing when scenarios/ absent (NotFound not pushed)
-- AC16 — met: parse_open_questions call unchanged by the two commits; rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC17 — met: section walker unchanged; rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC18 — met: is_placeholder_question unchanged; rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC19 — met: amend.md unchanged; current-build check-owed-work on the fixture still gives owes:false for a scenario question alone, and my earlier create-scenario+append-task run gave owes:true via the appended task with spec.md byte-identical.
-- AC20 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC21 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC22 — met: live at 320d3bd6 on done spec with invalid-UTF-8 Foo.MD: blocking scenario-open-questions finding path specs/994-d/scenarios/Foo.MD (listed name, not rebuilt Foo.md); gate (995-i in-progress) yields no scenario block (not-reviewed); tests an_unreadable_scenario_is_recorded_at_its_listed_name, a_scenarios_directory_that_refuses_a_listing_is_recorded_as_itself pass
-- AC23 — met: live blocking finding at done with no review.md persists (996-q); --fix text in analyze.md/reference unchanged by the commits
-- AC24 — met: Pipeline view re-checked on the current build (dashboard/pipeline_view/render_status tests pass, all 7 question lines listed uncapped); the read-size cut path (question lines counted, lists-file named) rests on my earlier run at 95a88dc6 plus pipeline_view tests past_the_* passing now, since 320d3bd6 does not touch pipeline_view.rs.
-- AC25 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC26 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC27 — met: rests on earlier evidence (live run + tests); unchanged by 215168cc/320d3bd6; read_spec 48, check_review_gate 100 tests re-pass at 320d3bd6
-- AC28 — met: 022 scenarios and 022/066/067 data-models are untouched by 215168cc..320d3bd6 (empty git log); back-links and recorded field, gate check and finding family stand as earlier read.
-- AC29 — met: Same evidence: both amendments landed in 2a67fb34 feat(046), a 046 commit, and nothing since changes them.
-- AC30 — met: analyze.md/reference --fix text unchanged; finding stays blocking at done (live 996-q); gate still blocks in-progress
-- AC33 — met: Host text unchanged since 215168cc; exec path (scenario-path from read-spec's file entry) re-run on the current tree: cargo test --lib clarify 13 passed, read_spec 48 passed incl. scenario_questions_name_the_file_the_listing_names; 320d3bd6 only adds unreadable paths to the scan and leaves read-spec's public result unchanged; the declined-recovery exit and the 022 task 69 step-3 halt are as in my earlier report.
+- AC1 — met: runtime/src/primitives/read_spec.rs collect_scenario_open_questions + ReadSpecResult.scenario-open-questions (slug, file, text); driven with release binary on a fixture: separate field, tagged alpha.md/Zeta.md; tests read_spec::tests::scenario_questions_are_reported_separately_from_the_body_count, scenario_questions_name_the_file_the_listing_names
+- AC2 — met: read_spec compute derives open-questions from the body only via parse_open_questions; fixture with 3 scenario questions reported open-questions-count 0; test scenario_questions_are_reported_separately_from_the_body_count
+- AC32 — met: read_spec scenario-files-unreadable (driven: bad.md reported as 'bad'; test an_unreadable_scenario_is_reported_rather_than_read_as_clean, a_scenarios_directory_that_refuses_a_listing...); check_artifacts record_unreadable_artifact records a skipped target below done (driven, draft: scenario-open-questions artifact-unreadable skip) and the gate yields no block (an_unparseable_scenario_never_blocks_the_gate); at done it is a blocking finding per AC22, which is the stated exception, not a contradiction
+- AC31 — met: framework/commands/clarify.md step 2 and framework/reference/clarify.md §Scenario open-question report: every branch incl. already-{status} and done, names scenarios and scenario-targeted command, suppressed when empty; interpreter tests a_stop_branch_of_the_real_clarify_md_asks_the_scenarios_questions_and_ends_there, an_exec_clarify_with_only_a_scenario_question_asks_it (prose-driven, report rendering itself is host work and not mechanically tested)
+- AC4 — met: check_review_gate.rs scenario_question_block -> ScenarioOpenQuestions blocked-by; test blocks_on_unresolved_scenario_questions_naming_the_scenario
+- AC5 — met: scenario_question_block message 'blocked: N unresolved open question(s) in scenario(s) <names>'; same test asserts the scenario slug in the message
+- AC6 — met: scenario_question_block returns None when none; tests scenario_questions_do_not_block_when_all_are_resolved, feature_without_scenarios_is_unaffected
+- AC7 — met: framework/constitution.md §spec-lifecycle done row ('no scenario under the spec carries unresolved open questions') and §readiness-check ('the spec body's and those carried by any scenario under it')
+- AC8 — met: framework/commands/target.md step 9 + §Scenario open questions: reports total and names every carrying scenario without a scenario targeted, from read-spec's field (command prose; no mechanical test)
+- AC9 — met: target.md §Scenario open questions lists all, recommends none, read-spec order; order proven by read_spec::tests::scenario_questions_follow_shared_case_insensitive_order and by the fixture (alpha before Zeta)
+- AC10 — met: target.md §Scenario open questions and §Status -> next action override: scenario-targeted /clarify rather than /implement at any status
+- AC11 — met: pipeline_view.rs scenarios_cell: 'N (M open)' only when count > 0; test dashboard::tests::scenarios_cell_gains_a_suffix_only_when_questions_exist, a_spec_without_scenario_questions_renders_exactly_as_before
+- AC12 — met: pipeline_view.rs next_action returns 'clarify (scenario)' and questions_item renders 'Scenario questions:' callout with 'spec · scenario' lines; tests dashboard::tests::the_summary_lists_every_scenario_question_beside_its_spec, pipeline_view tests the_specs_with_work_left_are_grouped_by_next_action...
+- AC13 — met: pipeline_view.rs next_action checks in_recovery first; test dashboard::tests::recovery_wins_the_cell_but_both_callouts_render (Recovery: and Scenario questions: both render)
+- AC14 — met: check_artifacts.rs check_scenario_open_questions; driven with release binary: advisory at draft, blocking at done; tests scenario_questions_are_blocking_on_a_done_spec, scenario_questions_are_advisory_before_done
+- AC15 — met: no scenarios/ or no questions yields empty scan and no finding; tests read_spec::feature_without_scenarios_reports_no_scenario_questions, scenario_without_a_questions_section_contributes_nothing, check_artifacts::scenarios_without_questions_produce_no_finding, check_review_gate::feature_without_scenarios_is_unaffected
+- AC16 — met: scenario_file_questions calls the shared parse_open_questions(body, 'Open Questions'), also used by append_question and spec_question_block; Resolved Questions excluded structurally (driven: Zeta's Resolved item not reported; test resolved_questions_section_is_not_read_as_open)
+- AC17 — met: parse_open_questions walks section_line_indices (comment/fence aware); driven: shipped framework/templates/spec/spec.md copied to a fixture reports open-questions-count 0, and a commented and a fenced scenario bullet are not counted; tests commented_out_example_questions_are_not_counted, fenced_questions_are_not_counted
+- AC18 — met: is_placeholder_question covers both placeholders in bullet form (driven: '- *None — captured during scenario authoring.*', '- None', '- **None** — nothing.' skipped; 'None of these work, which?' still a question); tests a_none_list_item_is_no_open_question, scenario_placeholder_and_resolved_sections_yield_no_questions
+- AC19 — met: append_question on a scenario target leaves spec status alone (test scenario_target_appends_without_touching_spec_status); the scenario route appends a task and reopens via check-owed-work per framework/commands/amend.md (Scenario route done -> in-progress); append_task tests; no write to the body's Open Questions
+- AC20 — met: check_review_gate.rs run: markdown_lint_block, then spec_question_block, then scenario_question_block, then the review/cross-spec checks; tests markdown_lint_still_wins_over_the_scenario_check, scenario_questions_are_reported_before_a_missing_review, a_body_question_reads_after_the_lint_and_before_scenarios_and_records; driven: release binary check-review-gate blocked by markdown-lint first
+- AC21 — met: scenario_question_block names scenarios via scenario_names in message; test blocks_on_unresolved_scenario_questions_naming_the_scenario
+- AC22 — met: scenario_question_block returns None on an empty question list incl. unreadable (test an_unparseable_scenario_never_blocks_the_gate); check_artifacts record_unreadable_artifact emits blocking at done (driven: bad.md at done -> blocking 'unreadable artifact' under scenario-open-questions; tests an_unreadable_scenario_is_recorded_at_its_listed_name)
+- AC23 — met: check_scenario_open_questions has no grandfather rule (driven: done spec blocking with no review.md); framework/reference/analyze.md §Scenario open questions: '--fix reverts nothing for this finding'; gate still blocks
+- AC24 — met: read_spec collector has no cap; pipeline_view questions_item lists every question and collapses past the bound to 'N question line(s)' with file named on the model path; tests past_the_rows_and_names_each_list_collapses_in_its_order, status_view_bound and bounded_list_gates integration tests pass
+- AC25 — met: check_review_gate scenario_question_block guidance (resolve via target+clarify, or move to Resolved Questions with trigger; test the_gate_guidance_offers_both_exits) and framework/reference/analyze.md §Scenario open questions 'Suggested fix per finding, offering both exits'
+- AC26 — met: parser reads only ## Open Questions; test check_review_gate::a_question_deferred_into_resolved_questions_does_not_block; driven: Zeta's Resolved item ignored
+- AC27 — met: grep of read_spec.rs, check_review_gate.rs and framework/templates/spec/scenario.md finds no Deferred section or skip marker; only is_placeholder_question's none-items are skipped
+- AC28 — met: 022 scenarios scenario-open-question-signal (field, gate, family, readouts), scenario-question-parser-fix, unreadable-scenario-is-reported back-link 046; 022 data-model.md documents scenario-open-questions and scenario-files-unreadable; 066 data-model check-review-gate section and 067 data-model scenario-open-questions family carry the gate block and finding family
+- AC29 — met: framework/constitution.md carries both amendments (done row of §spec-lifecycle; §readiness-check bullet), outside 022
+- AC30 — met: framework/reference/analyze.md §Scenario open questions states --fix reverts nothing; check_artifacts has no review-state-drift condition on scenario questions; 067 data-model.md scenario-open-questions bullet (spec 084)
+- AC33 — met: framework/commands/clarify.md step 2 (all branches incl. already/done; confirmed recovery walks scenarios after the body's before step 13) and step 6 (body first then each scenario in read-spec order, one at a time, to the scenario's Resolved Questions), framework/reference/clarify.md; interpreter tests an_exec_clarify_asks_each_scenario_question_after_the_bodys_naming_its_file, an_exec_clarify_with_only_a_scenario_question_asks_it, a_stop_branch_of_the_real_clarify_md_asks_the_scenarios_questions_and_ends_there, a_feature_targeted_clarify_skips_the_scenario_wrap_up; body count unchanged (AC2)
 
 ## Observations
 
+- other: plan.md says the scenario-open-questions blocked-by value shipped in ductus-v0.28.0, where gvrn-v0.25.0 is the first tag holding its commit b9a217ef — `specs/046-scenario-open-question-visibility/plan.md` — **fixed** (decided by the rule)
+- other: AC20, Implementation ownership and Resolved Questions call the scenario check the gate's third, and plan.md its third blocked-by variant, though 066 AC7's spec-body check now sits between lint and it — `specs/046-scenario-open-question-visibility/spec.md` — **waived**: the order AC20 states holds, after the lint and ahead of the review records, first failure winning; the ordinals count the checks as 046 found them, before 066 AC7 added one, and renumbering them rewords a ticked criterion, a change to the criterion rather than a mechanical edit (decided by the rule)
 - test: the check_artifacts REGISTRY fixture carries a scope column the parser does not read — `runtime/src/primitives/check_artifacts.rs` — **waived**: the fixture mirrors the real file's table shapes, and the real MCP registration table carries the column (decided by the rule)
-- bug: a scenario-targeted ductus exec clarify walk asks the spec body's questions rather than its scenario's, as clarify.md steps 1, 6 and 14 say it should not, and task 10 kept and documented that as asking the body's list alone — `runtime/src/interpreter/mod.rs` — **deferred** to `specs/022-deterministic-runtime/tasks.md` task 69
 - other: AC32 says /analyze records an unreadable scenario as an unexamined target, while on a done spec check-artifacts records AC22's blocking finding instead — `specs/046-scenario-open-question-visibility/spec.md` — **waived**: AC22 states the done case, a blocking finding, and AC32 the case below done, a skipped target; both keep an unreadable scenario from reading as examined and clean, the distinction AC32 exists for, so the overlap misstates no behavior (decided by the rule)
-- other: read_spec's scenario scan keeps `unreadable` and `unreadable_paths` as two parallel lists filled in step at its two push sites, a pairing a single list of pairs would make structural — `runtime/src/primitives/read_spec.rs` — **waived**: the two lists are pushed together at the scan's two sites in one function, and the recorded path is pinned by tests whose mutants (M1 and M2 of unreadable-scenario-paths-046.py) fail on a slip, so one list of pairs would change no behavior (decided by the rule)
 
 ## Skipped passes
 
@@ -212,7 +210,81 @@ Window 215168cc..320d3bd6 (base-source last-review: the review recorded at 21516
 
 ## Excluded from scope
 
-*None.*
+- `.claude/commands/ductus/configure.md`
+- `.claude/commands/ductus/fold.md`
+- `.claude/commands/ductus/log.md`
+- `.ductus/docs/agents/developing-ductus.md`
+- `.github/workflows/runtime.yml`
+- `.pi/prompts/ductus-fold.md`
+- `.pi/prompts/ductus-log.md`
+- `framework/bootstrap/configure/claude.md`
+- `framework/commands/fold.md`
+- `framework/commands/log.md`
+- `framework/rules/observability-backend.md`
+- `runtime/src/interpreter/stops.rs`
+- `runtime/src/main.rs`
+- `runtime/src/parser/mod.rs`
+- `runtime/src/primitives/check_unreviewed_code.rs`
+- `runtime/src/primitives/commit_attribution.rs`
+- `runtime/src/primitives/compute_review_scope.rs`
+- `runtime/src/primitives/read_spec.rs`
+- `runtime/src/primitives/spec_ownership.rs`
+- `runtime/src/primitives/write_review.rs`
+- `runtime/src/primitives/write_review/project_record.rs`
+- `runtime/src/schema/descriptions.rs`
+- `runtime/tests/fixtures/plan-basic/.govern.session.toml`
+- `runtime/tests/fixtures/specify-basic/.govern.session.toml`
+- `runtime/tests/golden/plan-basic.jsonl`
+- `runtime/tests/golden/specify-basic.jsonl`
+- `runtime/tests/mcp.rs`
+- `scripts/mutation/clarify-scenario-questions-046.py`
+- `scripts/mutation/commit-counts.py`
+- `scripts/mutation/exec-clarify-branches-022.py`
+- `scripts/mutation/exec-command-bindings-022.py`
+- `scripts/mutation/exec-implement-stops-022.py`
+- `scripts/mutation/project-record-084.py`
+- `scripts/mutation/scope-attribution.py`
+- `scripts/mutation/spec-ownership-086.py`
+- `specs/009-scenario-targeting/analysis.md`
+- `specs/009-scenario-targeting/plan.md`
+- `specs/022-deterministic-runtime/analysis.md`
+- `specs/022-deterministic-runtime/data-model.md`
+- `specs/022-deterministic-runtime/plan.md`
+- `specs/022-deterministic-runtime/review.md`
+- `specs/022-deterministic-runtime/scenarios/exec-clarify-asks-each-open-question.md`
+- `specs/022-deterministic-runtime/scenarios/review-exec-wiring.md`
+- `specs/022-deterministic-runtime/scenarios/review-scope-parse-fidelity.md`
+- `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md`
+- `specs/022-deterministic-runtime/scenarios/write-boundary-path-normalization.md`
+- `specs/022-deterministic-runtime/spec.md`
+- `specs/022-deterministic-runtime/tasks.md`
+- `specs/037-observability-backend-rules/analysis.md`
+- `specs/037-observability-backend-rules/plan.md`
+- `specs/037-observability-backend-rules/review.md`
+- `specs/037-observability-backend-rules/spec.md`
+- `specs/037-observability-backend-rules/tasks.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md`
+- `specs/066-audit-records-and-the-completion-gate/analysis.md`
+- `specs/066-audit-records-and-the-completion-gate/data-model.md`
+- `specs/066-audit-records-and-the-completion-gate/plan.md`
+- `specs/066-audit-records-and-the-completion-gate/review.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-supplied-summary-carries-the-loops-account.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-plan-affected-table-format.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/scope-results-have-a-bounded-size.md`
+- `specs/067-analyze-and-audit-checks/data-model.md`
+- `specs/075-agents-md-holds-what-every-session-needs/plan.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md`
+- `specs/079-review-and-analysis-work-converges/plan.md`
+- `specs/079-review-and-analysis-work-converges/spec.md`
+- `specs/080-deterministic-runtime-efficiency/plan.md`
+- `specs/080-deterministic-runtime-efficiency/spec.md`
+- `specs/081-reviews-and-checks-follow-what-changed/plan.md`
+- `specs/081-reviews-and-checks-follow-what-changed/spec.md`
+- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
+- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
+- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`
 
 ## Unexamined governance
 
