@@ -363,6 +363,8 @@ The procedure convention makes every backticked primitive name in a step a call,
 - **A test holds the convention, not a reader**: `every_walkable_procedure_invokes_each_primitive_its_steps_name` (`runtime/src/parser/mod.rs`) parses every procedure `ductus exec` can walk, the command sources, the bootstrap procedures and the configure sources an installed `configure.md` copies, and fails a primitive step whose prose does not invoke its primitive, the wording every step that means the call uses; a fixture holds the predicate both ways. Rejected: dispatching only a primitive the prose says to invoke, which changes the convention 022's spec states for every command and moves what every other step dispatches.
 - **Cost.** One parse of each walkable procedure per test run; nothing at a walk.
 
+**`BE-COMPAT-001`:** additive: no message, field, error code or argument of the `ductus exec` protocol changes, since only the procedures' text did; a `log` walk dispatches `append-inbox` once, where its step 4 would have dispatched it again, a `fold` walk that halted at step 2 now runs, and neither `fold`'s step 14 nor `configure`'s step 4 dispatches `rewrite-spec-links` or `merge-permissions`, which `runtime/CHANGELOG.md` records under Fixed.
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:
