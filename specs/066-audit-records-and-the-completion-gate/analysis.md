@@ -1,7 +1,7 @@
 ---
 spec: 066-audit-records-and-the-completion-gate
-last-run: 2026-12-01T19:56:07Z
-analyzed-against: 762dbd0cd7fe1b5b906762c9352872c1f719b0bd
+last-run: 2026-12-01T20:32:33Z
+analyzed-against: 15b4af74198ff95975fea2ee506f03679b132aa2
 hard-fail: 0
 blocking-findings: 0
 advisory: 1
@@ -33,7 +33,7 @@ analyzed-digest:
   scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md: e33e76432da85f5cc661041515f0f3aae300ad9974065e5eadba696cc820748c
   scenarios/review-scope-union.md: 50722645d52601a9b8f0c799272f58923a7250623abc097ad38bb5a4ec62181e
   scenarios/review-staleness-on-done-specs.md: 2f8e0938b6f8528b1fb5c34fe0952e8555cb06f9dfd27e7d7508d94bc08387c5
-  scenarios/scope-results-have-a-bounded-size.md: 99120b144942e06b365e220c30085592a02c477c548e6336f8c23400e1ee4c9d
+  scenarios/scope-results-have-a-bounded-size.md: ccf086476dc3f23060dd0041c550e8dd0dcbed3e16063a15580db3eef28c7d4c
   scenarios/the-committed-tree-horizon.md: 16580819c9be53b2523763886f9b90b824972a74afd587288b058c0d1deff6b6
   scenarios/the-cross-spec-impact-gate.md: f9ffb669c440d6c5fbafac525b38ea0e61f75812398363192ec2b9cc4ff5dd87
   scenarios/the-fix-round-loop-is-recorded-and-gated.md: 93e7c7087a46831527685c57c1385cc5b5f1d1c45a4bcdae5b94d49559c15024
@@ -252,7 +252,7 @@ section-digest:
   "scenarios/review-staleness-on-done-specs.md#Resolved Questions": a78517fe874201c2
   "scenarios/review-staleness-on-done-specs.md#Review-staleness-on-done-specs": eecac4231fd377c3
   "scenarios/scope-results-have-a-bounded-size.md": d616699402c1569d
-  "scenarios/scope-results-have-a-bounded-size.md#Behavior": e40f21d622bdef43
+  "scenarios/scope-results-have-a-bounded-size.md#Behavior": 86a42a707a80ab6e
   "scenarios/scope-results-have-a-bounded-size.md#Context": 833e5a7a2b33bd60
   "scenarios/scope-results-have-a-bounded-size.md#Edge Cases": 3b1622fc51592ab2
   "scenarios/scope-results-have-a-bounded-size.md#Open Questions": 20edda8881516e4e
@@ -304,7 +304,7 @@ section-digest:
   "spec.md#The review record": 1a514d41efd4ea70
 rule-verdicts:
   BE-AUTHZ-007: {verdict: addressed, cite: "data-model.md#`write-analysis` — record that analyze ran"}
-  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#Criteria are judged in review, and the gate judges nothing (task 27)"}
+  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#Freshness paths go to a file past the read size"}
   BE-ERR-002: {verdict: addressed, cite: "plan.md#The two record writes are guarded (`BE-TXN-002`)"}
   BE-ERR-004: {verdict: addressed, cite: "data-model.md#`write-review` — observations and the review's denominator"}
   BE-INPUT-001: {verdict: addressed, cite: "data-model.md#`write-review` — observations and the review's denominator"}
@@ -313,7 +313,7 @@ rule-verdicts:
   BE-INPUT-008: {verdict: addressed, cite: "data-model.md#066 — Audit Records and the Completion Gate Data Model"}
   BE-INPUT-011: {verdict: addressed, cite: "data-model.md#`process-waivers` — classify recorded waivers before the write"}
   BE-LOCK-001: {verdict: addressed, cite: "plan.md#The two record writes are guarded (`BE-TXN-002`)"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`compute-review-scope` — the review's diff base and scope"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "scenarios/scope-results-have-a-bounded-size.md#Behavior"}
   BE-RACE-003: {verdict: addressed, cite: "scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md#Edge Cases"}
   BE-REPR-001: {verdict: addressed, cite: "data-model.md#066 — Audit Records and the Completion Gate Data Model"}
   BE-REPR-002: {verdict: addressed, cite: "data-model.md#066 — Audit Records and the Completion Gate Data Model"}
@@ -322,13 +322,14 @@ rule-verdicts:
   BE-TXN-004: {verdict: addressed, cite: "plan.md#The two record writes are guarded (`BE-TXN-002`)"}
   CFG-CONST-002: {verdict: addressed, cite: "scenarios/a-renamed-file-contributes-its-rewrites.md#Behavior"}
   CFG-CONST-003: {verdict: addressed, cite: "scenarios/a-renamed-file-contributes-its-rewrites.md#Behavior"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "scenarios/scope-results-have-a-bounded-size.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "plan.md#The unexamined reasons are a closed set (AC2, task 26)"}
   QUAL-TEST-001: {verdict: addressed, cite: "scenarios/a-renamed-file-contributes-its-rewrites.md#Behavior"}
 rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 2
+  fixed: 0
   deferred: 0
   waived: 1
   undispositioned: 0
@@ -344,7 +345,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 1 advisory; not blocking. 7 unexamined target(s). Dispositions: 2 fixed, 0 deferred, 1 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 1 advisory; not blocking. 7 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 1 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -356,7 +357,7 @@ decisions:
 
 ## Advisory findings
 
-- scenario-consistency — scenarios/write-analysis-and-the-second-gate.md: Behavior carries design history and rationale (a first shipped field called a mistake, why the primitive keeps its name, drift-check history) beside the contract; the reasoning belongs in Context or Resolved Questions. — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **waived**: separating the reason each record shape is required from the account of how it was reached is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement (decided by the rule)
+- scenario-consistency — scenarios/write-analysis-and-the-second-gate.md: Behavior carries the history of a mistake and design rationale ("shipping one first was a mistake") beside the contract; that belongs in Context or Resolved Questions. — `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — **waived**: separating the reason each record shape is required from the account of how it was reached is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement (decided by the rule)
 
 ## Deferred to other specs
 
@@ -373,5 +374,4 @@ decisions:
 
 ## Fixed in this run
 
-- scenario-consistency — Behavior lists implementation steps (promote a helper to pub(crate), realign fixtures, re-bless goldens) and a Tests section rather than the observable scope behavior; those are tasks. — `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-plan-affected-table-format.md` — **fixed** (decided by the rule)
-- scenario-consistency — Third Behavior bullet ('078's data model says the Summary...') is an edit to another artifact, not system behavior. — `specs/066-audit-records-and-the-completion-gate/scenarios/a-supplied-summary-carries-the-loops-account.md` — **fixed** (decided by the rule)
+*None.*
