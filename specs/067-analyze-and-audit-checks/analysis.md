@@ -1,26 +1,26 @@
 ---
 spec: 067-analyze-and-audit-checks
-last-run: 2026-11-22T02:12:11Z
-analyzed-against: 0e85759cb159c231ea52ea0533d5a190219eb4fb
+last-run: 2026-12-01T22:46:01Z
+analyzed-against: ab7cad383403168194056094dd7c35dafc15508b
 hard-fail: 0
 blocking-findings: 0
-advisory: 7
-unexamined: 61
+advisory: 11
+unexamined: 62
 analyzed-digest:
-  data-model.md: 7fad37f42b653a6ee81b643e575acbdef12d81de288d58e71b829ab2e892803b
-  plan.md: 39abbddfc2042dfa40089b6518a5fd09cb440bd1514c4143cb659e6fea61b458
-  review.md: c39629941cbc3f492d057de540507f354d912a3262db7f51b690b89af178a28e
+  data-model.md: 522012e52e58c6978d295325fde86bb834180c1be7bfe364741218dd4836a008
+  plan.md: f4fcb88da3e82c4c13771096b9fd7f5df8aef2d7cd3dc7d2d3902f52d6517f45
+  review.md: f73503576c687eb6d9f983712037df8f831865890ebfb611d0276faa72ef0982
   scenarios/a-bare-port-span-names-its-remedy.md: 063077e093ba121795cc3ebeca465d1865c2062bc04c46e16092ab96abbf3493
-  scenarios/a-none-list-item-is-no-open-question.md: 890489963e11ff0727be863414613e80b5946acde2bdd7fe9af20281974170d9
+  scenarios/a-none-list-item-is-no-open-question.md: e7d545f6a198511d37c510bee96140f1a4025ccfd8b72cff186ab6562a74476c
   scenarios/a-plan-heading-is-matched-without-regard-to-case.md: 78eb3cfc25de466287a5a36b032a3456646381d652e39bc7964f65d379aab04e
   scenarios/a-record-cites-a-removed-rule.md: 9a5ab72e4fe96df2d5c8ddf92aa2c2b8589efd47b4b3bc4719f2e79c434eabde
   scenarios/a-revision-qualified-path-is-not-a-working-tree-reference.md: 73b4360b8740a08f023125fdae8fe14b859bc2ac7e60a8a39642ea51e3d08d1a
   scenarios/a-scenario-file-is-checked-against-the-scenario-schema.md: 596fd2546524b3b353e1c077e85e496a3be0d52b44fec54480808571a36c6569
   scenarios/adopter-corpus-link-integrity.md: 5d5aca644cf0573708948c8030ddd1fb161ff263ca1c67af46fb38da30a9b35e
-  scenarios/adopter-generator-promotion.md: 826a9ee411c81076d4872529b63a2a3b5f31d1540209f4793251feb067d7202d
+  scenarios/adopter-generator-promotion.md: f136a606510b2f587f48fceb2e906b2dc4313ad212f0072d0f8079847f32ff06
   scenarios/an-at-path-import-is-a-reference.md: 38631023408ed48edd5072f1c61394eb5ce8d70ee6d340cf2c79403ba55517a2
   scenarios/analyze-artifact-checks.md: 529dd14e7258557d249aeea8379c45a3f26d6b034a939036f327df572bdf8c46
-  scenarios/anchor-reference-kinds.md: b8915c5ed8f23f64326a6903b97ca1c2e724ac4b2a03ff69a00377981716b053
+  scenarios/anchor-reference-kinds.md: dac6b0e0fe511279d71ce3b4c4c13bca89c912bc792d58e712c6cf3ab2f9d81e
   scenarios/argument-hint-needs-a-token.md: 130b949e9ca72ab34b48e43d2179fbed5d21ef111b40213180c72ae41bc28ae7
   scenarios/block-element-scanner.md: 0b96c1dc41bd91f898e535c17c8964ef9da5ccf39411d888d8e244c82afe9c38
   scenarios/body-path-existence-family.md: f6150c2ef9a8ae7602a0127d074a311de792f1044d063d1e6d8ee4a6085496e6
@@ -31,16 +31,16 @@ analyzed-digest:
   scenarios/criterion-path-existence-family.md: 3b7a9b04d1dfed381bfb6dbf11d962d12423df113e91fc1eef0c90ac0a80597a
   scenarios/deprecation-labels-are-read-by-the-runtime.md: 7a1de6ee12d3a7668f702453cc8ad4149f2bfdc5e8804a1e01b8746607994c1f
   scenarios/derive-references-results-are-bounded.md: 475d74a78aff712f07bf9e6309d017c2c5a8d1e588ba401a8011c4bca81ff3c3
-  scenarios/derive-references-unstaged-drift-is-reported.md: 9c7793fcf9bdb001970373a0d86a3fe36f1655b443b863cdd617c08df26644fb
-  scenarios/derive-unparseable-frontmatter-is-reported.md: c9b8bf191c904f96d75fbd62627d7837c14a224b3562487b9325224c88b6004b
-  scenarios/disposition-drift-is-advisory.md: 567cae5608f75ddc2f1b14d3db198958003022ddaacbb6d997bbf17c7a122436
+  scenarios/derive-references-unstaged-drift-is-reported.md: fe6af1e5d8005454e12f433a5a28cfd33a73fb729056371e8a59154a2b452fbe
+  scenarios/derive-unparseable-frontmatter-is-reported.md: f75b1be1a7d84b0f40555a1282db387c88f976f718ee7c4196b007e628e4c927
+  scenarios/disposition-drift-is-advisory.md: e0d39ceda3d5da57a1cae3c0b1fdf7a2fd03c5f97a4f34d8dc80ae71ffdd5047
   scenarios/every-agents-generated-copies-are-excluded.md: 1c8123ced029eea21a1e14606164a1f0cf26db8c00b9cfc5f7fb4c9e734f3fa6
   scenarios/frontmatter-severity-tiers-on-both-sides.md: 8451df2cbe9705e75bf6d1ce36d548810e258be85d5fd4108a9a5cc7c56a8912
   scenarios/generated-reference-copies-are-excluded.md: 4fdeb0ad57aa757a6ed8297c7bbfd1d7ba620a0b89bf6fc520eedc8ef6f71018
   scenarios/link-adjacent-drift-family.md: 41814ebc48e3744fdb053d09ad024bb9da2bc998d3a4767d3b6a2338b4fd7b44
   scenarios/orphan-check-adopter-authored-references.md: f489b8688ad92e92846bc0c5d74d68239c7478a47aedd954aaac38dbd09c7340
   scenarios/orphan-check-skips-ignored-local-state.md: b590f79ca5c3d6ff9a6bea692ef5b6b31ee8a1fb19e7000e25c64e3f74623f10
-  scenarios/orphaned-reference-check.md: 005c1bfd4220ccbcdb9bfba254eb5ddd8d6bded1cf12bf203e695171f4680c0a
+  scenarios/orphaned-reference-check.md: 9ced402129e9804a09704425cbaed9dd3b09a8111d501b7d6ab5fab54f9045f7
   scenarios/orphaned-reference-historical-roots.md: d77aba08251b5a3acf157ec6180088f8f77e307e8675fce1e5f20e9402ca5b17
   scenarios/per-agent-scaffold-paths-ship-to-adopter.md: 136825c7b3f5131194dbc009e80a1728573b511c0c9fb71cb27e4f5f5314ddef
   scenarios/pointers-into-shipped-files-are-judged.md: 2ebbb6da986b1762caa108b52b3146b13283d2859361154f549c47dfe6d80d0c
@@ -52,39 +52,39 @@ analyzed-digest:
   scenarios/spec-integrity-and-plan-consistency-are-run.md: d6f36ae1fdf21bd78aa8aadbdbcc44ec6a4a8d1e8649583085e522bbdc916893
   scenarios/status-gated-families-are-not-silent.md: 1833246fc09413e940f018c8201286f35ca0ae386a567e7c52c8eac53c7d4059
   scenarios/the-promotion-coverage-line.md: 0d91757bfa43a8311441fd9d1319714c3756e192f0cb6c2dc22bfb35b245d48f
-  scenarios/traverse-deps-cycle-check.md: cb48f788ea342102b3a02a737206b6b798523af71e910173a9e5875fde8cb7c6
-  spec.md: 4a2bd0c85baa49c9e348a476bd075df31d667d953589baabb5e7a6c4de56fbb7
-  tasks.md: 8d5aed3c76ea168225457b56f196822e3441e1c4edcf3f1ef81684a6f454042e
+  scenarios/traverse-deps-cycle-check.md: fe61f27cd8f77f9d3a4ff77527f1219aad024b5e459a95860992ddd19a2e9800
+  spec.md: c68994866859aee44426073b6acc0429c1504d7b902e3c27569977c2d217a638
+  tasks.md: 2511aee744cb970f6847ec868a7d5f3ba5470ad3d00269babe5e1b8beeb9a9e8
 unexamined-by-reason:
   anchor-target-unjudgeable: 3
-  never-existed: 14
+  never-existed: 15
   not-a-live-claim: 15
   root-absent: 21
   ships-to-adopter: 8
 rule-digest:
-  accessibility-frontend.md: 4d7f5ac09d457c99774f5fc341222a464d2b461cb0467cd58a13dc31c928359b
+  accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: 511a68b25ceb148f8292cda2a829aaff03a38bc3453732e33a70bd5d6acf5df5
+  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
-  security-frontend.md: 5fddb21530faa805cb00f23c929e9402548ed0d6a0ed3e8e9a910561b74a45a3
+  security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#067 — Analyze and Audit Checks Data Model": 315eb585da00f55c
   "data-model.md#Body transition markers": 3a6d9081836d6e59
-  "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature": f3fe6e843dd3f3c4
+  "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature": ccdb945336d4ceb5
   "data-model.md#`check-command-flags` — a declared interface vs. the body a host substitutes": d28a7ac21398fead
   "data-model.md#`check-corpus-links` — relative links that resolve to nothing": bf03929b13f246f9
-  "data-model.md#`check-orphaned-references` — adopter-owned files pointing at paths that are gone": 4948824908c33903
+  "data-model.md#`check-orphaned-references` — adopter-owned files pointing at paths that are gone": da79cf2c0ed1f401
   "data-model.md#`check-promotion-coverage` — how much of a rules file is routed to its canonical source": 4dfd5edc4d9a68bb
   "data-model.md#`check-rule-ids` — verify cited rule IDs exist and aren't deprecated": 3ac780d7426576a7
-  "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations": d5cb0447432b585e
+  "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations": 84fcdeac004e8de2
   "data-model.md#`read-deprecation-labels` — the deprecation labels of rule files": 0d81a0c6f66ed711
   "data-model.md#`resolve-anchor` — verify every `§<anchor>` reference resolves": 046fd8f1a0c67ee2
   "data-model.md#`traverse-deps` — verify spec dependencies and status compatibility": 6b1c44ed26fcb2e8
@@ -109,7 +109,7 @@ section-digest:
   "plan.md#Trade-offs": ade29d150190fce5
   "plan.md#`check-artifacts` walks the feature directory and skips an outward link": 63696ff89cec8090
   "plan.md#`check-promotion-coverage` refuses an empty `sections`, a breaking change": e3dabd8f6d8ac7ad
-  "plan.md#`line-number-citations` reports every citation, blocking (AC5)": eaff6c644bbaf0d9
+  "plan.md#`line-number-citations` reports every citation, blocking (AC5)": 65f21df08d44ecd7
   "plan.md#`resolve-anchor` judges a scenario's references, and names the forms it does not read (AC8, AC9)": 54a6f94a76df8088
   "scenarios/a-bare-port-span-names-its-remedy.md": 995e1c1e56c1c40a
   "scenarios/a-bare-port-span-names-its-remedy.md#A-bare-port-span-names-its-remedy": 2344173deab4cbf2
@@ -120,7 +120,7 @@ section-digest:
   "scenarios/a-bare-port-span-names-its-remedy.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/a-none-list-item-is-no-open-question.md": 995e1c1e56c1c40a
   "scenarios/a-none-list-item-is-no-open-question.md#A-none-list-item-is-no-open-question": 5aca36982177029c
-  "scenarios/a-none-list-item-is-no-open-question.md#Behavior": c6672db2bdcc862a
+  "scenarios/a-none-list-item-is-no-open-question.md#Behavior": adc69098fff25022
   "scenarios/a-none-list-item-is-no-open-question.md#Context": c63e37ec167f4f21
   "scenarios/a-none-list-item-is-no-open-question.md#Edge Cases": 3404b2de42996b5c
   "scenarios/a-none-list-item-is-no-open-question.md#Open Questions": 9fc5979d590cdb97
@@ -162,11 +162,11 @@ section-digest:
   "scenarios/adopter-corpus-link-integrity.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/adopter-generator-promotion.md": bf6a4a2e799be00a
   "scenarios/adopter-generator-promotion.md#Adopter-generator-promotion": 5d5019c2f9e0982d
-  "scenarios/adopter-generator-promotion.md#Behavior": 62a1fa939be1a3c3
+  "scenarios/adopter-generator-promotion.md#Behavior": 8770fbb2cb7645f9
   "scenarios/adopter-generator-promotion.md#Context": 2670f6b08fdd084d
-  "scenarios/adopter-generator-promotion.md#Edge Cases": af863376cf04c65f
+  "scenarios/adopter-generator-promotion.md#Edge Cases": 442aa3670a9a4fae
   "scenarios/adopter-generator-promotion.md#Open Questions": 20edda8881516e4e
-  "scenarios/adopter-generator-promotion.md#Resolved Questions": 84df3ea19f648867
+  "scenarios/adopter-generator-promotion.md#Resolved Questions": c5e02395d60ac6b5
   "scenarios/an-at-path-import-is-a-reference.md": 8a961ad03a7dddcd
   "scenarios/an-at-path-import-is-a-reference.md#An-at-path-import-is-a-reference": 796afb5bdfa49792
   "scenarios/an-at-path-import-is-a-reference.md#Behavior": 2bdcc3d94180aa1e
@@ -185,8 +185,8 @@ section-digest:
   "scenarios/anchor-reference-kinds.md#Anchor-reference-kinds": c30c6ea294c2db6c
   "scenarios/anchor-reference-kinds.md#Behavior": b21b78dbc1b11afe
   "scenarios/anchor-reference-kinds.md#Context": 924dfce66b2fc0c6
-  "scenarios/anchor-reference-kinds.md#Edge Cases": d43c7738abc152fd
-  "scenarios/anchor-reference-kinds.md#Resolved Questions": ec3446b989b913c2
+  "scenarios/anchor-reference-kinds.md#Edge Cases": 1658cdadc43fe1f0
+  "scenarios/anchor-reference-kinds.md#Resolved Questions": 3feea7b75b3f9508
   "scenarios/anchor-reference-kinds.md#What stays reported, deliberately": afd4e1a9a51abd71
   "scenarios/argument-hint-needs-a-token.md": a1bee5f422b17009
   "scenarios/argument-hint-needs-a-token.md#Argument-hint-needs-a-token": 8ca815f228b3f19f
@@ -262,7 +262,7 @@ section-digest:
   "scenarios/derive-references-unstaged-drift-is-reported.md#Behavior": 7986cd6441c2d624
   "scenarios/derive-references-unstaged-drift-is-reported.md#Context": a0c18d74ea93b106
   "scenarios/derive-references-unstaged-drift-is-reported.md#Derive-references-unstaged-drift-is-reported": b601687f28f08332
-  "scenarios/derive-references-unstaged-drift-is-reported.md#Edge Cases": 0cd4c58ae50d9c38
+  "scenarios/derive-references-unstaged-drift-is-reported.md#Edge Cases": 1e7ed17b5d86b0d4
   "scenarios/derive-references-unstaged-drift-is-reported.md#Open Questions": 9fc5979d590cdb97
   "scenarios/derive-references-unstaged-drift-is-reported.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/derive-references-unstaged-drift-is-reported.md#The recorded rationale is falsified": 87a3805c45587f2a
@@ -270,11 +270,11 @@ section-digest:
   "scenarios/derive-unparseable-frontmatter-is-reported.md#Behavior": 70379e46cda04e09
   "scenarios/derive-unparseable-frontmatter-is-reported.md#Context": 22ac1b14b1d6a78b
   "scenarios/derive-unparseable-frontmatter-is-reported.md#Derive-unparseable-frontmatter-is-reported": 7a980a18e8141aec
-  "scenarios/derive-unparseable-frontmatter-is-reported.md#Edge Cases": 2fe8e3d1635d3046
+  "scenarios/derive-unparseable-frontmatter-is-reported.md#Edge Cases": 17f067d3ce83af0d
   "scenarios/derive-unparseable-frontmatter-is-reported.md#Open Questions": 9fc5979d590cdb97
   "scenarios/derive-unparseable-frontmatter-is-reported.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/disposition-drift-is-advisory.md": 995e1c1e56c1c40a
-  "scenarios/disposition-drift-is-advisory.md#Behavior": ebf455efeeedb93f
+  "scenarios/disposition-drift-is-advisory.md#Behavior": 77707f9e08a75a00
   "scenarios/disposition-drift-is-advisory.md#Context": 1799115b60faf726
   "scenarios/disposition-drift-is-advisory.md#Disposition-drift-is-advisory": 6b3cb8a385095135
   "scenarios/disposition-drift-is-advisory.md#Edge Cases": eeb4ac3d10649bc0
@@ -325,7 +325,7 @@ section-digest:
   "scenarios/orphaned-reference-check.md": 8a961ad03a7dddcd
   "scenarios/orphaned-reference-check.md#Behavior": dd7056b185a56fab
   "scenarios/orphaned-reference-check.md#Context": 20c750431dcfa7c2
-  "scenarios/orphaned-reference-check.md#Edge Cases": ed985fe40989bd17
+  "scenarios/orphaned-reference-check.md#Edge Cases": b920cf454f95058f
   "scenarios/orphaned-reference-check.md#Open Questions": 9fc5979d590cdb97
   "scenarios/orphaned-reference-check.md#Orphaned-reference-check": ae1e60ea3676e9f4
   "scenarios/orphaned-reference-check.md#Resolved Questions": b5f7b98fb3491576
@@ -408,19 +408,19 @@ section-digest:
   "scenarios/the-promotion-coverage-line.md#The-promotion-coverage-line": 22da51f706287d2c
   "scenarios/traverse-deps-cycle-check.md": 12c24fca314464d1
   "scenarios/traverse-deps-cycle-check.md#Behavior": 9d9574f514387bad
-  "scenarios/traverse-deps-cycle-check.md#Context": 56ca2bde82348136
+  "scenarios/traverse-deps-cycle-check.md#Context": 1dc1222cc27da71f
   "scenarios/traverse-deps-cycle-check.md#Edge Cases": 5cd8049a67e56289
   "scenarios/traverse-deps-cycle-check.md#Open Questions": 9fc5979d590cdb97
   "scenarios/traverse-deps-cycle-check.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/traverse-deps-cycle-check.md#Traverse-deps-cycle-check": 92b63693837d621e
-  "spec.md": 3ef0e22298612d8e
-  "spec.md#067 — Analyze and Audit Checks": cd9a20b809cc4180
-  "spec.md#Acceptance Criteria": 2484005cbb5f4aee
+  "spec.md": b8889cfa80ff086e
+  "spec.md#067 — Analyze and Audit Checks": 0e565871a3515214
+  "spec.md#Acceptance Criteria": d4da82edfebe5618
   "spec.md#Artifact checks": a390488105495437
   "spec.md#Audit checks": 649568012f1ceb0e
   "spec.md#Derived frontmatter indexes": 8a9c6b7357fc18ec
   "spec.md#Frontmatter, dependency, anchor and rule checks": b08438a92be621f8
-  "spec.md#Link and reference integrity": f0b48575300a1da8
+  "spec.md#Link and reference integrity": 86bf7fd48e122313
   "spec.md#Motivation": aef239c4f1b97c4e
   "spec.md#Open Questions": 35737a7fd1b7cc55
   "spec.md#Resolved Questions": b5b7578fb7012020
@@ -430,23 +430,26 @@ rule-verdicts:
   BE-ERR-004: {verdict: addressed, cite: "data-model.md#067 — Analyze and Audit Checks Data Model"}
   BE-INPUT-001: {verdict: addressed, cite: "data-model.md#067 — Analyze and Audit Checks Data Model"}
   BE-INPUT-002: {verdict: addressed, cite: "scenarios/sibling-link-grammar-is-the-shared-one.md#Behavior"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#A path that leaves the project is `outside-project`, not `root-absent`"}
-  BE-LOCK-001: {verdict: addressed, cite: "plan.md#The derivations refuse a spec that changed since they read it"}
+  BE-INPUT-004: {verdict: addressed, cite: "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature"}
+  BE-LOCK-001: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
+  BE-LOCK-002: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
   BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature"}
-  BE-RACE-001: {verdict: addressed, cite: "plan.md#The derivations refuse a spec that changed since they read it"}
-  BE-TXN-002: {verdict: addressed, cite: "plan.md#The derivations refuse a spec that changed since they read it"}
-  BE-TXN-004: {verdict: addressed, cite: "plan.md#The derivations refuse a spec that changed since they read it"}
+  BE-RACE-001: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
+  BE-RACE-003: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
+  BE-TXN-002: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
+  BE-TXN-004: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
   CFG-CONST-001: {verdict: addressed, cite: "scenarios/every-agents-generated-copies-are-excluded.md#Behavior"}
   CFG-CONST-002: {verdict: addressed, cite: "scenarios/criterion-negated-creation-phrasing.md#Behavior"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature"}
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/sibling-link-grammar-is-the-shared-one.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "scenarios/every-agents-generated-copies-are-excluded.md#Behavior"}
   QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Step 15 judges the reasons behind recorded decisions, advisory, with its own exec reason"}
+rules-judged: 306
+rules-carried: 0
 blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 7
+  waived: 11
   undispositioned: 0
 decisions:
   - key: "body-path-existence — names `scripts/lib/`, which existed in this repository and no longer resolves: \"- **Managed roots** are `.ductus/`, `.githooks/`, the configured spec root, and the **historical** roots `.govern/`, `scripts/gen-` and `scripts/lib/`, since the orphan a migration leaves carries the root before the move (scenario [`orphaned-reference-historical-roots`](scenarios/orphaned-reference-historical-roots.md)). `matched-prefixes` bounds a clean result by scope, as `examined` bounds it by subject.\""
@@ -484,13 +487,33 @@ decisions:
     reason: "advisory and no chore: `../spec.md` is the scenario-relative citation form the text discusses and rejects, not a path this file claims exists; body-path-existence resolves it from the feature directory, where no such file can be"
     decided-at: 2026-11-22T02:12:11Z
     decided-by: rule
+  - key: "grounding — Resolved Questions, 'Why split from audit-records-and-the-completion-gate': the claim that the two plans share check_artifacts.rs only because the cross-spec-impact-drift family calls the gate's classification, which 066's task 23 changed, names no file-and-symbol for the call."
+    outcome: waived
+    reason: "advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:01Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions, 'Does check-rule-ids change its citation grammar': the claim that a cipher-suite name matches the grammar and defines no rule states current grammar behavior with no cited source (function, test or --help)."
+    outcome: waived
+    reason: "advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:01Z
+    decided-by: rule
+  - key: "grounding — Primitive interface changes, classified under BE-COMPAT-001: 'the unreleased ones ship with 0.60.0' states release state as fact with no cited source, and the spec's Resolved Questions speak of an adopter's analysis 'on 0.60.0', so the two read as in tension."
+    outcome: waived
+    reason: "advisory and no chore: a release-state claim made when the plan was written; confirming which changes shipped in 0.60.0 needs the changelog read change by change, research rather than a chore"
+    decided-at: 2026-12-01T22:46:01Z
+    decided-by: rule
+  - key: "decision-reasons — Technical Decisions, 'resolve-anchor judges a scenario's references': 'Rejected: requiring ../spec.md, which reopens the scenario template's owner and has adopters rewrite each citation' gives only process cost as its reason and, unlike the spec's matching Resolved Question, states no result given up."
+    outcome: waived
+    reason: "advisory: the spec's Resolved Question 'What does a scenario's spec.md name?' states the result the rejected option gives up, a citation that names its file by a path a link checker resolves, and the plan's Technical Decision restates that rejection beside its cost"
+    decided-at: 2026-12-01T22:46:01Z
+    decided-by: rule
 ---
 
 # Analysis — 067-analyze-and-audit-checks
 
 ## Summary
 
-0 hard-fail, 0 blocking, 7 advisory; not blocking. 61 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 7 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 11 advisory; not blocking. 62 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 11 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -502,13 +525,17 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Resolved Questions, 'What does a scenario's spec.md name?': 'An adopter counted 64 citations written so in two repositories' is stated as fact with no citation, command or assumption marker (Grounding). — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
-- grounding — Resolved Questions, 'Does an analysis defer a gating finding on its own design to a task?': 'An adopter's analysis on 0.60.0 deferred two gating fixes whole to tasks' and its two follow-on consequences are stated as fact with no citation to a primary source or assumption marker (Grounding). — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
 - body-path-existence — names `../spec.md`, which existed in this repository and no longer resolves: "- **What does a scenario's `spec.md` name?** The parent spec's `spec.md` (AC9), since none can exist beside a scenario. An adopter counted 64 citations written so in two repositories, each read as unjudged. Rejected: requiring `../spec.md`, which reopens the scenario template's owning spec and has adopters rewrite each citation by hand, giving up a citation that names its file by a path a link checker resolves (the agent's recommendation, adopted by the owner, 2026-11-21)." — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: `../spec.md` is the scenario-relative citation form the text discusses and rejects, not a path this file claims exists; body-path-existence resolves it from the feature directory, where no such file can be (decided by the rule)
 - body-path-existence — names `../spec.md`, which existed in this repository and no longer resolves: "- **A bare `spec.md` in a scenario names the parent's.** A file whose directory is named `scenarios` takes `spec.md` to mean the `spec.md` beside that directory, since none can sit beside a scenario (`Documents::load`'s `parent_spec`). Any other file reads `spec.md` as before, and `../spec.md` resolves as a path as before. Rejected: requiring `../spec.md`, which reopens the scenario template's owner and has adopters rewrite each citation (owner, 2026-11-21)." — `specs/067-analyze-and-audit-checks/plan.md` — **waived**: advisory and no chore: `../spec.md` is the scenario-relative citation form the text discusses and rejects, not a path this file claims exists; body-path-existence resolves it from the feature directory, where no such file can be (decided by the rule)
 - body-path-existence — names `../spec.md`, which existed in this repository and no longer resolves: "Two forms are reported beside the four kinds (AC9). A `§` followed directly by a quote, double or single or a double quote its line leaves open for the next (`§"Cache invalidation"`), is a reference of kind `quoted-heading`, decided before the four kinds: `anchor` is the quoted text, `resolved` is `true`, `unjudged` is `anchor-target-unjudgeable`, and the result counts it in `quoted-heading` and again in `anchor-target-unjudgeable`, a form the check does not read. An unresolved reference whose text from the `§`, a space and the next line resolves as it would on one line carries `"wrapped": true` (omitted otherwise) and is counted in `wrapped`; it stays in `unresolved`. In a scenario file, a file in a directory named `scenarios`, a bare `spec.md` names the `spec.md` of the spec that directory sits in; `../spec.md` is a path as before. A path leaving the project is never read, a registered `[services]` checkout included, and stays unjudged: 030's services are read for a linked spec's `status:` alone." — `specs/067-analyze-and-audit-checks/data-model.md` — **waived**: advisory and no chore: `../spec.md` is the scenario-relative citation form the text discusses and rejects, not a path this file claims exists; body-path-existence resolves it from the feature directory, where no such file can be (decided by the rule)
 - body-path-existence — names `scripts/lib/`, which existed in this repository and no longer resolves: "- **Managed roots** are `.ductus/`, `.githooks/`, the configured spec root, and the **historical** roots `.govern/`, `scripts/gen-` and `scripts/lib/`, since the orphan a migration leaves carries the root before the move (scenario [`orphaned-reference-historical-roots`](scenarios/orphaned-reference-historical-roots.md)). `matched-prefixes` bounds a clean result by scope, as `examined` bounds it by subject." — `specs/067-analyze-and-audit-checks/data-model.md` — **waived**: Correct by design: `scripts/lib/` is named as a historical prefix root the orphaned-reference check matches on purpose, not as a file that should exist. Operator-approved discard (2026-10-16).
 - body-path-existence — names `scripts/lib/`, which existed in this repository and no longer resolves: "**The pre-042 entries are prefixes, not a directory.** `scripts/gen-` and `scripts/lib/` rather than `scripts/`, because the framework owned those and never the whole directory. A `scripts/` root would make every unresolved adopter script a finding — noise this check must not produce, and the reason the current-roots list was scoped in the first place." — `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-historical-roots.md` — **waived**: Correct by design: the scenario explains why the historical roots are the prefixes `scripts/gen-` and `scripts/lib/`; naming a retired root is its subject. Operator-approved discard (2026-10-16).
+- grounding — Resolved Questions, 'Does an analysis defer a gating finding on its own design to a task?': the account of an adopter's analysis on 0.60.0 deferring two gating fixes whole, one triggering BE-RETRY-001 and the next analysis reopening the race, is stated as fact with no citation to a record, commit or command. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
+- grounding — Resolved Questions, 'What does a scenario's spec.md name?': 'An adopter counted 64 citations written so in two repositories, each read as unjudged' is a measurement about outside systems with no method or source cited. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
+- grounding — Resolved Questions, 'Why split from audit-records-and-the-completion-gate': the claim that the two plans share check_artifacts.rs only because the cross-spec-impact-drift family calls the gate's classification, which 066's task 23 changed, names no file-and-symbol for the call. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions, 'Does check-rule-ids change its citation grammar': the claim that a cipher-suite name matches the grammar and defines no rule states current grammar behavior with no cited source (function, test or --help). — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Primitive interface changes, classified under BE-COMPAT-001: 'the unreleased ones ship with 0.60.0' states release state as fact with no cited source, and the spec's Resolved Questions speak of an adopter's analysis 'on 0.60.0', so the two read as in tension. — `specs/067-analyze-and-audit-checks/plan.md` — **waived**: advisory and no chore: a release-state claim made when the plan was written; confirming which changes shipped in 0.60.0 needs the changelog read change by change, research rather than a chore (decided by the rule)
+- decision-reasons — Technical Decisions, 'resolve-anchor judges a scenario's references': 'Rejected: requiring ../spec.md, which reopens the scenario template's owner and has adopters rewrite each citation' gives only process cost as its reason and, unlike the spec's matching Resolved Question, states no result given up. — `specs/067-analyze-and-audit-checks/plan.md` — **waived**: advisory: the spec's Resolved Question 'What does a scenario's spec.md name?' states the result the rejected option gives up, a citation that names its file by a path a link checker resolves, and the plan's Technical Decision restates that rejection beside its cost (decided by the rule)
 
 ## Deferred to other specs
 
@@ -521,7 +548,7 @@ decisions:
 ## Unexamined targets
 
 - anchor-target-unjudgeable: 3
-- never-existed: 14
+- never-existed: 15
 - not-a-live-claim: 15
 - root-absent: 21
 - ships-to-adopter: 8
