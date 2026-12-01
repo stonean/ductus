@@ -1,5 +1,5 @@
 ---
-next-task: 69
+next-task: 70
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -33,3 +33,12 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] `specs/000-slash-commands/scenarios/implement-stops-below-planned.md` — its Behavior says step 4 reports "Spec is `done`. Run `/{project}:amend` to capture new work as a scenario." on a `done` spec, but 000's task 21 (`78a6ff34`) changed `framework/commands/implement.md` step 4 to give §spec-lifecycle's *A `done` stop never says the request is built* message before the amend sentence and left the scenario stating the prior message (§decision-resolution). Found while implementing task 67, whose stop words the step's message. — fixed: the scenario's `done` line points at that rule as step 4 does (the agent's recommendation, adopted by the operator, 2026-11-30)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 69. `ductus exec clarify` follows step 2's branches, and each `set-status` step writes only its own transition
+
+- [ ] `runtime/src/interpreter/mod.rs`: `ductus exec clarify` dispatches step 3's recovery-branch `set-status` whatever the spec's status, so every walk halts at step 3 with `primitive-args-mismatch` (`missing field from`) before step 6 asks anything, and a session seeded with `from` and `to` would have the step write that status before any question is asked. Scenario `exec-clarify-asks-each-open-question` has steps 7–12 run after step 6, and `framework/commands/clarify.md` step 3 runs only on step 2's recovery branch. Deferred from 046 task 11, found while implementing 046 task 10 (AC33); that task's body item, kept in `8a7b0240`'s tree once 046's tasks are pruned, holds the probe on scratch `draft`, `in-progress` and `done` specs
+- [ ] As task 66 did for `/implement`, each `/clarify` `set-status` step binds its own transition, never the session's one `from` and `to`: step 3 dispatches only on step 2's recovery branch (a `clarified`, `planned` or `in-progress` spec with a body open question), to `draft`, behind the confirmation step 3 names; step 13 binds `draft` to `clarified`
+- [ ] On the branches that stop, `already {status}` and `done`, the walk ends after step 6's scenario walk with a clean `complete` carrying `halted` and the branch's message, as task 67's stops do, never reaching step 12's gate or step 13
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk on a `draft`, an `in-progress` and a `done` spec each reaches step 6; a walk on an `in-progress` or `done` spec writes no status and reaches no gate; a recovery walk writes `draft` only after its confirmation
+
+- **Done when**: no `ductus exec clarify` walk writes a status its branch does not name, a walk on any status reaches step 6, and the tests above pass and fail with their behavior removed
