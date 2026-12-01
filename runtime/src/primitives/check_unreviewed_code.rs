@@ -611,7 +611,11 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
 /// Each commit's claims, attributed once per walk of `since`: a `done` spec's
 /// window and the project's overlap, and so do the windows of neighbouring
 /// commits. Claims depend on which specs the tree holds, so the memo is kept
-/// only while that list is the same.
+/// only while that list is the same. A claim's `planned` also turns on the tree's
+/// statuses and plans, which that key leaves out, so a walk reads from a memoized
+/// claim only what the spec list decides: the `done`-spec walk reads its
+/// claimants, and splits only a commit the spec claims, whose split reads no
+/// `planned`.
 #[derive(Default)]
 struct ClaimsMemo {
     specs: Vec<String>,

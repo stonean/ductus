@@ -4280,8 +4280,9 @@ mod tests {
         assert!(other.excluded.contains("src/lib.rs"));
     }
 
-    /// The same code change committed with no tick names no spec by its subject and
-    /// touches no spec directory, so no spec claims it (spec 083, AC12) and it leaves
+    /// The same code change committed with no tick names no spec by its subject,
+    /// touches no spec directory and is listed by no plan, so no spec claims it
+    /// (spec 083, AC12) and it leaves
     /// every open spec's scope (spec 084, AC6).
     #[test]
     fn an_unticked_commit_under_the_same_subject_leaves_every_window() {
@@ -5753,9 +5754,10 @@ mod tests {
         assert!(reopened("src/code.rs").review_owed);
     }
 
-    /// A code commit naming no spec and touching no spec directory leaves an open
-    /// spec's scope and owes it no review: it is reviewed under the project record
-    /// (spec 084, AC6, in place of 081's AC10). The window still counts it.
+    /// A code commit naming no spec, touching no spec directory and listed by no
+    /// open spec's plan leaves an open spec's scope and owes it no review: it is
+    /// reviewed under the project record (spec 084, AC6, in place of 081's AC10).
+    /// The window still counts it.
     #[test]
     fn a_code_commit_naming_no_spec_leaves_an_open_specs_scope() {
         let tmp = tempfile::tempdir().unwrap();

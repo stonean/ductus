@@ -513,15 +513,15 @@ fn unreviewed_code_blocks(r: &CheckUnreviewedCodeResult) -> bool {
     r.mode == UnreviewedPushMode::Block && r.state != UnreviewedState::None
 }
 
+/// How a commit is claimed, which the report of code no spec claims states so an
+/// operator can attribute that code (spec 083, AC17).
+const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone lists it under Affected Files";
+
 /// The stderr report of `check-unreviewed-code`: one line per subject with its
 /// counts, one per path, after the code no spec claims how a commit is claimed
 /// (spec 083, AC17), and one per subject not examined with its reason, and under
 /// `block` the review command to run, in the project's namespace `project`. No
 /// line when nothing is reported.
-/// How a commit is claimed, which the report of code no spec claims states so an
-/// operator can attribute that code (spec 083, AC17).
-const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone lists it under Affected Files";
-
 fn unreviewed_code_lines(
     found: &primitives::check_unreviewed_code::Unreviewed,
     project: &str,

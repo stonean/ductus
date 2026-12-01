@@ -17,8 +17,9 @@
 //! time through the merge, as work no spec claims, which the project record's
 //! review reads (spec 084).
 //!
-//! Each caller gains the same three facts from one diff, and gives up nothing
-//! it enforced: none had an attribution rule of its own before this one.
+//! Each caller gains the same facts, from one diff and the plans of the specs
+//! below `done`, and gives up nothing it enforced: none had an attribution rule
+//! of its own before this one.
 //! Feature identity is [`FeatureForm`], never the directory's name, so a spec
 //! whose slug changed is still one spec, and every form is recognized by
 //! [`parse_feature_dir`], the corpus's single membership rule. A number with no
@@ -75,7 +76,7 @@ impl CommitClaims {
     }
 
     /// Whether the commit leaves a path it changed to no spec: it has no
-    /// claimant, and no plan alone names one of its paths. A clean merge changed
+    /// claimant, and changed a path no plan alone names. A clean merge changed
     /// none itself, so it is never unclaimed. That path is the project record's
     /// to review (spec 084, AC6), and the count of such commits measures
     /// attribution path by path (spec 083).
@@ -352,8 +353,8 @@ impl<'a> Attributor<'a> {
         })
     }
 
-    /// Whether a commit [`Self::may_claim`] gave `may_claim` for may give the spec
-    /// `form` a path: it may name the spec, or it names no spec the source holds,
+    /// Whether a commit, for which [`Self::may_claim`] gave `may_claim`, may give
+    /// the spec `form` a path: it may name the spec, or it names no spec the source holds,
     /// so it may have no claimant and give a path by a plan (spec 083, AC17). A
     /// walk skips the diff of a commit this answers `false` for.
     pub(crate) fn may_give(&self, may_claim: &[FeatureForm], form: &FeatureForm) -> bool {
@@ -464,7 +465,8 @@ impl<'a> Attributor<'a> {
 /// spec 084).
 ///
 /// A commit no spec claims gives the spec only the paths its plan alone names
-/// (spec 083, AC17): the rest is reviewed under the project record, never in an
+/// among the plans of specs below `done`, so a `done` spec is given none (spec
+/// 083, AC17): the rest is reviewed under the project record, never in an
 /// open spec's window (spec 084, AC6). A commit only other specs claim gives it
 /// nothing. Of a commit the spec claims, alone or with others,
 /// a path in another claimant's directory is that claimant's, whose own review reads

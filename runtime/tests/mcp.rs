@@ -788,6 +788,29 @@ fn descriptions_hold_the_review_gate_details_066_points_at() {
     assert!(missing.is_empty(), "missing {missing:?}");
 }
 
+/// Both primitives that attribute a commit state every way one is claimed: its
+/// subject's leading `kind(scope)`, a spec directory it touches, and the plan of
+/// the one spec below `done` listing a path (spec 083, AC17).
+#[test]
+fn descriptions_state_every_way_a_commit_is_claimed() {
+    let held = [
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
+            "it belongs to each spec whose number its subject's leading kind(scope) names and to each whose directory it touches, and a commit belonging to no spec either way gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, a done spec's plan giving none (spec 083, AC17)",
+        ),
+        (
+            descriptions::CHECK_UNREVIEWED_CODE,
+            "by each spec its subject's leading kind(scope) names and each whose directory it touches, and, for a commit claimed neither way, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a done spec is given no such path (spec 083, AC17)",
+        ),
+    ];
+    let missing: Vec<_> = held
+        .iter()
+        .filter(|(description, detail)| !description.contains(detail))
+        .map(|(_, detail)| detail)
+        .collect();
+    assert!(missing.is_empty(), "missing {missing:?}");
+}
+
 /// The manifest names each primitive the server does not serve on a
 /// `# cli-only:` line, which `/audit`'s Family 9 reads, and the set must be
 /// `CLI_ONLY_PRIMITIVES` exactly.

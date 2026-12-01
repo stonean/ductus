@@ -205,4 +205,11 @@ MUTATIONS = [
         '                    .is_none_or(|status| status != "done")',
         'commit_attribution::tests::a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec',
     ),
+    (
+        'M30 may_give passes only a commit naming the spec',
+        'src/primitives/commit_attribution.rs',
+        '        may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())',
+        '        may_claim.contains(form)',
+        'commit_attribution::tests::may_give_reads_a_commit_naming_no_spec_on_disk',
+    ),
 ]

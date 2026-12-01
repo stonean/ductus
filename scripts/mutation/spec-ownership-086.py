@@ -2,7 +2,7 @@
 (`runtime/src/primitives/spec_ownership.rs`): each one its plan's Affected Files
 name, and each one a commit attributed to it changed, divided by `SpecShare::split`
 (`runtime/src/primitives/commit_attribution.rs`), in one walk of `HEAD`'s history
-for any number of specs, pre-filtered by `Attributor::may_claim`, with a shallow
+for any number of specs, pre-filtered by `Attributor::may_give`, with a shallow
 history and an unrecognized directory not examined.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/spec-ownership-086.py

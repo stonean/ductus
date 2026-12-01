@@ -7,9 +7,11 @@
 //! them can disagree.
 //!
 //! One walk of `HEAD`'s history answers for any number of specs. A commit is
-//! diffed only when [`Attributor::may_claim`] names a spec asked about. That test
-//! names every spec [`Attributor::claims`] would, without a diff, so a walk over
-//! one spec gives it what a walk over every spec does. [`Attributor::belongs_to`]
+//! diffed only when [`Attributor::may_give`] passes it for a spec asked about:
+//! [`Attributor::may_claim`] names the spec, or names no spec on disk, so the
+//! commit may have no claimant and give a path by a plan (spec 083, AC17).
+//! `may_claim` names every spec [`Attributor::claims`] would, without a diff, so a
+//! walk over one spec gives it what a walk over every spec does. [`Attributor::belongs_to`]
 //! would not: it compares the spec directory's tree id, which a commit that only
 //! renames the directory leaves unchanged.
 //!
@@ -279,8 +281,9 @@ fn unrecognized(feature: &str) -> Ownership {
 
 /// Walk every commit `HEAD` reaches once, adding to `changed`, one set per asked
 /// spec in the order asked, the paths [`SpecShare::split`] gives that spec of each
-/// commit it claims. Returns why the history could not be read whole, when it could
-/// not: a repository with no commit has nothing to read and is whole.
+/// commit that gives it a path (`CommitClaims::gives_to`). Returns why the history
+/// could not be read whole, when it could not: a repository with no commit has
+/// nothing to read and is whole.
 fn walk(
     project: &ProjectRepository,
     attributor: &Attributor<'_>,

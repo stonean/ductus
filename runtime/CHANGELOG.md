@@ -6,8 +6,8 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Changed
 
-- **A path of a commit no spec claims goes to the one spec whose plan lists
-  it (spec 083, AC17).** A commit that touches no spec directory and whose
+- **BREAKING: a path of a commit no spec claims goes to the one spec whose
+  plan lists it (spec 083, AC17).** A commit that touches no spec directory and whose
   subject's leading `kind(scope)` names no spec gives each path it changed
   that the `plan.md` of exactly one spec below `done` lists under Affected
   Files to that spec: `compute-review-scope` puts the path in that spec's
@@ -23,6 +23,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   ownership walk read the same rule. `check-unreviewed-code`'s report of code
   no spec claims states how a commit is claimed, and both primitives'
   descriptions state the three ways. No field is added, removed or retyped.
+  Breaking for a consumer reading an open spec's scope, `excluded`,
+  `review-owed` or `commits-unclaimed`, or `check-unreviewed-code`'s
+  `unclaimed`, for code naming no spec, as 084's AC6 was in reverse.
 - **`BE-TRACE-002` binds only a service that records traces (spec 037, AC8;
   the agent's recommendation, adopted by the operator, 2026-12-01).** Its
   Statement asked for a span around every significant unit of work, database
