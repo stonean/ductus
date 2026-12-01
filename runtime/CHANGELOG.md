@@ -36,6 +36,19 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `done`. Breaking for a host that read a walk past either stop as
   finished, or that seeded `from`/`to` for an implement walk, which no
   longer reads them.
+- **BREAKING: `ductus exec implement` stops cleanly on a spec that is
+  `draft`, `clarified` or `done` (spec 022, task 67; reading the status before
+  step 1 is the agent's recommendation, adopted by the operator,
+  2026-11-30).** Step 4 says to stop there before any task is walked, but the
+  walk dispatched `set-status` from `planned` and halted with a
+  status-mismatch `error`, and a spec with no `tasks.md`, as a `clarified` one
+  has, failed step 1's `read-tasks` before step 4 was reached. Now an
+  implement walk reads the spec's status before step 1 and, on those three,
+  dispatches nothing and ends with a clean `complete` (exit `0`) whose
+  `result` carries `halted` (`{step: "4", primitive: "set-status"}`),
+  `status` and `message`: step 4's message for the status, naming commands
+  under the config's `[host] project`. Breaking for a host that read the
+  exit-`1` `error` as the walk's answer on such a spec.
 
 ### Fixed
 

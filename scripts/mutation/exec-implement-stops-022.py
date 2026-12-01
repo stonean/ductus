@@ -1,9 +1,11 @@
-"""Mutation list for spec 022 task 66: `ductus exec implement` stops on a
-blocked `check-review-gate` and on an unchecked box at step 9, each a clean
-`complete` carrying `halted`, and its two `set-status` steps each bind their
-own transition: `planned` -> `in-progress` before a confirmed gate, skipped on
-a spec already `in-progress`, and `in-progress` -> `done` after one. Each
-mutation drops, widens or moves one part of that rule; a test kills each.
+"""Mutation list for spec 022 tasks 66 and 67: `ductus exec implement` stops
+on a blocked `check-review-gate`, on an unchecked box at step 9, and, read
+before step 1, on a spec that is `draft`, `clarified` or `done`, which step 4
+stops on with its message (M12 on), each a clean `complete` carrying
+`halted`, and its two `set-status` steps each bind their own transition:
+`planned` -> `in-progress` before a confirmed gate, skipped on a spec already
+`in-progress`, and `in-progress` -> `done` after one. Each mutation drops,
+widens or moves one part of that rule; a test kills each.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/exec-implement-stops-022.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -93,5 +95,82 @@ MUTATIONS = [
         'pub(super) const HALT_ON_UNCHECKED: &str = "halt with the incomplete-tasks report";\n',
         'pub(super) const HALT_ON_UNCHECKED: &str = "halt with the unfinished-tasks report";\n',
         'interpreter::tests::implement_md_keeps_the_steps_the_stops_and_transitions_read',
+    ),
+    (
+        'M12 the walk never reads step 4\'s stop before step 1',
+        'src/interpreter/mod.rs',
+        '        if let Some(outcome) = self.stop_before_any_step()? {\n            return Ok(outcome);\n        }\n',
+        '',
+        'interpreter::tests::step_four_stops_a_draft_clarified_or_done_spec_before_any_step interpreter::tests::the_real_implement_md_stops_a_clarified_spec_at_step_four interpreter::tests::a_host_config_that_cannot_be_read_halts_step_fours_stop',
+    ),
+    (
+        'M13 step 4\'s stop applies to every command',
+        'src/interpreter/mod.rs',
+        '        if self.procedure.command != "implement" {\n            return Ok(None);\n        }\n        let Some((label, name, location)) =\n',
+        '        let Some((label, name, location)) =\n',
+        'interpreter::tests::step_four_walks_past_a_planned_or_in_progress_spec_and_other_commands',
+    ),
+    (
+        'M14 step 4 stops a planned or in-progress spec too',
+        'src/interpreter/stops.rs',
+        '            DONE_QUALIFIER.replace("{slug}", feature)\n        )),\n        _ => None,\n',
+        '            DONE_QUALIFIER.replace("{slug}", feature)\n        )),\n        _ => Some(DRAFT_STOP.into()),\n',
+        'interpreter::stops::tests::step_four_gives_a_message_only_for_the_statuses_it_stops_on interpreter::tests::step_four_walks_past_a_planned_or_in_progress_spec_and_other_commands',
+    ),
+    (
+        'M15 a draft spec is given the clarified message',
+        'src/interpreter/stops.rs',
+        '        "draft" => Some(DRAFT_STOP.into()),\n',
+        '        "draft" => Some(CLARIFIED_STOP.into()),\n',
+        'interpreter::stops::tests::step_four_gives_a_message_only_for_the_statuses_it_stops_on interpreter::tests::step_four_stops_a_draft_clarified_or_done_spec_before_any_step',
+    ),
+    (
+        'M16 a done stop drops the qualifier',
+        'src/interpreter/stops.rs',
+        '        "done" => Some(format!(\n            "{} {DONE_STOP}",\n            DONE_QUALIFIER.replace("{slug}", feature)\n        )),\n',
+        '        "done" => Some(DONE_STOP.into()),\n',
+        'interpreter::stops::tests::step_four_gives_a_message_only_for_the_statuses_it_stops_on interpreter::tests::step_four_stops_a_draft_clarified_or_done_spec_before_any_step',
+    ),
+    (
+        "M17 the message keeps the namespace placeholder",
+        'src/interpreter/mod.rs',
+        '            Value::String(message.replace("{project}", &project)),\n',
+        '            Value::String(message),\n',
+        'interpreter::tests::step_four_stops_a_draft_clarified_or_done_spec_before_any_step',
+    ),
+    (
+        'M18 an unreadable host config is read as a default namespace',
+        'src/interpreter/mod.rs',
+        '            Err(err) => {\n                let code = "config-unreadable".to_string();\n                let message = err.to_string();\n                self.emit_error(\n                    code.clone(),\n                    message.clone(),\n                    Some(ErrorLocation {\n                        file: self.command_file.clone(),\n                        line: location.start_line,\n                        col: location.start_col,\n                    }),\n                )?;\n                return Ok(Some(WalkOutcome::Errored { code, message }));\n            }\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
+        '            Err(_) => String::from("ductus"),\n        };\n        self.emit_progress(\n            format!("the spec is `{status}`',
+        'interpreter::tests::a_host_config_that_cannot_be_read_halts_step_fours_stop',
+    ),
+    (
+        "M19 the stop phrase no longer names implement.md's step 4",
+        'src/interpreter/stops.rs',
+        'pub(super) const STOP_BEFORE_TASKS: &str = "before any task is walked, changing nothing";\n',
+        'pub(super) const STOP_BEFORE_TASKS: &str = "before any task runs, changing nothing";\n',
+        'interpreter::tests::implement_md_keeps_the_steps_the_stops_and_transitions_read interpreter::tests::the_real_implement_md_stops_a_clarified_spec_at_step_four interpreter::stops::tests::step_four_messages_are_the_ones_implement_md_and_the_constitution_give',
+    ),
+    (
+        "M20 the draft message drifts from implement.md's",
+        'src/interpreter/stops.rs',
+        'const DRAFT_STOP: &str = "Spec has unresolved open questions. Run `/{project}:clarify` first.";\n',
+        'const DRAFT_STOP: &str = "Spec has open questions. Run `/{project}:clarify` first.";\n',
+        'interpreter::stops::tests::step_four_messages_are_the_ones_implement_md_and_the_constitution_give',
+    ),
+    (
+        "M21 the done qualifier drifts from the constitution's",
+        'src/interpreter/stops.rs',
+        '    "`{slug}` is `done` for what it specifies; this request is not part of it.";\n',
+        '    "`{slug}` is `done`; this request is not part of it.";\n',
+        'interpreter::stops::tests::step_four_messages_are_the_ones_implement_md_and_the_constitution_give',
+    ),
+    (
+        "M22 the stop drops the spec's status",
+        'src/interpreter/mod.rs',
+        '        fields.insert("status".into(), Value::String(status));\n',
+        '',
+        'interpreter::tests::step_four_stops_a_draft_clarified_or_done_spec_before_any_step interpreter::tests::the_real_implement_md_stops_a_clarified_spec_at_step_four',
     ),
 ]

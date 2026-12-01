@@ -1,10 +1,10 @@
 //! The walk's domain stops, and `/{project}:implement`'s status transitions
-//! (022 task 66).
+//! (022 tasks 66 and 67).
 //!
 //! A domain outcome never ends a walk by default: its result is merged and
-//! the walk goes on (022's partial-failure semantics). Two results are stops,
-//! each a clean `complete` whose result carries `halted`, as a denied gate is
-//! a clean `complete`:
+//! the walk goes on (022's partial-failure semantics). Three stops end it,
+//! each with a clean `complete` whose result carries `halted`, as a denied
+//! gate is a clean `complete`. Two are results:
 //!
 //! - a `check-review-gate` result with `passed: false`, wherever it is
 //!   dispatched, since its description makes a blocked gate a domain outcome
@@ -15,6 +15,14 @@
 //!   completion gate's tally). The result names each task holding one. Its
 //!   step 1 reads the same primitive and carries no such phrase, so an
 //!   unchecked box there is the work the walk is about to do.
+//!
+//! The third is a status: under `/{project}:implement`, a spec that is
+//! `draft`, `clarified` or `done` ends the walk at the step whose prose
+//! carries [`STOP_BEFORE_TASKS`] (step 4), with that step's message for the
+//! status ([`step_four_message`]). The status is read before step 1, so the
+//! walk dispatches nothing, and a spec with no `tasks.md`, as a `clarified`
+//! one has, stops there rather than failing step 1's `read-tasks` (the
+//! agent's recommendation, adopted by the operator, 2026-11-30).
 //!
 //! Under `/{project}:implement` a `set-status` step binds its own transition,
 //! never the session's one `from` and `to`, which serve one transition and
@@ -30,6 +38,42 @@ use serde_json::{Map, Value};
 /// that stops the walk on an unchecked box. Matched case-insensitively in the
 /// step's prose, as the gate phrase is (022 task 66).
 pub(super) const HALT_ON_UNCHECKED: &str = "halt with the incomplete-tasks report";
+
+/// The phrase marking `/{project}:implement`'s step 4, whose stop ends the
+/// walk on a spec that is `draft`, `clarified` or `done`. Matched
+/// case-insensitively in the step's prose (022 task 67).
+pub(super) const STOP_BEFORE_TASKS: &str = "before any task is walked, changing nothing";
+
+/// Step 4's message for a `draft` spec, as its prose gives it.
+const DRAFT_STOP: &str = "Spec has unresolved open questions. Run `/{project}:clarify` first.";
+
+/// Step 4's message for a `clarified` spec, as its prose gives it.
+const CLARIFIED_STOP: &str = "No plan exists. Run `/{project}:plan` first.";
+
+/// §spec-lifecycle's qualifier for a command that stops on a `done` spec,
+/// `{slug}` the feature. Its "Not built yet" sentence comes first only when
+/// new work is asked for, naming the request, and a walk has no request text
+/// to name, so it says the qualifier alone.
+const DONE_QUALIFIER: &str =
+    "`{slug}` is `done` for what it specifies; this request is not part of it.";
+
+/// The sentence step 4's prose gives after the qualifier on a `done` spec.
+const DONE_STOP: &str = "Run `/{project}:amend` to capture new work as a scenario.";
+
+/// Step 4's message for a spec of `feature` at `status`, its commands named
+/// `/{project}:<name>` for the walker to give the project's namespace; `None`
+/// for a status step 4 does not stop on.
+pub(super) fn step_four_message(status: &str, feature: &str) -> Option<String> {
+    match status {
+        "draft" => Some(DRAFT_STOP.into()),
+        "clarified" => Some(CLARIFIED_STOP.into()),
+        "done" => Some(format!(
+            "{} {DONE_STOP}",
+            DONE_QUALIFIER.replace("{slug}", feature)
+        )),
+        _ => None,
+    }
+}
 
 /// The fields a stop's `complete` result carries beside `halted`, when the
 /// result of primitive `name`, dispatched at a step reading `prose`, stops the
@@ -188,6 +232,64 @@ mod tests {
               "done-when-checked": true },
         ]});
         assert_eq!(domain_stop("read-tasks", prose, &closed), None);
+    }
+
+    /// Step 4 gives a message for `draft`, `clarified` and `done`, naming the
+    /// feature only for `done`, and none for a status it walks past.
+    #[test]
+    fn step_four_gives_a_message_only_for_the_statuses_it_stops_on() {
+        assert_eq!(
+            step_four_message("draft", "007-gate").as_deref(),
+            Some("Spec has unresolved open questions. Run `/{project}:clarify` first.")
+        );
+        assert_eq!(
+            step_four_message("clarified", "007-gate").as_deref(),
+            Some("No plan exists. Run `/{project}:plan` first.")
+        );
+        assert_eq!(
+            step_four_message("done", "007-gate").as_deref(),
+            Some(
+                "`007-gate` is `done` for what it specifies; this request is not part of it. \
+                 Run `/{project}:amend` to capture new work as a scenario."
+            )
+        );
+        for status in ["planned", "in-progress", "drafted", ""] {
+            assert_eq!(step_four_message(status, "007-gate"), None, "{status}");
+        }
+    }
+
+    /// The messages are copies, so each is held to its source: step 4 of
+    /// `framework/commands/implement.md` gives the `draft` and `clarified`
+    /// messages and the `done` sentence after §spec-lifecycle's rule, and the
+    /// constitution words that rule's qualifier.
+    #[test]
+    fn step_four_messages_are_the_ones_implement_md_and_the_constitution_give() {
+        use crate::schema::procedure::Step;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let source = std::fs::read_to_string(root.join("framework/commands/implement.md")).unwrap();
+        let procedure = crate::parser::parse(&source, "implement").unwrap();
+        let Some(prose) = procedure.steps.iter().find_map(|step| match step {
+            Step::Primitive { prose, .. } if prose.to_lowercase().contains(STOP_BEFORE_TASKS) => {
+                Some(prose.clone())
+            }
+            _ => None,
+        }) else {
+            panic!("no step of implement.md carries the stop phrase");
+        };
+        for (status, message) in [("draft", DRAFT_STOP), ("clarified", CLARIFIED_STOP)] {
+            let given = format!("`{status}` → \"{message}\"");
+            assert!(prose.contains(&given), "{given} not in: {prose}");
+        }
+        let done = format!(
+            "`done` → the message §spec-lifecycle's A `done` stop never says the request is \
+             built says, then \"{DONE_STOP}\""
+        );
+        assert!(prose.contains(&done), "{done} not in: {prose}");
+        let constitution = std::fs::read_to_string(root.join("framework/constitution.md")).unwrap();
+        assert!(
+            constitution.contains(DONE_QUALIFIER),
+            "the constitution no longer words {DONE_QUALIFIER}"
+        );
     }
 
     /// Step 4 binds `planned` → `in-progress` and skips an `in-progress` spec;

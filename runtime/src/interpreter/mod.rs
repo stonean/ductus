@@ -45,12 +45,14 @@
 //!
 //! # Stops
 //!
-//! A primitive's domain outcome is merged and the walk goes on, but for two
-//! results that stop it with a clean `complete` whose result carries
-//! `halted` (`{step, primitive}`) beside the result's own fields: a blocked
-//! `check-review-gate`, and an unchecked box at `/implement`'s step 9. Under
-//! `/implement` each `set-status` step binds its own transition. The module
-//! [`stops`] states both rules (022 task 66).
+//! A primitive's domain outcome is merged and the walk goes on, but three
+//! stops end it with a clean `complete` whose result carries `halted`
+//! (`{step, primitive}`) beside fields of their own: a blocked
+//! `check-review-gate`, an unchecked box at `/implement`'s step 9, and, read
+//! before `/implement`'s step 1, a spec that is `draft`, `clarified` or
+//! `done`, which step 4 stops on. Under `/implement` each `set-status` step
+//! binds its own transition. The module [`stops`] states the rules (022
+//! tasks 66 and 67).
 //!
 //! At the end of the procedure the walker emits `complete`. Operational
 //! errors halt the walk and emit an `error` envelope before returning.
@@ -218,6 +220,9 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
     /// `error` envelopes (not propagated as I/O errors); the walker
     /// returns `Ok(WalkOutcome::Errored)` in that case.
     pub fn run(&mut self) -> std::io::Result<WalkOutcome> {
+        if let Some(outcome) = self.stop_before_any_step()? {
+            return Ok(outcome);
+        }
         let steps = self.procedure.steps.clone();
         for step in &steps {
             if let Some(outcome) = self.handle_step(step)? {
@@ -317,6 +322,17 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             Some(step_label.to_owned()),
             Some(name.into()),
         )?;
+        self.emit_halted(step_label, name, fields)
+    }
+
+    /// End the walk with a clean `complete` whose result carries `halted`,
+    /// naming the step and its primitive, beside `fields` ([`stops`]).
+    fn emit_halted(
+        &mut self,
+        step_label: &str,
+        name: &str,
+        fields: Map<String, Value>,
+    ) -> std::io::Result<Option<WalkOutcome>> {
         let mut halted = Map::new();
         halted.insert(
             "halted".into(),
@@ -325,6 +341,77 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         halted.extend(fields);
         self.emit_complete_with(Value::Object(halted))?;
         Ok(Some(WalkOutcome::Complete))
+    }
+
+    /// `/implement`'s step 4 stop, read before step 1: a spec that is
+    /// `draft`, `clarified` or `done` ends the walk at the step whose prose
+    /// carries [`stops::STOP_BEFORE_TASKS`], with its `status` and the step's
+    /// `message`, and nothing is dispatched. Read here rather than at step 4,
+    /// so a spec with no `tasks.md` stops too instead of failing step 1's
+    /// `read-tasks` (022 task 67). A status that cannot be read, or one step 4
+    /// walks past, leaves the walk to run its steps.
+    fn stop_before_any_step(&mut self) -> std::io::Result<Option<WalkOutcome>> {
+        if self.procedure.command != "implement" {
+            return Ok(None);
+        }
+        let Some((label, name, location)) =
+            self.procedure.steps.iter().find_map(|step| match step {
+                Step::Primitive {
+                    number,
+                    name,
+                    prose,
+                    location,
+                } if prose.to_lowercase().contains(stops::STOP_BEFORE_TASKS) => {
+                    Some((format_step_number(number), name.clone(), *location))
+                }
+                _ => None,
+            })
+        else {
+            return Ok(None);
+        };
+        let Some(status) = stops::spec_status(&self.repo, &self.context) else {
+            return Ok(None);
+        };
+        let feature = self
+            .context
+            .get("feature")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let Some(message) = stops::step_four_message(&status, feature) else {
+            return Ok(None);
+        };
+        // The namespace the messages name commands under, as
+        // `check-review-gate`'s do; a config that cannot be read halts the
+        // walk naming it (`CFG-ENV-008`).
+        let project = match crate::host::Host::load(&self.repo) {
+            Ok(host) => host.project,
+            Err(err) => {
+                let code = "config-unreadable".to_string();
+                let message = err.to_string();
+                self.emit_error(
+                    code.clone(),
+                    message.clone(),
+                    Some(ErrorLocation {
+                        file: self.command_file.clone(),
+                        line: location.start_line,
+                        col: location.start_col,
+                    }),
+                )?;
+                return Ok(Some(WalkOutcome::Errored { code, message }));
+            }
+        };
+        self.emit_progress(
+            format!("the spec is `{status}`: step {label} stops the walk before any step runs"),
+            Some(label.clone()),
+            Some(name.clone()),
+        )?;
+        let mut fields = Map::new();
+        fields.insert("status".into(), Value::String(status));
+        fields.insert(
+            "message".into(),
+            Value::String(message.replace("{project}", &project)),
+        );
+        self.emit_halted(&label, &name, fields)
     }
 
     fn handle_primitive(
@@ -5734,5 +5821,246 @@ mod tests {
             statuses[0] < gates[0] && gates[0] < statuses[1],
             "the gate lies between the two set-status steps: {statuses:?} {gates:?}"
         );
+        let stop = at(&|s| match s {
+            Step::Primitive { prose, .. } | Step::Extension { prose, .. } => {
+                prose.to_lowercase().contains(stops::STOP_BEFORE_TASKS)
+            }
+            Step::Prose { text, .. } => text.to_lowercase().contains(stops::STOP_BEFORE_TASKS),
+        });
+        assert_eq!(
+            stop,
+            vec![statuses[0]],
+            "step 4's stop phrase is on the first set-status step and on no other: {stop:?}"
+        );
+    }
+
+    // --- 022 task 67: step 4 stops a `draft`, `clarified` or `done` spec -----
+
+    const STOP_PROSE: &str = "When the spec is `draft`, `clarified` or `done`, stop here — \
+         before any task is walked, changing nothing — and report. When the spec is still \
+         `planned`, invoke `set-status`.";
+
+    /// An `/implement` procedure shaped as the command is: `read-tasks` at
+    /// step 1, step 4's stop on its `set-status`, `writeCode` at step 5, and
+    /// step 13's `set-status` after the gate.
+    fn stop_steps() -> Vec<Step> {
+        vec![
+            primitive_at(
+                1,
+                "read-tasks",
+                "Invoke `read-tasks` to load the ordered task list.",
+            ),
+            primitive_at(4, "set-status", STOP_PROSE),
+            Step::Extension {
+                number: StepNumber(vec![5]),
+                identifier: "writeCode".into(),
+                prose: "Implement the first incomplete task.".into(),
+                location: loc(),
+            },
+            prose_at(12, GATE_PROSE),
+            primitive_at(13, "set-status", "On confirmation, invoke `set-status`."),
+        ]
+    }
+
+    /// Every file under `dir` with its bytes, so a walk that wrote nothing
+    /// leaves the snapshot equal.
+    fn snapshot(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+        let mut files = std::collections::BTreeMap::new();
+        let mut pending = vec![dir.to_path_buf()];
+        while let Some(next) = pending.pop() {
+            for entry in std::fs::read_dir(&next).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    pending.push(path);
+                } else {
+                    files.insert(path.clone(), std::fs::read(&path).unwrap());
+                }
+            }
+        }
+        files
+    }
+
+    /// Write `.ductus/config.toml` naming the command namespace `acme`.
+    fn name_namespace(repo: &Path) {
+        std::fs::create_dir_all(repo.join(".ductus")).unwrap();
+        std::fs::write(
+            repo.join(".ductus/config.toml"),
+            "[host]\nproject = \"acme\"\n",
+        )
+        .unwrap();
+    }
+
+    /// A spec that is `draft`, `clarified` or `done` stops at step 4 before
+    /// step 1 is dispatched, with or without a `tasks.md`: the walk completes
+    /// with `halted`, the status and the step's message under the project's
+    /// namespace, asks the host nothing and leaves every file as it was
+    /// (022 task 67).
+    #[test]
+    fn step_four_stops_a_draft_clarified_or_done_spec_before_any_step() {
+        let cases = [
+            (
+                "draft",
+                true,
+                "Spec has unresolved open questions. Run `/acme:clarify` first.",
+            ),
+            (
+                "draft",
+                false,
+                "Spec has unresolved open questions. Run `/acme:clarify` first.",
+            ),
+            (
+                "clarified",
+                false,
+                "No plan exists. Run `/acme:plan` first.",
+            ),
+            (
+                "done",
+                true,
+                "`007-gate` is `done` for what it specifies; this request is not part of it. \
+                 Run `/acme:amend` to capture new work as a scenario.",
+            ),
+        ];
+        for (status, with_tasks, message) in cases {
+            let tmp = implement_repo(status, OPEN_TASK, false);
+            if !with_tasks {
+                std::fs::remove_file(tmp.path().join("specs/007-gate/tasks.md")).unwrap();
+            }
+            name_namespace(tmp.path());
+            let before = snapshot(tmp.path());
+            let (outcome, envelopes) =
+                walk_implement(stop_steps(), tmp.path(), ("planned", "in-progress"), true);
+            assert_eq!(outcome, WalkOutcome::Complete, "{status}: {envelopes:?}");
+            let last = envelopes.last().unwrap();
+            assert_eq!(last["type"], "complete", "{status}: {last}");
+            assert_eq!(
+                last["result"]["halted"],
+                serde_json::json!({ "step": "4", "primitive": "set-status" }),
+                "{status}: {last}"
+            );
+            assert_eq!(last["result"]["status"], status, "{last}");
+            assert_eq!(last["result"]["message"], message, "{last}");
+            assert!(
+                !envelopes.iter().any(|e| e["message"]
+                    .as_str()
+                    .is_some_and(|m| m.starts_with("dispatching"))),
+                "{status}: {envelopes:?}"
+            );
+            assert!(
+                !envelopes
+                    .iter()
+                    .any(|e| e["type"] == "llm-request" || e["type"] == "gate-confirm"),
+                "{status}: {envelopes:?}"
+            );
+            assert_eq!(
+                snapshot(tmp.path()),
+                before,
+                "{status}: the walk wrote a file"
+            );
+        }
+    }
+
+    /// Step 4's stop walks past a `planned` spec, which it moves to
+    /// `in-progress`, and an `in-progress` one, and it is `/implement`'s
+    /// alone: another command's step carrying the phrase stops nothing.
+    #[test]
+    fn step_four_walks_past_a_planned_or_in_progress_spec_and_other_commands() {
+        let steps = || {
+            vec![
+                primitive_at(
+                    1,
+                    "read-tasks",
+                    "Invoke `read-tasks` to load the ordered task list.",
+                ),
+                primitive_at(4, "set-status", STOP_PROSE),
+            ]
+        };
+        for (status, after) in [("planned", "in-progress"), ("in-progress", "in-progress")] {
+            let tmp = implement_repo(status, OPEN_TASK, false);
+            let (outcome, envelopes) =
+                walk_implement(steps(), tmp.path(), ("planned", "in-progress"), true);
+            assert_eq!(outcome, WalkOutcome::Complete, "{status}: {envelopes:?}");
+            assert!(dispatched(&envelopes, "read-tasks"), "{envelopes:?}");
+            assert!(
+                envelopes.last().unwrap()["result"].get("halted").is_none(),
+                "{status}: {envelopes:?}"
+            );
+            assert_eq!(status_of(tmp.path()), after);
+        }
+
+        let tmp = implement_repo("draft", OPEN_TASK, false);
+        let procedure = Procedure {
+            command: "plan".into(),
+            steps: vec![primitive_at(
+                4,
+                "read-tasks",
+                "Stop here — before any task is walked, changing nothing.",
+            )],
+        };
+        let mut reader = Cursor::new(String::new());
+        let mut writer: Vec<u8> = Vec::new();
+        let mut walker = Walker::new(
+            &procedure,
+            tmp.path().to_path_buf(),
+            ctx_with_feature("007-gate"),
+            &mut reader,
+            &mut writer,
+        )
+        .unwrap();
+        assert_eq!(walker.run().unwrap(), WalkOutcome::Complete);
+        let envelopes: Vec<Value> = std::str::from_utf8(&writer)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert!(dispatched(&envelopes, "read-tasks"), "{envelopes:?}");
+        assert!(
+            envelopes.last().unwrap()["result"].get("halted").is_none(),
+            "{envelopes:?}"
+        );
+    }
+
+    /// The real `framework/commands/implement.md`, walked on a `clarified`
+    /// spec with no `tasks.md`, stops at its step 4 without dispatching its
+    /// step 1, which would fail on the missing file.
+    #[test]
+    fn the_real_implement_md_stops_a_clarified_spec_at_step_four() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/implement.md");
+        let source = std::fs::read_to_string(&path).unwrap();
+        let procedure = crate::parser::parse(&source, "implement").unwrap();
+        let tmp = implement_repo("clarified", OPEN_TASK, false);
+        std::fs::remove_file(tmp.path().join("specs/007-gate/tasks.md")).unwrap();
+        let (outcome, envelopes) = walk_implement(
+            procedure.steps,
+            tmp.path(),
+            ("planned", "in-progress"),
+            true,
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let last = envelopes.last().unwrap();
+        assert_eq!(
+            last["result"]["halted"],
+            serde_json::json!({ "step": "4", "primitive": "set-status" }),
+            "{last}"
+        );
+        assert_eq!(last["result"]["status"], "clarified", "{last}");
+        assert!(!dispatched(&envelopes, "read-tasks"), "{envelopes:?}");
+    }
+
+    /// A host config that cannot be read halts the stop with an error naming
+    /// it, rather than a message under a namespace it guessed (`CFG-ENV-008`).
+    #[test]
+    fn a_host_config_that_cannot_be_read_halts_step_fours_stop() {
+        let tmp = implement_repo("draft", OPEN_TASK, false);
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(tmp.path().join(".ductus/session.toml"), "not = [toml\n").unwrap();
+        let (outcome, envelopes) =
+            walk_implement(stop_steps(), tmp.path(), ("planned", "in-progress"), true);
+        let WalkOutcome::Errored { code, message } = outcome else {
+            panic!("expected the walk to halt, got {outcome:?}: {envelopes:?}");
+        };
+        assert_eq!(code, "config-unreadable");
+        assert!(message.contains("session.toml"), "{message}");
+        assert_eq!(envelopes.last().unwrap()["type"], "error", "{envelopes:?}");
+        assert!(!dispatched(&envelopes, "read-tasks"), "{envelopes:?}");
     }
 }

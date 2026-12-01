@@ -1,5 +1,5 @@
 ---
-next-task: 68
+next-task: 69
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -23,7 +23,13 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 67. `ductus exec implement` stops cleanly at step 4 on a spec that is draft, clarified or done
 
-- [ ] `runtime/src/interpreter/mod.rs`: `framework/commands/implement.md` step 4 says to stop before any task is walked on a `draft`, `clarified` or `done` spec, reporting the message it gives for each, and the walker, given task 66's status read at that step, instead dispatches `set-status` from `planned`, which halts with a status-mismatch error. Found while implementing task 66: the step's stop is a clean `complete` carrying `halted` and the step's message, as task 66's stops are
-- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk on a `draft`, `clarified` and `done` spec each stops at step 4, writing nothing and emitting no `writeCode` request
+- [x] `runtime/src/interpreter/mod.rs`: `framework/commands/implement.md` step 4 says to stop before any task is walked on a `draft`, `clarified` or `done` spec, reporting the message it gives for each, and the walker, given task 66's status read at that step, instead dispatches `set-status` from `planned`, which halts with a status-mismatch error. Found while implementing task 66: the step's stop is a clean `complete` carrying `halted` and the step's message, as task 66's stops are
+- [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk on a `draft`, `clarified` and `done` spec each stops at step 4, writing nothing and emitting no `writeCode` request
 
 - **Done when**: a `ductus exec implement` walk on a `draft`, `clarified` or `done` spec stops at step 4 with that step's message and writes nothing, and the tests pass and fail with the behavior removed
+
+## 68. Disposition out-of-spec finding: 000's scenario states a done message implement.md no longer gives
+
+- [ ] `specs/000-slash-commands/scenarios/implement-stops-below-planned.md` — its Behavior says step 4 reports "Spec is `done`. Run `/{project}:amend` to capture new work as a scenario." on a `done` spec, but 000's task 21 (`78a6ff34`) changed `framework/commands/implement.md` step 4 to give §spec-lifecycle's *A `done` stop never says the request is built* message before the amend sentence and left the scenario stating the prior message (§decision-resolution). Found while implementing task 67, whose stop words the step's message.
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

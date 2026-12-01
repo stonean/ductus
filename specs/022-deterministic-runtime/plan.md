@@ -314,17 +314,19 @@ Already resolved in the spec; concrete mapping. A value of its own goes only to 
   - `64-78` — `sysexits.h` ranges for I/O, permission, OS errors (`EX__BASE` 64 to `EX__MAX` 78, as the macOS SDK's `usr/include/sysexits.h` defines them).
 - Exit codes `128+` — signal-killed (no terminal message; bash reports "128+n if the command is terminated by signal n", `man bash`, Exit Status). The host surfaces a notice and the command halts. The one exception is 141, `STDOUT_CLOSED_EXIT`: the runtime's own quiet exit when the reader of its stdout has gone (see **A closed stdout is a quiet exit**), not a crash.
 
-### `ductus exec implement` stops at its completion gate (task 66)
+### `ductus exec implement` stops where its steps say to (tasks 66 and 67)
 
-The walk stops on a blocked `check-review-gate` at step 11 and on an unchecked box at step 9, and each `set-status` step binds its own transition, so no walk writes `done` while the gate blocks, as scenario `implement-completion-gate` states (066 task 34 found the walk passing both; `e4b55346`).
+The walk stops on a blocked `check-review-gate` at step 11 and on an unchecked box at step 9, and each `set-status` step binds its own transition, so no walk writes `done` while the gate blocks, as scenario `implement-completion-gate` states (066 task 34 found the walk passing both; `e4b55346`). It stops at step 4 on a spec that is `draft`, `clarified` or `done`, as that step and 000's scenario `implement-stops-below-planned` say, where it dispatched `set-status` from `planned` and halted with a status-mismatch `error` (task 67).
 
 - **A stop is a clean `complete`, exit `0`** (the operator's decision, 2026-11-30), as a denied gate is: a stop at step 9 is the normal end of every exec run that leaves a box unchecked, and the spec's partial-failure semantics reads a domain outcome as no error. Its `result` carries `halted`, `{step, primitive}`, so a stopped walk never reads as a finished one, beside the gate's own `passed`, `blocked-by`, `message` and `guidance`, unreworded, or step 9's `unchecked-tasks`. Rejected: an `error` envelope, which exits non-zero on every per-task run.
 - **A blocked gate stops any walk that dispatches it**, since `check-review-gate`'s description makes a blocked gate a domain outcome the host halts on; only `/{project}:implement` dispatches it as a step.
 - **Step 9 is the `read-tasks` step whose prose carries `HALT_ON_UNCHECKED`**, as a prose gate carries `GATE_TRIGGER`: step 1 reads the same primitive, so the primitive alone cannot say which read stops. `implement_md_keeps_the_steps_the_stops_and_transitions_read` holds `framework/commands/implement.md` to the steps the rules read, so a reworded step fails a test rather than dropping a stop.
 - **`/{project}:implement`'s two `set-status` steps are told apart by whether a gate has been confirmed**, state the walker holds: before, `planned` → `in-progress`, skipped on a spec already `in-progress`, as step 4 says; after, `in-progress` → `done`. The session's `from` and `to` serve one transition and the command has two, so they bind neither; the implement fixture's session no longer seeds them.
-- **Cost.** One frontmatter read at step 4, and no file read or git call for either stop: each reads a result already in memory.
+- **Step 4's stop is read before step 1** (the agent's recommendation, adopted by the operator, 2026-11-30): on a `draft`, `clarified` or `done` spec the walk dispatches nothing and stops at the step whose prose carries `STOP_BEFORE_TASKS`, with `status` and `message`. Read at step 4 itself, it would never be reached on a spec with no `tasks.md`, as a `clarified` one has and a fresh `draft` may: step 1's `read-tasks` fails on the missing file and the walk halts with exit `1`. Steps 1–3 are reads that matter only to a walk that goes on, so on such a spec they emit nothing. Rejected: tolerating step 1's failure on such a spec, which dispatches four primitives before the stop (one a corpus-wide `derive-dependencies`, two reading git history) and lets a failure at steps 1.1–3 pre-empt it; and moving the stop ahead of step 1 in `framework/commands/implement.md`, which reverses that scenario's decision that no step number moves.
+- **Step 4's messages are the runtime's copies of its prose, named under the config's `[host] project`**, as `check-review-gate`'s are; a `done` spec gets §spec-lifecycle's qualifier before the step's `amend` sentence, without its "Not built yet" sentence, which names a request and comes first only when new work is asked for, and a walk has no request text. `step_four_messages_are_the_ones_implement_md_and_the_constitution_give` holds each copy to its source, so a reworded message fails a test. A config that cannot be read halts the walk naming it (`CFG-ENV-008`).
+- **Cost.** One frontmatter read before step 1 and another at step 4, and, on a spec step 4 stops, one load of the host config, its config and session files; no file read or git call for the other two stops: each reads a result already in memory.
 
-**`BE-COMPAT-001`:** breaking for a `ductus exec implement` host: a walk that went on past a blocked gate or an unchecked step-9 box now stops with `complete`, and a walk seeded with `from`/`to` no longer writes them. Additive: `complete`'s `halted`. It ships with the pending minor bump.
+**`BE-COMPAT-001`:** breaking for a `ductus exec implement` host: a walk that went on past a blocked gate or an unchecked step-9 box now stops with `complete`, a walk seeded with `from`/`to` no longer writes them, and a walk on a `draft`, `clarified` or `done` spec that exited `1` with an `error` now exits `0` with `complete`. Additive: `complete`'s `halted`, and step 4's `status` and `message`. It ships with the pending minor bump.
 
 ### `fetch-archive` transport
 
@@ -368,8 +370,8 @@ Considered and rejected:
 | `runtime/src/lib.rs` | Create | Module re-exports for integration tests |
 | `runtime/src/parser/` | Create | Procedure parser over `pulldown-cmark` events |
 | `runtime/src/interpreter/` | Create | Procedure walker, JSON protocol I/O |
-| `runtime/src/interpreter/stops.rs` | Create | The walk's domain stops and `/{project}:implement`'s two status transitions (task 66) |
-| `scripts/mutation/exec-implement-stops-022.py` | Create | Mutations proving each stop and transition (task 66) |
+| `runtime/src/interpreter/stops.rs` | Create | The walk's domain stops and `/{project}:implement`'s two status transitions (tasks 66 and 67) |
+| `scripts/mutation/exec-implement-stops-022.py` | Create | Mutations proving each stop and transition (tasks 66 and 67) |
 | `runtime/src/primitives/` | Create | One module per primitive |
 | `runtime/src/mcp/` | Create | `rmcp`-based MCP server |
 | `runtime/src/mcp/flag_help.rs` | Create | Renders each `--{name}-json` flag's help shape from the tool's input schema (task 53) |
