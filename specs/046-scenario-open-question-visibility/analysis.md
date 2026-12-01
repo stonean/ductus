@@ -1,16 +1,16 @@
 ---
 spec: 046-scenario-open-question-visibility
-last-run: 2026-12-01T13:05:49Z
-analyzed-against: 9a405e7ed8335f93c475d67324c6aee6e47b95bc
+last-run: 2026-12-01T13:40:23Z
+analyzed-against: 24fe2c2ea29fbe9bc34f9ce4211eb3419d857e34
 hard-fail: 0
 blocking-findings: 0
 advisory: 0
 unexamined: 0
 analyzed-digest:
-  plan.md: 13b0c073aa35b73a0cafba57d4abffb63c8f0207d9eda4e9c698b42f4282aecc
-  review.md: 69cc7d1cecbfd95defc43602de5985e9f47c2999a75afe4fcab8c01b99ce2a28
+  plan.md: cceaa8b8edfe287fbea4525f09b4f99596b753c85881fa72d5505c1cf2d2db26
+  review.md: 953c520e4f8a56e2f5f386bca010030b2f5fcdeb0e1376b7c03b27aff8f45393
   spec.md: 896c8bf1c16b14707d91e4f275ae28275dc1bbdfa442cbf03f9e4c115a7b6619
-  tasks.md: dd4db4f11f4c7d0d416598e0fc010ecabbad3c75c2fcab71f4b0eea7718377e1
+  tasks.md: a8baaca974af1be4da0bb0c0c1854fdc205da43e16e88f1ef92155821972f76b
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
@@ -27,7 +27,7 @@ rule-digest:
 section-digest:
   "plan.md": e3b0c44298fc1c14
   "plan.md#046 — Scenario open-question visibility Plan": 2683a59d487a622c
-  "plan.md#Affected Files": b2269fbbf37f705d
+  "plan.md#Affected Files": ba78e80bf4a322b2
   "plan.md#Constitution amendments stay with this spec": 8d568b5add9258fb
   "plan.md#Detection mirrors review-state drift exactly": 01d2fe3d74981efc
   "plan.md#Feature-targeted clarify resolves scenario questions": 2678a2ee5472ba06
@@ -65,7 +65,7 @@ rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 9
+  fixed: 0
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -75,7 +75,7 @@ dispositions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 0 advisory; not blocking. 0 unexamined target(s). Dispositions: 9 fixed, 0 deferred, 0 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 0 advisory; not blocking. 0 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 0 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -103,12 +103,4 @@ dispositions:
 
 ## Fixed in this run
 
-- grounding — What already works: the claim that /{project}:clarify has a scenario-targeted branch resolving scenario questions in place cites no file or step (framework/commands/clarify.md is not named). — `specs/046-scenario-open-question-visibility/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, parser question: the claim that create-scenario emits `*None — captured during scenario authoring.*` carries no file-and-symbol citation in the spec (only the plan's create_scenario.rs does). — `specs/046-scenario-open-question-visibility/spec.md` — **fixed** (decided by the rule)
-- grounding — Edge Cases: the claim that set-status guards only the `from` status is stated as fact with no citation. — `specs/046-scenario-open-question-visibility/spec.md` — **fixed** (decided by the rule)
-- grounding — Technical Decisions, Rendering reuses the recovery-state shapes: the claim that the dashboard already carries a Next Action override and a callout naming specs cites no file or symbol. — `specs/046-scenario-open-question-visibility/plan.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'Where does the done gate live': the quoted §spec-lifecycle sentence ('composes with `/{project}:analyze` (which flags drifted `done` specs) and the shipped CI template … per the Design Principles rule: never depend on human diligence') is not in framework/constitution.md, whose §spec-lifecycle reads 'The gate composes with `/analyze`, which flags drifted `done` specs, and the shipped CI template.' The citation does not say what it is cited for. — `specs/046-scenario-open-question-visibility/spec.md` — **fixed** (decided by the rule)
-- grounding — Technical Decisions, 'The gate extends check-review-gate': 'The runtime is within major version zero (pre-1.0), so a breaking change ships in a minor bump' is a descriptive claim about the runtime's version cited to no source; runtime/Cargo.toml's version (0.65.1 at HEAD) would ground it. — `specs/046-scenario-open-question-visibility/plan.md` — **fixed** (decided by the rule)
-- grounding — Technical Decisions, 'Feature-targeted clarify resolves scenario questions', BE-COMPAT-001 paragraph: 'The runtime is pre-1.0, so it ships in the next minor bump' is the same version claim, cited to no source; runtime/Cargo.toml's version would ground it. — `specs/046-scenario-open-question-visibility/plan.md` — **fixed** (decided by the rule)
-- rule-assessment — BE-COMPAT-001: the plan classed the new `blocked-by` value scenario-open-questions as a strictly additive change to a closed enum, though the rule lists adding a value to a response enum the schema does not document as open as breaking — `specs/046-scenario-open-question-visibility/plan.md` — **fixed**
-- rule-assessment — BE-COMPAT-001: the plan classed the change breaking but named only a minor release, with no major-version commitment — `specs/046-scenario-open-question-visibility/plan.md` — **fixed**
+*None.*
