@@ -345,6 +345,17 @@ The walk dispatched step 3's recovery `set-status` on every spec, so every walk 
 
 **`BE-COMPAT-001`:** breaking for a `ductus exec clarify` host: a walk that exited `1` at step 3, 11 or 14 now runs; a walk seeded with `from`/`to` no longer writes them at step 3 or 13, nor one seeded with `paths` lints them at step 11 or 14; a recovery walk asks a gate at step 3; a branch that stops, or a step-11 lint that is not clean, ends with `complete` carrying `halted`; a scenario-targeted walk asks its scenario's questions, each naming its file, where it asked the body's, and dispatches only steps 1, 6 and 14. Additive: the `scenario-unreadable` error code. It ships with the pending minor bump.
 
+### `ductus exec plan`, `specify` and `log` bind what no session seeds (task 71)
+
+Under a session `write-session` wrote, which names the target alone, `ductus exec plan` halted at its step 2 with `primitive-args-mismatch` (`missing field paths`), and its step 10 read the session's `from` and `to`: the `plan-basic` and `specify-basic` goldens passed only because their fixture sessions seeded `paths`, `from` and `to`. Each step now binds what its prose names, as the data model's **Bindings a session never seeds** states; `lint_subject` and `command_transition` in `runtime/src/interpreter/stops.rs` hold the table.
+
+- **The binding is made at the step, not seeded at the walk's start** as `derive_analyze_seeds` seeds `/{project}:analyze`'s: `/{project}:specify`'s step 8 lints the spec its step 5 created, a feature no seed taken before step 1 can name. The `specify-basic` golden showed the cost of the seed: its step 8 carried `paths` naming the fixture's earlier `006-specify` spec, not the `007-webhook-delivery` spec the walk created. Rejected: extending `derive_analyze_seeds` to the three commands.
+- **`/{project}:log`'s step 3 lints the inbox its `append-inbox` result names**, the file step 2 actually wrote, as the step says, rather than one rebuilt from the configured root; the walker keeps that result's `path` apart, since a session's seeded `path` keeps it out of the merged context.
+- **A seeded `paths`, `from` or `to` is never read by these steps**, as tasks 66, 69 and 70 bind theirs: the fixture sessions no longer seed them, and the two goldens were re-blessed alone, their requests' context tails losing the three keys.
+- **Cost.** One config load per bound lint step, and no read for the transition; no step is added or removed.
+
+**`BE-COMPAT-001`:** breaking for a `ductus exec plan`, `specify` or `log` host that seeded `paths`, `from` or `to`, which those steps no longer read; a walk under a session that names its target alone, which exited `1` at a lint step, now runs. It ships with the pending minor bump.
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:
@@ -390,6 +401,7 @@ Considered and rejected:
 | `runtime/src/interpreter/stops.rs` | Create | The walk's domain stops, `/{project}:implement`'s two status transitions (tasks 66 and 67), and `/{project}:clarify`'s branches and lint steps (tasks 69 and 70) |
 | `scripts/mutation/exec-implement-stops-022.py` | Create | Mutations proving each stop and transition (tasks 66 and 67) |
 | `scripts/mutation/exec-clarify-branches-022.py` | Create | Mutations proving each `/{project}:clarify` branch, step selection, transition and lint binding (tasks 69 and 70) |
+| `scripts/mutation/exec-command-bindings-022.py` | Create | Mutations proving `/{project}:plan`'s, `specify`'s and `log`'s lint subjects and `plan`'s transition (task 71) |
 | `runtime/src/primitives/` | Create | One module per primitive |
 | `runtime/src/mcp/` | Create | `rmcp`-based MCP server |
 | `runtime/src/mcp/flag_help.rs` | Create | Renders each `--{name}-json` flag's help shape from the tool's input schema (task 53) |

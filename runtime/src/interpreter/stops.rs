@@ -1,5 +1,7 @@
 //! The walk's domain stops, `/{project}:implement`'s status transitions
-//! (022 tasks 66 and 67), and `/{project}:clarify`'s branches (022 task 69).
+//! (022 tasks 66 and 67), `/{project}:clarify`'s branches (022 tasks 69 and
+//! 70), and what `/{project}:plan`, `specify` and `log` bind that no session
+//! seeds (022 task 71).
 //!
 //! A domain outcome never ends a walk by default: its result is merged and
 //! the walk goes on (022's partial-failure semantics). The stops below end
@@ -54,6 +56,12 @@
 //! `draft`, step 13 `draft` → `clarified`. Each `lint-markdown` step binds
 //! the file it lints ([`LintSubject`]; 022 task 70), never the session's
 //! `paths`: step 11 the spec file, step 14 the targeted scenario's file.
+//!
+//! `write-session` writes the target alone, so `/{project}:plan`'s,
+//! `specify`'s and `log`'s `lint-markdown` steps bind the subject their
+//! prose names ([`lint_subject`]) and `plan`'s `set-status` its one
+//! transition ([`command_transition`]), never a seeded `paths`, `from` or
+//! `to` (022 task 71).
 
 use std::path::Path;
 
@@ -337,14 +345,47 @@ pub(super) enum ClarifyStep {
     Lint(LintSubject),
 }
 
-/// The file a `/{project}:clarify` `lint-markdown` step lints, as its prose
-/// says: the subject a session never seeds (022 task 70).
+/// What a `lint-markdown` step lints, as its prose says: the subject a
+/// session never seeds, since `write-session` writes the target alone (022
+/// tasks 70 and 71).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum LintSubject {
-    /// Step 11's validation lint: the spec file.
+    /// The targeted feature's spec file: `/{project}:clarify`'s step 11 and
+    /// `/{project}:specify`'s step 8, the new spec the walk was retargeted to.
     Spec,
-    /// Step 14's wrap-up: the targeted scenario's file.
+    /// `/{project}:clarify`'s step 14, the wrap-up: the targeted scenario's
+    /// file.
     Scenario,
+    /// The targeted feature directory's markdown files:
+    /// `/{project}:plan`'s steps 2 and 11.
+    FeatureMarkdown,
+    /// The inbox file the walk's `append-inbox` step reported writing:
+    /// `/{project}:log`'s step 3.
+    Inbox,
+}
+
+/// The subject each `lint-markdown` step of `command` lints, for a command
+/// whose lint steps all name one, outside `/{project}:clarify`, whose steps
+/// name theirs one by one ([`clarify_step`]); `None` for any other command,
+/// whose lint steps dispatch as the context binds them (022 task 71).
+pub(super) fn lint_subject(command: &str) -> Option<LintSubject> {
+    match command {
+        "plan" => Some(LintSubject::FeatureMarkdown),
+        "specify" => Some(LintSubject::Spec),
+        "log" => Some(LintSubject::Inbox),
+        _ => None,
+    }
+}
+
+/// The transition a `set-status` step of `command` binds, for a command
+/// with one, outside `/{project}:implement` and `/{project}:clarify`, which
+/// have two: `/{project}:plan`'s step 10, `clarified` → `planned`, never the
+/// session's `from` and `to` (022 task 71).
+pub(super) fn command_transition(command: &str) -> Option<StatusStep> {
+    (command == "plan").then_some(StatusStep::Bind {
+        from: "clarified",
+        to: "planned",
+    })
 }
 
 /// Why a scenario-targeted walk skips a step.
@@ -425,6 +466,22 @@ pub(super) fn targeted_spec_file(repo: &Path, context: &Map<String, Value>) -> O
     let root = crate::schema::paths::Paths::load(repo).ok()?.specs_root;
     crate::primitives::validate_feature_argument(repo, &root, feature).ok()?;
     Some(format!("{root}/{feature}/spec.md"))
+}
+
+/// The glob of the targeted feature directory's markdown files, which
+/// `/{project}:plan`'s steps 2 and 11 lint: the one `check-review-gate` and
+/// an `/{project}:analyze` walk's seed lint. `None` when the config or the
+/// feature argument cannot be resolved (022 task 71).
+pub(super) fn targeted_feature_markdown(
+    repo: &Path,
+    context: &Map<String, Value>,
+) -> Option<String> {
+    let feature = context.get("feature")?.as_str()?;
+    let root = crate::schema::paths::Paths::load(repo).ok()?.specs_root;
+    crate::primitives::validate_feature_argument(repo, &root, feature).ok()?;
+    Some(crate::primitives::lint_markdown::feature_markdown_glob(
+        &format!("{root}/{feature}"),
+    ))
 }
 
 /// The targeted feature's `status`, read as `set-status` would find it:
@@ -823,6 +880,29 @@ mod tests {
                 ClarifyStep::Skip(STOP_BRANCH_SKIP),
                 "{step:?}"
             );
+        }
+    }
+
+    /// `/plan` lints the feature's markdown, `/specify` the spec file and
+    /// `/log` the inbox it wrote, and no other command's lint step binds a
+    /// subject this way; `/plan` alone binds one transition (022 task 71).
+    #[test]
+    fn each_command_binds_the_subject_and_transition_its_steps_name() {
+        assert_eq!(lint_subject("plan"), Some(LintSubject::FeatureMarkdown));
+        assert_eq!(lint_subject("specify"), Some(LintSubject::Spec));
+        assert_eq!(lint_subject("log"), Some(LintSubject::Inbox));
+        for command in ["analyze", "clarify", "implement", "amend", ""] {
+            assert_eq!(lint_subject(command), None, "{command}");
+        }
+        assert_eq!(
+            command_transition("plan"),
+            Some(StatusStep::Bind {
+                from: "clarified",
+                to: "planned"
+            })
+        );
+        for command in ["specify", "clarify", "implement", "log", ""] {
+            assert_eq!(command_transition(command), None, "{command}");
         }
     }
 

@@ -92,6 +92,20 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   gate writes `clarified` over a failed lint. Step 14's violations stop
   nothing. Breaking for a host that seeded `paths` for a clarify walk, which
   no longer reads them; additive: the step-11 stop.
+- **BREAKING: `ductus exec plan`, `specify` and `log` bind what their steps
+  name, which no session seeds (spec 022, task 71).** Under a session
+  `write-session` wrote, which names the target alone, `ductus exec plan`
+  halted at its step 2 with `primitive-args-mismatch` (`missing field
+  paths`), and its step 10 read the session's `from` and `to`; the
+  `plan-basic` and `specify-basic` goldens passed only because their fixture
+  sessions seeded those keys, and `specify`'s step 8 linted the fixture's
+  earlier spec, not the one the walk created. Now `plan`'s `lint-markdown`
+  steps bind the feature directory's markdown files and its step 10
+  `set-status` `clarified` → `planned`, `specify`'s step 8 the spec file of
+  the feature the walk targets, and `log`'s step 3 the inbox file its
+  `append-inbox` result names, each in place of a seeded `paths`, `from` or
+  `to`. Breaking for a host that seeded those keys for these commands,
+  which no longer reads them.
 - **BREAKING: `ductus exec clarify` asks the feature's scenario open
   questions after the spec body's (spec 046, AC33).** On a feature-targeted
   walk, step 6's `askClarifyQuestion` round trips cover `read-spec`'s

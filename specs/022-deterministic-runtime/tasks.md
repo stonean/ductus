@@ -1,5 +1,5 @@
 ---
-next-task: 72
+next-task: 73
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -54,8 +54,16 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 71. `ductus exec plan`, `specify` and `log` bind what a real session does not seed: `lint-markdown`'s paths and `plan`'s transition
 
-- [ ] `runtime/src/interpreter/mod.rs`: under a session `write-session` wrote, which names the target alone, `ductus exec plan` halts at step 2 with `primitive-args-mismatch` (`missing field paths`): probed in a scratch clone on a `clarified` spec. `framework/commands/plan.md` steps 2 and 11 lint the feature directory's markdown files, `specify.md` step 8 the new spec file and `log.md` step 3 the inbox file its step 2 wrote, and the `plan-basic` and `specify-basic` goldens pass only because their fixture sessions seed `paths`, which `write-session` never writes, where `derive_analyze_seeds` derives `/analyze`'s (spec 060). Found while implementing task 69; `specify` step 8 and `log` step 3, not probed, are checked and fixed with it
-- [ ] `plan.md` step 10's `set-status` binds `clarified` → `planned` itself, never the session's `from` and `to`, which the `plan-basic` fixture session seeds and a real session does not, task 66's defect class: checked and, if it reads them, fixed here
-- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk of each command under a session naming only its target binds each `lint-markdown` step's subject, and `plan` writes `planned` at step 10; the `plan-basic` and `specify-basic` fixture sessions stop seeding `paths`, `from` and `to`, and their goldens are re-blessed alone
+- [x] `runtime/src/interpreter/mod.rs`: under a session `write-session` wrote, which names the target alone, `ductus exec plan` halts at step 2 with `primitive-args-mismatch` (`missing field paths`): probed in a scratch clone on a `clarified` spec. `framework/commands/plan.md` steps 2 and 11 lint the feature directory's markdown files, `specify.md` step 8 the new spec file and `log.md` step 3 the inbox file its step 2 wrote, and the `plan-basic` and `specify-basic` goldens pass only because their fixture sessions seed `paths`, which `write-session` never writes, where `derive_analyze_seeds` derives `/analyze`'s (spec 060). Found while implementing task 69; `specify` step 8 and `log` step 3, not probed, are checked and fixed with it
+- [x] `plan.md` step 10's `set-status` binds `clarified` → `planned` itself, never the session's `from` and `to`, which the `plan-basic` fixture session seeds and a real session does not, task 66's defect class: checked and, if it reads them, fixed here
+- [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk of each command under a session naming only its target binds each `lint-markdown` step's subject, and `plan` writes `planned` at step 10; the `plan-basic` and `specify-basic` fixture sessions stop seeding `paths`, `from` and `to`, and their goldens are re-blessed alone
 
 - **Done when**: `ductus exec plan`, `specify` and `log` walk past each `lint-markdown` step under a session `write-session` wrote, `plan` writes `clarified` → `planned` with no session `from` or `to`, and the tests above pass and fail with their behavior removed
+
+## 72. A step that names a primitive it does not invoke dispatches it: `ductus exec log` appends its item twice
+
+- [ ] `framework/commands/log.md` step 4, its report, names `append-inbox`'s `item-count` result in backticks, and spec 022's procedure convention makes a backticked primitive name a call, so `ductus exec log` dispatches `append-inbox` again at step 4 and the inbox holds the item twice: probed through the release binary in a scratch clone once task 71 let the walk past step 3, where it had halted. Found while implementing task 71; `framework/commands/fold.md` steps 2 (`resolve-feature`) and 14 (`rewrite-spec-links`, in its report step) are the only other steps whose prose names a primitive it never invokes, and each is checked here and, where the dispatch is not the step's, fixed
+- [ ] A test holds every command source to the convention, so a step whose prose names a primitive it does not invoke fails it rather than dispatching under `ductus exec`
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk of the real `log.md` appends its item once
+
+- **Done when**: no command source's step dispatches a primitive its prose does not invoke, `ductus exec log` appends its item once, and the tests above pass and fail with their behavior removed

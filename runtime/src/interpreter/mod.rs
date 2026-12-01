@@ -54,10 +54,11 @@
 //! before `/implement`'s step 1 a spec that is `draft`, `clarified` or
 //! `done`, which step 4 stops on, a `/clarify` branch that stops after its
 //! step 6, and a lint at `/clarify`'s step 11 that is not clean. Under
-//! `/implement` and `/clarify` each `set-status` step binds its own
-//! transition, each `/clarify` `lint-markdown` step the file it lints, and a
-//! `/clarify` walk dispatches only the steps its branch and target walk. The
-//! module [`stops`] states the rules (022 tasks 66, 67, 69 and 70).
+//! `/implement`, `/clarify` and `/plan` each `set-status` step binds its own
+//! transition, under `/clarify`, `/plan`, `/specify` and `/log` each
+//! `lint-markdown` step the file it lints, none of which a session seeds, and
+//! a `/clarify` walk dispatches only the steps its branch and target walk.
+//! The module [`stops`] states the rules (022 tasks 66, 67, 69, 70 and 71).
 //!
 //! At the end of the procedure the walker emits `complete`. Operational
 //! errors halt the walk and emit an `error` envelope before returning.
@@ -156,6 +157,9 @@ pub struct Walker<'a, R: BufRead, W: Write> {
     /// A `/clarify` walk's target and branch ([`stops`]); `None` for every
     /// other command.
     clarify: Option<ClarifyWalk>,
+    /// The inbox file the walk's last `append-inbox` result says it wrote,
+    /// which `/log`'s lint step lints (022 task 71); `None` until one has.
+    inbox_written: Option<String>,
 }
 
 /// What a `/clarify` walk knows of its branches (022 task 69; [`stops`]).
@@ -231,6 +235,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             gate_confirmed: false,
             command_file: format!("framework/commands/{}.md", procedure.command),
             clarify,
+            inbox_written: None,
         })
     }
 
@@ -289,6 +294,18 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                     });
                 }
                 stops::ClarifyStep::Lint(subject) => lint_paths = self.lint_subject(subject),
+            }
+        } else if let Step::Primitive { name, .. } = step {
+            // Another command's `lint-markdown` and `set-status` steps bind
+            // what their prose names, which a session never seeds (022 task
+            // 71; [`stops`]).
+            if name == "lint-markdown"
+                && let Some(subject) = stops::lint_subject(&self.procedure.command)
+            {
+                lint_paths = self.lint_subject(subject);
+            }
+            if name == "set-status" {
+                bound = stops::command_transition(&self.procedure.command);
             }
         }
         // Gate convention (see the module docs): a `gate-confirm` primitive
@@ -363,6 +380,14 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         }
         for line in session_report_lines(name, &result) {
             self.emit_progress(line, Some(step_label.to_owned()), Some(name.into()))?;
+        }
+        // The inbox an `append-inbox` result names, which a seeded `path`
+        // would keep out of the merged context, is the file `/log`'s lint
+        // step lints (022 task 71).
+        if name == "append-inbox"
+            && let Some(path) = result.get("path").and_then(Value::as_str)
+        {
+            self.inbox_written = Some(path.to_string());
         }
         // A feature-targeted `/clarify` walk takes its branch from step 2's
         // `read-spec` result itself, never the merged context, whose seeded
@@ -575,9 +600,9 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         self.deny_gate(&gate)
     }
 
-    /// The `paths` a `/clarify` `lint-markdown` step binds: the file its
-    /// `subject` names (022 task 70). `None` when it cannot be resolved,
-    /// which leaves the step to dispatch unbound.
+    /// The `paths` a `lint-markdown` step binds: the file, or the glob, its
+    /// `subject` names (022 tasks 70 and 71). `None` when it cannot be
+    /// resolved, which leaves the step to dispatch unbound.
     fn lint_subject(&self, subject: stops::LintSubject) -> Option<Vec<String>> {
         let file = match subject {
             stops::LintSubject::Spec => stops::targeted_spec_file(&self.repo, &self.context)?,
@@ -586,6 +611,10 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 .get("scenario-path")
                 .and_then(Value::as_str)?
                 .to_string(),
+            stops::LintSubject::FeatureMarkdown => {
+                stops::targeted_feature_markdown(&self.repo, &self.context)?
+            }
+            stops::LintSubject::Inbox => self.inbox_written.clone()?,
         };
         Some(vec![file])
     }
@@ -6677,16 +6706,21 @@ mod tests {
         );
         name_namespace(tmp.path());
         commit_all(&repository, "begin");
-        // The checkout's pinned markdownlint, as `implement_repo` links it, so
-        // steps 11 and 14 lint without reaching for `npx` (022 task 70).
+        // Steps 11 and 14 lint without reaching for `npx` (022 task 70).
+        link_markdownlint(tmp.path());
+        tmp
+    }
+
+    /// Link the checkout's pinned markdownlint into `repo`, as
+    /// `implement_repo` does, so a lint step runs it rather than `npx`.
+    fn link_markdownlint(repo: &Path) {
         let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
         assert!(
             modules.join(".bin/markdownlint-cli2").exists(),
             "run `npm ci` at the checkout root: this test lints with the pinned markdownlint"
         );
         #[cfg(unix)]
-        std::os::unix::fs::symlink(&modules, tmp.path().join("node_modules")).unwrap();
-        tmp
+        std::os::unix::fs::symlink(&modules, repo.join("node_modules")).unwrap();
     }
 
     /// Walk a `/clarify` procedure of `steps` over `repo`, the session
@@ -7287,6 +7321,185 @@ mod tests {
                 && violations
                     .iter()
                     .all(|v| v["path"] == "specs/007-gate/scenarios/retry.md"),
+            "{violations:?}"
+        );
+    }
+
+    // --- 022 task 71: `plan`, `specify` and `log` bind what no session seeds -
+
+    /// A repo holding feature `008-bind` at `status`, its spec clean and its
+    /// plan carrying a lint violation, linted with the pinned markdownlint.
+    fn bind_repo(status: &str) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("specs/008-bind");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("spec.md"),
+            format!("---\nstatus: {status}\ndependencies: []\n---\n\n# 008 — Bind\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("plan.md"),
+            format!("# 008 — Plan\n{LINT_VIOLATION}"),
+        )
+        .unwrap();
+        link_markdownlint(tmp.path());
+        tmp
+    }
+
+    /// Walk `command`'s `steps` over `repo` with `context`, reading
+    /// `responses`; the walker's context as the walk left it too.
+    fn walk_command(
+        command: &str,
+        steps: Vec<Step>,
+        repo: &Path,
+        context: Map<String, Value>,
+        responses: &str,
+    ) -> (WalkOutcome, Vec<Value>, Map<String, Value>) {
+        let procedure = Procedure {
+            command: command.into(),
+            steps,
+        };
+        let mut reader = Cursor::new(responses.to_string());
+        let mut writer: Vec<u8> = Vec::new();
+        let mut walker = Walker::new(
+            &procedure,
+            repo.to_path_buf(),
+            context,
+            &mut reader,
+            &mut writer,
+        )
+        .unwrap();
+        let outcome = walker.run().unwrap();
+        let context = std::mem::take(&mut walker.context);
+        drop(walker);
+        let envelopes = std::str::from_utf8(&writer)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        (outcome, envelopes, context)
+    }
+
+    /// The session `write-session` writes: the target alone, beside `seeds`.
+    fn target_context(seeds: &[(&str, &str)]) -> Map<String, Value> {
+        let mut context = ctx_with_feature("008-bind");
+        context.insert("path".into(), Value::String("specs/008-bind".into()));
+        for (key, value) in seeds {
+            context.insert((*key).into(), Value::String((*value).into()));
+        }
+        context
+    }
+
+    fn bind_status(repo: &Path) -> String {
+        crate::primitives::prune_tasks::read_status(
+            &repo.join("specs/008-bind"),
+            "specs",
+            "008-bind",
+        )
+        .unwrap()
+    }
+
+    /// Under a session naming its target alone, a `/plan` walk lints the
+    /// feature directory's markdown at steps 2 and 11, its violations
+    /// advisory, and, confirmed, writes `clarified` → `planned` at step 10,
+    /// never the session's `from` and `to` (022 task 71).
+    #[test]
+    fn a_plan_walk_lints_the_feature_directory_and_writes_its_own_transition() {
+        let tmp = bind_repo("clarified");
+        let lint = "Invoke `lint-markdown` against the feature directory's markdown files.";
+        let steps = vec![
+            primitive_at(2, "lint-markdown", lint),
+            prose_at(9, GATE_PROSE),
+            primitive_at(10, "set-status", "Invoke `set-status` to flip it."),
+            primitive_at(11, "lint-markdown", "Invoke `lint-markdown` a second time."),
+        ];
+        let (outcome, envelopes, context) = walk_command(
+            "plan",
+            steps,
+            tmp.path(),
+            target_context(&[("from", "draft"), ("to", "done")]),
+            &gate_response(1, true),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert_eq!(
+            dispatches(&envelopes),
+            ["lint-markdown", "set-status", "lint-markdown"],
+            "{envelopes:?}"
+        );
+        let violations = context["violations"].as_array().unwrap();
+        assert!(
+            !violations.is_empty()
+                && violations
+                    .iter()
+                    .all(|v| v["path"] == "specs/008-bind/plan.md"),
+            "{violations:?}"
+        );
+        assert_eq!(bind_status(tmp.path()), "planned");
+    }
+
+    /// A `/specify` walk's lint step lints the spec file alone, not the
+    /// feature's other files (022 task 71); that it lints the spec the walk
+    /// created is the `specify-basic` golden's, whose session seeds no
+    /// `paths`.
+    #[test]
+    fn a_specify_walk_lints_the_spec_file_alone() {
+        let tmp = bind_repo("draft");
+        let steps = vec![primitive_at(
+            8,
+            "lint-markdown",
+            "Invoke `lint-markdown` against the new spec file.",
+        )];
+        let (outcome, envelopes, context) =
+            walk_command("specify", steps, tmp.path(), target_context(&[]), "");
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert_eq!(dispatches(&envelopes), ["lint-markdown"], "{envelopes:?}");
+        assert_eq!(context["clean"], true, "{context:?}");
+    }
+
+    /// A `/log` walk lints the inbox its `append-inbox` step reports writing,
+    /// under the configured spec root, though the session's `path` keeps the
+    /// result's out of the merged context (022 task 71).
+    #[test]
+    fn a_log_walk_lints_the_inbox_its_append_wrote() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(
+            tmp.path().join(".ductus/config.toml"),
+            "[paths]\nspecs-root = \"work\"\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(tmp.path().join("work/008-bind")).unwrap();
+        std::fs::write(
+            tmp.path().join("work/inbox.md"),
+            format!("# Inbox\n{LINT_VIOLATION}"),
+        )
+        .unwrap();
+        link_markdownlint(tmp.path());
+        let steps = vec![
+            primitive_at(
+                2,
+                "append-inbox",
+                "Invoke `append-inbox` with the item text.",
+            ),
+            primitive_at(
+                3,
+                "lint-markdown",
+                "Invoke `lint-markdown` against the inbox file step 2 actually wrote.",
+            ),
+        ];
+        let (outcome, envelopes, context) = walk_command(
+            "log",
+            steps,
+            tmp.path(),
+            target_context(&[("text", "A logged item.")]),
+            "",
+        );
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        assert_eq!(context["path"], "specs/008-bind", "{context:?}");
+        let violations = context["violations"].as_array().unwrap();
+        assert!(
+            !violations.is_empty() && violations.iter().all(|v| v["path"] == "work/inbox.md"),
             "{violations:?}"
         );
     }
