@@ -12,7 +12,7 @@ When a step opens a nested ordered sub-list (`1.` → `1.1`, `1.2`), each sub-it
 
 ## Behavior
 
-A primitive named in a step's continuation content following a nested ordered list is not silently dropped. Either it is attributed to the enclosing step (so the dispatch fires where the author intended), or — when attribution is genuinely ambiguous — the parse fails with a diagnostic naming the step and the orphaned primitive, consistent with the two-primitive hard-error already in place.
+A primitive named in a step's continuation content following a nested ordered list is not silently dropped: the parse fails with `ParseError::Invalid` naming the orphaned primitive and where it sits, consistent with the two-primitive hard-error already in place, and a primitive named in the Instructions preamble, outside the step list, is a reference that does not fail it. Attributing it to the enclosing step was rejected (Resolved Questions).
 
 ## Edge Cases
 

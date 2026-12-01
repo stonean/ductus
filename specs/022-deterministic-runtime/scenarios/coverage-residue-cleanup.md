@@ -14,8 +14,8 @@ Two smaller findings from the 2026-07-11 coverage review, distinct from the new-
 
 ## Behavior
 
-- `substitute-templates` and `merge-claude-md` are either wired into a command step that genuinely needs them, or retired — removed from `TOOL_NAMES`, `PRIMITIVE_NAMES`, the interpreter dispatch, the CLI enum, `runtime-tools.txt`, the data-model, and the configure permission blocks (that registration list in reverse), so the exposed surface matches what commands actually use.
-- `clarify.md`'s exec-path scope matches its markdown-only scope: steps 7–8 either gain `llm:` markers (folding into the `askClarifyQuestion` loop) so the exec path performs the same semantic work, or the exec-path scope reduction is documented explicitly in the command and data-model so it is not a silent gap.
+- `substitute-templates` and `merge-claude-md` are retired, since no command step invokes either (Resolved Questions) — removed from `TOOL_NAMES`, `PRIMITIVE_NAMES`, the interpreter dispatch, the CLI enum, `runtime-tools.txt`, the data-model, and the configure permission blocks (that registration list in reverse), so the exposed surface matches what commands actually use.
+- `clarify.md`'s exec path no-ops steps 7–8, which carry no `llm:` marker, and that scope reduction is documented explicitly in the command's Instructions and the data model, so it is not a silent gap; the markdown-only path performs both steps in full (Resolved Questions).
 - The `merge-permissions` single-format limitation is recorded (here) as the trigger for a future per-format merge primitive if that path becomes hot — not built speculatively.
 
 ## Edge Cases
