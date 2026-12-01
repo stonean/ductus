@@ -32,7 +32,7 @@ Rejected: unioning into `open-questions`. Merging would make a spec's status con
 
 `check-review-gate` (`runtime/src/primitives/check_review_gate.rs`) already owns the pre-done gate: ordered checks, first failure wins, canonical `blocked:` message, every verdict a domain outcome rather than an error. The scenario check becomes a third `blocked-by` variant between `markdown-lint` and the `review:` block, per the spec's ordering decision.
 
-This is a strictly additive change to a closed enum and its message set — no new primitive, no new call site in `/{project}:implement` (step 11 invokes it, `framework/commands/implement.md`).
+It adds a value to `blocked-by`, a response enum the schema does not document as open (`ReviewGateBlock` in `runtime/src/schema/primitives.rs`), so `BE-COMPAT-001` classes it breaking for a consumer matching `blocked-by` against a closed set. It shipped in `ductus-v0.28.0`, a minor release, the bump `runtime/CHANGELOG.md`'s 0.27.0 entry gives a gate's new blocking outcome; those notes did not record it. No new primitive, and no new call site in `/{project}:implement` (step 11 invokes it, `framework/commands/implement.md`).
 
 ### Detection mirrors review-state drift exactly
 
