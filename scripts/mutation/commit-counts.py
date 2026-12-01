@@ -68,8 +68,8 @@ MUTATIONS = [
     (
         'M7 a spec with no window reports zero counts',
         'src/primitives/compute_review_scope.rs',
-        '    let window = if diff_base.is_empty() {\n        WindowClaims::default()',
-        '    let window = if diff_base.is_empty() {\n        WindowClaims {\n            commits: Some(WindowCommits::default()),\n            ..WindowClaims::default()\n        }',
+        '    if diff_base.is_empty() {\n        return Ok(Default::default());\n    }\n    let specs_root = &layout.specs_root;',
+        '    if diff_base.is_empty() {\n        let window = WindowClaims {\n            commits: Some(WindowCommits::default()),\n            ..WindowClaims::default()\n        };\n        return Ok((window, BTreeSet::new(), BTreeSet::new()));\n    }\n    let specs_root = &layout.specs_root;',
         'compute_review_scope::tests::a_spec_with_no_window_reports_neither_commit_count',
     ),
     (

@@ -106,8 +106,9 @@ files before and after the work is committed.
   (spec 084, AC23). A path the Affected Files of another spec at `planned` or
   `in-progress` hold, by name or by a pattern, and neither this spec's plan
   nor a commit of its own in the window does, goes to `excluded`, and its
-  deletion owes no review. Every other uncommitted path still joins, so an
-  unplanned edit stays in scope; this spec's own edit to a path only another
+  deletion owes no review; so does a path under another spec's directory,
+  whatever the plans say, as the same path committed is that spec's. Every
+  other uncommitted path still joins, so an unplanned edit stays in scope; this spec's own edit to a path only another
   open plan names joins once it is committed as this spec's.
 - **The spec's own uncommitted files enter `modified-since`** (`spec.md`,
   `tasks.md`, the `review.md` being written), as they already do once

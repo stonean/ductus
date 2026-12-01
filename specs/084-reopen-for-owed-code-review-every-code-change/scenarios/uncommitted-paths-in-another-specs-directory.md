@@ -6,7 +6,7 @@ section: "A review is owed wherever code changed"
 
 ## Context
 
-AC23 leaves an uncommitted path out of a spec's review scope only when another open spec's `plan.md` lists it under Affected Files. A spec's own directory is not among its own plan's Affected Files, so another session's uncommitted edits to its `spec.md`, `plan.md` or `tasks.md` join every other spec's scope. Seen at `8c53adc7`, when a session's uncommitted 083 edits joined 066's scope, and reproduced at `2a715b4c` in a `git clone --local` probe through the release binary: uncommitted edits to 083's `spec.md` and `tasks.md` joined 066's scope, while 083's committed `plan.md` went to `excluded`, given to 083 by the directory rule. `review-owed` stayed false, since artifacts owe no review, so such paths widen what another spec's review reads and gate nothing.
+AC23 left an uncommitted path out of a spec's review scope only when another open spec's `plan.md` listed it under Affected Files. A spec's own directory is not among its own plan's Affected Files, so another session's uncommitted edits to its `spec.md`, `plan.md` or `tasks.md` joined every other spec's scope. Seen at `8c53adc7`, when a session's uncommitted 083 edits joined 066's scope, and reproduced at `2a715b4c` in a `git clone --local` probe through the release binary: uncommitted edits to 083's `spec.md` and `tasks.md` joined 066's scope, while 083's committed `plan.md` went to `excluded`, given to 083 by the directory rule. `review-owed` stayed false, since artifacts owe no review, so such paths widen what another spec's review reads and gate nothing.
 
 ## Behavior
 

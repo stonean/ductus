@@ -6,6 +6,18 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Changed
 
+- **BREAKING: an uncommitted path under another spec's directory leaves a
+  spec's review scope (spec 084, AC23).** `compute-review-scope` lists it in
+  `excluded`, as a commit's path there is that spec's, whatever the reviewed
+  spec's plan says and at any status of the other spec, a branch-scoped
+  directory included; a directory carrying the reviewed spec's own number is
+  its own, and a spec whose directory is no feature directory's name leaves
+  nothing to another spec. Another session's uncommitted edits to its own
+  spec's files no longer join every other spec's scope. Such a path is an
+  artifact, so `review-owed` does not change; a first review still reads a
+  file there the spec's own commits changed (spec 086, AC6). No field is
+  added, removed or retyped. Breaking for a consumer reading `scope` or
+  `excluded` while another spec's directory carries uncommitted work.
 - **BREAKING: a path of a commit no spec claims goes to the one spec whose
   plan lists it (spec 083, AC17).** A commit that touches no spec directory and whose
   subject's leading `kind(scope)` names no spec gives each path it changed

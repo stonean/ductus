@@ -232,23 +232,16 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     let deleted = deleted_paths(repo, &modified_since);
 
     // Uncommitted work has no commit to attribute, so it joins whole, even on a path
-    // another spec's commit also changed, but for one another open spec's plan holds
-    // (spec 084, AC23). An untracked or staged file is part of it, as `modified_since`
-    // takes them.
-    let window = if diff_base.is_empty() {
-        WindowClaims::default()
-    } else {
-        attribute_window(
-            &project,
-            repo,
-            &layout.specs_root,
-            &args.feature,
-            &diff_base,
-            &plan_affected,
-        )?
-    };
-    let (uncommitted, elsewhere) =
-        uncommitted_work(&project, repo, &layout, &diff_base, &plan_affected, &window)?;
+    // another spec's commit also changed, but for one in another spec's directory or one
+    // another open spec's plan holds (spec 084, AC23). An untracked or staged file is part
+    // of it, as `modified_since` takes them.
+    let (window, uncommitted, elsewhere) = window_and_uncommitted(
+        &project,
+        repo,
+        (&layout, &args.feature),
+        &diff_base,
+        &plan_affected,
+    )?;
 
     let (mut scope, mut excluded) =
         split_changes(&modified_since, &deleted, &window, &uncommitted, &elsewhere);
@@ -425,7 +418,8 @@ fn paths_owing_a_review(
     uncommitted: &BTreeSet<String>,
     left_open: Vec<String>,
 ) -> Vec<String> {
-    // A deletion another open spec's plan holds is that spec's, as in the scope (AC23).
+    // An uncommitted deletion in another spec's directory or another open spec's plan
+    // holds is that spec's, as in the scope (AC23).
     let deleted: BTreeSet<String> = deleted.difference(elsewhere).cloned().collect();
     // A deletion left the scope because it cannot be read, and is still a change:
     // this spec's unless only another spec's commit made it, as the scope's own rule.
@@ -616,7 +610,8 @@ fn unreviewed_base(
 /// Only a path a commit in the walk left to another spec leaves the scope. A
 /// path the walk never met, as when `--since` names a commit off to the side of
 /// `HEAD`, was left to no other spec, so it stays and no path goes unread. An uncommitted
-/// path another open spec's plan holds, `elsewhere`, leaves too (spec 084, AC23).
+/// path in another spec's directory or another open spec's plan holds, `elsewhere`, leaves
+/// too (spec 084, AC23).
 fn split_changes(
     modified_since: &[String],
     deleted: &BTreeSet<String>,
@@ -645,19 +640,23 @@ fn split_changes(
     (scope, excluded)
 }
 
-/// The paths changed from `HEAD` to the working tree, none when there is no window, and
-/// of them those another open spec's plan holds ([`held_elsewhere`]).
-fn uncommitted_work(
+/// What the spec `feature` has of the window from `diff_base`: the paths its commits
+/// give it and leave to others ([`attribute_window`]), the paths changed from `HEAD` to
+/// the working tree, and of them those in another spec's directory
+/// ([`in_other_spec_directories`]) or another open spec's plan holds ([`held_elsewhere`]).
+/// All are empty when there is no window.
+fn window_and_uncommitted(
     project: &ProjectRepository,
     repo: &Path,
-    layout: &paths::Paths,
+    (layout, feature): (&paths::Paths, &str),
     diff_base: &str,
     plan_affected: &[String],
-    window: &WindowClaims,
-) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
+) -> Result<(WindowClaims, BTreeSet<String>, BTreeSet<String>)> {
     if diff_base.is_empty() {
         return Ok(Default::default());
     }
+    let specs_root = &layout.specs_root;
+    let window = attribute_window(project, repo, specs_root, feature, diff_base, plan_affected)?;
     let head = project
         .repository
         .head()?
@@ -665,8 +664,44 @@ fn uncommitted_work(
         .id()
         .to_string();
     let uncommitted: BTreeSet<String> = diff_since(project, &head)?.into_iter().collect();
-    let elsewhere = held_elsewhere(project, repo, layout, plan_affected, &uncommitted, window)?;
-    Ok((uncommitted, elsewhere))
+    let mut elsewhere =
+        held_elsewhere(project, repo, layout, plan_affected, &uncommitted, &window)?;
+    elsewhere.extend(in_other_spec_directories(specs_root, feature, &uncommitted));
+    Ok((window, uncommitted, elsewhere))
+}
+
+/// The uncommitted paths under another spec's directory, which leave the spec `feature`'s
+/// scope as the same paths committed are that spec's by the directory rule
+/// ([`SpecShare::split`]; spec 084, scenario `uncommitted-paths-in-another-specs-directory`):
+/// another session's work on its own spec, or this spec's own edit there, such as a
+/// signpost, which is an artifact that spec's next analysis reads. It holds whatever this
+/// spec's plan or its commits in the window say, and at any status of the other spec,
+/// though a first review still reads a file there this spec's own commits changed
+/// ([`first_review_reads`]; spec 086, AC6). A directory is a spec's when
+/// [`parse_feature_dir`] recognizes it, a branch-scoped one included, and one carrying
+/// this spec's number is this spec under another slug. A path under the spec root
+/// outside every feature directory is no spec's, so [`held_elsewhere`] decides it; and
+/// a spec whose own directory is unrecognized leaves nothing to another spec, as
+/// [`attribute_window`] does.
+fn in_other_spec_directories(
+    specs_root: &str,
+    feature: &str,
+    uncommitted: &BTreeSet<String>,
+) -> BTreeSet<String> {
+    let Some(own) = parse_feature_dir(feature) else {
+        return BTreeSet::new();
+    };
+    uncommitted
+        .iter()
+        .filter(|path| {
+            path.strip_prefix(specs_root)
+                .and_then(|rest| rest.strip_prefix('/'))
+                .and_then(|rest| rest.split_once('/'))
+                .and_then(|(directory, _)| parse_feature_dir(directory))
+                .is_some_and(|form| form != own)
+        })
+        .cloned()
+        .collect()
 }
 
 /// The uncommitted paths another open spec's plan holds, which leave this spec's scope and
@@ -4522,9 +4557,9 @@ mod tests {
         assert!(has(&theirs, "src/gen/a.rs"), "{:?}", theirs.scope);
     }
 
-    /// Every other uncommitted path joins whole (066's scenario
-    /// `review-scope-includes-uncommitted-work`): one no plan holds, one this spec's
-    /// own plan holds too, and one only a `done` spec's plan holds.
+    /// Every other uncommitted path outside another spec's directory joins whole (066's
+    /// scenario `review-scope-includes-uncommitted-work`): one no plan holds, one this
+    /// spec's own plan holds too, and one only a `done` spec's plan holds.
     #[test]
     fn an_uncommitted_path_no_other_open_plan_holds_alone_joins_and_owes_a_review() {
         let (tmp, repo) = reviewed_beside(&["src/shared.rs"], &["src/shared.rs", "src/theirs.rs"]);
@@ -4581,6 +4616,119 @@ mod tests {
         assert!(has(&scope, "src/shared.rs"), "{:?}", scope.scope);
         assert!(!scope.excluded.contains("src/shared.rs"));
         assert!(scope.review_owed);
+    }
+
+    /// An uncommitted path under another spec's directory leaves this spec's scope for
+    /// `excluded`, as the same path committed is that spec's by the directory rule (spec
+    /// 084, scenario `uncommitted-paths-in-another-specs-directory`): under a `done` spec,
+    /// which no plan rule reaches, one this spec's own plan names, an edit on top of that
+    /// spec's committed change, a new file, and a branch-scoped spec's. This spec's own
+    /// directory, and a spec-root file in no feature directory, still join.
+    #[test]
+    fn an_uncommitted_path_in_another_specs_directory_leaves_the_scope() {
+        let (tmp, repo) = reviewed_beside(&["specs/002-y/plan.md"], &[]);
+        write(&tmp.path().join("specs/002-y/spec.md"), &spec("done"));
+        commit_all(&repo, "status(002): done");
+        change(
+            &tmp,
+            &repo,
+            "specs/002-y/tasks.md",
+            "tasks(002): its own work",
+        );
+        write(
+            &tmp.path().join("specs/002-y/spec.md"),
+            &format!("{}\nEdited.\n", spec("done")),
+        );
+        write(&tmp.path().join("specs/abc.1-z/spec.md"), &spec("draft"));
+        let theirs = [
+            "specs/002-y/spec.md",
+            "specs/002-y/plan.md",
+            "specs/002-y/tasks.md",
+            "specs/002-y/scenarios/new.md",
+            "specs/abc.1-z/spec.md",
+        ];
+        for path in &theirs[1..4] {
+            write(&tmp.path().join(path), "Edited.\n");
+        }
+        let ours = ["specs/001-x/tasks.md", "specs/inbox.md"];
+        for path in ours {
+            write(&tmp.path().join(path), "Edited.\n");
+        }
+
+        let scope = x(&tmp);
+        for path in theirs {
+            assert!(!has(&scope, path), "{path}: {:?}", scope.scope);
+            assert!(
+                scope.excluded.contains(path),
+                "{path}: {:?}",
+                scope.excluded
+            );
+        }
+        for path in ours {
+            assert!(has(&scope, path), "{path}: {:?}", scope.scope);
+            assert!(
+                !scope.excluded.contains(path),
+                "{path}: {:?}",
+                scope.excluded
+            );
+        }
+        assert!(!scope.review_owed, "{:?}", scope.owed_by);
+    }
+
+    /// A first review, which also reads its plan's entries beyond the window, still leaves
+    /// out an uncommitted path in another spec's directory its plan names. A file there
+    /// this spec's own commit changed, the seed, which names no spec and gives 001 what its
+    /// plan lists, is still read, as a first review reads each file its commits changed
+    /// (spec 086, AC6).
+    #[test]
+    fn a_first_review_leaves_out_an_uncommitted_path_in_another_specs_directory() {
+        let (tmp, _repo, _) = two_specs(&["specs/002-y/plan.md", "specs/002-y/tasks.md"], &[]);
+        let (owned, theirs) = ("specs/002-y/plan.md", "specs/002-y/tasks.md");
+        for path in [owned, theirs] {
+            write(&tmp.path().join(path), "Edited.\n");
+        }
+
+        let scope = x(&tmp);
+        assert!(scope.ownership.is_some(), "a first review");
+        assert!(!has(&scope, theirs), "{:?}", scope.scope);
+        assert!(scope.excluded.contains(theirs), "{:?}", scope.excluded);
+        assert!(has(&scope, owned), "{:?}", scope.scope);
+    }
+
+    /// A directory carrying this spec's number is this spec under another slug, so its
+    /// uncommitted work joins: the form decides, never the slug.
+    #[test]
+    fn an_uncommitted_path_under_this_specs_number_and_another_slug_joins() {
+        let (tmp, _repo) = reviewed_beside(&[], &[]);
+        write(&tmp.path().join("specs/001-renamed/notes.md"), "Notes.\n");
+
+        let scope = x(&tmp);
+        assert!(
+            has(&scope, "specs/001-renamed/notes.md"),
+            "{:?}",
+            scope.scope
+        );
+        assert!(scope.excluded.is_empty(), "{:?}", scope.excluded);
+    }
+
+    /// A spec whose directory `parse_feature_dir` does not recognize leaves nothing to
+    /// another spec, its uncommitted work included, as `attribute_window` leaves it nothing.
+    #[test]
+    fn an_unrecognized_specs_uncommitted_work_in_another_specs_directory_joins() {
+        let (tmp, repo, _) = two_specs(&[], &[]);
+        write(&tmp.path().join("specs/notes/spec.md"), &spec("planned"));
+        commit_all(&repo, "chore: notes planned");
+        write(
+            &tmp.path().join("specs/notes/spec.md"),
+            &spec("in-progress"),
+        );
+        commit_all(&repo, "chore: notes in progress");
+        write(&tmp.path().join("specs/002-y/tasks.md"), "Edited.\n");
+
+        let scope = compute(&args("notes", None), tmp.path()).unwrap();
+        assert!(!scope.diff_base.is_empty(), "a window");
+        assert!(has(&scope, "specs/002-y/tasks.md"), "{:?}", scope.scope);
+        assert!(scope.excluded.is_empty(), "{:?}", scope.excluded);
     }
 
     /// A `spec.md` that is a link leaving the project is never read, so its spec holds
@@ -5826,7 +5974,7 @@ mod tests {
 
     /// Another spec's directory is that spec's change, whether a multi-spec commit
     /// or uncommitted work put it in the window: a named commit leaves the path to that
-    /// spec (spec 081), and uncommitted work keeps it in scope.
+    /// spec (spec 081), and uncommitted work there leaves too (spec 084, AC23).
     #[test]
     fn a_path_in_another_specs_directory_owes_no_review() {
         for edit in ["specs/002-y/analysis.md", "specs/002-y/scenarios/z.md"] {
