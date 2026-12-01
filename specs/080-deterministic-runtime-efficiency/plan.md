@@ -314,7 +314,7 @@ It runs one round after the view, the hook and tool loading land. That round rec
 
 ## Open Questions Resolved
 
-- **`ductus exec` passes no per-step arguments.** The status path is the argument-free `render-status`, not a `dashboard` flag.
+- **`ductus exec` reads no argument from a step's text, and derives none for `dashboard`.** The status path is the argument-free `render-status`, not a `dashboard` flag.
 - **The batched-load line must not backtick primitive names where the walker reads them.** The line sits in the Instructions preamble. Its one code span is `select:mcp__ductus__…`, which is no registry name, and the AC29 test checks that the generated copy parses to the source's `Procedure`.
 
 ## Cross-spec impact

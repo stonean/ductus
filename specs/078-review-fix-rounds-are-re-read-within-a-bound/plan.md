@@ -52,7 +52,7 @@ The change is **breaking** under `BE-COMPAT-001` in two places: `check-review-ga
 
 ### The exec path makes no round
 
-`ductus exec` dispatches each backticked primitive with no per-step arguments (AGENTS.md, Workflow: a primitive is backticked in an `## Instructions` step only when the walker can supply its arguments), and the loop's primitives need a base, so the loop step names them unbackticked behind `<!-- audit:ignore-promotion -->`. The walker no-ops step 10's fixes (`framework/commands/review.md` step 12, its last sentence), so an exec run has no round, passes no `fix-rounds`, and its record carries no loop field.
+`ductus exec` reads no argument from a step's text, binding only what the walk's context holds and what it derives for the steps it knows, and a step backticks a primitive only when the walker can supply its arguments (`.ductus/docs/agents/developing-ductus.md`, Editing a command's steps); the loop's primitives need a base, so the loop step names them unbackticked behind `<!-- audit:ignore-promotion -->`. The walker no-ops step 10's fixes (`framework/commands/review.md` step 12, its last sentence), so an exec run has no round, passes no `fix-rounds`, and its record carries no loop field.
 
 ### Every agent gets the same procedure
 
