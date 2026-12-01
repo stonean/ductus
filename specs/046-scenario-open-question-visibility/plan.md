@@ -32,7 +32,7 @@ Rejected: unioning into `open-questions`. Merging would make a spec's status con
 
 `check-review-gate` (`runtime/src/primitives/check_review_gate.rs`) already owns the pre-done gate: ordered checks, first failure wins, canonical `blocked:` message, every verdict a domain outcome rather than an error. The scenario check becomes a third `blocked-by` variant between `markdown-lint` and the `review:` block, per the spec's ordering decision.
 
-It adds a value to `blocked-by`, a response enum the schema does not document as open (`ReviewGateBlock` in `runtime/src/schema/primitives.rs`), so `BE-COMPAT-001` classes it breaking for a consumer matching `blocked-by` against a closed set. The runtime is within major version zero (pre-1.0), so a breaking change ships in a minor bump: this one shipped in `ductus-v0.28.0`, the bump `runtime/CHANGELOG.md`'s 0.27.0 entry gives a gate's new blocking outcome, though those notes did not record it. No new primitive, and no new call site in `/{project}:implement` (step 11 invokes it, `framework/commands/implement.md`).
+It adds a value to `blocked-by`, a response enum the schema does not document as open (`ReviewGateBlock` in `runtime/src/schema/primitives.rs`), so `BE-COMPAT-001` classes it breaking for a consumer matching `blocked-by` against a closed set. The runtime is within major version zero (pre-1.0, by `runtime/Cargo.toml`'s `version`), so a breaking change ships in a minor bump: this one shipped in `ductus-v0.28.0`, the bump `runtime/CHANGELOG.md`'s 0.27.0 entry gives a gate's new blocking outcome, though those notes did not record it. No new primitive, and no new call site in `/{project}:implement` (step 11 invokes it, `framework/commands/implement.md`).
 
 ### Detection mirrors review-state drift exactly
 
@@ -53,7 +53,7 @@ AC33 replaced the former AC3, which held resolution to the scenario-targeted bra
 - **No `cross-spec-impact:` entry**: the exec walker is 022's surface, and 022's scenarios already link here (`specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md` among them), so an entry would read discharged at once and hold nothing; correcting that scenario records the change in 022 instead, and 009's spec (§Resolved Questions) and plan say the same.
 - **Cost.** One `askClarifyQuestion` round trip per scenario question, the same per question as a body question's; no primitive call is added, since step 2's `read-spec` already returns the field.
 
-**`BE-COMPAT-001`**, within major version zero: breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`. The runtime is pre-1.0, so it ships in the next minor bump, recorded under `runtime/CHANGELOG.md`'s `[Unreleased]`.
+**`BE-COMPAT-001`**, within major version zero: breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`. The runtime is pre-1.0 (`runtime/Cargo.toml`'s `version`), so it ships in the next minor bump, recorded under `runtime/CHANGELOG.md`'s `[Unreleased]`.
 
 ### No `data-model.md` for this feature
 
