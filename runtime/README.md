@@ -33,7 +33,7 @@ The runtime expects to be invoked from a ductus-adopting repository — one with
 | `llm-response` | host → runtime | request-id correlating an open `llm-request` |
 | `gate-confirm` | runtime → host | Named gate plus prompt to surface to the user |
 | `gate-response` | host → runtime | request-id and the user's `confirmed: bool` decision |
-| `complete` | runtime → host | Procedure finished cleanly; carries the runtime version |
+| `complete` | runtime → host | Procedure finished cleanly, or a stop ended it with `halted` in its result (the data model's **Stops** paragraph); carries the runtime version |
 | `error` | runtime → host | Procedure halted on operational failure; halts the walk |
 
 See [022's data model](https://github.com/stonean/ductus/blob/main/specs/022-deterministic-runtime/data-model.md) for the envelope shapes and the core primitive schemas; the audit-record and completion-gate primitives are in [066's](https://github.com/stonean/ductus/blob/main/specs/066-audit-records-and-the-completion-gate/data-model.md), and the analyze and audit checks in [067's](https://github.com/stonean/ductus/blob/main/specs/067-analyze-and-audit-checks/data-model.md).
