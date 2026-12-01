@@ -397,14 +397,7 @@ pub(crate) fn compute(args: &CheckArtifactsArgs, repo: &Path) -> Result<Checked>
         &spec_path,
         repo,
     );
-    check_scenario_open_questions(
-        &mut findings,
-        &mut skipped,
-        &feature_dir,
-        &spec,
-        &spec_path,
-        repo,
-    );
+    check_scenario_open_questions(&mut findings, &mut skipped, &spec, &spec_path, repo);
     check_text_families(
         &mut findings,
         &mut skipped,
@@ -1313,7 +1306,6 @@ fn check_unticked_criteria(
 fn check_scenario_open_questions(
     findings: &mut Vec<ArtifactFinding>,
     skipped: &mut Vec<SkippedTarget>,
-    feature_dir: &Path,
     spec: &read_spec::SpecRead,
     spec_path: &Path,
     repo: &Path,
@@ -1323,17 +1315,16 @@ fn check_scenario_open_questions(
     // as a finding and not as silence. It is not a defect — nothing can be
     // proven about a file that will not parse — but a zero-finding result
     // over a subject the family never read would be indistinguishable from a
-    // fully-examined clean one (QUAL-CLAIM-001).
-    for slug in &spec.scenario_files_unreadable {
+    // fully-examined clean one (QUAL-CLAIM-001). Each is recorded at the
+    // path the scan read, the listed file or the `scenarios/` directory, never
+    // one rebuilt from its slug (spec 046, task 12).
+    for target in &spec.scenario_unreadable_paths {
         record_unreadable_artifact(
             findings,
             skipped,
             "scenario-open-questions",
             status,
-            rel_path(
-                &feature_dir.join("scenarios").join(format!("{slug}.md")),
-                repo,
-            ),
+            rel_path(target, repo),
         );
     }
     let questions = &spec.scenario_open_questions;
@@ -4864,6 +4855,62 @@ mod tests {
                 .iter()
                 .any(|s| s.reason == "artifact-unreadable")
         );
+    }
+
+    /// The paths `scenario-open-questions` records as unreadable, in order.
+    fn unreadable_scenario_paths(skipped: &[SkippedTarget]) -> Vec<String> {
+        skipped
+            .iter()
+            .filter(|s| s.family == "scenario-open-questions" && s.reason == "artifact-unreadable")
+            .map(|s| s.path.clone())
+            .collect()
+    }
+
+    /// An unreadable scenario is recorded at the file the shared listing
+    /// named, its extension's case included, never at one rebuilt from its
+    /// slug (spec 046, task 12).
+    #[test]
+    fn an_unreadable_scenario_is_recorded_at_its_listed_name() {
+        let tmp = tempdir().unwrap();
+        seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
+        fs::write(
+            tmp.path()
+                .join(format!("specs/{FEATURE}/scenarios/Broken.MD")),
+            [0xff, 0xfe, 0xfd],
+        )
+        .unwrap();
+        let result = run(&args(), tmp.path()).unwrap();
+        assert_eq!(
+            unreadable_scenario_paths(&result.skipped),
+            [format!("specs/{FEATURE}/scenarios/Broken.MD")],
+            "{:?}",
+            result.skipped
+        );
+    }
+
+    /// A `scenarios/` that refuses a listing is recorded as the directory
+    /// itself, never as a file under it (spec 046, task 12).
+    #[cfg(unix)]
+    #[test]
+    fn a_scenarios_directory_that_refuses_a_listing_is_recorded_as_itself() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempdir().unwrap();
+        seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
+        let dir = tmp.path().join(format!("specs/{FEATURE}/scenarios"));
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o000)).unwrap();
+        // A privileged user (a root CI container) lists it anyway: nothing to prove.
+        let lists = fs::read_dir(&dir).is_ok();
+        let result = run(&args(), tmp.path());
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        if !lists {
+            let result = result.unwrap();
+            assert_eq!(
+                unreadable_scenario_paths(&result.skipped),
+                [format!("specs/{FEATURE}/scenarios")],
+                "{:?}",
+                result.skipped
+            );
+        }
     }
 
     #[test]

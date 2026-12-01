@@ -1,5 +1,5 @@
 ---
-next-task: 12
+next-task: 13
 ---
 
 # 046 — Scenario open-question visibility Tasks
@@ -21,3 +21,10 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [x] `runtime/src/interpreter/mod.rs` — `ductus exec clarify` dispatches step 3's recovery-branch `set-status` whatever the spec's status: probed on scratch `draft`, `in-progress` and `done` specs with no body question and one scenario question, each walk halted at step 3 with `primitive-args-mismatch` (`missing field from`) before step 6 asked anything, and a session seeded with `from`/`to` would have the step write that status before any question is asked. `framework/commands/clarify.md` step 3 runs only on the recovery branch, and step 13 binds `draft` → `clarified`. This is 022 task 66's defect class (each `set-status` step binds the session's one `from` and `to`) on `/clarify`, in 022's exec walker. Found while implementing task 10. — deferred to `specs/022-deterministic-runtime/tasks.md` task 69, reopening 022 `done` → `in-progress` (the agent's recommendation, adopted by the operator, 2026-11-30)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 12. check-artifacts records the path of the scenario file or directory it could not read (QUAL-GROUND-001)
+
+- [x] `runtime/src/primitives/read_spec.rs` and `runtime/src/primitives/check_artifacts.rs`: `check_scenario_open_questions` rebuilds each unreadable scenario's path as `scenarios/{slug}.md` from `SpecRead`'s unreadable list, which holds `scenarios/` itself when the directory refuses a listing and the stem of a file the shared listing accepts with an `.MD` extension or a leading dot, so the recorded target can be `scenarios/scenarios/.md`, or `Foo.md` for an unreadable `Foo.MD`. `SpecRead` carries each unreadable entry's path, the listed file or the directory, and the family records that path; the public `read-spec` result is unchanged. Found during 046's review, fixed in 046 (the agent's recommendation, adopted by the operator, 2026-12-01)
+- [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): an unreadable `Foo.MD` is recorded at `scenarios/Foo.MD`, and a `scenarios/` that refuses a listing at the directory itself
+
+- **Done when**: check-artifacts records the path of the scenario file or directory that could not be read, never one rebuilt from the slug, and the tests pass and fail with their behavior removed

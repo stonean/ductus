@@ -66,6 +66,13 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Fixed
 
+- **`check-artifacts` names the scenario file or directory it could not read
+  (spec 046, task 12).** The `scenario-open-questions` family recorded an
+  unreadable scenario at `scenarios/{slug}.md`, rebuilt from `read-spec`'s
+  slug, so a `scenarios/` that refused a listing was recorded as
+  `scenarios/scenarios/.md`, and an unreadable `Foo.MD` as `Foo.md`. It now
+  records the path the scan read: the listed file, its extension's case
+  included, or the directory itself.
 - **`check-orphaned-references` no longer reports an absent parts directory
   named itself (spec 087's AC22; the exemption is the agent's recommendation,
   adopted by the operator, 2026-11-30).** The `ductus:memory-routing` block

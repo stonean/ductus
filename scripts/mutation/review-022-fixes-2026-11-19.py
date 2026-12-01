@@ -26,7 +26,7 @@ MUTATIONS = [
     (
         'M1 a scenarios directory that refuses a listing is read as zero scenarios',
         'src/primitives/read_spec.rs',
-        '        && err.kind() != std::io::ErrorKind::NotFound\n    {\n        unreadable.push("scenarios/".to_string());\n    }\n',
+        '        && err.kind() != std::io::ErrorKind::NotFound\n    {\n        unreadable.push("scenarios/".to_string());\n        unreadable_paths.push(scenarios_dir.clone());\n    }\n',
         '    {\n        let _ = err;\n    }\n',
         'read_spec::tests::a_scenarios_directory_that_refuses_a_listing_is_reported_not_read_as_clean',
     ),

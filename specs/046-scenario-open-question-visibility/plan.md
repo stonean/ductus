@@ -77,7 +77,10 @@ Authored under this spec:
 | `runtime/src/interpreter/payload.rs` | Modify | A scenario question's request names its file |
 | `runtime/src/schema/extensions.rs` | Modify | `ClarifyQuestion.scenario-path` |
 | `runtime/src/schema/primitives.rs` | Modify | `ScenarioOpenQuestion.file`, the listed name a scenario question's path is built from |
-| `runtime/src/primitives/read_spec.rs` | Modify | Each scenario question carries its listed file name |
+| `runtime/src/primitives/read_spec.rs` | Modify | Each scenario question carries its listed file name, and each unreadable entry its path |
+| `runtime/src/primitives/check_artifacts.rs` | Modify | An unreadable scenario is recorded at the path the scan read |
+| `scripts/mutation/unreadable-scenario-paths-046.py` | Create | Mutations proving the recorded path |
+| `scripts/mutation/review-022-fixes-2026-11-19.py` | Modify | Its M1 re-anchored on the scan's new line |
 | `runtime/src/primitives/check_review_gate.rs` | Modify | Its doc comment names both clarify routes |
 | `runtime/CHANGELOG.md` | Modify | The protocol change |
 | `scripts/mutation/clarify-scenario-questions-046.py` | Create | Mutations proving the fan-out and the scenario path |

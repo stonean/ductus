@@ -75,6 +75,10 @@ pub(crate) struct SpecRead {
     pub(crate) open_questions: Vec<OpenQuestion>,
     pub(crate) scenario_open_questions: Vec<ScenarioOpenQuestion>,
     pub(crate) scenario_files_unreadable: Vec<String>,
+    /// The path of each entry in `scenario_files_unreadable`, in its order
+    /// ([`ScenarioQuestionScan::unreadable_paths`]), for `check-artifacts`
+    /// to record; `read-spec`'s result does not carry it.
+    pub(crate) scenario_unreadable_paths: Vec<std::path::PathBuf>,
     pub(crate) path: String,
 }
 
@@ -139,6 +143,7 @@ pub(crate) fn read_checked_unlinked(
     let scan = collect_scenario_open_questions_unlinked(&feature_dir, covered);
     let scenario_open_questions = scan.questions;
     let scenario_files_unreadable = scan.unreadable;
+    let scenario_unreadable_paths = scan.unreadable_paths;
 
     // The review record, from the artifact that owns it (spec 057), for
     // `check-artifacts`' drift family; absent and unreadable both collapse to
@@ -160,6 +165,7 @@ pub(crate) fn read_checked_unlinked(
         open_questions,
         scenario_open_questions,
         scenario_files_unreadable,
+        scenario_unreadable_paths,
         path: rel_path(&spec_path, repo),
     })
 }
@@ -207,10 +213,12 @@ fn collect_scenario_open_questions_unlinked(
         return ScenarioQuestionScan {
             questions: Vec::new(),
             unreadable: Vec::new(),
+            unreadable_paths: Vec::new(),
         };
     }
     let mut out = Vec::new();
     let mut unreadable = Vec::new();
+    let mut unreadable_paths = Vec::new();
     // `list_scenario_files` reads a directory it cannot open as an empty one,
     // so a `scenarios/` that exists and refuses a listing would report zero
     // questions and zero unreadable (`QUAL-CLAIM-001`): name it. An absent
@@ -219,6 +227,7 @@ fn collect_scenario_open_questions_unlinked(
         && err.kind() != std::io::ErrorKind::NotFound
     {
         unreadable.push("scenarios/".to_string());
+        unreadable_paths.push(scenarios_dir.clone());
     }
     for name in list_scenario_files(&scenarios_dir) {
         let scenario_path = scenarios_dir.join(&name);
@@ -233,6 +242,7 @@ fn collect_scenario_open_questions_unlinked(
                     .unwrap_or(name.as_str())
                     .to_string(),
             );
+            unreadable_paths.push(scenario_path);
             continue;
         };
         // A scenario normally carries `section:` frontmatter, but a
@@ -259,6 +269,7 @@ fn collect_scenario_open_questions_unlinked(
     ScenarioQuestionScan {
         questions: out,
         unreadable,
+        unreadable_paths,
     }
 }
 
@@ -277,6 +288,11 @@ pub(crate) struct ScenarioQuestionScan {
     /// itself when the directory refuses a listing. Never blocking — an
     /// unknown is not a defect — but always reported.
     pub(crate) unreadable: Vec<String>,
+    /// The path of each entry in `unreadable`, in its order: the scenario
+    /// file as the shared listing named it, or the `scenarios/` directory
+    /// itself, so a reader that records the target names what could not be
+    /// read rather than rebuilding it from the slug (spec 046, task 12).
+    pub(crate) unreadable_paths: Vec<std::path::PathBuf>,
 }
 
 /// The distinct scenario slugs carrying questions, in the order they
