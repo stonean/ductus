@@ -94,7 +94,7 @@ This spec adds no `data-model.md`: each shape belongs to the primitive's owner. 
 
 ## Trade-offs
 
-- **Measuring project files in `/clarify` and `/plan`** was rejected. The spec places the check in the hook, `/analyze` and `/target`, and neither command reads those files.
+- **Measuring project files in `/clarify` and `/plan`** was rejected. The spec places the check in the hook, `/analyze` and `/target`; `/clarify` reads none of those files, and `/plan` reads `specs/system.md` and its parts for their content (`framework/reference/plan.md`, its cross-spec context checklist), never their size.
 - **A separate, unbackticked `/analyze` step for project files** was rejected. The exec path would never run it, while seeding keeps one call and one decision match.
 - **Replacing `scripts/lint-governing-size.sh`** with the staged mode was rejected. It holds the constitution, which is no project file, to a hard ceiling, and 072 owns it.
 - **Measuring shared constitutions in `check-artifact-size`** was rejected. They live outside the project and its index, and `/target` already resolves them through `resolve-constitutions`.
