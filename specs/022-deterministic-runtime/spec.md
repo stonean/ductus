@@ -132,13 +132,13 @@ Invoked as `ductus exec <command> [args...]`. The agent host spawns the runtime 
 
 Stderr is reserved for human-readable logs.
 
-This surface drives the entire procedure end-to-end from the runtime, bypassing the LLM's orchestration loop. Wall-clock improvement is expected to be dramatic — minutes to seconds for `/ductus:analyze`, on the Motivation's figures, which are unmeasured here — because the LLM is invoked only at named extension points for genuine semantic work. Adopting this surface is opt-in per-host: each integrating host implements the JSON message protocol (~few hundred lines of code). No shipped host drives it yet: Claude Code and Pi reach the runtime through `ductus mcp`, and the protocol is documented in this spec's `data-model.md` for an integrator.
+This surface drives the entire procedure end-to-end from the runtime, bypassing the LLM's orchestration loop. Wall-clock improvement is expected to be dramatic — minutes to seconds for `/ductus:analyze`, on the Motivation's figures, which are unmeasured here — because the LLM is invoked only at named extension points for genuine semantic work. Adopting this surface is opt-in per-host: each integrating host implements the JSON message protocol (~few hundred lines of code). No shipped host drives it yet: Claude Code and Pi reach the runtime through `ductus mcp` (`.mcp.json` runs it, and `.pi/extensions/ductus.ts` spawns it with `mcp`), and the protocol is documented in this spec's `data-model.md` for an integrator.
 
 ### Surface choice by adopter
 
 - **Before the MCP server is registered**: the CLI. Since `048-govern-acquired-runtime` every bootstrapped project has the runtime, acquired into a ductus-owned store rather than found on `PATH`, so between acquisition and the restart that registers the server a host runs `ductus <name>`.
 - **An MCP-only host**: uses the MCP surface. Fast primitives, LLM orchestrates. No host-side integration code.
-- **A JSON-protocol-integrated host**: uses the subprocess interpreter surface for slash commands, and may also call primitives directly via MCP. No shipped host is one yet.
+- **A JSON-protocol-integrated host**: uses the subprocess interpreter surface for slash commands, and may also call primitives directly via MCP. No shipped host is one yet, Claude Code and Pi using the MCP surface (`.mcp.json`, `.pi/extensions/ductus.ts`).
 
 ## LLM extension points
 
@@ -230,7 +230,7 @@ Stable relationships post-rewrite:
 
 - **The two frontmatter derivations are primitives, not scripts.** `dependencies:` and `references:` are derived by `derive-dependencies` and `derive-references`, which replaced `.ductus/scripts/gen-spec-deps.sh`, `gen-cross-service-refs.sh` and their shared `lib/specs-root.sh` (067's `adopter-generator-promotion`). "No LLM in the loop" never disqualified them: §runtime-boundary's eligibility criteria require **determinism**, and criterion 2(b) names "a bash script the framework invokes (pre-commit hooks, generators, CI)" as *currently mechanical*, which is the eligible case.
 - **`run-generator`** invokes a *project-owned* generator from a procedure — in this repository, `/{project}:analyze` runs `scripts/gen-help-tables.sh` through it — with `--dry-run` hardcoded so a host's call can never write; the host runs it through the CLI, since the walker binds no `script` (task 45).
-- **`lint-frontmatter.sh`** — stays a CI lint beside the runtime's `validate-frontmatter` primitive, run by `.github/workflows/framework-checks.yml` and `scripts/audit/check-zero.sh`; no command invokes it.
+- **`lint-frontmatter.sh`** — stays a CI lint beside the runtime's `validate-frontmatter` primitive, run by `.github/workflows/framework-checks.yml` and `scripts/audit/check-zero.sh`; no command invokes it (`grep -rn lint-frontmatter framework/commands/` finds none).
 - **`lint-tool-coverage.sh`** — stays bash-only, with no runtime counterpart. It runs in `.github/workflows/framework-checks.yml` and in `scripts/audit/check-zero.sh`, where a runtime counterpart would buy nothing.
 
 ## Acceptance Criteria
