@@ -14,13 +14,13 @@ The critical path is the parser fix. Everything else reads the count the parser 
 
 ### The parser fix is a prerequisite, not a parallel task
 
-`parse_open_questions` (`runtime/src/primitives/read_spec.rs`) walks `section_lines`, which is not comment- or fence-aware; the acceptance-criteria parser (`parse_checkboxes` in `read_spec.rs`) walks `section_line_indices`, which is. Verified by scaffolding a spec from `framework/templates/spec/spec.md` and calling `read-spec`: `acceptance-criteria` returned `[]` while `open-questions` returned the template's three commented-out examples.
+`parse_open_questions` (`runtime/src/primitives/read_spec.rs`) walks `section_line_indices`, which is comment- and fence-aware, as the acceptance-criteria parser (`parse_checkboxes` in `read_spec.rs`) does. Before the fix it walked `section_lines`, which is not (`read_spec.rs` at `8c4ead71^`), as a scaffold showed against that tree: a spec from `framework/templates/spec/spec.md` read back through `read-spec` returned `[]` for `acceptance-criteria` and the template's three commented-out examples for `open-questions`.
 
-Under this feature a phantom question blocks `done`, so the fix must land before any consumer reads the count. It is task 1, and no other task starts until it is green.
+Under this feature a phantom question blocks `done`, so the fix landed before any consumer read the count, as task 1 (`8c4ead71`).
 
-The placeholder guard (`push_question` in `read_spec.rs`) widens in the same change: it currently exact-matches `*None — all resolved.*`, while `create_scenario.rs` emits `*None — captured during scenario authoring.*`. Both become members of a skip set.
+The placeholder guard (`is_placeholder_question` in `read_spec.rs`, which `push_question` calls) widened in the same change: it had exact-matched `*None — all resolved.*`, while `create_scenario.rs` emits `*None — captured during scenario authoring.*`. Both are members of its skip set.
 
-**Blast radius.** `parse_open_questions` is `pub(crate)` and shared with `append-question`'s dedup, so the fix changes both readers at once — which is the point: they must agree. Existing specs whose Open Questions sections contain no commented-out bullets see no change in reported count.
+**Blast radius.** `parse_open_questions` is `pub(crate)` and shared with `append-question`'s dedup (`runtime/src/primitives/append_question.rs`), so the fix changed both readers at once — which is the point: they must agree. A spec whose Open Questions section holds no commented-out or fenced bullet reports the same count, by construction: the change drops only those bullets.
 
 ### Scenario questions are a sibling field, never merged
 
@@ -32,28 +32,28 @@ Rejected: unioning into `open-questions`. Merging would make a spec's status con
 
 `check-review-gate` (`runtime/src/primitives/check_review_gate.rs`) already owns the pre-done gate: ordered checks, first failure wins, canonical `blocked:` message, every verdict a domain outcome rather than an error. The scenario check becomes a third `blocked-by` variant between `markdown-lint` and the `review:` block, per the spec's ordering decision.
 
-This is a strictly additive change to a closed enum and its message set — no new primitive, no new call site in `/{project}:implement` (step 13 already invokes it).
+This is a strictly additive change to a closed enum and its message set — no new primitive, no new call site in `/{project}:implement` (step 11 invokes it, `framework/commands/implement.md`).
 
 ### Detection mirrors review-state drift exactly
 
-`check-artifacts` gains a `scenario-open-questions` family alongside its existing four (`check_artifacts.rs`'s `artifact-completeness`, `task-consistency`, `scenario-consistency` and `review-state-drift` families). It is blocking on a `done` spec and advisory otherwise, and `--fix` does not revert the spec for it (spec 084; it reverted `done → in-progress` through `set-status` before): a scenario's open question reopens nothing and still holds the spec short of `done` at the gate.
+`check-artifacts` gains a `scenario-open-questions` family alongside its existing four (`check_artifacts.rs`'s `artifact-completeness`, `task-consistency`, `scenario-consistency` and `review-state-drift` families). It is blocking on a `done` spec and advisory otherwise, and `--fix` does not revert the spec for it (spec 084, `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`; it reverted `done → in-progress` through `set-status` before): a scenario's open question reopens nothing and still holds the spec short of `done` at the gate.
 
 No grandfather clause, unlike review-state drift. An absent `review:` block genuinely marks a spec as predating its feature; an unresolved scenario question is a present-tense defect whenever it arrived.
 
 ### Rendering reuses the recovery-state shapes
 
-The dashboard already carries the two shapes needed: a Next Action override and a callout naming specs. The Scenarios column gains a suffix rather than the table gaining a column, so the glance stays glanceable. Recovery state wins the Next Action cell when both apply; both callouts render.
+The pipeline view carries the two shapes needed: a Next Action override and a callout naming specs (`next_action` and the `Recovery:` callout in `runtime/src/primitives/pipeline_view.rs`). The Scenarios column gains a suffix rather than the table gaining a column, so the glance stays glanceable. Recovery state wins the Next Action cell when both apply; both callouts render.
 
 ### Feature-targeted clarify resolves scenario questions
 
 AC33 replaced the former AC3, which held resolution to the scenario-targeted branch (the owner's report from an adopting project, 2026-11-30): a feature-targeted `/{project}:clarify` walks each scenario's open questions after the spec body's, or when the body holds none, in `read-spec`'s scenario order and one at a time, writing each answer to that scenario's `## Resolved Questions`.
 
 - **Every gate branch walks them** but a declined recovery, which exits at step 3 before the walk, the `already {status}` and `done` branches included, which then modify no file but those scenarios; AC31's no-write clause says so (corrected at the operator's decision, 2026-11-30). The count each branch turns on stays the body's, so the `draft → clarified` edge and the branches are unchanged; the report names what is left open wherever the run ends, at step 13 or at the stop of a branch, a declined recovery, a failed validation gate or a denied transition (`framework/commands/clarify.md` step 2, `framework/reference/clarify.md` §Scenario open-question report).
-- **Under `ductus exec` the walker writes no answer**, for a body question or a scenario's, since applying each answer is host work (`clarify.md` step 6). Step 6's fan-out asks `open-questions` and then `scenario-open-questions` (`Walker::clarify_questions` in `runtime/src/interpreter/mod.rs`), and a scenario question's request carries `question.scenario-path`, the file its answer goes to (`scenario_file` in `runtime/src/interpreter/payload.rs`), so the host writes it there. The path names the `file` each `read-spec` entry carries (`ScenarioOpenQuestion.file`), the name the shared scenario listing gave it, never one rebuilt from the slug, since the listing also takes an `.MD` extension or a leading dot. A scenario-targeted walk asks the body's list alone, as before; that it should ask its own scenario's, as `clarify.md` steps 1, 6 and 14 say, is deferred to 022's tasks. The exec walk reaches step 6 on every status, since every branch walks the scenarios' questions; the step-3 `set-status` that halts it there first is a defect of 022's exec walker, deferred to 022's tasks.
-- **No `cross-spec-impact:` entry**: the exec walker is 022's surface, and 022's scenarios already link here, so an entry would read discharged at once and hold nothing; correcting 022's `scenario-open-question-signal` records the change in 022 instead, and 009's spec and plan say the same.
+- **Under `ductus exec` the walker writes no answer**, for a body question or a scenario's, since applying each answer is host work (`clarify.md` step 6). Step 6's fan-out asks `open-questions` and then `scenario-open-questions` (`Walker::clarify_questions` in `runtime/src/interpreter/mod.rs`), and a scenario question's request carries `question.scenario-path`, the file its answer goes to (`scenario_file` in `runtime/src/interpreter/payload.rs`), so the host writes it there. The path names the `file` each `read-spec` entry carries (`ScenarioOpenQuestion.file`), the name the shared scenario listing gave it, never one rebuilt from the slug, since the listing also takes an `.MD` extension or a leading dot. A scenario-targeted walk asks the body's list alone, as before (`Walker::clarify_questions`); that it should ask its own scenario's, as `clarify.md` steps 1, 6 and 14 say, is deferred to `specs/022-deterministic-runtime/tasks.md`. The exec walk reaches step 6 on every status, since every branch walks the scenarios' questions; the step-3 `set-status` that halts it there first is a defect of 022's exec walker (`Walker::handle_primitive` binds a `set-status` transition for `/implement` alone), deferred to the same file.
+- **No `cross-spec-impact:` entry**: the exec walker is 022's surface, and 022's scenarios already link here (`specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md` among them), so an entry would read discharged at once and hold nothing; correcting that scenario records the change in 022 instead, and 009's spec (§Resolved Questions) and plan say the same.
 - **Cost.** One `askClarifyQuestion` round trip per scenario question, the same per question as a body question's; no primitive call is added, since step 2's `read-spec` already returns the field.
 
-**`BE-COMPAT-001`:** breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`. It ships with the pending minor bump.
+**`BE-COMPAT-001`:** breaking for an exec host that expects one `askClarifyQuestion` request per spec-body question, since a feature-targeted walk now sends one per scenario question too. Additive: `question.scenario-path`, and `read-spec`'s `scenario-open-questions[].file`. It ships with the next release, recorded under `runtime/CHANGELOG.md`'s `[Unreleased]`.
 
 ### No `data-model.md` for this feature
 
@@ -61,7 +61,7 @@ The schema changes are primitive request/response shapes, whose canonical source
 
 ### Constitution amendments stay with this spec
 
-`§spec-lifecycle`'s `done` row (`framework/constitution.md`) and `§readiness-check`'s "All open questions are resolved" both currently read as spec-body-only. They are amended here, not in 022 — 022 owns the runtime, not the lifecycle definition.
+`§spec-lifecycle`'s `done` row (`framework/constitution.md`) and `§readiness-check`'s "All open questions are resolved" count scenario questions too, an amendment this spec made (`2a67fb34`) where both had read as spec-body-only. It landed here, not in 022 — 022 owns the runtime, not the lifecycle definition.
 
 ## Affected Files
 
@@ -105,14 +105,14 @@ Authored as 022 scenarios (each back-linking here):
 
 ## Trade-offs
 
-**Two specs instead of one.** The requirement and its implementation live apart, so a reader of 022's scenarios must follow a back-link to learn why. Accepted: 022 owned primitive behavior when this was decided, and duplicating the rationale would drift. The back-links are the mitigation.
+**Two specs instead of one.** The requirement and its implementation live apart, so a reader of 022's scenarios must follow a back-link to learn why. Accepted: 022 owns the runtime core and its shared surfaces (`AGENTS.md`, Workflow), and duplicating the rationale would drift. The back-links are the mitigation.
 
 **046 cannot reach `done` before 022's scenarios do.** Its criteria are verified against behavior 022 produces. This is real coupling, not an artifact of how it was written — and adding those scenarios to a `done` 022 reopens it to `in-progress`, exercising the very back-edge this spec's first resolved question affirms.
 
-**Fixing a pre-existing parser bug inside a feature change.** The comment-awareness fix is not strictly part of "make scenario questions visible" and could have been a standalone bug fix. Folded in at the user's direction because the gate is unsafe to ship without it. Cost: the diff carries a change whose motivation lives in this spec rather than in a bug report.
+**Fixing a pre-existing parser bug inside a feature change.** The comment-awareness fix is not strictly part of "make scenario questions visible" and could have been a standalone bug fix. Folded in at the owner's direction during planning (`55931e53`, 2026-07-30) because the gate is unsafe to ship without it. Cost: the diff carries a change whose motivation lives in this spec rather than in a bug report.
 
 **The gate blocks on a condition the contributor may not have authored.** A scenario written by someone else can block your `done`. Accepted — that is the intended semantics of "the spec is not complete while its scenarios carry questions" — but it makes the blocked message's scenario naming load-bearing rather than cosmetic.
 
 **Rejected: a separate `check-scenario-questions` primitive.** Cleaner isolation, but it would add a second call site to the completion gate and a second place for the "is it blocked?" question to be answered. Extending `check-review-gate` keeps one gate, one verdict.
 
-**Rejected: making the parser fix its own spec.** Correct in principle and it would let the bug fix ship immediately, but it puts a hard dependency between two unshipped specs for a change that is a few lines. Reconsider if the parser fix proves larger than task 1 assumes.
+**Rejected: making the parser fix its own spec.** Correct in principle and it would let the bug fix ship immediately, but it puts a hard dependency between two unshipped specs for a small change: it landed as 33 added and 7 removed lines of code in `read_spec.rs`, beside 112 lines of tests (`8c4ead71`'s hunks, split at that file's `#[cfg(test)]` line).
