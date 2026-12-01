@@ -56,9 +56,9 @@ Observability rules for server-side metrics, distributed tracing, and health sig
 
 ### BE-TRACE-002
 
-> Significant units of work — outbound calls, database queries, expensive computation — SHOULD be wrapped in a span with a low-cardinality name (the operation or route template, never an embedded ID) carrying meaningful attributes (target, operation, result).
+> In a service that records traces, significant units of work — outbound calls, database queries, expensive computation — SHOULD be wrapped in a span with a low-cardinality name (the operation or route template, never an embedded ID) carrying meaningful attributes (target, operation, result).
 
-**Verification:** Any spec or plan that introduces significant units of work SHOULD name the spans it creates and their key attributes. `/{project}:analyze` flags plans for externally-dependent or compute-heavy work that commit to no spans, and span names that interpolate per-request values. **Not flagged:** a sensitive value in a span attribute, which `security-backend.md` `BE-LOG-008` owns, or `configuration-cross.md` `CFG-ENV-006` when it is a configuration value.
+**Verification:** Any spec or plan that introduces significant units of work in a service that records traces — one whose spec, plan or `specs/system.md` commits to a tracer, exporter or collector, or to continuing or injecting trace context per `BE-TRACE-001` — SHOULD name the spans it creates and their key attributes. `/{project}:analyze` flags plans for externally-dependent or compute-heavy work in such a service that commit to no spans, and span names that interpolate per-request values. **Not flagged:** work in a service that records no traces, since whether a service must trace is `BE-TRACE-001`'s, at a service boundary it crosses; and a sensitive value in a span attribute, which `security-backend.md` `BE-LOG-008` owns, or `configuration-cross.md` `CFG-ENV-006` when it is a configuration value.
 
 **Source:** OpenTelemetry Trace API — span names (`get_user`, not `get_user/314159`); OpenTelemetry HTTP semantic conventions (Stable) — span name `{method} {target}`, with `http.route` as a server span's target; OpenTelemetry Semantic Conventions, *Recording errors* (Development status) — span status `Error` on a failed operation.
 

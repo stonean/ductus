@@ -6,6 +6,19 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Changed
 
+- **`BE-TRACE-002` binds only a service that records traces (spec 037, AC8;
+  the agent's recommendation, adopted by the operator, 2026-12-01).** Its
+  Statement asked for a span around every significant unit of work, database
+  queries included, and its Verification fired on any spec or plan that
+  introduced one, so an analysis judged it against a single process with no
+  tracing at all, as spec 064's did. The Statement now opens "In a service
+  that records traces", and the Verification fires only for a service whose
+  spec, plan or `specs/system.md` commits to a tracer, exporter or collector,
+  or to continuing or injecting trace context per `BE-TRACE-001`, which still
+  decides whether a service that crosses a service boundary must trace. A
+  stored verdict for `BE-TRACE-002`, and for `BE-TRACE-003`, which names it,
+  is judged again on a spec's next analysis, since the rule's text changed
+  (spec 088).
 - **BREAKING: `check-review-gate` blocks `done` while the spec body's
   `## Open Questions` holds an unresolved question (spec 066, AC7; the gate
   reading the body directly is the agent's recommendation, adopted by the
