@@ -1,16 +1,16 @@
 ---
 spec: 080-deterministic-runtime-efficiency
-last-run: 2026-11-26T01:21:32Z
-analyzed-against: 319bf0778489f42cdc9dbdac35012e2eaa82407a
+last-run: 2026-12-01T22:46:12Z
+analyzed-against: ab7cad383403168194056094dd7c35dafc15508b
 hard-fail: 0
 blocking-findings: 0
-advisory: 6
+advisory: 10
 unexamined: 8
 analyzed-digest:
   data-model.md: e3acb6f5f486c0ce215e0302facfe5d4b7679860df4f54678c4e304c0a6b8b35
-  plan.md: cbb0c5380ffee72aad3d5c0d37ff18e37109f346d0ca02627f937121fe1955b0
-  research.md: 8cb129845003758f3a835b5701b0ac0f4beaeb5cb4addec9488fccfe2553e56b
-  review.md: 872d5cfbfbaabdb7ef6f9a966bf37e19b29b6803702be4162e7a67c1df705eff
+  plan.md: c1ed374acfa4b3b6af0d232adecb275fe8da677fdff837f25f3755556a65fcc2
+  research.md: 16385f3f5b68b134a7cd5736b88cb11856b2e9159e17010fb0f87290fc9cd2c0
+  review.md: d5ea8cf3f4746cd8a4d8d00a89c5170e104247ed3578bf759488d8e167b56d6c
   scenarios/a-step-gates-on-a-bounded-list-by-its-count.md: bdf77659a5e3c0b7dac784691889a9a0160fbe5859a072adb33f7a4134217e83
   scenarios/configure-types-no-permission-entries.md: 6c764c4d44c20f0b7d88582dbd52de2d9c1efd915080813f41eb858e16ca7313
   scenarios/groom-derives-routing-candidates.md: 4eb0d78c838663e44391d9ff28ec9f88f815673edffbfa6e3c2e9d86e865eb09
@@ -19,8 +19,8 @@ analyzed-digest:
   scenarios/reference-reads-follow-the-cited-sections.md: 66a004c23e55c8e1a4823a5fa13370220af42c42563194fc693c7067998d9c5f
   scenarios/rules-load-without-shell-reads.md: 052d22a0ed61649128bdada4bf6cef556aba1568aa64f6d6055eb5dbe84b92dd
   scenarios/the-search-goes-out-with-the-first-call.md: fb2cfb2453ca185c97d8fd9e81daad0c09fe92280d925c2ee2b52d6273dc000e
-  spec.md: 657ac727b5e674ed234982ee66ee0ac04e43e882d5205a819e903791a5990455
-  tasks.md: 74b690526b9bf38c7a0519ea98553a49527360ebc6032c6ba6185a827a3034d2
+  spec.md: 687b40a672aef7821afd1db8d7f7a4c6b9d7fcb6422fd03d544899ff0398c593
+  tasks.md: 60219af274fc0434ffbbba730b4d49ef13700a32538502b4a85f315b4a7369e2
 unexamined-by-reason:
   anchor-target-unjudgeable: 2
   never-existed: 1
@@ -31,7 +31,7 @@ rule-digest:
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
@@ -67,7 +67,7 @@ section-digest:
   "plan.md#Data Model": 2758f2864e4a3ab9
   "plan.md#Help answers through the status surfaces": 35be8db3ead2b1da
   "plan.md#One view model, two renderings, one bound": 3428665bbd12b966
-  "plan.md#Open Questions Resolved": 34397479ccfa5a18
+  "plan.md#Open Questions Resolved": 4ce1bc7c4846b8f7
   "plan.md#Overview": fa4d590cc53ee1a4
   "plan.md#Pi registers the command in the bridge": 1a6f6faf407702b5
   "plan.md#Reference sections are read through `read-section`": 7bb145a4bd2036e2
@@ -134,7 +134,7 @@ section-digest:
   "scenarios/the-search-goes-out-with-the-first-call.md#Open Questions": 9fc5979d590cdb97
   "scenarios/the-search-goes-out-with-the-first-call.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/the-search-goes-out-with-the-first-call.md#The-search-goes-out-with-the-first-call": 10eb5658eaecebec
-  "spec.md": 68bf40ed3440dfba
+  "spec.md": aaa8c4370441c803
   "spec.md#080 — Deterministic runtime efficiency": 67305eed78f0c877
   "spec.md#A view for each path": eae36e7c8ed8fdeb
   "spec.md#Acceptance Criteria": eed9179e151e2ef4
@@ -145,7 +145,7 @@ section-digest:
   "spec.md#Loading tools": 149ca89a5b2ae964
   "spec.md#Motivation": df4dac1820c9e059
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": 0169ec5fb4385b79
+  "spec.md#Resolved Questions": 1d54766b5f6c4d9a
   "spec.md#`/{project}:status` without a model turn": fe1050dd9d692ea9
 rule-verdicts:
   BE-COMPAT-001: {verdict: addressed, cite: "plan.md#`render-status` serves the view, and `dashboard` stops carrying it"}
@@ -155,7 +155,7 @@ rule-verdicts:
   BE-INPUT-004: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
   BE-INPUT-008: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
   BE-INPUT-011: {verdict: addressed, cite: "plan.md#One view model, two renderings, one bound"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#Corpus-growing results are bounded through `bounded_lists`"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "spec.md#Bounded tool results"}
   BE-TIMEOUT-001: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
   BE-TXN-002: {verdict: waived, reason: "concurrent `/{project}:configure` runs read-modify-write the per-contributor `settings.local.json` through `merge-status-hook` with no version check or lock, so one run's hook entry can be lost; both merges are idempotent, so the next run restores it, and a lock would serialize a file two runs rarely share (Edge Cases; owner, 2026-11-14)", decided-by: "andy@stone.dev", decided-at: "2026-11-14T17:31:43Z"}
   CFG-CONST-001: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
@@ -168,50 +168,72 @@ rule-verdicts:
   CFG-ENV-005: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
   CFG-ENV-007: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
   CFG-ENV-008: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
+rules-judged: 306
+rules-carried: 0
 blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 6
+  waived: 10
   undispositioned: 0
 decisions:
-  - key: grounding — plan.md says the parser ends the Instructions section at its first sub-heading, so amend parses as legacy prose, with no file-and-symbol citation
-    outcome: waived
-    reason: "advisory and no chore: a claim about existing repository, library or host behavior whose re-sourcing needs a source read outside analyze's scope, which is research rather than a chore; it predates this reopening and the claim is true"
-    decided-at: 2026-11-20T00:26:49Z
-    decided-by: rule
-  - key: grounding — plan.md says a name costs about a third of a row, so 1,701 planned specs name 1,498 where rows would name 515, with no method or corpus cited
-    outcome: waived
-    reason: "advisory and no chore: a measurement recorded where the decision was made, re-derivable by the command its section names; it predates this reopening and states no false figure"
-    decided-at: 2026-11-20T00:26:49Z
-    decided-by: rule
-  - key: grounding — plan.md states the 279,572-byte and 791,817-byte list-file sizes at the 1,701-spec corpus with no command or research.md citation
-    outcome: waived
-    reason: "advisory and no chore: a measurement recorded where the decision was made, re-derivable by the command its section names; it predates this reopening and states no false figure"
-    decided-at: 2026-11-20T00:26:49Z
-    decided-by: rule
-  - key: "grounding — Trade-offs, 'Renaming merge-status-hook': 'The name is in 28 live files (115 occurrences, 7 specs)' states a count with no query or command, so it cannot be re-derived."
-    outcome: waived
-    reason: "advisory and no chore: a measurement recorded where the decision was made, re-derivable by grep over the live-artifact set; it states no false figure"
-    decided-at: 2026-11-26T01:21:32Z
-    decided-by: andy@stone.dev
-  - key: "grounding — Trade-offs, 'Host-run claude --version passed to the primitive': 'It would need a permission entry in two seeds' asserts what the current seeds contain without naming the seed files."
-    outcome: waived
-    reason: "advisory and no chore: a claim about existing configure seeds whose re-sourcing needs a source read outside analyze's scope; research rather than a chore"
-    decided-at: 2026-11-26T01:21:32Z
-    decided-by: andy@stone.dev
   - key: artifact-size — `specs/080-deterministic-runtime-efficiency/plan.md` is 65585 bytes, 2 read pages at the 50000-byte read size
     outcome: waived
     reason: plan.md is 080's design record, over one read before this reopening (it was 64,683 bytes at 0.59.11's review); its finished Affected Files rows are trimmed with /ductus:prune once 080 is done
     decided-at: 2026-11-26T01:21:32Z
     decided-by: andy@stone.dev
+  - key: "grounding — Motivation: 'Claude Code saves a result over 50,000 characters to a file and replaces one over its token cap with an error' is stated as fact with no source in that section (the MCP docs are cited only later, under Resolved Questions)."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions (alwaysLoad entry), Constraint: 'Claude Code cuts the description of a tool loaded upfront at 4,096 characters, against 16,384 through tool search' carries no citation or hedge; the plan's Always loaded (AC21) test relies on it."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions (older Claude Code release entry), Rejected alternatives: 'Claude Code reads only user, project and local settings, and the project file is the team's' is stated as fact with no source."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions (block presentation entry), No alternative: 'MessageDisplay transforms only assistant text, and a systemMessage without a block lets the prompt reach the model' carries no citation, test or hedge."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Behavior, Loading tools: 'Each search costs an extra model step, while the search itself returns in about 0.01 s' is uncited at that point (figures sit later in Resolved Questions without a method pointer to research.md)."
+    outcome: waived
+    reason: "advisory and no chore: a measurement recorded where the decision was made; no behavior rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Claude Code's hook entry, Failure: 'The reference makes exit 2 block the expansion, and any other non-zero exit a non-blocking error' names no source; 'the reference' is not tied to the hooks document cited in the preceding bullets."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Always loaded (AC21): 'rmcp 3.9.0's Tool.meta serializes as _meta' is a claim about an external crate's behavior with no file, symbol or test cited."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Help answers through the status surfaces, ductus hook help: 'clap otherwise generates ductus hook help itself' is a claim about clap's behavior with no source."
+    outcome: waived
+    reason: "advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
+  - key: "grounding — Rules reach the model through discover-rule-files, Malformed rule headings: 'The parser opens a rule only at a heading the rule-ID grammar matches' describes existing code behavior without naming the grammar's file or symbol in that bullet."
+    outcome: waived
+    reason: "advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it"
+    decided-at: 2026-12-01T22:46:12Z
+    decided-by: rule
 ---
 
 # Analysis — 080-deterministic-runtime-efficiency
 
 ## Summary
 
-0 hard-fail, 0 blocking, 6 advisory; not blocking. 8 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 6 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 10 advisory; not blocking. 8 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 10 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -223,12 +245,16 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Technical Decisions, 'One view model, two renderings, one bound': states 'At the rich 1,701-spec corpus that file is 279,572 bytes ... dashboard's list file ... is 791,817 bytes' as fact, with no command, script or research.md section naming how either was measured. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a measurement recorded where the decision was made, re-derivable by the command its section names; it predates this reopening and states no false figure (decided by the rule)
-- grounding — Technical Decisions, 'One view model, two renderings, one bound' step 3: 'at 1,701 planned specs this names 1,498 specs where keeping rows would name 515' is a measured-looking figure with no cited source or method. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a measurement recorded where the decision was made, re-derivable by the command its section names; it predates this reopening and states no false figure (decided by the rule)
-- grounding — Technical Decisions, 'Tool loading derives from each command's parsed steps': 'The parser ends the section at its first sub-heading, so a command ... as amend's do, parses as legacy prose' asserts current parser behavior without citing a file and symbol. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about existing repository, library or host behavior whose re-sourcing needs a source read outside analyze's scope, which is research rather than a chore; it predates this reopening and the claim is true (decided by the rule)
-- grounding — Trade-offs, 'Renaming merge-status-hook': 'The name is in 28 live files (115 occurrences, 7 specs)' states a count with no query or command, so it cannot be re-derived. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a measurement recorded where the decision was made, re-derivable by grep over the live-artifact set; it states no false figure
-- grounding — Trade-offs, 'Host-run claude --version passed to the primitive': 'It would need a permission entry in two seeds' asserts what the current seeds contain without naming the seed files. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about existing configure seeds whose re-sourcing needs a source read outside analyze's scope; research rather than a chore
-- artifact-size — `specs/080-deterministic-runtime-efficiency/plan.md` is 65585 bytes, 2 read pages at the 50000-byte read size — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: plan.md is 080's design record, over one read before this reopening (it was 64,683 bytes at 0.59.11's review); its finished Affected Files rows are trimmed with /ductus:prune once 080 is done
+- artifact-size — `specs/080-deterministic-runtime-efficiency/plan.md` is 65627 bytes, 2 read pages at the 50000-byte read size — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: plan.md is 080's design record, over one read before this reopening (it was 64,683 bytes at 0.59.11's review); its finished Affected Files rows are trimmed with /ductus:prune once 080 is done
+- grounding — Motivation: 'Claude Code saves a result over 50,000 characters to a file and replaces one over its token cap with an error' is stated as fact with no source in that section (the MCP docs are cited only later, under Resolved Questions). — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions (alwaysLoad entry), Constraint: 'Claude Code cuts the description of a tool loaded upfront at 4,096 characters, against 16,384 through tool search' carries no citation or hedge; the plan's Always loaded (AC21) test relies on it. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions (older Claude Code release entry), Rejected alternatives: 'Claude Code reads only user, project and local settings, and the project file is the team's' is stated as fact with no source. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions (block presentation entry), No alternative: 'MessageDisplay transforms only assistant text, and a systemMessage without a block lets the prompt reach the model' carries no citation, test or hedge. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Behavior, Loading tools: 'Each search costs an extra model step, while the search itself returns in about 0.01 s' is uncited at that point (figures sit later in Resolved Questions without a method pointer to research.md). — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a measurement recorded where the decision was made; no behavior rests on it (decided by the rule)
+- grounding — Claude Code's hook entry, Failure: 'The reference makes exit 2 block the expansion, and any other non-zero exit a non-blocking error' names no source; 'the reference' is not tied to the hooks document cited in the preceding bullets. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Always loaded (AC21): 'rmcp 3.9.0's Tool.meta serializes as _meta' is a claim about an external crate's behavior with no file, symbol or test cited. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Help answers through the status surfaces, ductus hook help: 'clap otherwise generates ductus hook help itself' is a claim about clap's behavior with no source. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Rules reach the model through discover-rule-files, Malformed rule headings: 'The parser opens a rule only at a heading the rule-ID grammar matches' describes existing code behavior without naming the grammar's file or symbol in that bullet. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
 
 ## Deferred to other specs
 
