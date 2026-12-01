@@ -160,7 +160,7 @@ The routing pressure comes from the scenario-question signal and the `done` gate
 
 **Where does the `done` gate live — `/{project}:implement`'s completion step, the review gate alongside `review.blocking`, or a `check-artifacts` finding that `/{project}:analyze --fix` reverts?**
 
-Both the review gate and the analyze finding, mirroring how review-state drift already works. These are not competing options: §spec-lifecycle states the review gate *"composes with `/{project}:analyze` (which flags drifted `done` specs) and the shipped CI template … per the Design Principles rule: never depend on human diligence."*
+Both the review gate and the analyze finding, mirroring how review-state drift already works. These are not competing options: §spec-lifecycle states that the review gate composes with `/{project}:analyze`, which flags drifted `done` specs, and with the shipped CI template, and §design-principles bars a pipeline feature that depends on human diligence.
 
 - **Prevention** — the pre-done review gate gains scenario open questions as a third check. It is structurally identical to the two already there: a deterministic pre-done condition returning a canonical `blocked: …` message as a domain outcome, evaluated before the completion confirmation and the status write.
 - **Detection** — the `check-artifacts` scenario-open-questions family catches a spec that reached `done` anyway (a bypassed gate, a hand-edited frontmatter, a spec predating this feature), and reports it as a blocking finding, which `--fix` does not revert, since a scenario's open question reopens nothing (spec 084).
