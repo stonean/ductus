@@ -1,7 +1,5 @@
 feature = "004-implement"
 path = "specs/004-implement"
-from = "planned"
-to = "in-progress"
 task-number = "1"
 subtask-index = 0
 checked = true

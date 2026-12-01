@@ -43,6 +43,15 @@
 //! the operator confirmed. The binding is an argument, never a context key,
 //! so no extension payload carries it. A denied gate ends the walk.
 //!
+//! # Stops
+//!
+//! A primitive's domain outcome is merged and the walk goes on, but for two
+//! results that stop it with a clean `complete` whose result carries
+//! `halted` (`{step, primitive}`) beside the result's own fields: a blocked
+//! `check-review-gate`, and an unchecked box at `/implement`'s step 9. Under
+//! `/implement` each `set-status` step binds its own transition. The module
+//! [`stops`] states both rules (022 task 66).
+//!
 //! At the end of the procedure the walker emits `complete`. Operational
 //! errors halt the walk and emit an `error` envelope before returning.
 //! Step ordering and message emission are deterministic given the same
@@ -57,6 +66,7 @@
 
 mod analyze_tally;
 pub mod payload;
+mod stops;
 
 use std::collections::HashSet;
 use std::io::{BufRead, Write};
@@ -234,7 +244,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 if name == "gate-confirm" {
                     return self.handle_gate(number, prose);
                 }
-                self.handle_primitive(number, name, *location)
+                self.handle_primitive(number, name, prose, *location)
             }
             Step::Extension {
                 number,
@@ -258,13 +268,16 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
     /// lists back from its list file, before the tally and the merge, so no
     /// step sees a list as empty and no later result's `lists-file` replaces
     /// this one's unread (spec 080). A list file that cannot be read halts
-    /// the walk with its error, merging nothing.
+    /// the walk with its error, merging nothing. Given the prose of the step
+    /// that dispatched it, a result that is a domain stop ([`stops`]) ends
+    /// the walk once merged, with a clean `complete` naming the step.
     fn take_result(
         &mut self,
         name: &str,
         mut result: Value,
         location: crate::schema::procedure::SourceRange,
         step_label: &str,
+        stop_prose: Option<&str>,
     ) -> std::io::Result<Option<WalkOutcome>> {
         let restored = match payload::restore_lists(name, &mut result, &self.repo) {
             Ok(restored) => restored,
@@ -293,18 +306,50 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         for line in session_report_lines(name, &result) {
             self.emit_progress(line, Some(step_label.to_owned()), Some(name.into()))?;
         }
+        let stop = stop_prose.and_then(|prose| stops::domain_stop(name, prose, &result));
         self.merge_primitive_result(name, result);
         self.note_restored_lists(&keys, &restored);
-        Ok(None)
+        let Some(fields) = stop else {
+            return Ok(None);
+        };
+        self.emit_progress(
+            format!("`{name}` stops the walk"),
+            Some(step_label.to_owned()),
+            Some(name.into()),
+        )?;
+        let mut halted = Map::new();
+        halted.insert(
+            "halted".into(),
+            serde_json::json!({ "step": step_label, "primitive": name }),
+        );
+        halted.extend(fields);
+        self.emit_complete_with(Value::Object(halted))?;
+        Ok(Some(WalkOutcome::Complete))
     }
 
     fn handle_primitive(
         &mut self,
         number: &StepNumber,
         name: &str,
+        prose: &str,
         location: crate::schema::procedure::SourceRange,
     ) -> std::io::Result<Option<WalkOutcome>> {
         let step_label = format_step_number(number);
+        // `/implement`'s two `set-status` steps each bind their own transition
+        // (022 task 66; [`stops`]).
+        let transition =
+            (name == "set-status" && self.procedure.command == "implement").then(|| {
+                let status = stops::spec_status(&self.repo, &self.context);
+                stops::implement_status_step(self.gate_confirmed, status.as_deref())
+            });
+        if transition == Some(stops::StatusStep::Skip) {
+            self.emit_progress(
+                format!("skipping `{name}`: the spec is already in-progress"),
+                Some(step_label),
+                Some(name.into()),
+            )?;
+            return Ok(None);
+        }
         self.emit_progress(
             format!("dispatching primitive `{name}`"),
             Some(step_label.clone()),
@@ -317,7 +362,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             (Some(tally), "write-analysis") => Some(tally),
             _ => None,
         };
-        let dispatched = if tally.is_some() || self.gate_confirmed {
+        let dispatched = if tally.is_some() || self.gate_confirmed || transition.is_some() {
             let mut bindings = self.context.clone();
             if let Some(tally) = tally {
                 tally.bind(&mut bindings);
@@ -325,11 +370,15 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             if self.gate_confirmed {
                 bindings.insert("apply".into(), Value::Bool(true));
             }
+            if let Some(stops::StatusStep::Bind { from, to }) = transition {
+                bindings.insert("from".into(), Value::String(from.into()));
+                bindings.insert("to".into(), Value::String(to.into()));
+            }
             dispatch_primitive(name, &bindings, &self.repo)
         } else {
             dispatch_primitive(name, &self.context, &self.repo)
         };
-        self.take_dispatched(name, dispatched, location, &step_label)
+        self.take_dispatched(name, dispatched, location, &step_label, Some(prose))
     }
 
     /// Take a dispatched primitive's outcome into the walk: a result through
@@ -341,9 +390,10 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         dispatched: Result<Value, DispatchError>,
         location: crate::schema::procedure::SourceRange,
         step_label: &str,
+        stop_prose: Option<&str>,
     ) -> std::io::Result<Option<WalkOutcome>> {
         match dispatched {
-            Ok(result) => self.take_result(name, result, location, step_label),
+            Ok(result) => self.take_result(name, result, location, step_label, stop_prose),
             Err(err) => {
                 let code = match &err {
                     DispatchError::UnknownPrimitive(_) => "unknown-primitive".to_string(),
@@ -590,6 +640,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             dispatched,
             location,
             &step_label,
+            None,
         )
     }
 
@@ -1706,7 +1757,7 @@ mod tests {
             "lists-file": ".ductus/results/compute-review-scope/x/gone.json",
         });
         let outcome = walker
-            .take_result("compute-review-scope", result, loc(), "1")
+            .take_result("compute-review-scope", result, loc(), "1", None)
             .unwrap();
         let Some(WalkOutcome::Errored { code, message }) = outcome else {
             panic!("expected the walk to halt, got {outcome:?}");
@@ -5396,5 +5447,292 @@ mod tests {
         let lists: Value =
             serde_json::from_str(&std::fs::read_to_string(tmp.path().join(file)).unwrap()).unwrap();
         assert_eq!(lists["cross-spec-paths"], serde_json::json!(siblings));
+    }
+
+    // --- 022 task 66: `/implement`'s stops and its two transitions -----------
+
+    const GATE_PROSE: &str =
+        "Present a summary and ask the user to approve the transition to done.";
+    const TALLY_PROSE: &str = "Invoke `read-tasks` to tally completion. When any checkbox remains \
+         unchecked, halt with the incomplete-tasks report: name the specific unchecked tasks.";
+
+    /// A one-spec repo at `status`, whose markdown passes markdownlint's
+    /// defaults, holding `tasks`. With `lint`, the checkout's pinned
+    /// markdownlint is linked in, as `tests/lint_markdown_scope.rs` links it,
+    /// so `check-review-gate`'s lint runs and finds nothing.
+    fn implement_repo(status: &str, tasks: &str, lint: bool) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("specs/007-gate");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("spec.md"),
+            format!(
+                "---\nstatus: {status}\ndependencies: []\n---\n\n# 007 — Gate\n\n\
+                 ## Acceptance Criteria\n\n- [x] AC1: The gate reads this spec.\n"
+            ),
+        )
+        .unwrap();
+        std::fs::write(dir.join("tasks.md"), tasks).unwrap();
+        if lint {
+            let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
+            assert!(
+                modules.join(".bin/markdownlint-cli2").exists(),
+                "run `npm ci` at the checkout root: this test lints with the pinned markdownlint"
+            );
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(&modules, tmp.path().join("node_modules")).unwrap();
+        }
+        tmp
+    }
+
+    const OPEN_TASK: &str =
+        "# 007 — Tasks\n\n## 1. A task left open\n\n- [ ] An unchecked subtask.\n";
+    const DONE_TASK: &str = "# 007 — Tasks\n\n## 1. A finished task\n\n- [x] A checked subtask.\n";
+
+    fn primitive_at(n: u32, name: &str, prose: &str) -> Step {
+        Step::Primitive {
+            number: StepNumber(vec![n]),
+            name: name.into(),
+            prose: prose.into(),
+            location: loc(),
+        }
+    }
+
+    fn prose_at(n: u32, text: &str) -> Step {
+        Step::Prose {
+            number: StepNumber(vec![n]),
+            text: text.into(),
+            location: loc(),
+        }
+    }
+
+    /// Walk an `/implement` procedure of `steps` over `repo`, seeded with the
+    /// session's `from` and `to` as given, answering every gate with `confirm`.
+    fn walk_implement(
+        steps: Vec<Step>,
+        repo: &Path,
+        seed: (&str, &str),
+        confirm: bool,
+    ) -> (WalkOutcome, Vec<Value>) {
+        let procedure = Procedure {
+            command: "implement".into(),
+            steps,
+        };
+        let mut context = ctx_with_feature("007-gate");
+        context.insert("from".into(), Value::String(seed.0.into()));
+        context.insert("to".into(), Value::String(seed.1.into()));
+        let response = serde_json::json!({
+            "type": "gate-response", "request-id": "req-1", "confirmed": confirm,
+        });
+        let mut reader = Cursor::new(format!("{response}\n"));
+        let mut writer: Vec<u8> = Vec::new();
+        let mut walker = Walker::new(
+            &procedure,
+            repo.to_path_buf(),
+            context,
+            &mut reader,
+            &mut writer,
+        )
+        .unwrap();
+        let outcome = walker.run().unwrap();
+        let envelopes = std::str::from_utf8(&writer)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        (outcome, envelopes)
+    }
+
+    fn status_of(repo: &Path) -> String {
+        crate::primitives::prune_tasks::read_status(
+            &repo.join("specs/007-gate"),
+            "specs",
+            "007-gate",
+        )
+        .unwrap()
+    }
+
+    fn dispatched(envelopes: &[Value], name: &str) -> bool {
+        envelopes
+            .iter()
+            .any(|e| e["message"] == format!("dispatching primitive `{name}`"))
+    }
+
+    /// A blocked gate at step 11 stops the walk with its own verdict, so a
+    /// confirmation step 12 would ask for is never asked and step 13 writes no
+    /// status (022 task 66; scenario `implement-completion-gate`).
+    #[cfg(unix)]
+    #[test]
+    fn a_blocked_gate_stops_the_walk_before_its_confirmation_and_writes_no_status() {
+        let tmp = implement_repo("in-progress", OPEN_TASK, true);
+        let steps = vec![
+            primitive_at(11, "check-review-gate", "Invoke `check-review-gate`."),
+            prose_at(12, GATE_PROSE),
+            primitive_at(13, "set-status", "On confirmation, invoke `set-status`."),
+        ];
+        let (outcome, envelopes) = walk_implement(steps, tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete);
+        let last = envelopes.last().unwrap();
+        assert_eq!(last["type"], "complete", "{last}");
+        assert_eq!(
+            last["result"]["halted"],
+            serde_json::json!({ "step": "11", "primitive": "check-review-gate" }),
+            "{last}"
+        );
+        assert_eq!(last["result"]["passed"], false, "{last}");
+        assert_eq!(last["result"]["blocked-by"], "unchecked-task", "{last}");
+        assert!(
+            last["result"]["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("blocked:"),
+            "{last}"
+        );
+        assert!(
+            !envelopes.iter().any(|e| e["type"] == "gate-confirm"),
+            "{envelopes:?}"
+        );
+        assert!(!dispatched(&envelopes, "set-status"), "{envelopes:?}");
+        assert_eq!(status_of(tmp.path()), "in-progress");
+    }
+
+    /// Step 9 stops the walk on an unchecked box, naming its task, and step 1,
+    /// which reads the same primitive without the phrase, does not.
+    #[test]
+    fn the_tally_step_stops_on_an_unchecked_box_and_the_first_read_does_not() {
+        let tmp = implement_repo("in-progress", OPEN_TASK, false);
+        let steps = vec![
+            primitive_at(
+                1,
+                "read-tasks",
+                "Invoke `read-tasks` to load the ordered task list.",
+            ),
+            primitive_at(9, "read-tasks", TALLY_PROSE),
+            primitive_at(11, "check-review-gate", "Invoke `check-review-gate`."),
+        ];
+        let (outcome, envelopes) = walk_implement(steps, tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete);
+        let last = envelopes.last().unwrap();
+        assert_eq!(
+            last["result"]["halted"],
+            serde_json::json!({ "step": "9", "primitive": "read-tasks" }),
+            "{last}"
+        );
+        assert_eq!(
+            last["result"]["unchecked-tasks"],
+            serde_json::json!([{
+                "number": "1", "heading": "A task left open",
+                "unchecked-subtasks": 1, "done-when-unchecked": false,
+            }]),
+            "{last}"
+        );
+        assert!(
+            !dispatched(&envelopes, "check-review-gate"),
+            "{envelopes:?}"
+        );
+
+        let tmp = implement_repo("in-progress", DONE_TASK, false);
+        let steps = vec![primitive_at(9, "read-tasks", TALLY_PROSE)];
+        let (outcome, envelopes) = walk_implement(steps, tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert!(
+            envelopes.last().unwrap()["result"].get("halted").is_none(),
+            "{envelopes:?}"
+        );
+    }
+
+    /// Step 4 writes `planned` → `in-progress` and dispatches nothing on a spec
+    /// already `in-progress`; step 13, after a confirmed gate, writes
+    /// `in-progress` → `done`; neither reads the session's `from` and `to`,
+    /// seeded here for the other transition.
+    #[test]
+    fn each_set_status_step_writes_its_own_transition_not_the_sessions() {
+        let step_four = || vec![primitive_at(4, "set-status", "Invoke `set-status`.")];
+
+        let tmp = implement_repo("planned", OPEN_TASK, false);
+        let (outcome, _) = walk_implement(step_four(), tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(status_of(tmp.path()), "in-progress");
+
+        let tmp = implement_repo("in-progress", DONE_TASK, false);
+        let (outcome, envelopes) =
+            walk_implement(step_four(), tmp.path(), ("in-progress", "done"), true);
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert!(!dispatched(&envelopes, "set-status"), "{envelopes:?}");
+        assert!(
+            envelopes
+                .iter()
+                .any(|e| e["message"] == "skipping `set-status`: the spec is already in-progress"),
+            "{envelopes:?}"
+        );
+        assert_eq!(status_of(tmp.path()), "in-progress");
+
+        let tmp = implement_repo("in-progress", DONE_TASK, false);
+        let steps = vec![
+            prose_at(12, GATE_PROSE),
+            primitive_at(13, "set-status", "On confirmation, invoke `set-status`."),
+        ];
+        let (outcome, _) = walk_implement(steps, tmp.path(), ("planned", "in-progress"), true);
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(status_of(tmp.path()), "done");
+    }
+
+    /// The rules above read `/implement`'s own steps: the source must keep one
+    /// `read-tasks` step carrying the tally phrase, after an earlier
+    /// `read-tasks` without it and before `check-review-gate`, and exactly two
+    /// `set-status` steps with the one gate between them. A reworded step that
+    /// broke either would otherwise silently drop a stop or a transition.
+    #[test]
+    fn implement_md_keeps_the_steps_the_stops_and_transitions_read() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/implement.md");
+        let source = std::fs::read_to_string(&path).unwrap();
+        let procedure = crate::parser::parse(&source, "implement").unwrap();
+        let at = |pred: &dyn Fn(&Step) -> bool| -> Vec<usize> {
+            procedure
+                .steps
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| pred(s))
+                .map(|(i, _)| i)
+                .collect()
+        };
+        let named =
+            |step: &Step, want: &str| matches!(step, Step::Primitive { name, .. } if name == want);
+        let tally = at(&|s| {
+            matches!(s, Step::Primitive { name, prose, .. }
+                if name == "read-tasks" && prose.to_lowercase().contains(stops::HALT_ON_UNCHECKED))
+        });
+        let reads = at(&|s| named(s, "read-tasks"));
+        let gate_checks = at(&|s| named(s, "check-review-gate"));
+        let statuses = at(&|s| named(s, "set-status"));
+        let gates = at(&|s| match s {
+            Step::Primitive { name, .. } => name == "gate-confirm",
+            Step::Prose { text, .. } => text.to_lowercase().contains(GATE_TRIGGER),
+            Step::Extension { .. } => false,
+        });
+        assert_eq!(
+            tally.len(),
+            1,
+            "one tally step carries the phrase: {tally:?}"
+        );
+        assert!(
+            reads.first() < tally.first(),
+            "a read-tasks step precedes the tally: {reads:?}"
+        );
+        assert_eq!(gate_checks.len(), 1, "{gate_checks:?}");
+        assert!(
+            tally[0] < gate_checks[0],
+            "the tally precedes the review gate"
+        );
+        assert_eq!(gates.len(), 1, "one confirmation gate: {gates:?}");
+        assert!(
+            gate_checks[0] < gates[0],
+            "the review gate precedes the confirmation"
+        );
+        assert_eq!(statuses.len(), 2, "two set-status steps: {statuses:?}");
+        assert!(
+            statuses[0] < gates[0] && gates[0] < statuses[1],
+            "the gate lies between the two set-status steps: {statuses:?} {gates:?}"
+        );
     }
 }

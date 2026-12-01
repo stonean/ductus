@@ -626,6 +626,18 @@ fn stage_fixture(command: &str, fixture: &str) -> tempfile::TempDir {
         fs::create_dir_all(placeholder.parent().expect("parent exists")).unwrap();
         fs::write(&placeholder, "// staged in the fixture's second commit\n").unwrap();
         commit_staged(tmp.path(), "feat(004): touch runtime");
+        // Step 11's `check-review-gate` lints the spec directory, and the walk
+        // stops on its verdict, which the golden records (022 task 66). The
+        // checkout's pinned markdownlint is linked in, untracked, as
+        // `tests/lint_markdown_scope.rs` links it, so the verdict is the same on
+        // every machine rather than whatever `npx` resolves.
+        let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
+        assert!(
+            modules.join(".bin/markdownlint-cli2").exists(),
+            "run `npm ci` at the checkout root: the implement golden lints with the pinned markdownlint"
+        );
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&modules, tmp.path().join("node_modules")).unwrap();
     }
 
     tmp

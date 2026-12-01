@@ -1,5 +1,5 @@
 ---
-next-task: 67
+next-task: 68
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -14,9 +14,16 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 66. `ductus exec implement` stops on a blocked completion gate and writes only each step's own transition
 
-- [ ] `runtime/src/interpreter/mod.rs`: a `check-review-gate` result with `passed: false` at `/{project}:implement` step 11 halts the walk with its message and guidance, before step 12's `gate-confirm`, as scenario `implement-completion-gate`'s Behavior states; deferred from 066 task 34, whose body item, kept in `e4b55346`'s tree and message once 066's tasks are pruned, holds the probe that showed a confirmed step 12 dispatching step 13's `set-status` past a gate blocked on `markdown-lint`
-- [ ] Step 4's `set-status` is skipped on a spec already `in-progress`, as `framework/commands/implement.md` step 4 says, and each `set-status` step binds its own transition, `planned` to `in-progress` at step 4 and `in-progress` to `done` at step 13, never the session's one `from` and `to`: seeded for completion, the probe's walk wrote `done` at step 4 before any task
-- [ ] Whether step 9 halts on an unchecked box, as the scenario's Edge Cases state, which 066 task 34's probe did not reach, is checked and, if it does not, fixed here
-- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a confirmed step 12 over a blocked gate writes no status; a completion-seeded walk on an `in-progress` spec writes nothing at step 4; the `implement-basic` golden re-blessed alone
+- [x] `runtime/src/interpreter/mod.rs`: a `check-review-gate` result with `passed: false` at `/{project}:implement` step 11 halts the walk with its message and guidance, before step 12's `gate-confirm`, as scenario `implement-completion-gate`'s Behavior states; deferred from 066 task 34, whose body item, kept in `e4b55346`'s tree and message once 066's tasks are pruned, holds the probe that showed a confirmed step 12 dispatching step 13's `set-status` past a gate blocked on `markdown-lint`
+- [x] Step 4's `set-status` is skipped on a spec already `in-progress`, as `framework/commands/implement.md` step 4 says, and each `set-status` step binds its own transition, `planned` to `in-progress` at step 4 and `in-progress` to `done` at step 13, never the session's one `from` and `to`: seeded for completion, the probe's walk wrote `done` at step 4 before any task
+- [x] Whether step 9 halts on an unchecked box, as the scenario's Edge Cases state, which 066 task 34's probe did not reach, is checked and, if it does not, fixed here
+- [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a confirmed step 12 over a blocked gate writes no status; a completion-seeded walk on an `in-progress` spec writes nothing at step 4; the `implement-basic` golden re-blessed alone
 
 - **Done when**: no `ductus exec implement` walk writes `done` while `check-review-gate` blocks, and the tests above pass and fail with their behavior removed
+
+## 67. `ductus exec implement` stops cleanly at step 4 on a spec that is draft, clarified or done
+
+- [ ] `runtime/src/interpreter/mod.rs`: `framework/commands/implement.md` step 4 says to stop before any task is walked on a `draft`, `clarified` or `done` spec, reporting the message it gives for each, and the walker, given task 66's status read at that step, instead dispatches `set-status` from `planned`, which halts with a status-mismatch error. Found while implementing task 66: the step's stop is a clean `complete` carrying `halted` and the step's message, as task 66's stops are
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk on a `draft`, `clarified` and `done` spec each stops at step 4, writing nothing and emitting no `writeCode` request
+
+- **Done when**: a `ductus exec implement` walk on a `draft`, `clarified` or `done` spec stops at step 4 with that step's message and writes nothing, and the tests pass and fail with the behavior removed

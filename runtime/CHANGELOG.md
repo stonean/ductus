@@ -19,6 +19,23 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   defect (spec 046), and so ahead of every record check: no record, deferral
   or waiver releases it. Breaking for a consumer matching `blocked-by`
   against a closed set, and for a spec in that state, which no longer passes.
+- **BREAKING: `ductus exec implement` stops at its completion gate, and its
+  two `set-status` steps each write their own transition (spec 022, task 66;
+  the clean `complete` is the operator's decision, 2026-11-30).** The walk
+  merged a blocked `check-review-gate` result and went on: a confirmed step 12
+  then dispatched step 13's `set-status` to `done` with the gate blocked. Both
+  `set-status` steps took the session's one `from` and `to`, so a walk seeded
+  for completion wrote `done` at step 4, before any task was walked (066
+  task 34's probe). Now a `check-review-gate` result with `passed: false`, and
+  a `read-tasks` result holding an unchecked box at step 9, end the walk with
+  a clean `complete` (exit `0`). Its `result` carries `halted`
+  (`{step, primitive}`) beside the gate's own `passed`, `blocked-by`,
+  `message` and `guidance`, or step 9's `unchecked-tasks`. Step 4 binds
+  `planned` → `in-progress` and dispatches nothing on a spec already
+  `in-progress`. Step 13, after a confirmed gate, binds `in-progress` →
+  `done`. Breaking for a host that read a walk past either stop as
+  finished, or that seeded `from`/`to` for an implement walk, which no
+  longer reads them.
 
 ### Fixed
 
