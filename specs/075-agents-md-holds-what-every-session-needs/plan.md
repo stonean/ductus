@@ -10,7 +10,7 @@ Four specs own most of the surfaces this spec changes, so their changes land as 
 
 ### Work lands on the owning specs
 
-Each owned surface changes through a scenario on its owner, per `AGENTS.md`'s rule to route shared runtime work to its owning spec; the owner's back-link discharges this spec's `cross-spec-impact:` (§cross-spec-impact). Recording a scenario takes `063` and `055` from `done` to `in-progress` (§spec-lifecycle, new scenario); `041` and `050` are already `in-progress`. Each primitive's shapes go in its owner's `data-model.md`, never here, so each shape has one canonical source.
+Each owned surface changes through a scenario on its owner, per `AGENTS.md`'s rule to route shared runtime work to its owning spec; the owner's back-link discharges this spec's `cross-spec-impact:` (§cross-spec-impact). Recording a scenario takes `063` and `055` from `done` to `in-progress` (§spec-lifecycle, new scenario); `041` and `050` were already `in-progress` when this plan was made. Each primitive's shapes go in its owner's `data-model.md`, never here, so each shape has one canonical source.
 
 ### `check-artifact-size` measures the project files (063)
 
