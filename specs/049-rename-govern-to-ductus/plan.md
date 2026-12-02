@@ -222,7 +222,9 @@ the adopter-facing URLs resolving, and its one failure mode (recreating the reti
 has no detection — which is why it is recorded as a permanent constraint in `AGENTS.md` rather
 than as a check.
 
-**Known limitation: `/ductus:implement`'s derived write boundary is wrong for this spec.**
-`derive-boundary` returns `["AGENTS.md", "specs/049-rename-govern-to-ductus/**"]` from the spec
-directory's commit history, while the rename touches the whole repo. Implementation seeds an
-explicit `write-boundary` in the session rather than letting the derived one block every edit.
+**Known limitation: `/ductus:implement`'s derived write boundary was too narrow for this spec's
+implementation.** `derive-boundary` returned `["AGENTS.md", "specs/049-rename-govern-to-ductus/**"]`
+from the spec directory's commit history, while the rename touched the whole repo, so
+implementation seeded an explicit `write-boundary` in the session rather than letting the derived
+one block every edit. The rename's own commits now widen the derivation to the zones they touched
+(263 globs at `17fe4531`).
