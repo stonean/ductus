@@ -19,12 +19,12 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 12. AC10 in the framework and the corpus: every description of the opt-out names both readers
 
-- [ ] `framework/commands/analyze.md` step 14 and the loaded files a yield reads; **§Rules (blocking and advisory)** in `framework/reference/analyze.md`
-- [ ] `framework/constitution.md` §rules' filename-suffix sentence
-- [ ] `framework/bootstrap/ductus.md`'s note on the key, `README.md`, `docs/rules.md`
-- [ ] 025's section-placement Resolved Question, now with two readers; 037's and 088's Resolved Questions corrected by tense
-- [ ] 017's `a-secret-at-rest-is-flagged-in-every-project-shape` edge case, which says no project can exclude a file from `/{project}:analyze`; 069's design-time paragraph and 022's `exec-analyze-derives-its-list-seeds` scenario, which say an analysis loads every file, name the disabled ones
-- [ ] Signposts in 022's and 082's specs back-linking 025
-- [ ] `scripts/stale-literals.sh` run over the change, each remaining hit updated or its reason named
+- [x] `framework/commands/analyze.md` step 14 and the loaded files a yield reads; **§Rules (blocking and advisory)** in `framework/reference/analyze.md`
+- [x] `framework/constitution.md` §rules' filename-suffix sentence
+- [x] `framework/bootstrap/ductus.md`'s note on the key, `README.md`, `docs/rules.md`
+- [x] 025's section-placement Resolved Question, now with two readers; 037's and 088's Resolved Questions corrected by tense
+- [x] 017's `a-secret-at-rest-is-flagged-in-every-project-shape` edge case, which says no project can exclude a file from `/{project}:analyze`; 069's design-time paragraph and 022's `exec-analyze-derives-its-list-seeds` scenario, which say an analysis loads every file, name the disabled ones
+- [x] Signposts in 022's and 082's specs back-linking 025
+- [x] `scripts/stale-literals.sh` run over the change, each remaining hit updated or its reason named
 
 - **Done when**: every live artifact describing `[[review.disabled-rule-files]]` says it binds review and an analysis's judging, never its citation checks, and `check-review-gate` finds 025's cross-spec impact discharged. Starts after task 11 lands, since these artifacts state its behavior; the constitution edit also waits until no other session holds `framework/constitution.md` staged.

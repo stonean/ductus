@@ -88,7 +88,7 @@ Verified during planning: the script does not exist. The spec body Affected file
 | `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: what a disabled file is read for; the loaded files a yield reads; step 14 skips a disabled rule's citation |
 | `README.md`, `docs/rules.md` | edit | The key stands a file down from review and from an analysis's judging |
 | `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:` |
-| `specs/037-observability-backend-rules/spec.md`, `specs/088-rule-judgments-cost-only-what-changed/spec.md` | edit | Resolved Questions quoting the old rule, corrected by tense |
+| `specs/037-observability-backend-rules/spec.md`, `specs/088-rule-judgments-cost-only-what-changed/spec.md`, `specs/033-rule-surface-setting/plan.md` | edit | Resolved Questions and a plan quoting the old rule, corrected by tense or re-pointed to the clause that holds |
 | `specs/017-derive-dont-ask/scenarios/a-secret-at-rest-is-flagged-in-every-project-shape.md`, `specs/069-accessibility-frontend-rules/spec.md`, `specs/022-deterministic-runtime/scenarios/exec-analyze-derives-its-list-seeds.md` | edit | Prose stating that no project excludes a file from an analysis, or that one judges every file |
 
 ## Trade-offs

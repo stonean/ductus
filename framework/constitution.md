@@ -251,7 +251,7 @@ Each rule has an **ID** (permanent), a **Statement** (a block quote with RFC 211
 
 #### Filename suffix
 
-Every rule file MUST end in `-backend.md` (backend stacks), `-frontend.md` (frontend stacks), or `-cross.md` (all stacks), with no hardcoded allowlist; `/{project}:review` selects by it, and `/{project}:analyze` loads every discovered file regardless of stack; a file with any other suffix loads for every stack with a warning, never silently skipped. A project may exclude a whole file from review, with a mandatory reason, never from `/{project}:analyze`.
+Every rule file MUST end in `-backend.md` (backend stacks), `-frontend.md` (frontend stacks), or `-cross.md` (all stacks), with no hardcoded allowlist; `/{project}:review` selects by it, and `/{project}:analyze` reads every file regardless of stack; a file with any other suffix loads for every stack with a warning, never silently skipped. A project may exclude a whole file from both commands' judging, with a mandatory reason, never from citation checks.
 
 #### Lifecycle
 

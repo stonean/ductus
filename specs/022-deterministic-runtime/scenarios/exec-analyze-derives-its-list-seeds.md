@@ -12,7 +12,7 @@ The parity fixtures did not show this, because `analyze-basic`'s session file se
 
 ## Behavior
 
-- **`rule-files`.** When the context carries none, exec binds every rule file in the project's rule-file directory. `/{project}:analyze` loads all of them whatever the project's surfaces, because citation resolution spans surfaces, so the surface filter `discover-rule-files` applies for review does not apply here.
+- **`rule-files`.** When the context carries none, exec binds every rule file in the project's rule-file directory. `/{project}:analyze` loads all of them whatever the project's surfaces, because citation resolution spans surfaces, so the surface filter `discover-rule-files` applies for review does not apply here; a file `[[review.disabled-rule-files]]` stands down stays in the seed for citation resolution, and the walk's rule load asks about none of its rules (025's AC10).
 - **`paths`.** When the context carries none, exec binds the feature directory's markdown files, the subject step 7 names.
 - **A seeded value wins.** A session or argument that supplies either list is used as given, so the fixtures and their goldens do not move.
 - **The timestamps stay the caller's.** `analyzed-at` and `analyzed-against` are host-provided by contract, as `write-review`'s `reviewed-at` is. A missing one still fails by name at the step that needs it, never defaulted.
