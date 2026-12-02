@@ -610,12 +610,9 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
 
 /// Each commit's claims, attributed once per walk of `since`: a `done` spec's
 /// window and the project's overlap, and so do the windows of neighbouring
-/// commits. Claims depend on which specs the tree holds, so the memo is kept
-/// only while that list is the same. A claim's `planned` also turns on the tree's
-/// statuses and plans, which that key leaves out, so a walk reads from a memoized
-/// claim only what the spec list decides: the `done`-spec walk reads its
-/// claimants, and splits only a commit the spec claims, whose split reads no
-/// `planned`.
+/// commits. A claim's claimants depend on which specs the tree holds, so the memo
+/// is kept only while that list is the same; its `planned` is read from the
+/// commit's own tree (spec 083, AC19), the same under every list.
 #[derive(Default)]
 struct ClaimsMemo {
     specs: Vec<String>,
@@ -2007,9 +2004,10 @@ mod tests {
 
     /// A commit naming no spec changes `src/early.rs` before a staging spec folding
     /// into the `done` 002-b is there, and `src/p.rs` while it is, both listed by
-    /// its plan alone; a project review then reads the window, leaving both out as
-    /// the staging spec's, and the staging spec, its own review recorded first when
-    /// `status` is `done`, is folded. Who reports what after the fold.
+    /// its plan alone; a project review then reads the window, `src/early.rs`, which
+    /// no plan gave when it changed, and not `src/p.rs`, the staging spec's, and the
+    /// staging spec, its own review recorded first when `status` is `done`, is
+    /// folded. Who reports what after the fold.
     fn fold_with_a_planned_commit(status: &str) -> Vec<(String, Vec<String>)> {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -2046,8 +2044,8 @@ mod tests {
         );
         assert_eq!(
             reporters(&check(root)),
-            [],
-            "before the project review: both paths are the staging spec's"
+            [("unclaimed".to_string(), strings(&["src/early.rs"]))],
+            "before the project review: no plan gave `src/early.rs` when it changed"
         );
         review(root, &repository, added, Vec::new());
         commit_all(&repository, "review: the project");
@@ -2068,18 +2066,147 @@ mod tests {
         reporters(&check(root))
     }
 
-    /// A fold below `done` brings its upstream the paths its staging plan alone gave
-    /// commits naming no spec, which the project review before the fold left out,
-    /// one changed before the staging spec was there included, so a `done` upstream
-    /// reports them; from `done`, the staging spec's own review read them, and the
-    /// fold brings nothing (spec 083, AC18).
+    /// A fold below `done` brings its upstream the path its staging plan alone gave
+    /// a commit naming no spec, which the project review before the fold left out,
+    /// so a `done` upstream reports it, and not the one changed before the staging
+    /// spec was there, which the project review read; from `done`, the staging
+    /// spec's own review read it, and the fold brings nothing (spec 083, AC18).
     #[test]
     fn a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached() {
         assert_eq!(
             fold_with_a_planned_commit("in-progress"),
-            [("002-b".to_string(), strings(&["src/early.rs", "src/p.rs"]))]
+            [("002-b".to_string(), strings(&["src/p.rs"]))]
         );
         assert_eq!(fold_with_a_planned_commit("done"), []);
+    }
+
+    /// A plan's `Affected Files` listing `rows`.
+    fn plan_listing(rows: &[&str]) -> String {
+        let rows: Vec<String> = rows
+            .iter()
+            .map(|row| format!("| `{row}` | Edit |"))
+            .collect();
+        format!(
+            "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n{}\n",
+            rows.join("\n")
+        )
+    }
+
+    /// 001-a's scope at `HEAD`.
+    fn scope_of_a(root: &Path) -> Vec<String> {
+        let args = crate::schema::primitives::ComputeReviewScopeArgs {
+            feature: "001-a".into(),
+            since: None,
+        };
+        crate::primitives::compute_review_scope::compute(&args, root)
+            .unwrap()
+            .scope
+    }
+
+    /// A commit naming no spec changes `src/p.rs`, and a project review reads the
+    /// window; then `edit` changes the plans. Who reports what, and 001-a's scope.
+    fn plan_edit_after_a_review(
+        listed: bool,
+        edit: &dyn Fn(&Path, &Repository),
+    ) -> (Vec<(String, Vec<String>)>, Vec<String>) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        put(
+            root,
+            &repository,
+            "specs/003-c/spec.md",
+            &spec("in-progress"),
+            "spec(003): add",
+        );
+        let added = install(root, &repository);
+        if listed {
+            put(
+                root,
+                &repository,
+                "specs/001-a/plan.md",
+                &plan_listing(&["src/p.rs"]),
+                "plan(001): list p",
+            );
+        }
+        change(
+            root,
+            &repository,
+            "src/p.rs",
+            "PROJ-42 fix foo for spec 101",
+        );
+        review(root, &repository, added, Vec::new());
+        commit_all(&repository, "review: the project");
+        edit(root, &repository);
+        (reporters(&check(root)), scope_of_a(root))
+    }
+
+    /// A plan edit after a commit moves none of the commit's paths, since a commit
+    /// is attributed as its own tree held the plans (spec 083, AC19). 001-a's plan
+    /// dropping `src/p.rs`, and 003-c's starting to list it too, leave it 001-a's,
+    /// in its scope for its review; 001-a, with a committed review, listing it after
+    /// the commit leaves it the project's, which reported it before the project's
+    /// review and is not owed it again.
+    #[test]
+    fn a_later_plan_edit_moves_no_path_of_an_earlier_commit() {
+        let has_p = |scope: &[String]| scope.iter().any(|path| path == "src/p.rs");
+        let (reported, scope) = plan_edit_after_a_review(true, &|root, repository| {
+            put(
+                root,
+                repository,
+                "specs/001-a/plan.md",
+                &plan_listing(&["src/other.rs"]),
+                "plan(001): drop p",
+            );
+        });
+        assert_eq!(reported, [], "the plan dropped it");
+        assert!(has_p(&scope), "the plan dropped it: {scope:?}");
+        let (reported, scope) = plan_edit_after_a_review(true, &|root, repository| {
+            put(
+                root,
+                repository,
+                "specs/003-c/plan.md",
+                &plan_listing(&["src/p.rs"]),
+                "plan(003): list p too",
+            );
+        });
+        assert_eq!(reported, [], "a second plan lists it");
+        assert!(has_p(&scope), "a second plan lists it: {scope:?}");
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        install(root, &repository);
+        change(
+            root,
+            &repository,
+            "src/p.rs",
+            "PROJ-42 fix foo for spec 101",
+        );
+        let unclaimed = reporters(&check(root));
+        assert_eq!(
+            unclaimed,
+            [("unclaimed".to_string(), strings(&["src/p.rs"]))]
+        );
+        put(
+            root,
+            &repository,
+            "specs/001-a/review.md",
+            &clean_record("001-a", "2026-11-04T00:00:00Z"),
+            "review(001)",
+        );
+        put(
+            root,
+            &repository,
+            "specs/001-a/plan.md",
+            &plan_listing(&["src/p.rs"]),
+            "plan(001): list p",
+        );
+        assert_eq!(
+            reporters(&check(root)),
+            unclaimed,
+            "listed after the commit"
+        );
     }
 
     /// A project in a subdirectory of its repository is checked as one at the root.

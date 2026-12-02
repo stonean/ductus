@@ -194,15 +194,15 @@ MUTATIONS = [
     (
         "M28 a done spec's plan gives a path of a commit no spec claims",
         'src/primitives/commit_attribution.rs',
-        '                    .is_some_and(|status| status != "done")',
-        '                    .is_some_and(|_| true)',
+        '        if status.is_none_or(|status| status == "done") {',
+        '        if status.is_none() {',
         'commit_attribution::tests::a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec',
     ),
     (
         'M29 a spec whose status cannot be read gives a path by its plan',
         'src/primitives/commit_attribution.rs',
-        '                    .is_some_and(|status| status != "done")',
-        '                    .is_none_or(|status| status != "done")',
+        '        if status.is_none_or(|status| status == "done") {',
+        '        if status.is_some_and(|status| status == "done") {',
         'commit_attribution::tests::a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec',
     ),
     (
@@ -211,5 +211,12 @@ MUTATIONS = [
         '        may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())',
         '        may_claim.contains(form)',
         'commit_attribution::tests::may_give_reads_a_commit_naming_no_spec_on_disk',
+    ),
+    (
+        "M31 a commit is attributed by the plans HEAD holds, not its own tree's",
+        'src/primitives/commit_attribution.rs',
+        'let Some(listing) = spec_root_listing(repository, &commit.tree()?, &root) else {',
+        'let Some(listing) = spec_root_listing(repository, &repository.head()?.peel_to_commit()?.tree()?, &root) else {',
+        'check_unreviewed_code::tests::a_later_plan_edit_moves_no_path_of_an_earlier_commit',
     ),
 ]

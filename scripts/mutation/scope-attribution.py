@@ -1337,7 +1337,7 @@ MUTATIONS = [
     (
         'M201 a fold in a shallow history reads as whole',
         'src/primitives/compute_review_scope.rs',
-        '        if repository.is_shallow() {\n            let directories: Vec<&str> =\n                folded.iter().map(|spec| spec.directory.as_str()).collect();\n            return Err(PrimitiveError::ShallowHistory {\n                spec: directories.join(", "),\n            });\n        }\n',
+        '        if repository.is_shallow() {\n            return Err(PrimitiveError::ShallowHistory {\n                spec: folded.join(", "),\n            });\n        }\n',
         '',
         'compute_review_scope::tests::a_fold_in_a_shallow_history_is_an_error',
     ),
@@ -2095,29 +2095,8 @@ MUTATIONS = [
     (
         'M365 a fold brings a path another open plan gave',
         'src/primitives/compute_review_scope.rs',
-        '                            .filter(|(_, spec)| spec == form)\n',
-        '                            .filter(|_| true)\n',
-        'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
-    ),
-    (
-        "M366 a fold reads its staging plan where the fold removed it",
-        'src/primitives/compute_review_scope.rs',
-        'let planned = last.claims(&commit)?.planned;',
-        'let planned = self.attributor.claims(&commit)?.planned;',
-        'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
-    ),
-    (
-        "M367 a fold reads its staging plan where the fold removed it, as the check reads it",
-        'src/primitives/compute_review_scope.rs',
-        'let planned = last.claims(&commit)?.planned;',
-        'let planned = self.attributor.claims(&commit)?.planned;',
-        'check_unreviewed_code::tests::a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached',
-    ),
-    (
-        'M368 a committed fold reads the plans at the fold, not its parent',
-        'src/primitives/compute_review_scope.rs',
-        '                    last_held: parent.id(),\n',
-        '                    last_held: commit.id(),\n',
+        '                        .filter(|(_, spec)| staging.contains(spec))\n',
+        '                        .filter(|_| true)\n',
         'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
     ),
     (
@@ -2126,5 +2105,19 @@ MUTATIONS = [
         "another spec's work releases it. An uncommitted path counts unless it lies under \\\n             another spec's directory or another open spec's plan holds it: commit it, or \\\n             isolate another session's work",
         "another spec's work releases it. An uncommitted path counts, whoever's it is: \\\n             commit it, or isolate another session's work",
         'check_review_gate::tests::the_review_owed_guidance_names_the_uncommitted_paths_that_owe_no_review',
+    ),
+    (
+        'M370 a fold brings no path its staging plan gave',
+        'src/primitives/compute_review_scope.rs',
+        '                        .filter(|(_, spec)| staging.contains(spec))\n',
+        '                        .filter(|_| false)\n',
+        'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
+    ),
+    (
+        'M371 a fold brings no path its staging plan gave, as the check reads it',
+        'src/primitives/compute_review_scope.rs',
+        '                        .filter(|(_, spec)| staging.contains(spec))\n',
+        '                        .filter(|_| false)\n',
+        'check_unreviewed_code::tests::a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached',
     ),
 ]

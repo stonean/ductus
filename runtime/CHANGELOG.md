@@ -43,9 +43,8 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   (spec 083, AC18; the agent's recommendation, adopted by the operator,
   2026-12-01).** Beside the commits its staging spec claimed by a directory
   or its subject, the fold brings its upstream spec each path the staging
-  plan alone gave a commit no spec claims otherwise, from any commit of the
-  history, the plans read as the fold's first parent has them, or `HEAD` for
-  a fold not yet committed. A project review run while the staging spec held
+  plan alone gave a commit no spec claims otherwise, as that commit's own tree
+  held the plans (AC19). A project review run while the staging spec held
   such a path left it out, and once the fold removed the staging directory
   the commit lay before the project record's window, so no review read the
   path and `check-unreviewed-code` reported nothing. `compute-review-scope`
@@ -54,6 +53,25 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   from `done` brings none. No field is added, removed or retyped. Breaking
   for a consumer reading an upstream spec's scope, `excluded` or
   `review-owed`, or `check-unreviewed-code`'s `done-specs`, after a fold.
+- **BREAKING: a commit no spec claims is attributed by the plans its own tree
+  holds (spec 083, AC19; the agent's recommendation, adopted by the operator,
+  2026-12-01).** AC17 read the plans as they stand, so a later plan edit moved
+  an earlier commit's paths. A plan dropping an entry, or a second open plan
+  listing the path, after a project review had left the path out as the first
+  plan's, handed it to the project record with its commit before that record's
+  window; and a spec with a committed review listing a path an earlier commit
+  changed took it out of the project's scope with the commit before its own
+  window. Either way no review read the path. Each commit's specs, statuses
+  and plans are now read from its own tree, each spec directory once per
+  version, so a plan edit moves none of an earlier commit's paths; a path a
+  plan gave a spec below `done` stays that spec's once it is `done`, so a
+  project review no longer reads it a second time; and a fold brings a staging
+  spec each path its plan gave a commit as that commit held the plans. A plan
+  a commit holds as no UTF-8 text names no path, where an unreadable `plan.md`
+  on disk halted the walk. No field is added, removed or retyped. Breaking for
+  a consumer reading an open spec's scope, `excluded`, `review-owed` or
+  `commits-unclaimed`, or `check-unreviewed-code`'s `unclaimed`, after a plan
+  edit.
 - **`BE-TRACE-002` binds only a service that records traces (spec 037, AC8;
   the agent's recommendation, adopted by the operator, 2026-12-01).** Its
   Statement asked for a span around every significant unit of work, database

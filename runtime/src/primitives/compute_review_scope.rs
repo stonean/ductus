@@ -1252,18 +1252,9 @@ pub(crate) struct FoldTest<'a> {
     pub(crate) target: &'a FeatureForm,
 }
 
-/// A staging spec a fold removed: its directory, and the last commit holding it,
-/// whose tree the plans are read from to find the paths its plan gave (spec 083,
-/// AC18).
-pub(crate) struct Folded {
-    pub(crate) directory: String,
-    /// The fold's first parent, or `HEAD` for a fold not yet committed.
-    pub(crate) last_held: Oid,
-}
-
-impl<'a> FoldTest<'a> {
+impl FoldTest<'_> {
     /// Each spec `commit` removed, read at its parent, that this target received.
-    pub(crate) fn committed(&self, commit: &Commit<'_>, paths: &[String]) -> Result<Vec<Folded>> {
+    pub(crate) fn committed(&self, commit: &Commit<'_>, paths: &[String]) -> Result<Vec<String>> {
         let mut folded = Vec::new();
         for path in paths {
             let Some(directory) = path
@@ -1279,12 +1270,9 @@ impl<'a> FoldTest<'a> {
             {
                 continue;
             }
-            let parent = commit.parent(0)?;
-            if self.was_folded(&parent.tree()?, directory)? {
-                folded.push(Folded {
-                    directory: directory.to_string(),
-                    last_held: parent.id(),
-                });
+            let parent = commit.parent(0)?.tree()?;
+            if self.was_folded(&parent, directory)? {
+                folded.push(directory.to_string());
             }
         }
         Ok(folded)
@@ -1317,10 +1305,9 @@ impl<'a> FoldTest<'a> {
     /// Each spec `HEAD` holds and the disk does not, a fold not yet committed. A run
     /// reading it now commits its record with the fold, which then lies at or before
     /// the next window's start.
-    fn uncommitted(&self) -> Result<Vec<Folded>> {
+    fn uncommitted(&self) -> Result<Vec<String>> {
         let repository = &self.project.repository;
-        let head_commit = repository.head()?.peel_to_commit()?;
-        let head = head_commit.tree()?;
+        let head = repository.head()?.peel_to_commit()?.tree()?;
         let Ok(root) = head.get_path(Path::new(&self.project.to_git(self.specs_root))) else {
             return Ok(Vec::new());
         };
@@ -1333,10 +1320,7 @@ impl<'a> FoldTest<'a> {
             .filter_map(|entry| entry.name().ok().map(str::to_string))
         {
             if self.was_folded(&head, &directory)? {
-                folded.push(Folded {
-                    directory,
-                    last_held: head_commit.id(),
-                });
+                folded.push(directory);
             }
         }
         Ok(folded)
@@ -1373,45 +1357,35 @@ impl<'a> FoldTest<'a> {
     }
 
     /// The paths of every commit each spec in `folded` claimed, by touching its
-    /// directory or naming it, from all of `tip`'s history, and, of every other
-    /// commit there, each path the spec's plan alone gave it, the specs and plans
-    /// read as the last commit holding the spec has them (spec 083, AC18), since a
-    /// project review run while the spec held such a path left it out. Each path is
-    /// outside the spec root, which is the artifacts' text, and still there by
-    /// `holds`, the disk for a review, since it reads a file, and a commit's tree
-    /// for a caller reading the commit alone. A path a commit several specs claimed
-    /// comes whole, the safe side of a rule that reads plans a retired spec no
-    /// longer has. The commits come with them: those holding at least one path
-    /// returned.
+    /// directory or naming it, from all of `tip`'s history, and of every other
+    /// commit there, each path the spec's plan alone gave it, as the commit's own
+    /// tree held the plans (spec 083, AC18 and AC19), since a project review run
+    /// while the spec held such a path left it out. Each path is outside the spec
+    /// root, which is the artifacts' text, and still there by `holds`, the disk for
+    /// a review, since it reads a file, and a commit's tree for a caller reading the
+    /// commit alone. A path a commit several specs claimed comes whole, the safe side
+    /// of a rule that reads plans a retired spec no longer has. The commits come
+    /// with them: those holding at least one path returned.
     pub(crate) fn brought(
         &self,
         tip: Oid,
         holds: &dyn Fn(&str) -> bool,
-        folded: &[Folded],
+        folded: &[String],
     ) -> Result<(BTreeSet<String>, BTreeSet<Oid>)> {
         let mut brought = BTreeSet::new();
         let mut commits = BTreeSet::new();
-        let forms: Vec<(FeatureForm, Oid)> = folded
+        let staging: Vec<FeatureForm> = folded
             .iter()
-            .filter_map(|spec| {
-                parse_feature_dir(&spec.directory).map(|form| (form, spec.last_held))
-            })
+            .filter_map(|directory| parse_feature_dir(directory))
             .collect();
-        if forms.is_empty() {
+        if staging.is_empty() {
             return Ok((brought, commits));
         }
-        let repository: &'a Repository = &self.project.repository;
+        let repository = &self.project.repository;
         if repository.is_shallow() {
-            let directories: Vec<&str> =
-                folded.iter().map(|spec| spec.directory.as_str()).collect();
             return Err(PrimitiveError::ShallowHistory {
-                spec: directories.join(", "),
+                spec: folded.join(", "),
             });
-        }
-        let mut staging: Vec<(FeatureForm, Attributor<'a>)> = Vec::new();
-        for (form, last_held) in forms {
-            let tree = repository.find_commit(last_held)?.tree()?;
-            staging.push((form, self.attributor.at_other_tree(&tree)?));
         }
         let specs_prefix = format!("{}/", self.specs_root);
         let mut walk = repository.revwalk()?;
@@ -1419,28 +1393,28 @@ impl<'a> FoldTest<'a> {
         for oid in walk {
             let commit = repository.find_commit(oid?)?;
             let mut belongs = false;
-            for (form, _) in &staging {
+            for form in &staging {
                 belongs = belongs || self.attributor.belongs_to(&commit, form)?;
             }
             let mut paths: Vec<String> = Vec::new();
             if belongs {
                 paths = self.attributor.claims(&commit)?.paths;
             } else {
-                for (form, last) in &staging {
-                    // Any commit of the history, since the plans are read as they
-                    // stand: one made before the staging spec was there is its own
-                    // once its plan lists the path. The diff is read only for a
-                    // commit that may give it one.
-                    if !last.may_give(&last.may_claim(&commit)?, form) {
-                        continue;
-                    }
-                    let planned = last.claims(&commit)?.planned;
-                    paths.extend(
-                        planned
-                            .into_iter()
-                            .filter(|(_, spec)| spec == form)
-                            .map(|(path, _)| path),
-                    );
+                // The diff is read only for a commit that may give a staging spec a
+                // path by its plan.
+                let may_claim = self.attributor.may_claim(&commit)?;
+                if staging
+                    .iter()
+                    .any(|form| self.attributor.may_give(&may_claim, form))
+                {
+                    paths = self
+                        .attributor
+                        .claims(&commit)?
+                        .planned
+                        .into_iter()
+                        .filter(|(_, spec)| staging.contains(spec))
+                        .map(|(path, _)| path)
+                        .collect();
                 }
             }
             paths.retain(|path| !path.starts_with(&specs_prefix) && holds(path));
@@ -3967,19 +3941,25 @@ mod tests {
         x(&tmp)
     }
 
-    /// A fold below `done` brings the paths its staging plan alone gave commits
-    /// naming no spec, which the project review between them and the fold left out,
-    /// read as the last commit holding it has the plans: one changed before the
-    /// staging spec was there too, and not a path another open plan gave (spec 083,
-    /// AC18).
+    /// A fold below `done` brings the path its staging plan alone gave a commit
+    /// naming no spec, which the project review between it and the fold left out,
+    /// as that commit's tree held the plans: not a path another open plan gave, and
+    /// not one changed before the staging spec was there, which no plan gave then
+    /// and the project review read (spec 083, AC18 and AC19).
     #[test]
     fn a_fold_below_done_brings_the_paths_its_staging_plan_gave() {
         for commit_fold in [true, false] {
             let scope = fold_with_a_planned_commit("in-progress", commit_fold);
-            for path in ["src/p.rs", "src/early.rs", "src/s.rs"] {
+            for path in ["src/p.rs", "src/s.rs"] {
                 assert!(has(&scope, path), "{commit_fold} {path}: {:?}", scope.scope);
             }
-            assert!(!has(&scope, "src/y.rs"), "{commit_fold}: {:?}", scope.scope);
+            for path in ["src/y.rs", "src/early.rs"] {
+                assert!(
+                    !has(&scope, path),
+                    "{commit_fold} {path}: {:?}",
+                    scope.scope
+                );
+            }
         }
     }
 
