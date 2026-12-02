@@ -297,7 +297,7 @@ Every finding a pipeline run produces (a `/{project}:review` observation, a `/{p
 - Cross-artifact references use standard relative markdown links (`[label](../path.md)`), not wiki-links — this keeps PRs reviewable on GitHub and viewers like Quartz/Obsidian still resolve them.
 - Source-of-truth artifacts are markdown. Structured derived views (SQLite caches, JSON indexes, generated graph data, binary artifacts) never become the canonical record: they MUST be gitignored and regenerated on demand by their consumers.
 - Exceptions to text-first source-of-truth require an explicit constitutional amendment with stated rationale.
-- **Write each artifact as short as its required content allows, and no shorter.** Required content is what a gate, a check, or a later reader acting on the artifact needs: every claim with its reason and boundary, its provenance (§grounding), and what is outstanding (§design-principles). Cut the rest: restatement (point at the canonical source, §drift-prevention), how a decision was reached (git keeps it), examples a rule does not need, and hedges. A cut that drops required content is a defect, not a saving. Nothing enforces this beyond `check-artifact-size`'s advisory read-size finding and the pre-commit hook's refusal of a commit that grows a project file or a part of one past its limit.
+- **Complete, correct, clear, succinct: write each artifact as short as its required content allows, and no shorter.** Required content is what a gate, a check, or a later reader acting on the artifact needs: every claim with its reason and boundary, its provenance (§grounding), and what is outstanding (§design-principles). Cut the rest: restatement (point at the canonical source, §drift-prevention), how a decision was reached (git keeps it), examples a rule does not need, and hedges. A cut that drops required content is a defect, not a saving. Nothing enforces this beyond `check-artifact-size`'s advisory read-size finding and the pre-commit hook's refusal of a commit that grows a project file or a part of one past its limit.
 - **A markdown link in a spec body creates a `dependencies:` edge — cite in prose when you mean a citation.**
 - **Write pipeline state files with the file-writing tool, not shell redirects** — their permissions are scoped to those tools.
 - **Never stage the whole worktree in a project running this pipeline** — it sweeps untracked spec drafts into a commit.
@@ -452,7 +452,7 @@ Knowledge that would help another contributor belongs in git, never in an agent'
 
 ## Pipeline Boundaries
 
-- Never implement without a spec, plan without resolving open questions, skip a phase, or transition a spec's status without explicit user approval — present the work done and wait for the user to confirm
+- Never implement without a spec, skip a phase, or transition a spec's status without explicit user approval — present the work done and wait for the user to confirm
 - Don't backtrack silently: name the back-edge a backward move takes (§spec-lifecycle)
 - Never say a finding will be "recorded" without naming the artifact and section, since each destination gates differently
 - **Report outcomes, not edits.** A chat reply reports which files changed, what checks returned, what was committed, and what the operator must decide — not the diff unless asked, which buries the outcome; commits and records describe changes fully.
