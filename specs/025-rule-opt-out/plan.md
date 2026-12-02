@@ -85,7 +85,7 @@ Verified during planning: the script does not exist. The spec body Affected file
 | `runtime/src/primitives/rule_verdicts.rs` | edit | `load_universe` leaves disabled files out |
 | `runtime/src/interpreter/payload.rs`, `runtime/src/interpreter/mod.rs` | edit | `load_rules` leaves them out and carries their notices; the walk emits them |
 | `runtime/src/schema/descriptions.rs`, `runtime/src/schema/primitives.rs`, `runtime/src/primitives/mod.rs` | edit | `discover-rule-files`' and `write-analysis`' descriptions, the `all` argument, and the halt's doc |
-| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | §Rules: what a disabled file is read for; the loaded files a yield reads; step 14 skips a disabled rule's citation |
+| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: what a disabled file is read for; the loaded files a yield reads; step 14 skips a disabled rule's citation |
 | `README.md`, `docs/rules.md` | edit | The key stands a file down from review and from an analysis's judging |
 | `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:` |
 | `specs/037-observability-backend-rules/spec.md`, `specs/088-rule-judgments-cost-only-what-changed/spec.md` | edit | Resolved Questions quoting the old rule, corrected by tense |
