@@ -4,7 +4,9 @@ name: runtime
 # crate. Triggers only on changes that affect the runtime or that its tests
 # read — the command files, the shipped rule files, and the paths listed
 # below. Spec or framework edits are checked by framework-checks.yml, which
-# runs on every pull request and push to main.
+# runs on every pull request and push to main. runtime-release.yml also calls
+# this workflow on every tag, whatever its paths, as a gate on the crates.io
+# publish (spec 048, AC26).
 
 on:
   pull_request:
@@ -129,6 +131,10 @@ on:
       - 'framework/bootstrap/configure/*.md'
       - 'framework/bootstrap/pi/ductus-bridge.ts'
       - 'scripts/measure-replace-under-server.sh'
+  # runtime-release.yml calls this workflow on the tagged commit, whatever
+  # paths the release changed, and its crates.io publish needs it to pass
+  # (spec 048, AC26).
+  workflow_call:
 
 permissions:
   contents: read

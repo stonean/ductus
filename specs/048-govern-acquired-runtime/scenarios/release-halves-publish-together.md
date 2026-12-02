@@ -74,6 +74,10 @@ The acquisition invariant is unaffected: `acquire` still runs against the
 built assets before either publish, so a release that cannot be acquired still
 fails before anything is published.
 
+The push CI is a gate too (AC26): the run calls `framework-checks.yml`,
+`generators.yml` and `runtime.yml` on the tagged commit, and `publish` needs
+all three, so a release whose CI fails publishes neither half.
+
 ## Edge Cases
 
 - **A secret captured at job start.** GitHub Actions resolves secrets when a

@@ -33,6 +33,12 @@
 #      repo-root `version` file stops the release before the half that cannot
 #      be undone (spec 048, AC15). Family 20 cannot see a tag, and the step
 #      runs only on a tag push, so its placement is asserted here.
+#   5. `publish` needs, directly or through other jobs, a job calling each of
+#      the push CI workflows (framework-checks.yml, generators.yml and
+#      runtime.yml) as `uses: ./.github/workflows/<file>`, so CI is green on
+#      the tagged commit before the crate is published (spec 048, AC26). A tag
+#      is pushed with main, so main's own runs race the release rather than
+#      gate it: ductus 0.66.0 published after they passed only by timing.
 #
 # Source of truth: specs/048-govern-acquired-runtime/scenarios/release-halves-publish-together.md
 # Consumed by: .github/workflows/framework-checks.yml
@@ -43,10 +49,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 for arg in "$@"; do
   case "$arg" in
     -h|--help)
-      sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'
       echo
       echo "Usage: $(basename "$0")"
-      echo "  Exits 0 when all four properties hold."
+      echo "  Exits 0 when all five properties hold."
       echo "  Exits 1 when one is broken (errors printed to stdout)."
       exit 0
       ;;
@@ -59,6 +65,7 @@ REL="${WORKFLOW#"$ROOT"/}"
 RELEASE_ACTION="softprops/action-gh-release"
 ACQUISITION_WORKFLOW="runtime-acquisition.yml"
 TAG_CHECK="scripts/check-release-tag.sh"
+PUSH_CI_WORKFLOWS="framework-checks.yml generators.yml runtime.yml"
 
 if [ ! -f "$WORKFLOW" ]; then
   echo "$REL: not found — this lint cannot examine its subject, which is not the same as clean"
@@ -71,12 +78,12 @@ fi
 # has to run this verbatim, so: no gensub, no length(array), no /\s/.
 #
 # Emits one `<job> <needs-csv> <uses-release-action> <calls-acquisition>
-# <checks-tag>` line per job.
+# <checks-tag> <called-workflows-csv>` line per job.
 summary="$(
   awk '
     function flush() {
-      if (job != "") print job, (needs == "" ? "-" : needs), uploads, verifies, checks
-      job = ""; needs = ""; uploads = "no"; verifies = "no"; checks = "no"; in_needs = 0
+      if (job != "") print job, (needs == "" ? "-" : needs), uploads, verifies, checks, (calls == "" ? "-" : calls)
+      job = ""; needs = ""; uploads = "no"; verifies = "no"; checks = "no"; calls = ""; in_needs = 0
     }
     # Job keys are only recognized inside the top-level `jobs:` mapping. `on:`
     # has two-space children too (`  push:`), and reading one of those as a job
@@ -121,6 +128,15 @@ summary="$(
       needs = (needs == "" ? item : needs "," item)
       next
     }
+    # A job-level `uses:` (four spaces, never a step`s six-space `- uses:`)
+    # makes the whole job a call of a workflow in this repository.
+    /^    uses:[[:space:]]*["\047]?\.\/\.github\/workflows\// {
+      called = $0
+      sub(/^    uses:[[:space:]]*["\047]?\.\/\.github\/workflows\//, "", called)
+      sub(/[[:space:]]+#.*$/, "", called)
+      gsub(/["\047 ]/, "", called)
+      calls = (calls == "" ? called : calls "," called)
+    }
     /^    [A-Za-z0-9_-]+:/ { in_needs = 0 }
     index($0, RELEASE_ACTION) > 0 { uploads = "yes" }
     index($0, ACQUISITION_WORKFLOW) > 0 { verifies = "yes" }
@@ -142,7 +158,7 @@ found_release_job=0
 found_publish_job=0
 found_published_check=0
 tag_checkers=""
-while read -r job needs uploads verifies checks; do
+while read -r job needs uploads verifies checks _; do
   [ -n "$job" ] || continue
   case "$job" in
     release-assets)
@@ -242,6 +258,29 @@ elif [ "$found_publish_job" -eq 1 ]; then
     errors=$((errors + 1))
   fi
 fi
+
+# Property 5: each push CI workflow is called by a job publish waits for,
+# through the same upstream set property 4 follows.
+for wf in $PUSH_CI_WORKFLOWS; do
+  callers="$(printf '%s\n' "$summary" | awk -v w="$wf" '{ n = split($6, c, ","); for (i = 1; i <= n; i++) if (c[i] == w) { print $1; break } }')"
+  if [ -z "$callers" ]; then
+    echo "$REL: no job calls ./.github/workflows/$wf — the push CI would not run on the tagged commit, so the crate could publish with it failing"
+    errors=$((errors + 1))
+    continue
+  fi
+  if [ "$found_publish_job" -eq 1 ]; then
+    gated=0
+    for job in $callers; do
+      case " $upstream " in
+        *" $job "*) gated=1 ;;
+      esac
+    done
+    if [ "$gated" -eq 0 ]; then
+      echo "$REL: publish does not wait for the job that calls $wf ($(printf '%s' "$callers" | tr '\n' ' ' | sed 's/ $//')) — the crate could publish before the push CI on the tagged commit passes"
+      errors=$((errors + 1))
+    fi
+  fi
+done
 
 if [ "$errors" -gt 0 ]; then
   exit 1

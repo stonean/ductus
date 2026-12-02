@@ -23,6 +23,11 @@
 #   M. a tag check publish reaches only through another job passes
 #   N. a commented-out tag check fails, as a deleted one does
 #   O. a trailing comment on `needs:`, inline or on a block item, names no job
+#   P. dropping the call of each push CI workflow fails (spec 048, AC26)
+#   Q. a push CI call publish does not wait for fails
+#   R. a push CI call publish reaches only through another job passes
+#   S. a commented-out push CI call fails, as a deleted one does
+#   T. a quoted `uses:` with a trailing comment is read as the call
 #
 # Usage: scripts/tests/test-lint-release-ordering.sh
 
@@ -171,7 +176,7 @@ fi
 # L. a check publish does not wait for runs too late to stop it: here audit is
 #    dropped from acquire's and publish's needs, so nothing upstream of
 #    publish reaches it.
-if probe l-tag-check-unordered 's|^    needs: \[audit, cargo-audit, build\]$|    needs: [cargo-audit, build]|;s|^    needs: \[audit, cargo-audit, build, acquire, sbom\]$|    needs: [cargo-audit, build, acquire, sbom]|'; then
+if probe l-tag-check-unordered 's|^    needs: \[audit, cargo-audit, build\]$|    needs: [cargo-audit, build]|;s|^    needs: \[audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [cargo-audit, build, acquire, sbom, framework-checks, generators, runtime]|'; then
   fail "L: a tag check publish does not wait for was accepted"
 elif grep -q "publish does not wait for the job that runs" "$WORK/l-tag-check-unordered/out"; then
   pass "L: a tag check publish does not wait for is rejected"
@@ -181,7 +186,7 @@ fi
 
 # M. publish waiting on audit only through acquire is still gated, so the lint
 #    follows needs transitively rather than crying wolf.
-if probe m-tag-check-transitive 's|^    needs: \[audit, cargo-audit, build, acquire, sbom\]$|    needs: [cargo-audit, build, acquire, sbom]|'; then
+if probe m-tag-check-transitive 's|^    needs: \[audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [cargo-audit, build, acquire, sbom, framework-checks, generators, runtime]|'; then
   if cmp -s "$WORKFLOW" "$WORK/m-tag-check-transitive/.github/workflows/runtime-release.yml"; then
     fail "M: the edit matched nothing, so the transitive path was not tested"
   else
@@ -221,6 +226,64 @@ for form in inline block; do
     fail "O ($form): a trailing comment was read as part of the job: $(cat "$WORK/o-comment-$form/out")"
   fi
 done
+
+# P. without the call, the push CI does not run on the tagged commit, and the
+#    crate publishes whether or not it would pass (spec 048, AC26).
+for wf in framework-checks generators runtime; do
+  if probe "p-no-$wf" "s|^    uses: ./.github/workflows/$wf.yml\$|    runs-on: ubuntu-latest|"; then
+    fail "P ($wf): a release run that does not call $wf.yml was accepted"
+  elif grep -q "no job calls ./.github/workflows/$wf.yml" "$WORK/p-no-$wf/out"; then
+    pass "P ($wf): a release run that does not call $wf.yml is rejected"
+  else
+    fail "P ($wf): rejected for the wrong reason: $(cat "$WORK/p-no-$wf/out")"
+  fi
+done
+
+# Q. a call publish does not wait for runs beside the publish rather than ahead
+#    of it: here runtime is dropped from publish's needs, and nothing else
+#    upstream of publish reaches it.
+q_edit='s|^    needs: \[audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [audit, cargo-audit, build, acquire, sbom, framework-checks, generators]|'
+if probe q-ci-unordered "$q_edit"; then
+  fail "Q: a push CI call publish does not wait for was accepted"
+elif grep -q "publish does not wait for the job that calls runtime.yml" "$WORK/q-ci-unordered/out"; then
+  pass "Q: a push CI call publish does not wait for is rejected"
+else
+  fail "Q: rejected for the wrong reason: $(cat "$WORK/q-ci-unordered/out")"
+fi
+
+# R. publish waiting on runtime only through sbom is still gated, so property 5
+#    follows needs transitively, as property 4 does.
+if probe r-ci-transitive "$q_edit;s|^    needs: acquire\$|    needs: [acquire, runtime]|"; then
+  if ! grep -q '^    needs: \[acquire, runtime\]$' "$WORK/r-ci-transitive/.github/workflows/runtime-release.yml"; then
+    fail "R: the edit matched nothing, so the transitive path was not tested"
+  else
+    pass "R: a push CI call reached through sbom is accepted"
+  fi
+else
+  fail "R: a transitively ordered push CI call was rejected: $(cat "$WORK/r-ci-transitive/out")"
+fi
+
+# S. commenting the call out leaves the job calling nothing.
+if probe s-ci-commented 's|^    uses: ./.github/workflows/generators.yml$|    # uses: ./.github/workflows/generators.yml\
+    runs-on: ubuntu-latest|'; then
+  fail "S: a commented-out generators call was accepted"
+elif grep -q "no job calls ./.github/workflows/generators.yml" "$WORK/s-ci-commented/out"; then
+  pass "S: a commented-out push CI call is rejected"
+else
+  fail "S: rejected for the wrong reason: $(cat "$WORK/s-ci-commented/out")"
+fi
+
+# T. a quoted path and a trailing comment are the same call written
+#    differently; reading neither would cry wolf on a correct workflow.
+if probe t-ci-quoted "s|^    uses: ./.github/workflows/framework-checks.yml\$|    uses: \"./.github/workflows/framework-checks.yml\" # push CI|;s|^    uses: ./.github/workflows/runtime.yml\$|    uses: './.github/workflows/runtime.yml'|"; then
+  if ! grep -q "^    uses: './.github/workflows/runtime.yml'\$" "$WORK/t-ci-quoted/.github/workflows/runtime-release.yml"; then
+    fail "T: the edit matched nothing, so the quoted forms were not tested"
+  else
+    pass "T: quoted push CI calls with a trailing comment are read"
+  fi
+else
+  fail "T: a quoted push CI call was misread: $(cat "$WORK/t-ci-quoted/out")"
+fi
 
 echo
 if [ "$failures" -gt 0 ]; then

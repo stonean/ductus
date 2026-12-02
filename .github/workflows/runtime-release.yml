@@ -12,6 +12,8 @@ name: runtime-release
 #   audit ───────┐                                                ┌─→ verify-published
 #   cargo-audit ─┼─→ acquire ─→ sbom ─→ publish ─→ release-assets ┤
 #   build ───────┘                                                └─→ verify-installer
+# framework-checks, generators and runtime, the push CI called on the tagged
+# commit, gate publish too (spec 048, AC26).
 # The crate publishes BEFORE the GitHub release is created. See the
 # release-assets comment at the bottom for why that direction and not the
 # other one (spec 048, scenarios/release-halves-publish-together.md).
@@ -447,6 +449,26 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The push CI, run on the tagged commit as jobs of this run: the owner's rule
+  # is that CI is green before a crates publish (spec 048, AC26; 2026-12-02).
+  # A tag is pushed with main, so main's own runs of these workflows race the
+  # release rather than gate it, and nothing above runs the test suite:
+  # ductus 0.66.0 published after main's CI was green only by timing. Each is
+  # called rather than restated, as verify-published calls
+  # runtime-acquisition.yml, so the gate and the push CI cannot drift apart;
+  # runtime.yml runs whatever paths the release changed.
+  framework-checks:
+    name: Push CI — framework-checks
+    uses: ./.github/workflows/framework-checks.yml
+
+  generators:
+    name: Push CI — generators
+    uses: ./.github/workflows/generators.yml
+
+  runtime:
+    name: Push CI — runtime
+    uses: ./.github/workflows/runtime.yml
+
   publish:
     name: Publish to crates.io
     # The first irreversible act in the pipeline, and deliberately the first
@@ -457,7 +479,8 @@ jobs:
     # Every gate that guarded this publish before the reordering still guards
     # it. `audit` and `build` are listed even though `acquire` already implies
     # them, so the gate set is readable here rather than reconstructed from
-    # the graph.
+    # the graph. framework-checks, generators and runtime are the push CI on
+    # the tagged commit, so nothing publishes unless it passes (AC26).
     #
     # `sbom` is one of them because BE-DEPS-003 requires every production
     # artifact to ship with a machine-readable bill of materials. On
@@ -473,7 +496,7 @@ jobs:
     # version already uploaded". That is safe — it is not a partial write —
     # but the failure is indistinguishable from a real one without reading the
     # log.
-    needs: [audit, cargo-audit, build, acquire, sbom]
+    needs: [audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime]
     runs-on: ubuntu-latest
     # Bounds the whole job (BE-TIMEOUT-001); 022's plan, Release workflow,
     # gives the sizing.

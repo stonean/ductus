@@ -1,6 +1,7 @@
 ---
 status: in-progress
 dependencies: [021-runtime-boundary, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 042-consolidate-govern-per-project-files-under-govern-directory]
+cross-spec-impact: [022-deterministic-runtime]
 next-criterion: 27
 ---
 
@@ -199,6 +200,8 @@ The real exposure is `fail-fast: false` on the build matrix combined with an ung
 So the publish is gated on the complete set while the matrix keeps reporting every failure. A blocked release the maintainer can see is strictly better than a partial one adopters discover for them.
 
 Platforms outside the published set — a new architecture, an unusual libc — are not a separate mechanism: `/ductus` halts as it does for any unavailable asset, naming the store path and the `[runtime]` supplied-binary key, and the adopter builds from source. That is the same escape hatch the firewalled and framework-developer cases use.
+
+**Does the crates.io publish wait for the push CI on the tagged commit?** Yes (AC26): the owner's rule that CI is green before a crates publish (owner, 2026-12-02), met by the release run calling `framework-checks.yml`, `generators.yml` and `runtime.yml` on the tagged commit, with `publish` needing all three: the agent's recommendation, adopted by the operator, 2026-12-02. A tag is pushed with `main`, so `main`'s own runs of those workflows race the release rather than gate it, and none of the release's own jobs runs the test suite: ductus 0.66.0 published from 14:44:59 to 14:47:09 on 2026-12-02, after `main`'s runs on its commit had passed at 14:08:36, by timing alone. Calling the workflows keeps one definition of the push CI, as `verify-published` calls `runtime-acquisition.yml`, and `runtime.yml` runs on the tag whatever paths the release changed. What this gives up: each release runs the push CI twice, once on `main` and once in its own run, 61.6 more minutes of runner time by the sum of the six job durations of `main`'s three runs on 0.66.0's tagged commit (`gh run view --json jobs`, `startedAt` to `completedAt`), and the publish waits for the slowest of them, `runtime.yml`'s macOS build and test, 25.9 of those minutes. Rejected: a release job polling the GitHub API until `main`'s runs on the tagged commit pass, which runs nothing twice but needs a rule for a commit whose push `runtime.yml`'s paths did not trigger; and pushing `main`, waiting for its runs, then pushing the tag, which halts `--ref=main` adopters on the untagged version for the CI's duration and depends on whoever cuts the release remembering to wait.
 
 **What does the framework's own repository do?**
 

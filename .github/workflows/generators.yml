@@ -21,6 +21,9 @@ on:
   push:
     branches:
       - main
+  # runtime-release.yml calls this workflow on the tagged commit, and its
+  # crates.io publish needs it to pass (spec 048, AC26).
+  workflow_call:
 
 permissions:
   contents: read

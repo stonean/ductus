@@ -224,6 +224,8 @@ The runtime is required, and `/ductus` acquires the pinned release into a ductus
 
 `.github/workflows/runtime.yml` builds the binary, runs its test suite and exercises every primitive against fixture inputs whenever runtime source paths change. The parseability check runs in `.github/workflows/framework-checks.yml` on every PR.
 
+> **Signpost:** [048 — Ductus-Acquired Runtime](../048-govern-acquired-runtime/spec.md)'s AC26 has `runtime-release.yml` call `runtime.yml`, `framework-checks.yml` and `generators.yml` on the tagged commit, whatever paths the release changed, and its crates.io publish needs all three, so the push CI passes before a release publishes.
+
 ## Bash script relationships
 
 Stable relationships post-rewrite:
