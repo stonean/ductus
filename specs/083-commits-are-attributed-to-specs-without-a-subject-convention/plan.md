@@ -89,7 +89,7 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 - **Counting after credit** was rejected (Resolved Questions): the count would fall to zero after one crediting review.
 - **Limitation:** a task's code committed before its tick, by hand, through `ductus exec`, or outside `/{project}:implement`, is still unclaimed unless exactly one plan listed its path when it was committed (AC19). The count reports it, and since spec 084 it owes the project record's review.
 - **A plan rule in `compute-review-scope` and `check-unreviewed-code` alone** was rejected: fix rounds (`SpecShare` in `runtime/src/primitives/fix_rounds.rs`), `spec_ownership` and the project's share (`project_share`) read the same answer, `Attributor::claims`, and two answers would let a path be one spec's in its scope and the project's in its record.
-- **Limitation:** staging only the task's paths cannot keep another session's hunks out of a file both sessions edited, since `git add -- <path>` stages the file whole. Isolating edits stays `git worktree`'s job (§concurrent-features).
+- **Limitation:** staging only the task's paths cannot keep another session's hunks out of a file both sessions edited, since `git add -- <path>` stages the file's whole content, only `--patch` choosing hunks (`git help add`). Isolating edits stays `git worktree`'s job (§concurrent-features).
 
 ## Cross-spec impact
 
