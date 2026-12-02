@@ -1,16 +1,16 @@
 ---
 spec: 083-commits-are-attributed-to-specs-without-a-subject-convention
-last-run: 2026-12-01T22:56:12Z
-analyzed-against: 7ffb119d7146bc9e9c1a9a43cc33e32aec8b5fd6
+last-run: 2026-12-02T02:57:06Z
+analyzed-against: 211abc19feae3b5c87c529bffa6d58206c475d5d
 hard-fail: 0
 blocking-findings: 0
 advisory: 0
 unexamined: 0
 analyzed-digest:
-  plan.md: 73b7a7edd1e31fb1ab2fc7f369d5c083f0810d531c0167954485b05bc1e84b1a
-  review.md: 8b16c256843f396a2deac6baae428c40002a1716915b188dd46c5714ca85f790
-  spec.md: 7fec3d6274853d0012849c6b315a1901587f9146f834a1f817484440674b636f
-  tasks.md: ee968e0a54a7d755d5463a14de896b7845af583cf4ce494f0140ad1b4ee69e84
+  plan.md: 2447d2eac3175d999f02e917539b652b0bf8730c363318416d8a79ac7285bef6
+  review.md: 92a918df92193843c2f5d1c784704719c5ac52097986135404fee5b72a20ffe3
+  spec.md: 26c0ef3de61f0e84c2ca98ff2e762bbfa3509c5899113f9878a3d840bf769058
+  tasks.md: c8c339dbde34bd20b0370f2573f59ca8bed7c1fd5c09b24cd4020ce5eb80b2b1
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
@@ -27,30 +27,30 @@ rule-digest:
 section-digest:
   "plan.md": e3b0c44298fc1c14
   "plan.md#083 — Commits are attributed to specs without a subject convention Plan": 337eedf1d8cc11d9
-  "plan.md#A plan gives a path of a commit no spec claims": 422366dd0e225b5c
-  "plan.md#Affected Files": 063420f41868d9d7
+  "plan.md#A plan gives a path of a commit no spec claims": 536164dc46e27443
+  "plan.md#Affected Files": 8e1724439d5a16a9
   "plan.md#Counting in the window walk": 4154dc8452283c6f
-  "plan.md#Cross-spec impact": 15c2479ae82169e4
+  "plan.md#Cross-spec impact": d569f605329bbf25
   "plan.md#Overview": 0b60f1f5a57a13f1
   "plan.md#Result fields": c0f9ea75c5530721
   "plan.md#Technical Decisions": ad85a1d406c0b799
   "plan.md#The Summary line": fe4f4aaa70886006
   "plan.md#The commit step": 859b08d578097a73
-  "plan.md#Trade-offs": d14348c9cb952528
+  "plan.md#Trade-offs": 074cbde67c529775
   "plan.md#Where the shape is documented": cd195519c96386ca
-  "spec.md": 8eaff160a6773c51
+  "spec.md": 48c13160b5ea253e
   "spec.md#083 — Commits are attributed to specs without a subject convention": 07b3a006024eb95a
-  "spec.md#Acceptance Criteria": ec9b347f83ef57d1
+  "spec.md#Acceptance Criteria": 260601fd819b3ff3
   "spec.md#Applicable Rules": 2fadc9a870f17d68
-  "spec.md#Behavior": eb21c9a1b7de0b56
-  "spec.md#Edge Cases": eba756a8046457e6
+  "spec.md#Behavior": c2c79cff0d0dab18
+  "spec.md#Edge Cases": f5deacabdf84681e
   "spec.md#Motivation": ab7610c74532a949
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": 0d4333e929e2465a
+  "spec.md#Resolved Questions": 9caefca740050903
 rule-verdicts:
-  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#Result fields"}
+  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#A plan gives a path of a commit no spec claims"}
   BE-SCHEMA-002: {verdict: addressed, cite: "plan.md#Result fields"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Behavior"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Edge Cases"}
 rules-judged: 306
 rules-carried: 0
 blocking: false
@@ -93,6 +93,6 @@ dispositions:
 
 ## Fixed in this run
 
-- grounding — plan.md Trade-offs says fix rounds, spec_ownership and the project's share read the same answer, with no citation for the fix rounds' reader — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md` — **fixed** (decided by the rule)
-- grounding — 18 further descriptive claims across spec.md and plan.md stated without a source or method, among them the fold bullet, which said a fold moves the staging plan's entries upstream though fold reads no plan — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md` — **fixed** (decided by the rule)
-- grounding — spec.md Motivation's 709 of 994 read as outside the 700 to 704 of 983 to 987 range stated beside it, so the figure's run could not be told — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md` — **fixed** (decided by the rule)
+- grounding — Edge Cases, 'A squash merge on the host': asserts that a host squash makes one commit of the branch's changes carrying code and tick, stated as fact about an external system with no citation, command or assumption marker. — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md` — **fixed** (decided by the rule)
+- grounding — Trade-offs, second Limitation: asserts that `git add -- <path>` stages the file whole, stated as fact about git behavior with no command or source cited. — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md` — **fixed** (decided by the rule)
+- decision-reasons — Resolved Questions, 'When is a commit's plan claim read?': the option 'reading each path any entry change named' is rejected because it made 15 commits owe a project review (a review run owed), with no stated result the option would have delivered or the chosen one gives up. — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md` — **fixed** (decided by the rule)
