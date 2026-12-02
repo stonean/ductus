@@ -127,6 +127,8 @@ Both of the installer's requests, the `latest` redirect's headers and the bootst
 
 061 adds no dependency manifest or lockfile; the per-change dependency scan stays `cargo audit` in `runtime.yml`, which 022's plan states and which `runtime-release.yml`'s `publish` job needs (`BE-DEPS-007`). A job after `release-assets` then fetches `releases/download/<tag>/install.sh` and compares it byte-for-byte with the tag's copy. That makes AC12 machine-checked on every release, rather than resting on the first adopter who runs the one-liner. The lint's rule 3 requires *some* job after `release-assets` to exercise acquisition. The new job is an addition beside `verify-published`, and the lint's test is re-run.
 
+Each action the release jobs use, the checkout step and the new job's included, is pinned by a full commit SHA with its tag in a same-line comment, and moves only through `scripts/check-runtime-currency.sh`'s `pins` check, which `runtime-currency.yml` runs weekly, as 022's plan states under **Pinned inputs** and **Their update process** (`SEC-DEPS-001`).
+
 ### Documentation, release procedure, and the retired path
 
 - **README.** Both one-liners become `curl --proto '=https' --tlsv1.2 -sSfL https://github.com/stonean/ductus/releases/latest/download/install.sh | sh`. `-L` follows GitHub's redirect to its asset host, in the user's shell: two `302`s, to `releases/download/<tag>/<asset>` and then to `release-assets.githubusercontent.com` (probed 2026-09-28, spec, installer Resolved Question). *Installing (per agent)* describes the release default and `--ref`.
