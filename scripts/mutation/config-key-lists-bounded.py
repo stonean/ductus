@@ -22,8 +22,8 @@ MUTATIONS = [
     (
         'M1 discover-rule-files leaves notices inline in the file form',
         'src/primitives/discover_rule_files.rs',
-        '        result.selected = None;\n        result.notices = None;\n',
-        '        result.selected = None;\n',
+        '        result.disabled = None;\n        result.notices = None;\n',
+        '        result.disabled = None;\n',
         'discover_rule_files::tests::past_the_read_size_the_notices_move_to_the_file',
     ),
     (

@@ -59,7 +59,7 @@ The canonical `.ductus/config.toml` schema example lives in `framework/bootstrap
 
 An analysis reads a disabled file and judges none of its rules (judging only, the agent's recommendation, adopted by the operator, 2026-12-02). One function in `discover_rule_files.rs` validates the entries, halting on a malformed one, and returns the basenames they disable among the rule-file directory's files with the notices AC2, AC3 and AC5 define; the no-op form cannot arise, since an analysis selects every file. Each reader that builds the set of rules an analysis judges calls it, because `rule_verdicts::standing` compares that set with the record's `rule-digest`: a reader that disagreed would read `rule-files-changed` on every run, or write the disabled rules to `unjudged-rules`, which holds `done`.
 
-- `discover-rule-files` under `all` emits the notices, names the disabled basenames in a new `disabled` list, and leaves their rules out of `verdicts`.
+- `discover-rule-files` under `all` emits the notices, names the disabled basenames in a new `disabled` list, and leaves their rules out of `verdicts`; its closing `loading rule files:` line names the files an analysis judges, as a review's names its selection, so a disabled file is named once, in its own notice.
 - `rule_verdicts::load_universe` leaves the files out, so `write-analysis` neither digests them nor records their rules unjudged.
 - The exec walker's `payload::load_rules` leaves them out of the rules it asks about and of `loaded-rule-files`, and the walk emits the notices as progress lines; a malformed entry halts it through `load_rules_once`.
 
@@ -89,6 +89,7 @@ Verified during planning: the script does not exist. The spec body Affected file
 | `README.md`, `docs/rules.md` | edit | The key stands a file down from review and from an analysis's judging |
 | `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:` |
 | `specs/037-observability-backend-rules/spec.md`, `specs/088-rule-judgments-cost-only-what-changed/spec.md` | edit | Resolved Questions quoting the old rule, corrected by tense |
+| `specs/017-derive-dont-ask/scenarios/a-secret-at-rest-is-flagged-in-every-project-shape.md`, `specs/069-accessibility-frontend-rules/spec.md`, `specs/022-deterministic-runtime/scenarios/exec-analyze-derives-its-list-seeds.md` | edit | Prose stating that no project excludes a file from an analysis, or that one judges every file |
 
 ## Trade-offs
 

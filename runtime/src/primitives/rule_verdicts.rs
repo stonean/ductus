@@ -127,9 +127,10 @@ impl LoadedRuleFile {
     }
 }
 
-/// Every rule file in the project's rule-file directory, as
-/// `/{project}:analyze` loads them (all of them, whatever the surfaces), and
-/// the number it could not read.
+/// Every rule file in the project's rule-file directory whose rules
+/// `/{project}:analyze` judges (all of them, whatever the surfaces, but those
+/// `[[review.disabled-rule-files]]` stands down, spec 025's AC10), and the
+/// number it could not read.
 #[derive(Debug, Default)]
 pub(crate) struct Universe {
     /// The files read, in directory order.
@@ -143,15 +144,21 @@ pub(crate) struct Universe {
 ///
 /// # Errors
 ///
-/// The errors `discover_rule_files::resolve_rules_dir` and `list_rule_files`
-/// return: a project config that does not parse and a directory that cannot
-/// be listed. An absent directory is an empty universe.
+/// The errors `discover_rule_files::resolve_rules_dir`, `list_rule_files`
+/// and `disabled_for_analysis` return: a project config that does not parse,
+/// a malformed disabled entry, which halts as it halts a review
+/// (`CFG-ENV-008`), and a directory that cannot be listed. An absent
+/// directory is an empty universe.
 pub(crate) fn load_universe(repo: &Path) -> Result<Universe> {
     let mut universe = Universe::default();
+    let disabled = discover_rule_files::disabled_for_analysis(repo)?;
     let (Some(dir), rel) = discover_rule_files::resolve_rules_dir(repo)? else {
         return Ok(universe);
     };
     for name in discover_rule_files::list_rule_files(&dir)? {
+        if disabled.files.contains(&name) {
+            continue;
+        }
         match std::fs::read_to_string(dir.join(&name)) {
             Ok(content) => universe
                 .files

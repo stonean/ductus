@@ -984,7 +984,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         prose: &str,
     ) -> std::io::Result<Option<WalkOutcome>> {
         let step = Some(format_step_number(number));
-        if let Some(outcome) = self.load_rules_once()? {
+        if let Some(outcome) = self.load_rules_once(step.as_ref())? {
             return Ok(Some(outcome));
         }
         let tier = payload::severity_from_step_prose(prose);
@@ -1221,12 +1221,14 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
     /// assessment then — once per walk, not once per step. A walk whose
     /// project config or feature cannot be resolved halts here, naming why,
     /// rather than judge every rule against a feature with no record
-    /// (`CFG-ENV-008`).
-    fn load_rules_once(&mut self) -> std::io::Result<Option<WalkOutcome>> {
+    /// (`CFG-ENV-008`), as does one with a malformed
+    /// `[[review.disabled-rule-files]]` entry; each file an entry disables is
+    /// named in the stream, at `step`, as a review names it (spec 025, AC10).
+    fn load_rules_once(&mut self, step: Option<&String>) -> std::io::Result<Option<WalkOutcome>> {
         if self.rules.is_some() {
             return Ok(None);
         }
-        let loaded = match payload::load_rules(&self.context, &self.repo) {
+        let mut loaded = match payload::load_rules(&self.context, &self.repo) {
             Ok(loaded) => loaded,
             Err(err) => {
                 let code = err.code().to_string();
@@ -1235,6 +1237,9 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 return Ok(Some(WalkOutcome::Errored { code, message }));
             }
         };
+        for notice in std::mem::take(&mut loaded.disabled_notices) {
+            self.emit_progress(notice, step.cloned(), None)?;
+        }
         if let Some(tally) = &mut self.analyze_tally {
             tally.record_rule_set(loaded.unreadable_files, loaded.unassessable);
         }
@@ -3987,6 +3992,103 @@ mod tests {
                     && m.ends_with("asking about 1")),
             "{envelopes:?}"
         );
+    }
+
+    /// Spec 025, AC10 through the walker: no request asks about a rule of a
+    /// file `[[review.disabled-rule-files]]` lists, and the stream names the
+    /// file as a review's selection does; once the entry is gone the judged
+    /// set changed, so the walk asks about every rule again; and a malformed
+    /// entry halts the walk before any request (`CFG-ENV-008`).
+    #[test]
+    fn an_exec_analysis_asks_about_no_rule_of_a_disabled_file() {
+        let repo = analyze_repo(None);
+        let rules = repo.path().join("framework/rules");
+        std::fs::create_dir_all(&rules).unwrap();
+        std::fs::write(
+            rules.join("a-cross.md"),
+            "### TS-MUST-001\n\n> Specs MUST name their constants.\n\n**Verification:** Look.\n",
+        )
+        .unwrap();
+        std::fs::write(
+            rules.join("team-cross.md"),
+            "### TS-MUST-002\n\n> Specs MUST name an owner.\n\n**Verification:** Look.\n",
+        )
+        .unwrap();
+        let files = [
+            "framework/rules/a-cross.md",
+            "framework/rules/team-cross.md",
+        ];
+        let must_only = analyze_procedure(vec![assess_tier(11, "MUST")]);
+        let pass = |n| llm_response(n, "{\"passed\":true}");
+        let asked = |envelopes: &[Value]| -> Vec<String> {
+            requests(envelopes)
+                .iter()
+                .map(|r| r["request"]["rule"]["id"].as_str().unwrap().to_string())
+                .collect()
+        };
+        let config = repo.path().join(".ductus/config.toml");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        let entry = "[[review.disabled-rule-files]]\nfile = \"team-cross.md\"\n";
+        std::fs::write(
+            &config,
+            format!("{entry}reason = \"Owners are named elsewhere.\"\n"),
+        )
+        .unwrap();
+
+        let (outcome, envelopes) = walk_analyze(&must_only, repo.path(), Some(&files), &pass(1));
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(asked(&envelopes), ["TS-MUST-001"]);
+        // A load-conditioned yield reads the disabled file as not loaded.
+        assert_eq!(
+            requests(&envelopes)[0]["request"]["loaded-rule-files"],
+            serde_json::json!(["a-cross.md"])
+        );
+        assert!(
+            progress_at(&envelopes, "11").contains(
+                &"disabled-rule-file: team-cross.md — Owners are named elsewhere. (.ductus/config.toml)"
+            ),
+            "{envelopes:?}"
+        );
+        let record = std::fs::read_to_string(repo.path().join("specs/001-x/analysis.md")).unwrap();
+        assert!(!record.contains("team-cross.md"), "{record}");
+        assert!(!record.contains("TS-MUST-002"), "{record}");
+
+        std::fs::remove_file(&config).unwrap();
+        let (outcome, envelopes) = walk_analyze(
+            &must_only,
+            repo.path(),
+            Some(&files),
+            &[pass(1), pass(2)].concat(),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(asked(&envelopes), ["TS-MUST-001", "TS-MUST-002"]);
+        assert!(
+            !progress_at(&envelopes, "11")
+                .iter()
+                .any(|m| m.starts_with("disabled-rule-file")),
+            "{envelopes:?}"
+        );
+
+        // A changed spec leaves no verdict current, so only the halt at the
+        // rule load keeps the walk from asking, not reuse, and not the
+        // record's own halt after it.
+        std::fs::write(&config, entry).unwrap();
+        std::fs::write(
+            repo.path().join("specs/001-x/spec.md"),
+            "---\nstatus: clarified\ndependencies: []\n---\n\n# x\n\n## Goal\n\nChanged.\n",
+        )
+        .unwrap();
+        let (outcome, envelopes) = walk_analyze(&must_only, repo.path(), Some(&files), "");
+        match &outcome {
+            WalkOutcome::Errored { message, .. } => {
+                assert!(
+                    message.contains("[[review.disabled-rule-files]] entry [0]"),
+                    "{message}"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(asked(&envelopes), [] as [String; 0]);
     }
 
     /// Spec 073 through the walker: a rule the spec holds a departure entry

@@ -171,8 +171,8 @@ MUTATIONS = [
     (
         'M21 the walker carries on when the rule load fails',
         'src/interpreter/mod.rs',
-        '            Err(err) => {\n                let code = err.code().to_string();\n                let message = err.to_string();\n                self.emit_error(code.clone(), message.clone(), None)?;\n                return Ok(Some(WalkOutcome::Errored { code, message }));\n            }\n        };\n        if let Some(tally)',
-        '            Err(_) => payload::LoadedRules::default(),\n        };\n        if let Some(tally)',
+        '            Err(err) => {\n                let code = err.code().to_string();\n                let message = err.to_string();\n                self.emit_error(code.clone(), message.clone(), None)?;\n                return Ok(Some(WalkOutcome::Errored { code, message }));\n            }\n        };\n        for notice in std::mem::take(&mut loaded.disabled_notices) {',
+        '            Err(_) => payload::LoadedRules::default(),\n        };\n        for notice in std::mem::take(&mut loaded.disabled_notices) {',
         'interpreter::tests::an_assessment_step_halts_when_the_project_config_stops_parsing',
     ),
     (

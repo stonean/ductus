@@ -6,6 +6,21 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ### Changed
 
+- **BREAKING: an analysis honors `[[review.disabled-rule-files]]` (spec 025,
+  AC10).** `discover-rule-files` under `all` validates the entries and halts
+  on a malformed one, as a review's call does, where it returned a result. It
+  names each file an entry disables in a new `disabled` list, with
+  `disabled-count`, keeps the file in `selected` and `rule-files`, so a
+  citation of its rules still resolves, lists none of its rules in `verdicts`,
+  and leaves it out of the closing `loading rule files:` line;
+  `check-departures`, which reads the rule files through the same selection,
+  halts on a malformed entry too. `write-analysis`
+  neither digests a disabled file nor records its rules under
+  `unjudged-rules`, and halts on a malformed entry. The `ductus exec` analyze
+  walk asks about none of its rules, names the file in a progress line, and
+  halts on a malformed entry, a walk naming no feature included. An entry
+  added or removed changes the judged set, so each spec's next analysis
+  judges every rule once (`rule-files-changed`).
 - **`check-step-references` reads `framework/bootstrap/ductus.md` alone
   (spec 049, AC14).** The retired `framework/bootstrap/govern.md` is a stub
   naming the installer rather than a copy of the bootstrap, so it holds no

@@ -10,7 +10,9 @@ ones and refuses one leaving the project, names a file it cannot read under
 `unreadable`, and moves its rules to a file past the read size
 (`runtime/src/primitives/read_section.rs`, `discover_rule_files.rs`). Task
 48: a SHOULD Statement is should-tier, `all` lists each file's headings that
-open no rule, and `all` validates no review-only setting. Task 57: each such
+open no rule, and `all` validates no `[rules] surfaces` (it validates the
+disabled entries since 025's AC10, whose mutations are
+`disabled-rule-files-in-analysis-025.py`'s). Task 57: each such
 heading carries its body, the lines under it to the next heading, blank lines
 at either end dropped (`rule_sections.rs`).
 
@@ -118,13 +120,6 @@ MUTATIONS = [
         'discover_rule_files::tests::all_lists_each_files_headings_that_open_no_rule',
     ),
     (
-        'M15 all still validates the disabled entries',
-        'src/primitives/discover_rule_files.rs',
-        '    let disabled = if args.all {\n',
-        '    let disabled = if false {\n',
-        'discover_rule_files::tests::all_does_not_validate_review_only_settings',
-    ),
-    (
         'M16 a heading that opens no rule carries no body',
         'src/primitives/rule_sections.rs',
         '            (i + 1, lines[i].trim().to_owned(), under.join("\\n"))',
@@ -151,5 +146,12 @@ MUTATIONS = [
         '            while let [rest @ .., last] = under\n                && last.trim().is_empty()',
         '            while let [rest @ .., last] = under\n                && false && last.trim().is_empty()',
         'discover_rule_files::tests::all_lists_each_files_headings_that_open_no_rule',
+    ),
+    (
+        'M20 all validates [rules] surfaces',
+        'src/primitives/discover_rule_files.rs',
+        '        let surfaces = if args.all {\n',
+        '        let surfaces = if false {\n',
+        'discover_rule_files::tests::all_validates_the_disabled_entries_and_not_the_surfaces',
     ),
 ]

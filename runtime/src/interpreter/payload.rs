@@ -1691,6 +1691,11 @@ pub(crate) struct LoadedRules {
     /// (spec 073): a fired answer for one is `waived`, never a finding.
     /// Empty when the walk names no feature that exists.
     pub(crate) departed: std::collections::BTreeSet<String>,
+    /// A line per `[[review.disabled-rule-files]]` entry, as a review's
+    /// selection words it, for the walk to emit: a listed file an entry
+    /// disables is read by no assessment, its rules asked about by no request
+    /// (spec 025, AC10).
+    pub(crate) disabled_notices: Vec<String>,
 }
 
 impl LoadedRules {
@@ -1702,22 +1707,32 @@ impl LoadedRules {
 }
 
 /// Read every file the context's `rule-files` lists, repo-confined
-/// (BE-INPUT-004), and sort its rule sections into those a request can
+/// (BE-INPUT-004), but those `[[review.disabled-rule-files]]` stands down
+/// (spec 025, AC10), and sort its rule sections into those a request can
 /// assess and those it cannot. A rule's tier is its Statement's RFC 2119
 /// keyword, never the asking step's ([`RuleSection::tier`]).
 ///
 /// # Errors
 ///
-/// As [`feature_dir`]: the feature the walk names is read for the stored
-/// verdicts and the departure entries, and one that cannot be resolved halts
-/// the walk instead of reading as a feature with none.
+/// [`PayloadError::ConfigUnreadable`] for a malformed disabled entry, which
+/// halts the walk as it halts a review (`CFG-ENV-008`). As [`feature_dir`]:
+/// the feature the walk names is read for the stored verdicts and the
+/// departure entries, and one that cannot be resolved halts the walk instead
+/// of reading as a feature with none.
 pub(crate) fn load_rules(
     context: &Map<String, Value>,
     repo: &Path,
 ) -> Result<LoadedRules, PayloadError> {
-    let mut loaded = LoadedRules::default();
+    let mut disabled = crate::primitives::discover_rule_files::disabled_for_analysis(repo)?;
+    let mut loaded = LoadedRules {
+        disabled_notices: std::mem::take(&mut disabled.notices),
+        ..LoadedRules::default()
+    };
     let mut digested: Vec<rule_verdicts::LoadedRuleFile> = Vec::new();
     for rel in string_array(context, "rule-files") {
+        if disabled.disables(&rel) {
+            continue;
+        }
         let Some(rule_file) = read_repo_file(repo, &rel) else {
             loaded.unreadable_files += 1;
             continue;
@@ -5798,8 +5813,9 @@ mod tests {
     }
 
     /// A config that exists and does not parse halts the rule load, as it
-    /// halts every reader: the feature is not read as one with no record
-    /// (`CFG-ENV-008`).
+    /// halts every reader: the feature is not read as one with no record, and
+    /// a walk naming no feature still reads the config for the disabled
+    /// entries (`CFG-ENV-008`; spec 025, AC10).
     #[test]
     fn load_rules_halts_on_a_config_that_does_not_parse() {
         let tmp = tempdir().unwrap();
@@ -5809,8 +5825,8 @@ mod tests {
         ctx.insert("feature".into(), Value::String("123-foo".into()));
         let err = load_rules(&ctx, tmp.path()).map(|_| ()).unwrap_err();
         assert!(matches!(err, PayloadError::ConfigUnreadable(_)), "{err}");
-        // A walk naming no feature reads no config here.
-        assert!(load_rules(&Map::new(), tmp.path()).is_ok());
+        let err = load_rules(&Map::new(), tmp.path()).map(|_| ()).unwrap_err();
+        assert!(matches!(err, PayloadError::ConfigUnreadable(_)), "{err}");
     }
 
     /// A feature that leaves the project is refused, not read as a walk that

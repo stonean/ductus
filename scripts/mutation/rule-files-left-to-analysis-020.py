@@ -27,15 +27,15 @@ MUTATIONS = [
     (
         'M2 an analysis leaves a file out as a review does',
         'src/primitives/discover_rule_files.rs',
-        '        if !args.all {\n            leave_to_analysis(&dir, &mut selected, &mut notices);',
-        '        if true {\n            leave_to_analysis(&dir, &mut selected, &mut notices);',
+        '            leave_to_analysis(&dir, &mut selected, &mut notices);\n        }\n        // A `*.md` entry',
+        '        }\n        leave_to_analysis(&dir, &mut selected, &mut notices);\n        // A `*.md` entry',
         'discover_rule_files::',
     ),
     (
         'M3 the header test runs before the disabled-rule-files filter',
         'src/primitives/discover_rule_files.rs',
-        '        apply_disabled_filter(&disabled, &all, &mut selected, &mut notices, config_name);\n        if !args.all {\n            leave_to_analysis(&dir, &mut selected, &mut notices);\n        }',
-        '        if !args.all {\n            leave_to_analysis(&dir, &mut selected, &mut notices);\n        }\n        apply_disabled_filter(&disabled, &all, &mut selected, &mut notices, config_name);',
+        '            apply_disabled_filter(&disabled, &all, &mut selected, &mut notices, config_name);\n            leave_to_analysis(&dir, &mut selected, &mut notices);',
+        '            leave_to_analysis(&dir, &mut selected, &mut notices);\n            apply_disabled_filter(&disabled, &all, &mut selected, &mut notices, config_name);',
         'discover_rule_files::',
     ),
     (

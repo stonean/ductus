@@ -717,9 +717,10 @@ pub struct DiscoverRuleFilesArgs {
     #[serde(default)]
     #[arg(long)]
     pub verification: bool,
-    /// Select every rule file in the directory, whatever its suffix,
-    /// `[rules] surfaces` and the disabled-rule-files filter say, as
-    /// `/{project}:analyze` loads them.
+    /// Select every rule file in the directory, whatever its suffix and
+    /// `[rules] surfaces` say, as `/{project}:analyze` reads them, naming
+    /// under `disabled` each file the disabled-rule-files entries stand down
+    /// from its judging (spec 025, AC10).
     #[serde(default)]
     #[arg(long)]
     pub all: bool,
@@ -812,20 +813,30 @@ pub struct DiscoverRuleFilesResult {
     pub rules_dir: String,
     /// Selected rule-file basenames, sorted, after surface selection and the
     /// disabled-rule-files filter, or every rule file in the directory under
-    /// `all`. Absent in the file form, which moves it to the list file, since
-    /// it grows with the rule directory (BE-PAYLOAD-001, 022 task 42).
+    /// `all`, a disabled one included, since an analysis still reads it.
+    /// Absent in the file form, which moves it to the list file, since it
+    /// grows with the rule directory (BE-PAYLOAD-001, 022 task 42).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected: Option<Vec<String>>,
     /// Entries in `selected`, in either form.
     pub selected_count: usize,
+    /// Under `all`: the basenames in `selected` that the disabled-rule-files
+    /// entries stand down, in directory order, whose rules an analysis does
+    /// not judge, so none is in `verdicts` (spec 025, AC10). Absent without
+    /// `all`, and in the file form, which moves it to the list file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled: Option<Vec<String>>,
+    /// Under `all`: entries in `disabled`, in either form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled_count: Option<usize>,
     /// Ordered stdout notice lines to emit verbatim: a line per unknown key
     /// in `[rules]` and `[review]` (spec 019), then unrecognized-suffix
     /// warnings, then disabled-rule-file notices, then a line per file its
     /// header gives to analysis alone (spec 020, AC17; none under `all`), then
     /// a line per `*.md` entry that is no regular file, then the closing
-    /// `loading rule files: …`
-    /// line. Absent in the file form, since a line per unknown key grows with
-    /// the config (022 task 32).
+    /// `loading rule files: …` line, naming the files the command judges:
+    /// under `all`, `selected` less `disabled`. Absent in the file form, since
+    /// a line per unknown key grows with the config (022 task 32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notices: Option<Vec<String>>,
     /// Entries in `notices`, in either form.
@@ -851,9 +862,9 @@ pub struct DiscoverRuleFilesResult {
     /// file `lists-file` names (spec 080, AC7; `notices`, and so every call,
     /// since 022 task 32).
     pub form: ListsForm,
-    /// In the file form, the file holding `selected` and `notices`, with
-    /// `rules` its `rule-files`, and with `verdicts` its `reusable` and
-    /// `judge` lists, whole, from the project root.
+    /// In the file form, the file holding `selected` and `notices`, under
+    /// `all` `disabled`, with `rules` its `rule-files`, and with `verdicts`
+    /// its `reusable` and `judge` lists, whole, from the project root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
     /// With `all`, `rules` and `feature`: which stored rule verdicts a run

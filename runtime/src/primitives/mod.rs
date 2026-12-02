@@ -773,9 +773,10 @@ pub enum PrimitiveError {
     /// Raised before any rule file is selected, rather than reported and the
     /// entry skipped, because a present value that does not parse must halt
     /// the command instead of being dropped (`CFG-ENV-008`). It is a
-    /// configuration error that stops `/{project}:review`, never a review
-    /// finding, so `blocking: true` keeps meaning only that a MUST rule was
-    /// violated. `problem` names the failing field and carries any offending
+    /// configuration error that stops `/{project}:review` and, since the
+    /// entries stand a file down from an analysis's judging too,
+    /// `/{project}:analyze` (spec 025, AC10), never a finding, so
+    /// `blocking: true` keeps meaning only that a MUST rule was violated. `problem` names the failing field and carries any offending
     /// value flattened to one line, for the reason [`Self::InvalidReadSize`]
     /// gives (`BE-INPUT-011`).
     #[error(
