@@ -2012,6 +2012,51 @@ mod tests {
         assert_eq!(whole.selected.as_deref().map(<[String]>::len), Some(300));
     }
 
+    /// Past the read size `disabled` moves to the file with `selected`, its
+    /// count inline, since it grows with the rule directory (`BE-PAYLOAD-001`;
+    /// spec 025, AC10).
+    #[test]
+    fn past_the_read_size_disabled_moves_to_the_file() {
+        use std::fmt::Write as _;
+        let names: Vec<String> = (0..300).map(|n| format!("rule-{n:03}-cross.md")).collect();
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        let tmp = setup(&refs, None);
+        let entries = names.iter().take(150).fold(String::new(), |mut toml, name| {
+            let _ = write!(
+                toml,
+                "\n[[review.disabled-rule-files]]\nfile = \"{name}\"\nreason = \"Not adopting this one yet.\"\n"
+            );
+            toml
+        });
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(
+            tmp.path().join(".ductus/config.toml"),
+            format!("[artifacts]\nread-size-bytes = 2000\n{entries}"),
+        )
+        .unwrap();
+        let all = DiscoverRuleFilesArgs {
+            all: true,
+            ..args(&[])
+        };
+        let result = run(&all, tmp.path()).unwrap();
+        assert_eq!(result.form, ListsForm::File);
+        assert!(result.disabled.is_none(), "disabled stayed inline");
+        assert_eq!(result.disabled_count, Some(150));
+        let size = serde_json::to_vec(&result).unwrap().len();
+        assert!(size <= 2000, "{size} bytes");
+        let file = result.lists_file.clone().unwrap();
+        let lists: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(tmp.path().join(&file)).unwrap())
+                .unwrap();
+        assert_eq!(lists["disabled"].as_array().unwrap().len(), 150);
+        assert_eq!(lists["disabled"][0], "rule-000-cross.md");
+        crate::primitives::bounded_lists::assert_counts_name_the_file(
+            "discover-rule-files",
+            &serde_json::to_value(&result).unwrap(),
+            &lists,
+        );
+    }
+
     /// Past the read size a non-empty `unreadable` moves to the file with the
     /// rules, its count inline, since it grows with the rule directory
     /// (BE-PAYLOAD-001, from 080's analysis). Inline, the list and its count

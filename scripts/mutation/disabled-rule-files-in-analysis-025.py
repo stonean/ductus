@@ -2,7 +2,8 @@
 `[[review.disabled-rule-files]]`. `discover-rule-files` under `all`
 validates the entries, halting on a malformed one, names each file they
 disable under `disabled` and in its notice, keeps it in `selected`, lists
-none of its rules in `verdicts` and leaves it out of the closing line
+none of its rules in `verdicts`, leaves it out of the closing line, and
+moves `disabled` to the list file past the read size
 (`runtime/src/primitives/discover_rule_files.rs`); `write-analysis`'s rule
 universe leaves it out and halts on a malformed entry
 (`rule_verdicts.rs`'s `load_universe`); and the exec walk asks about none of
@@ -98,5 +99,19 @@ MUTATIONS = [
         '            self.emit_progress(notice, step.cloned(), None)?;',
         '            drop((notice, step));',
         'interpreter::tests::an_exec_analysis_asks_about_no_rule_of_a_disabled_file',
+    ),
+    (
+        'M12 past the read size disabled stays inline',
+        'src/primitives/discover_rule_files.rs',
+        '        result.disabled = None;\n',
+        '',
+        'discover_rule_files::tests::past_the_read_size_disabled_moves_to_the_file',
+    ),
+    (
+        'M13 the list file holds no disabled list',
+        'src/primitives/discover_rule_files.rs',
+        '    if let Some(disabled) = &result.disabled {\n        lists["disabled"] = serde_json::json!(disabled);\n    }\n',
+        '',
+        'discover_rule_files::tests::past_the_read_size_disabled_moves_to_the_file',
     ),
 ]

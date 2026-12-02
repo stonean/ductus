@@ -4079,15 +4079,13 @@ mod tests {
         )
         .unwrap();
         let (outcome, envelopes) = walk_analyze(&must_only, repo.path(), Some(&files), "");
-        match &outcome {
-            WalkOutcome::Errored { message, .. } => {
-                assert!(
-                    message.contains("[[review.disabled-rule-files]] entry [0]"),
-                    "{message}"
-                );
-            }
-            other => panic!("{other:?}"),
-        }
+        let WalkOutcome::Errored { message, .. } = &outcome else {
+            panic!("{outcome:?}");
+        };
+        assert!(
+            message.contains("[[review.disabled-rule-files]] entry [0]"),
+            "{message}"
+        );
         assert_eq!(asked(&envelopes), [] as [String; 0]);
     }
 

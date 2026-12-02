@@ -7,7 +7,7 @@ cross-spec-impact: [022-deterministic-runtime, 082-rule-assessments-converge-acr
 
 # 025 — Rule-file opt-out via `.ductus/config.toml`
 
-Add a narrow `.ductus/config.toml` `[[review.disabled-rule-files]]` opt-out so an adopter whose stack matches a rule file's surface — but whose project is not yet ready to enforce that file's rules — can exclude the file from `/ductus:review` loading with a recorded reason. Derivation per [024 — stack-aware rule-file loader](../024-rule-loader/spec.md) remains the default; this spec only adds the explicit override.
+Add a narrow `.ductus/config.toml` `[[review.disabled-rule-files]]` opt-out so an adopter whose stack matches a rule file's surface — but whose project is not yet ready to enforce that file's rules — can exclude the file from `/ductus:review` loading, and since AC10 from `/ductus:analyze`'s judging, with a recorded reason. Derivation per [024 — stack-aware rule-file loader](../024-rule-loader/spec.md) remains the default; this spec only adds the explicit override.
 
 ## Motivation
 

@@ -50,13 +50,15 @@ Arguments: none.
 | --- | --- | --- |
 | `rules` | boolean, `false` when absent | Also list each selected file's rules, then each `extra-files` entry's |
 | `verification` | boolean, `false` when absent | With `rules`, add each rule's Verification. Without `rules` it is refused |
-| `all` | boolean, `false` when absent | Select every rule file in the directory, past its suffix, `[rules] surfaces` and the disabled entries, neither of which is then validated, as analyze loads them |
+| `all` | boolean, `false` when absent | Select every rule file in the directory, past its suffix, `[rules] surfaces`, which is then not validated, and the disabled entries, which are validated, as analyze reads them; each file an entry disables is named under `disabled` and judged by no analysis (spec 025, AC10) |
 | `extra-files` | list of strings | Repo-relative rule files outside the directory, listed after the selected ones. Without `rules` it is refused, and one leaving the project is refused |
 
 | Result field | Type | Meaning |
 | --- | --- | --- |
 | `rule-files` | list of `{file, rules, other-headings}` | With `rules`, each file read: its rules in heading order, each `{id, heading, tier, statement, verification}`, and under `all` `other-headings`, each `{line, heading, body}` that opens no rule, `body` being the lines under it up to the next heading, blank lines at either end dropped. Absent in the file form |
 | `rule-files-count` | integer | Entries in `rule-files`, with `rules`, in either form |
+| `disabled` | list of strings | Under `all`, each selected file the disabled entries stand down, in directory order, none of whose rules is in `verdicts`; absent without `all`, and past the read size in the file `lists-file` names (spec 025, AC10) |
+| `disabled-count` | integer | Under `all`, entries in `disabled`, in either form |
 | `unreadable` | list of `{file, reason}` | Each file that could not be read, never dropped; absent when empty, with `unreadable-count` beside it, absent at zero, and past the read size in the file `lists-file` names |
 | `form`, `lists-file` | | As *Bounded results* below gives them, on every call: `notices` is bounded with `rules` and without (022 task 32) |
 

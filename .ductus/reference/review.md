@@ -690,13 +690,14 @@ gate), not on an exit status.
   rule files placed **outside** `specs/rules/` — e.g.,
   `docs/rules/internal-api.md` — since the framework cannot directory-walk
   arbitrary adopter paths.
-- A rule file can be excluded from a project's review via `.ductus/config.toml`
+- A rule file can be excluded from a project's review, and from an analysis's
+  judging (spec 025, AC10), via `.ductus/config.toml`
   `[[review.disabled-rule-files]]` (see **Inputs** in the command file). The
   override is project-wide and its mandatory `reason` is the audit trail. Use it
   when the stack-derived selection is correct but the team is not yet ready to
   enforce that file's rules (e.g., `security-frontend.md` on a project whose
   frontend is being retired). A file whose header gives it to analysis alone
-  needs no entry, since a review does not load it. Waivers remain the right
+  is loaded by no review, so an entry for one stands it down from analysis. Waivers remain the right
   tool for individual `(rule, file, site)` exceptions.
 - The five-dimension model is fixed. Domain-specific concerns (accessibility,
   i18n, licensing) belong in additional rule files, not new passes.

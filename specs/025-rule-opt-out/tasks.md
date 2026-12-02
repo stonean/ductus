@@ -1,5 +1,5 @@
 ---
-next-task: 13
+next-task: 14
 ---
 
 # 025 — Rule-file opt-out via `.ductus/config.toml` Tasks
@@ -28,3 +28,12 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [x] `scripts/stale-literals.sh` run over the change, each remaining hit updated or its reason named
 
 - **Done when**: every live artifact describing `[[review.disabled-rule-files]]` says it binds review and an analysis's judging, never its citation checks, and `check-review-gate` finds 025's cross-spec impact discharged. Starts after task 11 lands, since these artifacts state its behavior; the constitution edit also waits until no other session holds `framework/constitution.md` staged.
+
+## 13. AC10 follow-up: clippy on the walker test, the `disabled` bound's test, and the descriptions tasks 11 and 12 missed
+
+- [x] The exec walk test's wildcard `match` arm, which fails `runtime.yml`'s clippy on 58770da5 and 56005242, becomes a `let ... else`
+- [x] A test and two mutants for `disabled` moving to the list file past the read size
+- [x] `framework/reference/review.md`: an entry stands a file down from analysis too, a file left to analysis included; 033's assessment-set answer; 022's and 080's data models name `disabled` and `disabled-count`
+- [x] 025's opening paragraph and the plan's derivation sentence state the code as it stands
+
+- **Done when**: clippy passes over all targets, the bound has a test that fails without it, and no live description says the opt-out binds review alone or that `all` validates no disabled entry.
