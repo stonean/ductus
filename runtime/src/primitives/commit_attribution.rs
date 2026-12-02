@@ -194,6 +194,17 @@ impl<'a> Attributor<'a> {
         &self.known
     }
 
+    /// An attributor for the same project whose specs, statuses and plans are
+    /// those `tree` holds, as [`Self::at_tree`] reads them: a fold's staging spec
+    /// as the last commit holding it had it (spec 083, AC18).
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::at_tree`].
+    pub(crate) fn at_other_tree(&self, tree: &Tree<'a>) -> Result<Self> {
+        Self::at_tree(self.project, self.repo, self.specs_root, tree)
+    }
+
     /// The Affected Files entries of the plan the spec directory `directory` holds,
     /// in the attributor's source: the commit's tree for [`Self::at_tree`], where a
     /// plan the tree does not hold, or holds as no UTF-8 text, names no path, and

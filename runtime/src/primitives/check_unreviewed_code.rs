@@ -2005,6 +2005,83 @@ mod tests {
         );
     }
 
+    /// A commit naming no spec changes `src/early.rs` before a staging spec folding
+    /// into the `done` 002-b is there, and `src/p.rs` while it is, both listed by
+    /// its plan alone; a project review then reads the window, leaving both out as
+    /// the staging spec's, and the staging spec, its own review recorded first when
+    /// `status` is `done`, is folded. Who reports what after the fold.
+    fn fold_with_a_planned_commit(status: &str) -> Vec<(String, Vec<String>)> {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        a_done_spec(root, &repository);
+        let added = install(root, &repository);
+        change(
+            root,
+            &repository,
+            "src/early.rs",
+            "PROJ-42 fix foo for spec 101",
+        );
+        let spec = "specs/1234.1-foo/spec.md";
+        put(
+            root,
+            &repository,
+            spec,
+            &staging("in-progress"),
+            "spec: staging",
+        );
+        put(
+            root,
+            &repository,
+            "specs/1234.1-foo/plan.md",
+            "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n\
+             | `src/p.rs` | Edit |\n| `src/early.rs` | Edit |\n",
+            "plan: staging",
+        );
+        change(
+            root,
+            &repository,
+            "src/p.rs",
+            "PROJ-42 fix foo for spec 101",
+        );
+        assert_eq!(
+            reporters(&check(root)),
+            [],
+            "before the project review: both paths are the staging spec's"
+        );
+        review(root, &repository, added, Vec::new());
+        commit_all(&repository, "review: the project");
+        if status == "done" {
+            let record = clean_record("1234.1-foo", "2026-11-04T00:00:00Z");
+            put(
+                root,
+                &repository,
+                "specs/1234.1-foo/review.md",
+                &record,
+                "review(1234.1)",
+            );
+            put(root, &repository, spec, &staging(status), "status(1234.1)");
+        }
+        assert_eq!(reporters(&check(root)), [], "before the fold");
+        std::fs::remove_dir_all(root.join("specs/1234.1-foo")).unwrap();
+        commit_all(&repository, "fold 1234.1 into 002");
+        reporters(&check(root))
+    }
+
+    /// A fold below `done` brings its upstream the paths its staging plan alone gave
+    /// commits naming no spec, which the project review before the fold left out,
+    /// one changed before the staging spec was there included, so a `done` upstream
+    /// reports them; from `done`, the staging spec's own review read them, and the
+    /// fold brings nothing (spec 083, AC18).
+    #[test]
+    fn a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached() {
+        assert_eq!(
+            fold_with_a_planned_commit("in-progress"),
+            [("002-b".to_string(), strings(&["src/early.rs", "src/p.rs"]))]
+        );
+        assert_eq!(fold_with_a_planned_commit("done"), []);
+    }
+
     /// A project in a subdirectory of its repository is checked as one at the root.
     #[test]
     fn a_project_in_a_subdirectory_is_checked() {

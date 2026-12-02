@@ -1,7 +1,7 @@
 ---
 status: in-progress
 dependencies: [079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed]
-cross-spec-impact: [020-code-review, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 084-reopen-for-owed-code-review-every-code-change, 086-review-records-hold-only-what-their-scope-judged]
+cross-spec-impact: [020-code-review, 051-branch-scoped-spec-numbering, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 084-reopen-for-owed-code-review-every-code-change, 086-review-records-hold-only-what-their-scope-judged]
 next-criterion: 19
 ---
 

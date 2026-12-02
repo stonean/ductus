@@ -38,6 +38,21 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   Breaking for a consumer reading an open spec's scope, `excluded`,
   `review-owed` or `commits-unclaimed`, or `check-unreviewed-code`'s
   `unclaimed`, for code naming no spec, as 084's AC6 was in reverse.
+- **BREAKING: a fold from below `done` brings the paths its staging plan gave
+  (spec 083, AC18; the agent's recommendation, adopted by the operator,
+  2026-12-01).** Beside the commits its staging spec claimed by a directory
+  or its subject, the fold brings its upstream spec each path the staging
+  plan alone gave a commit no spec claims otherwise, from any commit of the
+  history, the plans read as the fold's first parent has them, or `HEAD` for
+  a fold not yet committed. A project review run while the staging spec held
+  such a path left it out, and once the fold removed the staging directory
+  the commit lay before the project record's window, so no review read the
+  path and `check-unreviewed-code` reported nothing. `compute-review-scope`
+  now puts the path in the upstream spec's scope wherever the window starts,
+  and `check-unreviewed-code` reports it under a `done` upstream spec; a fold
+  from `done` brings none. No field is added, removed or retyped. Breaking
+  for a consumer reading an upstream spec's scope, `excluded` or
+  `review-owed`, or `check-unreviewed-code`'s `done-specs`, after a fold.
 - **`BE-TRACE-002` binds only a service that records traces (spec 037, AC8;
   the agent's recommendation, adopted by the operator, 2026-12-01).** Its
   Statement asked for a span around every significant unit of work, database

@@ -16,6 +16,8 @@ A second numbering form for feature directories, scoped to the branch that creat
 > **Signpost:** [079](../079-review-and-analysis-work-converges/spec.md) settled what AC24's review reads: its scope holds the code of a spec folded below `done`, wherever the window starts, since no review has read it, and one that reached `done` had its code read by its own review.
 >
 > **Signpost:** [084 — Reopen for owed code, review every code change](../084-reopen-for-owed-code-review-every-code-change/spec.md) changed fold's reopen. A fold sets a `done` upstream spec `in-progress`, and resets its review record, only when `check-owed-work` reports that the fold left an unchecked box or an unticked criterion, and `check-unreviewed-code` reports under the upstream spec the code a staging spec folded below `done` brought. AC24 and AC25 state it.
+>
+> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC18 widens the code a fold below `done` brings to each path the staging spec's plan alone gave a commit no spec claims otherwise, read as the last commit holding the staging spec has the plans, since a project review run while the staging spec held such a path left it out.
 
 ## Motivation
 

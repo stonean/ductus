@@ -75,9 +75,9 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 | `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | The two fields and the re-measured Size figures; `commits-unclaimed` counted path by path (AC17) |
 | `specs/066-audit-records-and-the-completion-gate/spec.md` | Modify | Signpost linking back to 083 |
 | `specs/084-reopen-for-owed-code-review-every-code-change/spec.md` | Modify | Signpost linking back to 083 |
-| `specs/079-review-and-analysis-work-converges/spec.md` | Modify | Signpost linking back to 083, and the passages AC17 makes false |
+| `specs/079-review-and-analysis-work-converges/spec.md` | Modify | Signpost linking back to 083, and the passages AC17 and AC18 make false |
 | `specs/081-reviews-and-checks-follow-what-changed/spec.md` | Modify | Signpost linking back to 083, and the passages AC17 makes false |
-| `specs/079-review-and-analysis-work-converges/plan.md` | Modify | The passages AC17 makes false |
+| `specs/079-review-and-analysis-work-converges/plan.md` | Modify | The passages AC17 and AC18 make false |
 | `specs/081-reviews-and-checks-follow-what-changed/plan.md` | Modify | The passages AC17 makes false |
 | `specs/084-reopen-for-owed-code-review-every-code-change/plan.md` | Modify | The passages AC17 makes false |
 | `specs/051-branch-scoped-spec-numbering/spec.md` | Modify | Signpost linking back to 083 for AC18 |
@@ -94,5 +94,5 @@ Why the tick decides: `attribute_window` in `runtime/src/primitives/compute_revi
 
 - **066 — Audit Records and the Completion Gate** owes the data-model sync above. An edit to a data model leaves a `done` spec `done` (spec 084), and because the change is confined to artifacts it owes an analysis and no review (081). Its signpost discharges 083's `cross-spec-impact:` entry.
 - **084 — Reopen for owed code, review every code change** owns `check-unreviewed-code`, a feature-specific primitive living with its feature (`AGENTS.md`), whose description and report change. A blockquoted signpost in its `spec.md` links back to 083, which discharges the `cross-spec-impact:` entry 083 gains for it; a signpost leaves a `done` spec `done`.
-- **079 — Review and analysis work converges** and **081 — Reviews and checks follow what changed** state the scope rule AC17 changes: 079's AC6 and 081's AC10 and AC13, ticked, are corrected to it and stay ticked, as are their Behavior, Resolved Questions and plans, and a blockquoted signpost in each `spec.md` links back to 083. Neither spec owes work, so each stays `done`.
+- **079 — Review and analysis work converges** and **081 — Reviews and checks follow what changed** state the scope rule AC17 changes: 079's AC6 and 081's AC10 and AC13, ticked, are corrected to it and stay ticked, as are their Behavior, Resolved Questions and plans, and a blockquoted signpost in each `spec.md` links back to 083. Neither spec owes work, so each stays `done`. AC18 corrects 079's AC6, its fold edge case, Resolved Question and plan the same way, and extends its signpost.
 - **051 — Branch-scoped spec numbering** owns the fold, whose code a fold below `done` brings, as its 079 signpost reads AC24. AC18 widens that code to the paths a staging plan gave. A blockquoted signpost in its `spec.md` links back to 083, which discharges the `cross-spec-impact:` entry 083 gains for it; a signpost leaves a `done` spec `done`.

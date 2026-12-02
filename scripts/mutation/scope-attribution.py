@@ -1113,15 +1113,15 @@ MUTATIONS = [
     (
         "M169 a fold brings another spec's text",
         'src/primitives/compute_review_scope.rs',
-        '                    .filter(|path| !path.starts_with(&specs_prefix) && holds(path))\n',
-        '                    .filter(|path| holds(path))\n',
+        '            paths.retain(|path| !path.starts_with(&specs_prefix) && holds(path));\n',
+        '            paths.retain(|path| holds(path));\n',
         'compute_review_scope::tests::a_fold_brings_no_path_gone_from_disk_or_in_a_spec',
     ),
     (
         'M170 a fold brings a path gone from disk',
         'src/primitives/compute_review_scope.rs',
-        '                    .filter(|path| !path.starts_with(&specs_prefix) && holds(path))\n',
-        '                    .filter(|path| !path.starts_with(&specs_prefix))\n',
+        '            paths.retain(|path| !path.starts_with(&specs_prefix) && holds(path));\n',
+        '            paths.retain(|path| !path.starts_with(&specs_prefix));\n',
         'compute_review_scope::tests::a_fold_brings_no_path_gone_from_disk_or_in_a_spec',
     ),
     (
@@ -1337,7 +1337,7 @@ MUTATIONS = [
     (
         'M201 a fold in a shallow history reads as whole',
         'src/primitives/compute_review_scope.rs',
-        '        if repository.is_shallow() {\n            return Err(PrimitiveError::ShallowHistory {\n                spec: folded.join(", "),\n            });\n        }\n',
+        '        if repository.is_shallow() {\n            let directories: Vec<&str> =\n                folded.iter().map(|spec| spec.directory.as_str()).collect();\n            return Err(PrimitiveError::ShallowHistory {\n                spec: directories.join(", "),\n            });\n        }\n',
         '',
         'compute_review_scope::tests::a_fold_in_a_shallow_history_is_an_error',
     ),
@@ -2091,5 +2091,33 @@ MUTATIONS = [
         '.and_then(|(directory, _)| parse_feature_dir(directory))',
         '.and_then(|(directory, _)| {\n                    parse_feature_dir(directory)\n                        .filter(|form| matches!(form, FeatureForm::Sequential { .. }))\n                })',
         'compute_review_scope::tests::an_uncommitted_path_in_another_specs_directory_leaves_the_scope',
+    ),
+    (
+        'M365 a fold brings a path another open plan gave',
+        'src/primitives/compute_review_scope.rs',
+        '                            .filter(|(_, spec)| spec == form)\n',
+        '                            .filter(|_| true)\n',
+        'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
+    ),
+    (
+        "M366 a fold reads its staging plan where the fold removed it",
+        'src/primitives/compute_review_scope.rs',
+        'let planned = last.claims(&commit)?.planned;',
+        'let planned = self.attributor.claims(&commit)?.planned;',
+        'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
+    ),
+    (
+        "M367 a fold reads its staging plan where the fold removed it, as the check reads it",
+        'src/primitives/compute_review_scope.rs',
+        'let planned = last.claims(&commit)?.planned;',
+        'let planned = self.attributor.claims(&commit)?.planned;',
+        'check_unreviewed_code::tests::a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached',
+    ),
+    (
+        'M368 a committed fold reads the plans at the fold, not its parent',
+        'src/primitives/compute_review_scope.rs',
+        '                    last_held: parent.id(),\n',
+        '                    last_held: commit.id(),\n',
+        'compute_review_scope::tests::a_fold_below_done_brings_the_paths_its_staging_plan_gave',
     ),
 ]

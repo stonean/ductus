@@ -1,5 +1,5 @@
 ---
-next-task: 10
+next-task: 11
 ---
 
 # 083 — Commits are attributed to specs without a subject convention Tasks
@@ -19,11 +19,17 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 9. A fold from below `done` brings the paths a staging plan gave (AC18)
 
-- [ ] `FoldTest` in `runtime/src/primitives/compute_review_scope.rs` records with each folded spec the last commit holding it, and `FoldTest::brought` brings from each commit of the history the paths its plan alone gave it there, per the plan's "A plan gives a path of a commit no spec claims"
-- [ ] Fixtures in `runtime/src/primitives/compute_review_scope.rs` and `runtime/src/primitives/check_unreviewed_code.rs`: with a project review between a code-only commit and a fold below `done`, the path is in the scope of an upstream spec below `done` and reported under a `done` one; a fold from `done` brings no such path; a path changed before the staging spec existed is brought too; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
-- [ ] `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` in `runtime/src/schema/descriptions.rs` state that a fold below `done` brings the paths its staging plan gave
-- [ ] In the commit that makes them true, correct each statement AC18 makes false, swept by meaning across the live artifacts that state what a fold brings (`grep -rilE 'fold[a-z]* (below|from)|brought|brings'`)
-- [ ] 051's signpost linking back to 083, and 051 in 083's `cross-spec-impact:`
-- [ ] `runtime/CHANGELOG.md` unreleased entry
+- [x] `FoldTest` in `runtime/src/primitives/compute_review_scope.rs` records with each folded spec the last commit holding it, and `FoldTest::brought` brings from each commit of the history the paths its plan alone gave it there, per the plan's "A plan gives a path of a commit no spec claims"
+- [x] Fixtures in `runtime/src/primitives/compute_review_scope.rs` and `runtime/src/primitives/check_unreviewed_code.rs`: with a project review between a code-only commit and a fold below `done`, the path is in the scope of an upstream spec below `done` and reported under a `done` one; a fold from `done` brings no such path; a path changed before the staging spec existed is brought too; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
+- [x] `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` in `runtime/src/schema/descriptions.rs` state that a fold below `done` brings the paths its staging plan gave
+- [x] In the commit that makes them true, correct each statement AC18 makes false, swept by meaning across the live artifacts that state what a fold brings (`grep -rilE 'fold[a-z]* (below|from)|brought|brings'`)
+- [x] 051's signpost linking back to 083, and 051 in 083's `cross-spec-impact:`
+- [x] `runtime/CHANGELOG.md` unreleased entry
 
 - **Done when**: AC18's fixtures pass and fail without their rules, both descriptions state what a fold below `done` brings, every passage the sweep found states the current rule, and 051's signpost links back.
+
+## 10. A plan that drops an entry strands a path a project review skipped (AC17)
+
+- [ ] `runtime/src/primitives/commit_attribution.rs` — AC17 reads plans as they stand. A code-only commit whose path an open spec's plan alone lists is left out of a project review run then, and once the plan drops the entry the path is the project record's again (the spec's `excluded`), but the commit lies before the project record's window, so no review reads it and `check-unreviewed-code` reports nothing (a probe test in a scratch clone of `c26ac696`, 2026-12-01)
+
+- **Done when**: A review reads such a path after its plan drops it, proven by a fixture that fails without the rule (`QUAL-TEST-001`), or the operator's disposition of the finding is written on this task.
