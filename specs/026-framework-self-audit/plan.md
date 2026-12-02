@@ -79,7 +79,7 @@ One sub-check:
 `grep -rn` over `framework/commands/*.md` for hardcoded tokens that should be placeholders: `.claude/` (should be `{cli-config-dir}/`), `gov:` (should be `{project}:`), `/ductus:` (should be `/{project}:`). A few documented exceptions (e.g., `framework/commands/audit.md` itself NOT scaffolded so its self-references stay literal) are allowlisted via a comment-prefix `<!-- audit:ignore-placeholders -->` on the affected line.
 
 **`scripts/audit/template-alignment.sh`** (Family 5)
-Parse `framework/commands/analyze.md` for blocking-check sections (`### Spec integrity (blocking)`, `### Artifact completeness (blocking)`, etc.). Each check names fields it requires (`status`, `dependencies`, `Acceptance criteria`, etc.). Verify each named field appears in the corresponding template under `framework/templates/spec/`. Finding per missing template element.
+Implements AC7: a fixed list of canonical invariants checked against the templates under `framework/templates/spec/`, hardcoded rather than parsed from the reference, and a guard over the blocking and hard-fail headings of `framework/reference/analyze.md`.
 
 **`scripts/audit/ssot-invariants.sh`** (Family 6)
 A registered stub: the script's header holds the curated list of normative rules whose text should appear in one canonical location, and it detects nothing. Every run writes `ssot-invariants: skipped — detection not implemented (026 AC8); 0 rules examined` to stderr and exits 0. The list:
