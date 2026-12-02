@@ -1,15 +1,15 @@
 ---
 spec: 049-rename-govern-to-ductus
-last-run: 2026-12-02T18:22:32Z
-analyzed-against: 471835657a7bd1caddeed532902c5ca2bcca150b
+last-run: 2026-12-02T18:56:31Z
+analyzed-against: d539fe089c0f7ed88dc08b6a2d80f989dd28be86
 hard-fail: 0
 blocking-findings: 0
 advisory: 3
 unexamined: 7
 analyzed-digest:
   plan.md: 5dd3bcbda7c79f08db01727181a350d7d2ce2cfa2692d687fb1276344b999ceb
-  review.md: 90e969a704e7e32f9fbf416d8df2139928d6ec71a4015a3ddd438de7818fa918
-  spec.md: d17b4edcc1d43d5608048f0c11c18e52bd56d35de5b09d81ccfd2e3fbcc3be36
+  review.md: 97f35f139836009d43d444751234775a0285c454a2a12f6e27b667efe92f210d
+  spec.md: 0cd8760b09cc9acb039aade7a213f6fc5e4814e2a39c31aeefd47391c0916468
   tasks.md: d18bc6e982c9e9eba7c7476047460b2142cb95178cce4bdae7986b58d4aeb98d
 unexamined-by-reason:
   not-a-live-claim: 1
@@ -44,21 +44,21 @@ section-digest:
   "plan.md#Two migration entries, not one": 1a68f90bc2fd516b
   "plan.md#`[host] project` default and the basename fallback": 05e32c490912cc50
   "plan.md#`govern-dir-consolidate` keeps writing `.govern/`; the new migration completes the second hop": 47286cfc698d9191
-  "spec.md": 9dd95ae87839380f
+  "spec.md": 0084ab1f7850f5b0
   "spec.md#049 — Rename govern to ductus": 4593e27edee3c31c
   "spec.md#Acceptance Criteria": 7c0a39158c8d236e
   "spec.md#Adopter migration": ff0c941ff75d2061
   "spec.md#How the rename shipped": fd7dc8c9436c72f9
   "spec.md#Motivation": d3e6c656daceb9e8
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": fa77c8510857fa56
+  "spec.md#Resolved Questions": 3768988aa2aaea87
   "spec.md#Sequencing with 048": 9de94a9173d5fe8c
   "spec.md#What the name touches": 7fe5e1be3799a004
 rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 7
+  fixed: 0
   deferred: 0
   waived: 3
   undispositioned: 0
@@ -84,7 +84,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 3 advisory; not blocking. 7 unexamined target(s). Dispositions: 7 fixed, 0 deferred, 3 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 3 advisory; not blocking. 7 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 3 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -115,10 +115,4 @@ decisions:
 
 ## Fixed in this run
 
-- grounding — Motivation states 'The gvrn crate was published to crates.io. A published crate name cannot be reused or transferred' about an external registry with no link or source (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
-- grounding — Motivation states '47 gvrn-v* release tags exist, each with attached binaries' with no command or listing cited (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
-- grounding — 'What the name touches' states Claude Code 'stores per-project memory under a slug derived from the absolute path' as fact about an external tool with no citation (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Question 'Is the GitHub repository renamed?' says GitHub's redirect behavior was 'confirmed against its documentation' but links no documentation page (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
-- grounding — 'A residue was found after the tag' states 'no audit family checks environment-variable names' as a fact about the audit suite without citing the scripts examined (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
-- grounding — 'How the rename shipped' states that gvrn 0.26.2 through 0.27.3 'all remain installable' and that the deprecated 0.27.3 shows on crates.io, external registry facts with no command or link cited (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
-- grounding — Trade-offs states that `derive-boundary` returns two entries for this spec, a present-tense claim the tree contradicts: it returns 263 globs at 17fe4531 (§Grounding). — `specs/049-rename-govern-to-ductus/plan.md` — **fixed** (decided by the rule)
+*None.*
