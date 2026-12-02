@@ -2,6 +2,7 @@
 status: in-progress
 dependencies: [020-code-review, 024-rule-loader]
 next-criterion: 11
+cross-spec-impact: [022-deterministic-runtime, 082-rule-assessments-converge-across-runs]
 ---
 
 # 025 — Rule-file opt-out via `.ductus/config.toml`

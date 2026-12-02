@@ -4,13 +4,13 @@ Implements [025 — Rule-file opt-out via `.ductus/config.toml`](spec.md).
 
 ## Overview
 
-When this spec was planned, the feature was a narrow, markdown-only change. There was no new module, no new parser, no new CLI surface — `.ductus/config.toml` was read ad-hoc by the agent runtime in each command that needs it, following the precedent established by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified`. This spec adds one new array-of-tables key (`[[review.disabled-rule-files]]`) and threads its consultation into `/ductus:review`'s rule-file selection step (§Behavior step 5), with discoverability notices on stdout and a one-line callout in `/ductus:status`. Two files in the spec's original Affected list are dropped after planning (see Trade-offs). Selection has since moved into 022's `discover-rule-files` primitive, which is where the malformed-entry halt of scenario `a-malformed-disabled-entry-fails-fast` lands.
+When this spec was planned, the feature was a narrow, markdown-only change. There was no new module, no new parser, no new CLI surface — `.ductus/config.toml` was read ad-hoc by the agent runtime in each command that needs it, following the precedent established by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified`. This spec adds one new array-of-tables key (`[[review.disabled-rule-files]]`) and threads its consultation into `/ductus:review`'s rule-file selection step (§Behavior step 5), with discoverability notices on stdout and a one-line callout in `/ductus:status`. Two files in the spec's original Affected list are dropped after planning (see Trade-offs). Selection has since moved into 022's `discover-rule-files` primitive, which is where the malformed-entry halt of scenario `a-malformed-disabled-entry-fails-fast` lands. Since AC10 the opt-out binds `/ductus:analyze` too: an analysis reads a disabled file for its rule IDs and judges none of its rules (**Analysis honors the list (AC10)**).
 
 ## Technical Decisions
 
 ### Where the disabled list is consulted
 
-`framework/reference/review.md` §Resolve target and scope, item 5, is the single read site. The sequence after this spec lands:
+`discover-rule-files` (`runtime/src/primitives/discover_rule_files.rs`) holds the one derivation of what the list disables, which a review's selection applies as below, and an analysis's readers as **Analysis honors the list (AC10)** says. A review's sequence (`framework/reference/review.md` §Resolve target and scope, item 5):
 
 1. Discover `framework/rules/*.md` by directory walk.
 2. Classify each file by suffix; filter the recognized set by the detected stack (existing 024 logic).
@@ -33,6 +33,8 @@ Warnings (duplicate, unknown, no-op) emit to stdout but never set the exit code.
 
 That change is **breaking** under `BE-COMPAT-001`'s reading of behavior, though no field of `discover-rule-files`' result changes: a configuration that returned a selection with a `malformed …` notice now returns an error, and that notice form is gone. The runtime is pre-1.0, so the release that carries it is a minor bump (Cargo's caret requirements make the minor version the compatibility boundary below 1.0), and its one consumer, `framework/commands/review.md`, ships in the same release (§runtime-boundary). This is enforced by the AC4 wording and called out again in the Output section of the updated review.md.
 
+AC10 extends the halt to an analysis, breaking in the same sense: `discover-rule-files` under `all`, `write-analysis` and the exec walk return `InvalidDisabledRuleFile` where they returned a result, so the release carrying AC10 is a minor bump too, and AC7 states the halt.
+
 ### `/ductus:status` integration
 
 `framework/commands/status.md` step 6 already lists below-the-table callouts (blocked specs, recovery-state specs, tags-in-use). Add a fourth callout when `.ductus/config.toml` `[[review.disabled-rule-files]]` is non-empty:
@@ -47,15 +49,25 @@ The dashboard reads only each entry's `file` (`runtime/src/primitives/dashboard.
 
 ### Constitution edit
 
-`framework/constitution.md` §rules has a subsection on filename-suffix (lines 285–295, added by spec 024). Append a short paragraph after that subsection — not a new subsection — naming the file-level opt-out and pointing at `framework/commands/review.md` §Inputs. The constitution describes the framework's contracts; the implementation details live in the command file.
+`framework/constitution.md` §rules' filename-suffix paragraph (spec 024's) states the opt-out in one sentence: a project may exclude a whole file, with a mandatory `reason`, from review and from `/{project}:analyze`'s judging, never from its citation checks (AC10). The constitution describes the framework's contracts; the schema and behavior live in the command files.
 
 ### Example TOML block
 
 The canonical `.ductus/config.toml` schema example lives in `framework/bootstrap/ductus.md` §Project Configuration (showing `[pinned]` and, at the time, `[workflows]`). Add a commented-out `[[review.disabled-rule-files]]` block alongside, so adopters running through bootstrap see the schema at the same place they see the others. This replaces the spec body's reference to a `framework/templates/project/ductus-toml.md` file that does not exist.
 
-### `framework/commands/analyze.md` — no edit needed
+### Analysis honors the list (AC10)
 
-Verified during planning: `framework/commands/analyze.md` did not read `.ductus/config.toml` at all then (grep returned no matches). AC7 ("`/ductus:analyze` does NOT error on the new key") was structurally satisfied by analyze never seeing the file. The Affected files row from spec.md is dropped — there is nothing to extend. Analyze has since come to read two other sections, `[services]` (spec 030) and `[artifacts]` (spec 063), and neither read touches `[review]`, so AC7 still holds.
+An analysis reads a disabled file and judges none of its rules (judging only, the agent's recommendation, adopted by the operator, 2026-12-02). One function in `discover_rule_files.rs` validates the entries, halting on a malformed one, and returns the basenames they disable among the rule-file directory's files with the notices AC2, AC3 and AC5 define; the no-op form cannot arise, since an analysis selects every file. Each reader that builds the set of rules an analysis judges calls it, because `rule_verdicts::standing` compares that set with the record's `rule-digest`: a reader that disagreed would read `rule-files-changed` on every run, or write the disabled rules to `unjudged-rules`, which holds `done`.
+
+- `discover-rule-files` under `all` emits the notices, names the disabled basenames in a new `disabled` list, and leaves their rules out of `verdicts`.
+- `rule_verdicts::load_universe` leaves the files out, so `write-analysis` neither digests them nor records their rules unjudged.
+- The exec walker's `payload::load_rules` leaves them out of the rules it asks about and of `loaded-rule-files`, and the walk emits the notices as progress lines; a malformed entry halts it through `load_rules_once`.
+
+The read set stays whole: `selected` and `rule-files` under `all`, and the `rule-files` the walker seeds, keep every file. So `check-rule-ids` resolves a citation of a disabled rule, which a project-authored file needs, having no shipped index to fall back on; the rule-file integrity checks still read the file; and `check-departures` still finds its tiers. A rule cited under `## Applicable Rules` whose file is disabled is not reported as a citation that does not fire (`framework/commands/analyze.md`, step 14), since no run judged it: the run's notice and the record's `rule-digest`, which omits the file, say so.
+
+AC7 is corrected (the agent's recommendation, adopted by the operator, 2026-12-02): the key is never reported unknown and a well-formed entry never stops an analysis, but a malformed one halts it before any rule is judged (`CFG-ENV-008`), as AC4 halts a review. The text changes in the commit that lands the halt, so the ticked criterion never describes behavior the code lacks.
+
+Cost: no new check; each of the three readers reads `.ductus/config.toml` once per run, and the disabled files' rules cost no judgment. An entry added or removed changes the judged set, so each spec's next analysis judges every rule once (`rule-files-changed`, `BE-CACHE-002`).
 
 ### `scripts/lint-ductus-toml.sh` — out of scope
 
@@ -67,16 +79,26 @@ Verified during planning: the script does not exist. The spec body Affected file
 | --- | --- | --- |
 | `framework/commands/review.md` | edit | §Inputs (add `[[review.disabled-rule-files]]` Config bullet); §Behavior step 5 (apply disabled-files filter after stack filter, emit per-entry notices); §Output (document the new notices); §Notes for adopters (one bullet on the override and a link to `.ductus/config.toml`'s `[[review.disabled-rule-files]]`) |
 | `framework/commands/status.md` | edit | Step 6 — add a fourth below-the-table callout when the disabled list is non-empty |
-| `framework/constitution.md` | edit | §rules — append a brief paragraph after the filename-suffix subsection mentioning the file-level opt-out |
-| `framework/bootstrap/ductus.md` | edit | Example TOML block in §Project Configuration — add a commented-out `[[review.disabled-rule-files]]` example alongside `[pinned]` (and, at the time, `[workflows]`, since sunset by 043) |
-| `specs/025-rule-opt-out/spec.md` | edit | Mark all 9 AC checkboxes after implementation is verified; record the analyze/lint-script drops in the frontmatter `review` block via `/ductus:review` |
+| `framework/constitution.md` | edit | §rules' filename-suffix paragraph — the opt-out binds review and an analysis's judging, never its citation checks |
+| `framework/bootstrap/ductus.md` | edit | Example TOML block in §Project Configuration — add a commented-out `[[review.disabled-rule-files]]` example alongside `[pinned]` (and, at the time, `[workflows]`, since sunset by 043); the key's note names both readers |
+| `runtime/src/primitives/discover_rule_files.rs` | edit | The one derivation of the disabled set; under `all` its notices, the `disabled` list, and `verdicts` without the disabled rules |
+| `runtime/src/primitives/rule_verdicts.rs` | edit | `load_universe` leaves disabled files out |
+| `runtime/src/interpreter/payload.rs`, `runtime/src/interpreter/mod.rs` | edit | `load_rules` leaves them out and carries their notices; the walk emits them |
+| `runtime/src/schema/descriptions.rs`, `runtime/src/schema/primitives.rs`, `runtime/src/primitives/mod.rs` | edit | `discover-rule-files`' and `write-analysis`' descriptions, the `all` argument, and the halt's doc |
+| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | §Rules: what a disabled file is read for; the loaded files a yield reads; step 14 skips a disabled rule's citation |
+| `README.md`, `docs/rules.md` | edit | The key stands a file down from review and from an analysis's judging |
+| `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:` |
+| `specs/037-observability-backend-rules/spec.md`, `specs/088-rule-judgments-cost-only-what-changed/spec.md` | edit | Resolved Questions quoting the old rule, corrected by tense |
 
 ## Trade-offs
 
 ### Considered and rejected
 
 - **Surface `.ductus/config.toml` parsing in a shared TOML reader module.** Ductus has no shared parser — each command's markdown instructions tell the agent to read the file ad-hoc. Following the precedent set by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified` keeps the change shape uniform; introducing a shared module for one new key is premature.
-- **Extend `framework/commands/analyze.md` to validate `.ductus/config.toml`.** Analyze reads markdown spec artifacts, not `.ductus/config.toml`. Adding a `.ductus/config.toml` validator to analyze would couple two unrelated concerns (artifact-vs-artifact audits vs. config hygiene); single-purpose `scripts/lint-ductus-toml.sh` is the right home if and when it exists.
+- **Extend `framework/commands/analyze.md` to validate `.ductus/config.toml`.** A whole-file validator in analyze would couple two unrelated concerns (artifact-vs-artifact audits vs. config hygiene); single-purpose `scripts/lint-ductus-toml.sh` is the right home if and when it exists. Since AC10 an analysis validates the disabled entries only, as one of their readers (`CFG-ENV-008`).
+- **Leaving a disabled file out of an analysis altogether** (AC10). Its rules' citations would then stop resolving in `check-rule-ids`: a shipped rule's would read as not installed and go unexamined, a project-authored file's as an unknown rule, which blocks. Declined for judging only (the agent's recommendation, adopted by the operator, 2026-12-02).
+- **Filtering in each reader of the rule files.** Three copies of one rule drift, and a reader that disagrees with the others reads `rule-files-changed` on every run or leaves the disabled rules unjudged, which holds `done`.
+- **A new unexamined reason for a disabled rule's citation.** A closed-set member is a corpus sweep, for a state the run's notice and the record's `rule-digest` already state.
 - **Create `scripts/lint-ductus-toml.sh` as part of this spec.** Spec body line 68's `(if it exists)` qualifier and the Q3 resolution both treat the lint as a separate concern. The feature works without it — a malformed entry halts `/ductus:review` itself, naming the entry. Deferring keeps 025 narrow.
 - **Verbose `/ductus:status` listing of disabled files with reasons.** The dashboard is meant to be glanceable; full reasons live in `.ductus/config.toml`. One-line callout with basenames is the AC6 contract.
 - **Auto-removing malformed disabled entries.** Same posture as malformed waivers (`framework/reference/review.md` §Malformed and duplicate waivers): operator-authored state is not framework-collected garbage. The run halts naming the entry, and the operator fixes it.
@@ -84,6 +106,15 @@ Verified during planning: the script does not exist. The spec body Affected file
 
 ### Known limitations
 
-- The disabled list is consulted once per `/ductus:review` invocation, at step 5. There is no in-process rescan or hot-reload — consistent with the rest of `.ductus/config.toml` reads in the codebase.
+- The disabled list is read once per run of each reader. There is no in-process rescan or hot-reload — consistent with the rest of `.ductus/config.toml` reads in the codebase.
 - The no-op notice (`disabled-rule-file (no-op): ...`) depends on stack detection having produced a definite result. The existing tech-stack alignment gate (`review.md`, Instructions step 1) guarantees this either via `tech-stack-verified = true` or a fresh check; if both fail the run halts before step 5, so the no-op branch is never reached without a stack.
 - Adopters who rename a rule file in their fork (e.g., `accessibility-frontend.md` → `a11y-frontend.md`) and forget to update `.ductus/config.toml` get the `unknown disabled-rule-file` warning and the rule file stays enforced. This is the AC3 design — quiet re-enablement would be a worse failure mode.
+
+## Cross-spec impact
+
+AC10 changes two shared runtime surfaces, each declared in the spec's `cross-spec-impact:` and discharged by a signpost in its owner's spec back-linking 025. Both owners are `done`, and a signpost owes no work, so neither reopens.
+
+- **022** owns `discover-rule-files` and the exec walker: `all` gains its notices, its halt and the `disabled` list, and the analyze walk judges no disabled rule.
+- **082** owns the stored rule verdicts, whose judged set (`load_universe`, `standing`) leaves disabled files out.
+
+037's and 088's Resolved Questions quote the old rule and are corrected by tense; neither owns a surface AC10 changes, so neither is declared.
