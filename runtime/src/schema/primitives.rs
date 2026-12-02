@@ -9407,7 +9407,7 @@ pub struct CheckCorpusLinksResult {
 
 /// Args for `check-step-references`. Reports `step N` prose references in a
 /// command file that name a step the file does not have. Maintainer scope: the
-/// subject is `framework/commands/` plus the two bootstrap procedures, where
+/// subject is `framework/commands/` plus the bootstrap procedure, where
 /// the drift originates, not the generated copies an adopter cannot repair,
 /// and the `##` sections of each `framework/reference/` file that a numbered
 /// step of its command reaches.

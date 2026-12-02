@@ -366,7 +366,7 @@ mod tests {
     }
 
     #[test]
-    fn session_cli_config_dir_overrides_legacy_ductus_toml() {
+    fn session_cli_config_dir_overrides_legacy_root_config() {
         // Per-contributor session file wins for `cli-config-dir`; `project`
         // still comes from the committed `.govern.toml`. This is the team
         // case: the committed config may say `.claude` (or nothing), but a
