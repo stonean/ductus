@@ -4215,9 +4215,11 @@ mod tests {
         );
     }
 
+    /// A review is recorded at `HEAD`, so the path stays by the window's own rule and
+    /// not because a first review reads the files the spec's commits changed.
     #[test]
     fn a_path_another_specs_commit_also_changed_stays_in_scope() {
-        let (tmp, repo, _) = two_specs(&[], &[]);
+        let (tmp, repo) = reviewed_beside(&[], &[]);
         change(&tmp, &repo, "src/shared.rs", "feat(002): its change");
         change(
             &tmp,
@@ -4227,6 +4229,7 @@ mod tests {
         );
 
         let scope = x(&tmp);
+        assert!(scope.ownership.is_none(), "a later review");
         assert!(has(&scope, "src/shared.rs"));
         assert!(!scope.excluded.contains("src/shared.rs"));
     }
@@ -4620,10 +4623,11 @@ mod tests {
 
     /// `--since` naming a commit off to the side of `HEAD`: a path only that
     /// side changed differs from the base, and no walked commit names it, so it
-    /// has no claimant to leave it to and stays in scope.
+    /// has no claimant to leave it to and stays in scope. A review is recorded at
+    /// `HEAD`, so no first review's owned files put the path back.
     #[test]
     fn a_changed_path_no_walked_commit_names_stays_in_scope() {
-        let (tmp, repo, _) = two_specs(&[], &[]);
+        let (tmp, repo) = reviewed_beside(&[], &[]);
         let main_tip = repo.head().unwrap().target().unwrap();
         let main_ref = repo.head().unwrap().name().unwrap().to_string();
         let side = change(&tmp, &repo, "src/old.rs", "feat(002): on a side branch");
@@ -4636,6 +4640,7 @@ mod tests {
         repo.set_head(&main_ref).unwrap();
 
         let scope = compute(&args("001-x", Some(&side)), tmp.path()).unwrap();
+        assert!(scope.ownership.is_none(), "a later review");
         assert_eq!(scope.modified_since, ["src/old.rs"]);
         assert!(has(&scope, "src/old.rs"), "{:?}", scope.scope);
         assert!(scope.excluded.is_empty(), "{:?}", scope.excluded);
@@ -5638,12 +5643,14 @@ mod tests {
     /// committed keeps what a finding names in scope.
     #[test]
     fn a_path_left_open_survives_an_uncommitted_rename() {
-        // A plan naming no file, so only the record at `HEAD` can put the finding's
-        // file in scope: with the plan listing it, a record missed under the new slug
-        // read as a first review and took the file from the plan instead.
+        // A plan naming no file, and a finding on a file only 002's commit changed, so
+        // only the record at `HEAD` can put it in scope: a record missed under the new
+        // slug reads as a first review, which takes the plan's files and the spec's own
+        // (spec 086, AC6), and `src/old.rs`, the seed's, is one of those.
         let (tmp, repo, _) = two_specs(&[], &[]);
+        change(&tmp, &repo, "src/theirs.rs", "feat(002): its work");
         change(&tmp, &repo, "src/a.rs", "feat(001): the code");
-        let fields = format!("{DISPOSITIONS}open-findings:\n  - src/old.rs\n");
+        let fields = format!("{DISPOSITIONS}open-findings:\n  - src/theirs.rs\n");
         commit_record(&tmp, &repo, &fields, "2026-11-01T00:00:00Z");
         fs::rename(
             tmp.path().join("specs/001-x"),
@@ -5651,7 +5658,8 @@ mod tests {
         )
         .unwrap();
         let scope = compute(&args("001-renamed", None), tmp.path()).unwrap();
-        assert!(has(&scope, "src/old.rs"), "{:?}", scope.scope);
+        assert!(scope.ownership.is_none(), "the record at `HEAD` was read");
+        assert!(has(&scope, "src/theirs.rs"), "{:?}", scope.scope);
     }
 
     /// Reverting the run that replaced the one the reopening carried restores a run from

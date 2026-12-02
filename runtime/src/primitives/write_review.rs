@@ -3923,7 +3923,8 @@ mod tests {
 
     /// What the scope holds is accepted: an observation at `file:line` in it, one naming no
     /// file, and a finding on a file a first review's plan pattern names though no commit in
-    /// the window gave it the spec (spec 086, AC1).
+    /// the window gave it the spec (spec 086, AC1). Another spec's commit changes the file,
+    /// since one no spec claims would give it to the one plan naming it (spec 083, AC17).
     #[test]
     fn an_outcome_the_scope_holds_is_accepted() {
         use crate::primitives::git_fixture::{commit_all, write};
@@ -3931,7 +3932,7 @@ mod tests {
         let parent = repo_with_another_specs_commit(&tmp);
         let repository = git2::Repository::open(tmp.path()).unwrap();
         write(&tmp.path().join("src/lib/planned.rs"), "fn p() {}\n");
-        commit_all(&repository, "chore: no spec's");
+        commit_all(&repository, "feat(002): another spec's");
         write(
             &tmp.path().join("specs/001-x/plan.md"),
             "## Affected Files\n\n| File | Action | Purpose |\n| --- | --- | --- |\n\
