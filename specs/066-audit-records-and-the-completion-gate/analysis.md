@@ -1,11 +1,11 @@
 ---
 spec: 066-audit-records-and-the-completion-gate
-last-run: 2026-12-01T20:32:33Z
-analyzed-against: 15b4af74198ff95975fea2ee506f03679b132aa2
+last-run: 2026-12-02T01:58:29Z
+analyzed-against: 39800aeb1f9830b3e8a4da4292cfd984f16a983c
 hard-fail: 0
 blocking-findings: 0
 advisory: 1
-unexamined: 7
+unexamined: 8
 analyzed-digest:
   data-model.md: 866315d0cda1dc283273c5695f496bc286767a36ac609031a3ec240990940be7
   plan.md: d01748d83d80da4d6f2e0fd0f68e165186deb1f73eda820fd5159a4ad39ab2ab
@@ -28,7 +28,7 @@ analyzed-digest:
   scenarios/process-waivers-notices-flatten-stored-text.md: a0fe96d2f894add12b9ed470dfdc011ce1383b1528871c8d68ec64bb85d64c03
   scenarios/record-paths-are-quoted-only-when-they-need-it.md: 729b1dccb47871d2a8f4fe1dc7e0cbe1449d92eb8c28004a1490859e88ff491d
   scenarios/review-base-includes-the-transition-commit.md: afeafa7f9bfe90edb08ece0420abf49620441b370abeb5dcbd487ea299a99948
-  scenarios/review-scope-includes-uncommitted-work.md: aaaec93901164e0678d6fe7deb887360d86be972f4db195a461c4c6a75d1004a
+  scenarios/review-scope-includes-uncommitted-work.md: 69b806773556f0a17478ad930037f87af1d227bdf3b1ea3e89a89cb90e68ec7d
   scenarios/review-scope-plan-affected-table-format.md: 771b6ba0c6b37e382e4cabec94519870a4bac3b47245d080ebc6a455f2b8bab4
   scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md: e33e76432da85f5cc661041515f0f3aae300ad9974065e5eadba696cc820748c
   scenarios/review-scope-union.md: 50722645d52601a9b8f0c799272f58923a7250623abc097ad38bb5a4ec62181e
@@ -39,10 +39,10 @@ analyzed-digest:
   scenarios/the-fix-round-loop-is-recorded-and-gated.md: 93e7c7087a46831527685c57c1385cc5b5f1d1c45a4bcdae5b94d49559c15024
   scenarios/write-analysis-and-the-second-gate.md: e7c192187758493fa4dd40e37a5273e4fc09b5ec0c75957db25779de51830682
   scenarios/write-review-known-field-quoting.md: 914954823ee3da52dccbb25749851013d5dd3be442dcc85b09661c27c7bea2a9
-  spec.md: 83fc07ffb2734bb882933d8d4660f6e440e14076d3e22335fe4fec0957784222
+  spec.md: 687f5b03f1f907f89501c735df641aea73cf750e42e5896fc0325561cd5f8f72
   tasks.md: 9b44eae9df950aa5935e200a25bc5621ef069e94537d524c7a17f5c8087d5c2a
 unexamined-by-reason:
-  not-a-live-claim: 3
+  not-a-live-claim: 4
   root-absent: 4
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
@@ -219,7 +219,7 @@ section-digest:
   "scenarios/review-scope-includes-uncommitted-work.md": d616699402c1569d
   "scenarios/review-scope-includes-uncommitted-work.md#Behavior": 16bcfcea3fd5567c
   "scenarios/review-scope-includes-uncommitted-work.md#Context": ca91ac10f55e48eb
-  "scenarios/review-scope-includes-uncommitted-work.md#Edge Cases": 85549984fe6b76c4
+  "scenarios/review-scope-includes-uncommitted-work.md#Edge Cases": 81e583d35c1aac14
   "scenarios/review-scope-includes-uncommitted-work.md#Open Questions": 9fc5979d590cdb97
   "scenarios/review-scope-includes-uncommitted-work.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/review-scope-includes-uncommitted-work.md#Review-scope-includes-uncommitted-work": 09556e38719d8e72
@@ -293,7 +293,7 @@ section-digest:
   "scenarios/write-review-known-field-quoting.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/write-review-known-field-quoting.md#Write-review-known-field-quoting": 0cff1e9d4376b359
   "spec.md": 6dad5ab7d63e0739
-  "spec.md#066 — Audit Records and the Completion Gate": c216f708f16cbdeb
+  "spec.md#066 — Audit Records and the Completion Gate": 9f8ec884447c0a26
   "spec.md#Acceptance Criteria": 88f9de8046d45ed9
   "spec.md#Motivation": 693fe38e6ed04cc4
   "spec.md#Open Questions": 35737a7fd1b7cc55
@@ -345,7 +345,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 1 advisory; not blocking. 7 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 1 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 1 advisory; not blocking. 8 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 1 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -369,7 +369,7 @@ decisions:
 
 ## Unexamined targets
 
-- not-a-live-claim: 3
+- not-a-live-claim: 4
 - root-absent: 4
 
 ## Fixed in this run
