@@ -25,7 +25,7 @@ The framework's own corpus was swept when the primitive landed. Without this ent
 
 3. **Leave `done` specs at `done`.** The diff assigns labels and maintains the counter; each labelled criterion's own text is byte-identical either side of it. The edit leaves no unchecked box and no unticked criterion, so under [§spec-lifecycle](../constitution.md#spec-lifecycle) a `done` spec stays `done`. A run that finds itself changing criterion *text* is not this migration and must stop.
 
-4. **Skip a pinned spec.** A spec listed in `.ductus/config.toml` `[pinned] files` is left untouched, with one line naming it — pinning opts a file out of framework writes, and this is a framework write:
+4. **Skip a pinned spec.** A spec listed in the active config file's `[pinned] files` is left untouched (the newest existing of `.ductus/config.toml`, `.govern/config.toml` and `.govern.toml`, `framework/bootstrap/ductus.md` §Project Configuration: an adopter behind on the rename runs this entry before `ductus-rename` moves its config), with one line naming it — pinning opts a file out of framework writes, and this is a framework write:
 
    `warning: {file} is pinned; leaving its criteria unlabelled — run label-criteria by hand if you want them numbered.`
 

@@ -9,10 +9,10 @@ behavior change and one registry entry. The bulk is mechanical and lands as a un
 across live artifacts (§drift-prevention's mechanical-sweep rule, which leaves no owed work, so `done` specs stay `done`). The
 non-mechanical parts are small and enumerated here:
 
-1. **Path resolution gains a third tier.** The runtime today resolves the project config and
-   session file new-first-then-legacy across two locations; the new per-project directory
-   makes it three. This is new runtime behavior, so it lands as a scenario under
-   [022](../022-deterministic-runtime/spec.md) per `AGENTS.md`'s rule that a change to a shared runtime surface lands in the spec that requires it.
+1. **Path resolution gains a third tier.** Before the rename the runtime resolved the project
+   config and session file new-first-then-legacy across two locations; the new per-project
+   directory made it three. That is runtime behavior, so it is a scenario under
+   [022](../022-deterministic-runtime/spec.md), per `AGENTS.md`'s rule that a change to a shared runtime surface lands in the spec that requires it.
 2. **A migration entry** converges adopter state the sweep cannot reach.
 3. **The bootstrap renames its own entry point mid-run**, which is what makes the cutover
    self-completing rather than a flag day.
@@ -56,7 +56,7 @@ that misses any one of them ships a lie or breaks an adopter:
 
 ### Path resolution becomes a three-tier chain
 
-Grounded in `runtime/src/schema/paths.rs`: `CONFIG_FILE` (`.ductus/config.toml`), `LEGACY_DIR_CONFIG_FILE` (`.govern/config.toml`) and `LEGACY_CONFIG_FILE` (`.govern.toml`) form `CONFIG_CHAIN`, and the matching session constants form `SESSION_CHAIN`, each a fixed-size array of `TIERS` entries that `active_path` walks, first-existing-wins, defaulting to the primary for a fresh project, as `config_path` and `session_path` do for reads.
+Grounded in `runtime/src/schema/paths.rs`: `CONFIG_FILE` (`.ductus/config.toml`), `LEGACY_DIR_CONFIG_FILE` (`.govern/config.toml`) and `LEGACY_CONFIG_FILE` (`.govern.toml`) form `CONFIG_CHAIN`, and the matching session constants form `SESSION_CHAIN`, each a fixed-size array of `TIERS` entries that `active_path` walks, first-existing-wins, defaulting to the primary for a fresh project; `config_path` and `session_path` walk the same chain for reads and name the oldest tier when none exists.
 
 The rename inserted a tier rather than replacing one: `.ductus/config.toml` is primary,
 `.govern/config.toml` the middle tier, `.govern.toml` the oldest, and the same shape
@@ -120,16 +120,15 @@ and the parseability lint lists the stub as reference prose (`runtime/legacy-pro
 
 ### `[host] project` default and the basename fallback
 
-Grounded in `runtime/src/host.rs` (`FALLBACK_PROJECT = "gov"`),
+Grounded in `runtime/src/host.rs` (`FALLBACK_PROJECT = "ductus"`),
 `runtime/src/host.rs`'s `defaults` (project defaults to the repo directory basename), and
-`scripts/gen-claude-commands.sh` (`PROJECT="gov"`). All three become `ductus`.
+`scripts/gen-claude-commands.sh` (`PROJECT="ductus"`), all three `gov` before the rename.
 
-This repo's own `.govern/config.toml` pins `project = "gov"` with a comment explaining that the
-basename fallback would otherwise yield `govern`. After the rename the checkout basename *is*
-`ductus`, so the explicit pin and the fallback agree for the first time — but the pin stays,
+This repo's own `.ductus/config.toml` pins `project = "ductus"`. The checkout basename *is*
+`ductus`, so the explicit pin and the fallback agree — but the pin stays,
 because Family 17 (`host-namespace-parity`) enforces agreement between the config value and the
-installed command directory, and an implicit value is one directory rename away from drifting.
-The stale comment gets corrected rather than deleted.
+installed command directory, and an implicit value is one directory rename away from drifting,
+as the pin's own comment says.
 
 ### Two migration entries, not one
 
@@ -138,7 +137,7 @@ and they are disjoint: `ductus-rename` rewrites the MCP server **key**, the perm
 the per-project directory, and the installed command files; `runtime-store-path` rewrites the
 MCP **command path** to the acquired-runtime store. Both are registered at
 `introduced_in = "0.28.0"` in `framework/migrations.toml`, so the id tie-break runs
-`ductus-rename` first; they touch the same file and different keys (spec §Sequencing with 048).
+`ductus-rename` first; they touch the same file and different keys (`spec.md` §Sequencing with 048).
 
 ### Goldens are re-blessed, never hand-edited
 

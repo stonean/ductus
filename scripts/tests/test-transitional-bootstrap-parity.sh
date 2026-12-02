@@ -15,8 +15,8 @@
 #      1,024 characters and more than 1,024 bytes fails
 #   D. a stub without the `# govern` heading line fails, a renamed heading
 #      and one with no space after the hash alike
-#   E. a stub without README.md's installer line fails, the line removed and
-#      the line altered alike
+#   E. a stub without README.md's installer line as a whole line fails, the
+#      line removed, altered, or carried after other text alike
 #   F. an absent stub, an absent README.md, and a README.md with no installer
 #      line each fail rather than passing vacuously
 #
@@ -121,6 +121,11 @@ else
   run_family "$dir"
   expect "E: a stub with an altered installer line fails" 1 "does not carry README.md's installer line"
 fi
+
+dir=$(make_tree e-embedded)
+sed 's/^curl /Run: curl /' "$dir/framework/bootstrap/govern.md" > "$dir/stub" && mv "$dir/stub" "$dir/framework/bootstrap/govern.md"
+run_family "$dir"
+expect "E: an installer line with text before it fails" 1 "does not carry README.md's installer line"
 
 dir=$(make_tree f-nostub)
 rm "$dir/framework/bootstrap/govern.md"
