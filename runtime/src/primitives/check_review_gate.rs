@@ -425,9 +425,10 @@ fn review_owed_block(owed_by: &[String], criteria_owing: &[String], project: &st
              has just finished clears this once that record is committed. A broken contract it \
              left open clears when a run finds it fixed, a person waives it, or a deferral to \
              another spec's work releases it. An uncommitted path counts unless it lies under \
-             another spec's directory or another open spec's plan holds it: commit it, or \
-             isolate another session's work with `git worktree`. Run /{project}:analyze after \
-             the review, since its record is one of an analysis's subjects."
+             another spec's directory, or another open spec's plan holds it and neither this \
+             spec's plan nor its own commits do: commit it, or isolate another session's work \
+             with `git worktree`. Run /{project}:analyze after the review, since its record is \
+             one of an analysis's subjects."
         )),
         violations: vec![],
         cross_spec_impact: vec![],
@@ -3600,8 +3601,9 @@ mod tests {
         let guidance = result.guidance.unwrap_or_default();
         assert!(
             guidance.contains(
-                "An uncommitted path counts unless it lies under another spec's directory or \
-                 another open spec's plan holds it"
+                "An uncommitted path counts unless it lies under another spec's directory, or \
+                 another open spec's plan holds it and neither this spec's plan nor its own \
+                 commits do"
             ),
             "{guidance}"
         );

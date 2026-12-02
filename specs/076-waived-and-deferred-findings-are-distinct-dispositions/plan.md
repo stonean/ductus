@@ -141,9 +141,9 @@ The read aliases make every existing record parse, and each record is rewritten 
 
 Each spec listed in the spec's `cross-spec-impact:` gets a blockquote signpost linking back to 076 and naming the contract it owes (AC8).
 
-| Spec | Status | What it owes |
-| --- | --- | --- |
-| `020-code-review` | `in-progress` | Its review record's data model renames the keys and points at 076 for violation deferrals. |
-| `058-findings-route-at-discovery` | `done` → reopened | Its Three dispositions and data model rename `routed` and `discarded` and point at 076. It was reopened `done → in-progress` by `set-status` and needed its review, analysis and `done` transition again. |
-| `066-audit-records-and-the-completion-gate` | `in-progress` | Its data model's `process-decisions` and gate block 11 entries describe `lapsed` and the named holding deferrals. |
-| `073-decided-rule-departures-are-recorded` | `draft` | Its analyze waiver takes *waived* as defined here; its open question on discarding a blocking finding reads *waiving*. |
+| Spec | What it owes |
+| --- | --- |
+| `020-code-review` | Its review record's data model renames the keys and points at 076 for violation deferrals. |
+| `058-findings-route-at-discovery` | Its Three dispositions and data model rename `routed` and `discarded` and point at 076. It was reopened `done → in-progress` by `set-status` and needed its review, analysis and `done` transition again. |
+| `066-audit-records-and-the-completion-gate` | Its data model's `process-decisions` and gate block 11 entries describe `lapsed` and the named holding deferrals. |
+| `073-decided-rule-departures-are-recorded` | Its analyze waiver takes *waived* as defined here; its open question on discarding a blocking finding reads *waiving*. |

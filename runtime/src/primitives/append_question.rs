@@ -159,9 +159,6 @@ pub fn run(args: &AppendQuestionArgs, repo: &Path) -> Result<AppendQuestionResul
     })
 }
 
-/// Amend's normalized-whitespace comparison key: whitespace runs collapse
-/// to a single space, leading/trailing whitespace trims away, and the
-/// comparison is case-insensitive.
 /// The question with one leading list marker removed: a `-` bullet or
 /// checkbox through the shared [`strip_bullet_marker`], else any other marker
 /// `read-spec` reads as an entry (`*`, `+`, `1.`, `1)`), so a question passed
@@ -175,13 +172,13 @@ fn question_text(raw: &str) -> String {
     read_spec::list_item(&stripped).map_or(stripped.clone(), |(_, text)| text.trim().to_string())
 }
 
+/// Amend's normalized-whitespace comparison key: whitespace runs collapse
+/// to a single space, leading/trailing whitespace trims away, and the
+/// comparison is case-insensitive.
 fn normalize(text: &str) -> String {
     super::collapse_whitespace(text).to_lowercase()
 }
 
-/// Insert `- {question}` into the `## Open Questions` section of
-/// `content`, creating the section when absent. Returns the rewritten
-/// content and whether the section was created.
 /// Join the assembled lines with the file's own ending, trailing blank lines
 /// trimmed and exactly one ending at the end.
 ///
@@ -195,6 +192,9 @@ fn terminated(lines: &[String], ending: &str) -> String {
     body
 }
 
+/// Insert `- {question}` into the `## Open Questions` section of
+/// `content`, creating the section when absent. Returns the rewritten
+/// content and whether the section was created.
 fn insert_question(content: &str, question: &str) -> (String, bool) {
     let ending = super::line_ending_of(content);
     let lines: Vec<&str> = content.lines().collect();

@@ -8,10 +8,10 @@ section: "Check Families"
 
 A spec at `status: done` whose Acceptance Criteria still carry an unchecked
 box. The completion gate is supposed to make this unreachable —
-[`implement.md`](../../../framework/commands/implement.md)'s criteria step
-marks each verified criterion and then states that when any criterion remains
-unchecked, the run reports the failures and does **not** propose the
-transition. Reaching `done` with one unticked therefore means the gate was
+[`implement.md`](../../../framework/commands/implement.md)'s completion gate
+(`check-review-gate`) judges no criterion: `/ductus:review`'s criteria step ticks
+each verified one, and the gate halts and does **not** propose the transition
+while one stands unticked. Reaching `done` with one unticked therefore means the gate was
 bypassed or its marking step failed, and either is worth knowing.
 
 It happened here. `026` reached `done` in `e9262df` with AC19 unchecked, and

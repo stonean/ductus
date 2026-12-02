@@ -134,7 +134,7 @@ On 2026-11-29 022's review since `1a71b69f`, 31 entries with files up to 95 KB w
 
 In one shared tree:
 
-- Write and commit each spec's review record before the next spec's first `write-review`. An uncommitted `review.md` is in every later spec's scope: 034's first write on 2026-11-21 counted 024's record in its scope.
+- Commit the project record, `specs/review.md`, before the next spec's first `write-review`: uncommitted, it is in every later spec's scope, as a spec's own record is not (084, AC23).
 - Take `start-fix-rounds`' base before the run's first fix, as step 10 says. A fix made first is inside the base, so no round re-reads it.
 
 ## Sizing an analysis's judges

@@ -993,10 +993,6 @@ mod tests {
         );
     }
 
-    /// Counterpart to the reopen test: a spec that has NEVER been
-    /// `done` (no reopen has occurred) must still produce the correct
-    /// count from its single `in-progress` transition. The fix to the
-    /// reopen case must not break this routine path.
     /// Mark `boundary` as where a shallow clone's history stops, and reopen the repository
     /// so its commits read that way.
     fn shallow_at(tmp: &tempfile::TempDir, boundary: git2::Oid) -> Repository {
@@ -1475,6 +1471,10 @@ mod tests {
         assert_eq!(kept(), Some(tip));
     }
 
+    /// Counterpart to the reopen test: a spec that has NEVER been
+    /// `done` (no reopen has occurred) must still produce the correct
+    /// count from its single `in-progress` transition. The fix to the
+    /// reopen case must not break this routine path.
     #[test]
     fn first_in_progress_works_when_never_reopened() {
         let tmp = tempfile::tempdir().unwrap();

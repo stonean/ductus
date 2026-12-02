@@ -284,7 +284,8 @@ fn strip_numeric_formats(value: &mut Value) {
 /// `extract-archive` decompresses entire archives — the same
 /// worker-pinning hazard, so they take the same seam. The git-walk tools
 /// (`check-stuck`, `compute-review-scope`, `derive-boundary`,
-/// `diff-cross-spec`, `measure-reopenings`, `check-unreviewed-code`) run a
+/// `diff-cross-spec`, `measure-reopenings`, `check-unreviewed-code`,
+/// `check-artifacts`) run a
 /// full-history `libgit2` revwalk that is likewise
 /// CPU-bound and unbounded in a large adopter repo, so they route here too,
 /// as do `check-review-gate`, which shells out to the markdown linter and
@@ -1131,9 +1132,9 @@ impl GovRuntimeServer {
         &self,
         params: Parameters<CheckArtifactsArgs>,
     ) -> Result<Json<CheckArtifactsResult>, String> {
-        primitives::check_artifacts::run(&params.0, self.repo())
-            .map(Json)
-            .map_err(|e| e.to_string())
+        // Full-history revwalks (`paths_in_history`, `ever_tasked_slugs`) — blocking pool.
+        let repo = Arc::clone(&self.repo);
+        dispatch_blocking(move || primitives::check_artifacts::run(&params.0, repo.as_path())).await
     }
 
     #[tool(

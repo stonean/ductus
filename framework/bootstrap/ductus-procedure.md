@@ -259,7 +259,7 @@ This section's job is to wire git up to actually run the outer hook without clob
 
 Detection runs in this order — first match wins:
 
-1. **`core.hooksPath` is `H`** — already wired up. The manifest passes have already written `.githooks/ductus-pre-commit` (`update`) and, on first run, `.githooks/pre-commit` (`create`). Run `chmod +x .githooks/pre-commit .githooks/ductus-pre-commit .githooks/pre-push .githooks/ductus-pre-push` to ensure both files are executable. Report `pre-commit hook already wired up`.
+1. **`core.hooksPath` is `H`** — already wired up. The manifest passes have already written `.githooks/ductus-pre-commit` and `.githooks/ductus-pre-push` (`update`) and, on first run, `.githooks/pre-commit` and `.githooks/pre-push` (`create`). Run `chmod +x .githooks/pre-commit .githooks/ductus-pre-commit .githooks/pre-push .githooks/ductus-pre-push` to ensure all four files are executable. Report `pre-commit hook already wired up`.
 2. **`P` is non-empty, `core.hooksPath` is `.githooks`, and the work tree's root has no `.githooks` directory** — the value a `/ductus` run before spec 059 wrote from this subdirectory, naming a directory that does not exist, so no hook has ever run. Rewire it as case 5 does, under the same precondition, and report `pre-commit hook rewired: .githooks → {H}`. When the work tree's root does have a `.githooks` directory, the value is someone else's and case 3 applies.
 3. **`core.hooksPath` points at any other path** — the project uses a custom hooks dir. Skip wiring; report a warning with the manual integration snippet below. This includes another ductus project's hooks directory in the same repository: a repository has one `core.hooksPath`, so the second project is warned rather than wired.
 4. **A third-party hook system is detected** — any of `.husky/`, `.pre-commit-config.yaml`, `lefthook.yml`, or `lefthook-local.yml` exists at the project root **or** at the work tree's root (`git rev-parse --show-toplevel`). Skip wiring; report a warning with the manual integration snippet below. The work tree's root counts because a subdirectory project cannot see a marker there from where it stands, and `pre-commit` installs into `.git/hooks` without setting `core.hooksPath`, so no earlier case would notice it before this one set the value over it.
@@ -297,7 +297,7 @@ When detection skips installation (cases 3 and 4 above, or an outer hook that do
 
 ### Pinning
 
-Both hook files are subject to `.ductus/config.toml` `pinned.files`, but the meaning differs by ownership:
+The hook files are subject to `.ductus/config.toml` `pinned.files`, but the meaning differs by ownership:
 
 - **`.githooks/ductus-pre-commit`** and **`.githooks/ductus-pre-push`** are the only files pinning is meaningful for. A pinned inner file uses `skip` strategy instead of `update` — `/ductus` does not overwrite it across releases. Useful when an adopter has customized ductus's generator orchestration and does not want it reset.
 - **`.githooks/pre-commit`** and **`.githooks/pre-push`** are `create`-strategy and never overwritten after first run regardless of pinning. Listing it in `pinned.files` is harmless but has no effect.

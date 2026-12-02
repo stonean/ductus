@@ -49,7 +49,7 @@ The keyword scan splits the Statement on non-alphanumeric characters and matches
 
 ### The walker loads the rule set once, on the first assessment step
 
-The rule set is loaded lazily, when the walk reaches its first `assessSpecQuality` step, from the walker context's `rule-files` list. That list is seeded by the session, or derived by `derive_analyze_seeds` from the rule-file directory in the sorted order `list_rule_files` returns (`runtime/src/interpreter/mod.rs`, `runtime/src/primitives/discover_rule_files.rs`). Each file is read with `read_repo_file`'s containment check (`runtime/src/interpreter/payload.rs`) and parsed with `parse_rule_sections`. The walker keeps the result in a new `Walker` field, beside `analyze_tally` (`runtime/src/interpreter/mod.rs`):
+The rule set is loaded lazily, when the walk reaches its first `assessSpecQuality` step, from the walker context's `rule-files` list. That list is seeded by the session, or derived by `derive_analyze_seeds` from the rule-file directory in the sorted order `list_rule_files` returns (`runtime/src/interpreter/mod.rs`, `runtime/src/primitives/discover_rule_files.rs`). Each file is read with `read_repo_file`'s containment check (`runtime/src/interpreter/payload.rs`) and parsed with `parse_rule_sections`. The result is `LoadedRules`, defined in `runtime/src/interpreter/payload.rs` and held in a `Walker` field beside `analyze_tally` (`runtime/src/interpreter/mod.rs`); the sketch shows the fields this spec added, and `files`, `standing` and `departed` came later:
 
 ```rust
 /// The rules an `/analyze` walk assesses, loaded at its first assessment step.
@@ -94,7 +94,7 @@ On the interactive path the host reads rule files itself. A host that cannot rea
 
 The fixture's `CFG-CONST-001` Statement carries no RFC 2119 keyword (`runtime/tests/fixtures/analyze-basic/framework/rules/configuration.md`), so it would be recorded unexamined, and AC4's single count could not hold. Its Statement gains MUST. The golden then carries one request (`req-1`, step 11) and no request at step 12. `runtime/tests/fixtures/analyze-basic/stdin.jsonl` drops its `req-2` response, and `analyze_completes_on_the_session_write_session_writes` asserts one request, `blocking-findings: 1` and `advisory: 0` (`runtime/tests/parity.rs`). The golden is re-blessed filtered to that one test (`BLESS=1 cargo test --release --locked analyze_basic_stream_matches_golden`). The diff is confirmed to carry only the dropped request and the step-12 progress line.
 
-`an_exec_analyze_records_the_assessments_it_receives` (`runtime/src/interpreter/mod.rs`) uses a keyword-less rule, "A rule.". It is rewritten as AC4's multi-rule test:
+The exec analyze test that used a keyword-less rule, "A rule.", is rewritten as AC4's multi-rule test, `an_exec_analyze_asks_about_each_loaded_rule_once_in_its_own_tier` (`runtime/src/interpreter/mod.rs`):
 
 - the rule files hold a MUST rule, a SHOULD rule, a rule carrying both keywords, a keyword-less rule and a rule with no Verification;
 - a seeded `rule-files` path names a file that does not exist;
