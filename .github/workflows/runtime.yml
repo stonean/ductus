@@ -239,10 +239,13 @@ jobs:
 
 
   # Dependency vulnerability scan (BE-DEPS-001). Fails on any RUSTSEC
-  # advisory affecting the resolved Cargo.lock graph; a deliberate
-  # exception requires an `[advisories] ignore` entry in
-  # runtime/.cargo/audit.toml with a justification comment naming the RUSTSEC
-  # id and the revisit condition.
+  # advisory affecting the resolved Cargo.lock graph, a warning-class one
+  # (unmaintained, unsound, yanked) included, which plain `cargo audit` would
+  # print as allowed and pass; a deliberate exception requires an
+  # `[advisories] ignore` entry in runtime/.cargo/audit.toml with a
+  # justification comment naming the RUSTSEC id and the revisit condition.
+  # The release run calls this workflow, so this job is the release's
+  # dependency gate too (spec 048, AC26).
   audit:
     name: cargo audit (ubuntu-latest)
     runs-on: ubuntu-latest
@@ -269,7 +272,7 @@ jobs:
           tool: cargo-audit@0.23.0
 
       - name: cargo audit
-        run: cargo audit
+        run: cargo audit --deny warnings
 
   lint:
     name: fmt + clippy (ubuntu-latest)
