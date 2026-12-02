@@ -14,8 +14,9 @@
 #                     release (moving it is a Cargo.toml and code change).
 #   3. toolchain    — runtime/rust-toolchain.toml pins an older channel than
 #                     the latest stable Rust.
-#   4. advisories   — `cargo audit` reports a vulnerability (runtime/.cargo/audit.toml
-#                     still governs what is ignored).
+#   4. advisories   — `cargo audit` reports a vulnerability or a warning-class
+#                     advisory: unmaintained, unsound or yanked
+#                     (runtime/.cargo/audit.toml still governs what is ignored).
 #   5. pins         — a CI input the lockfile does not cover has fallen behind
 #                     what its upstream publishes, or is not pinned at all
 #                     (SEC-DEPS-001; see the section below).
@@ -142,14 +143,17 @@ fi
 if ! want advisories; then
   :
 elif (cd "$runtime" && cargo audit --version) >/dev/null 2>&1; then
-  (cd "$runtime" && cargo audit) >"$tmp/audit.out" 2>&1
+  # Without --deny warnings, cargo audit prints a warning-class advisory as
+  # allowed and exits 0, so RUSTSEC-2026-0543 (chrono unmaintained) read here
+  # as "advisories: none" until 0.66.0 dropped chrono.
+  (cd "$runtime" && cargo audit --deny warnings) >"$tmp/audit.out" 2>&1
   status=$?
   if [ "$status" -eq 0 ]; then
     report "advisories: none ($(grep -oE 'for vulnerabilities \([0-9]+ crate dependencies\)' "$tmp/audit.out" | grep -oE '[0-9]+') crates scanned)"
   elif grep -q 'vulnerabilit' "$tmp/audit.out" && grep -qE '^ID:' "$tmp/audit.out"; then
     behind=1
     report "advisories: $(grep -cE '^ID:' "$tmp/audit.out") found by cargo audit:"
-    grep -E '^(Crate|Version|ID|Solution):' "$tmp/audit.out" | sed 's/^/  /'
+    grep -E '^(Crate|Version|Warning|ID|Solution):' "$tmp/audit.out" | sed 's/^/  /'
   else
     unexamined=1
     report "advisories: NOT EXAMINED — cargo audit exited $status:"

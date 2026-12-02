@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test surface for scripts/check-runtime-currency.sh's pins check (check 5),
-# and for check 3's version comparison, which uses the same `ver_lt`.
+# for check 3's version comparison, which uses the same `ver_lt`, and for
+# check 4's treatment of a warning-class advisory.
 #
 # The check exists so that a pin falling behind its upstream turns the weekly
 # run red. A comparison that silently stops comparing reads exactly like a pin
@@ -46,6 +47,9 @@
 #       --location; BE-DATA-013) and carries the token only as a header file
 #   AD. a GitHub API redirect's answer (a renamed repository's 301) leaves the
 #       pin NOT EXAMINED (exit 2), never current
+#   AE. check 4: an audit reporting nothing is current (control)
+#   AF. check 4: a warning-class advisory (unmaintained), which cargo audit
+#       exits 0 on unless told to deny warnings, is behind
 #
 # Usage: scripts/tests/test-check-runtime-currency.sh
 
@@ -324,6 +328,48 @@ fi
 probe ad-redirect 'stub/api-repos_actions_setup-node_releases_latest.json|s|.*|{"message":"Moved Permanently","url":"https://api.github.com/repositories/1/releases/latest"}|'
 expect "AD: a redirect's answer is not examined" 2 "could not read the tag's commit or the latest release from GitHub"
 if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "AD: a redirect's answer still printed current"; fi
+
+# A stubbed `cargo audit`, on its own PATH entry so no other case sees it. It
+# answers as cargo-audit 0.23.0 did against a lockfile holding chrono 0.4.45
+# (measured 2026-12-02): a warning-class advisory prints as allowed and exits
+# 0, and only `--deny warnings` makes it exit 1. $STUB_DIR/audit is `clean` or
+# `warning`.
+mkdir -p "$WORK/cargo-bin"
+cat >"$WORK/cargo-bin/cargo" <<'STUB'
+#!/usr/bin/env bash
+[ "$1" = audit ] || exit 101
+shift
+if [ "${1:-}" = --version ]; then echo 'cargo-audit-audit 0.23.0'; exit 0; fi
+deny=0
+if [ "${1:-}" = --deny ] && [ "${2:-}" = warnings ]; then deny=1; fi
+echo '    Scanning Cargo.lock for vulnerabilities (262 crate dependencies)'
+[ "$(cat "$STUB_DIR/audit")" = warning ] || exit 0
+cat <<'OUT'
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+ID:        RUSTSEC-2026-0543
+Solution:  No fixed upgrade is available!
+OUT
+if [ "$deny" -eq 1 ]; then echo 'error: 1 denied warning found!'; exit 1; fi
+echo 'warning: 1 allowed warning found'
+STUB
+chmod +x "$WORK/cargo-bin/cargo"
+
+# advisories <case> <clean|warning> runs check 4 alone against the stub.
+advisories() {
+  case_dir="$WORK/$1"
+  cp -R "$BASE" "$case_dir"
+  printf '%s\n' "$2" >"$case_dir/stub/audit"
+  code=0
+  out=$(cd "$case_dir/repo" && STUB_DIR="$case_dir/stub" PATH="$WORK/cargo-bin:$PATH" bash "$CHECK" advisories 2>&1) || code=$?
+}
+advisories ae-clean clean
+expect "AE: an audit reporting nothing is current" 0 "advisories: none (262 crates scanned)"
+advisories af-warning warning
+expect "AF: a warning-class advisory is behind" 1 "advisories: 1 found by cargo audit:"
+expect "AF: the report names the warning's kind" 1 "Warning:   unmaintained"
 
 echo
 if [ "$failures" -ne 0 ]; then
