@@ -1,7 +1,7 @@
 ---
-status: done
+status: in-progress
 dependencies: [021-runtime-boundary, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 042-consolidate-govern-per-project-files-under-govern-directory]
-next-criterion: 26
+next-criterion: 27
 ---
 
 # 048 — Ductus-Acquired Runtime
@@ -145,6 +145,7 @@ Existing adopters have an MCP entry naming the bare `ductus` command and, usuall
 - [x] AC12: No live artifact under `framework/` or `README.md` documents installing `ductus` onto `PATH` as the supported path, and none registers a bare `ductus` MCP command
 - [x] AC24: Per §cross-spec-impact, [021-runtime-boundary](../021-runtime-boundary/spec.md) and [029-bootstrap-runtime-autowire](../029-bootstrap-runtime-autowire/spec.md) record this change in their own bodies and reopen to `in-progress`: 021 owns the opt-in invariant and the "adopters who install nothing still complete every pipeline cycle" property that the amendment retires, and 029 owns the three detection states this spec collapses. Every other `done` spec whose body describes the runtime as optional is swept in the same change
 - [x] AC25: No workflow under `.github/workflows/` starts a Windows runner or builds, publishes or acquires a Windows target, and the Runtime acquisition triple table in `framework/bootstrap/ductus.md` has no Windows row, so a Windows host halts there as any unpublished platform does, with `[runtime] path` as its escape hatch.
+- [ ] AC26: `.github/workflows/runtime-release.yml` runs `.github/workflows/framework-checks.yml`, `.github/workflows/generators.yml` and `.github/workflows/runtime.yml` on the tagged commit as jobs of its own run, each called through `workflow_call:`, and its `publish` job needs all three, so a tag publishes nothing to crates.io or the release page unless the push CI passes on that commit; `scripts/lint-release-ordering.sh` fails when `publish` does not need each of them.
 
 ## Open Questions
 
