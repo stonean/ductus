@@ -31,19 +31,19 @@ The single-line notice format is fixed by AC2. Internal whitespace (including ne
 
 Warnings (duplicate, unknown, no-op) emit to stdout but never set the exit code. For a run that completes, `/ductus:review`'s exit code remains `1` iff `must-violations > 0` (`review.md` §Output). A malformed entry is not a warning: it halts the run before selection with `PrimitiveError::InvalidDisabledRuleFile` (`runtime/src/primitives/discover_rule_files.rs`, `validate_disabled_entries`), so the review never completes, records no `blocking`, and exits non-zero (`CFG-ENV-008`); `blocking: true` keeps meaning a MUST violation. Every `file` and `reason` a notice or the halt renders passes through `flatten_line` first, so committed config cannot forge a notice line (`BE-INPUT-011`).
 
-That change is **breaking** under `BE-COMPAT-001`'s reading of behavior, though no field of `discover-rule-files`' result changes: a configuration that returned a selection with a `malformed …` notice now returns an error, and that notice form is gone. The runtime is pre-1.0, so the release that carries it is a minor bump (Cargo's caret requirements make the minor version the compatibility boundary below 1.0), and its one consumer, `framework/commands/review.md`, ships in the same release (§runtime-boundary). This is enforced by the AC4 wording and called out again in the Output section of the updated review.md.
+That change is **breaking** under `BE-COMPAT-001`'s reading of behavior, though no field of `discover-rule-files`' result changes: a configuration that returned a selection with a `malformed …` notice now returns an error, and that notice form is gone. The runtime is pre-1.0 (`runtime/Cargo.toml`, `version`), so the release that carries it is a minor bump: Cargo counts two versions compatible when their left-most non-zero component is the same, so below 1.0 the minor version is the compatibility boundary (the Cargo Book's Specifying Dependencies page, under Default requirements). Its one consumer, `framework/commands/review.md`, ships in the same release (§runtime-boundary). This is enforced by the AC4 wording and called out again in the Output section of the updated review.md.
 
 AC10 extends the halt to an analysis, breaking in the same sense: `discover-rule-files` under `all`, `write-analysis` and the exec walk return `InvalidDisabledRuleFile` where they returned a result, so the release carrying AC10 is a minor bump too, and AC7 states the halt.
 
 ### `/ductus:status` integration
 
-`framework/commands/status.md` step 6 already lists below-the-table callouts (blocked specs, recovery-state specs, tags-in-use). Add a fourth callout when `.ductus/config.toml` `[[review.disabled-rule-files]]` is non-empty:
+The pipeline view `/ductus:status` shows renders a callout below the table when `[[review.disabled-rule-files]]` is non-empty (`runtime/src/primitives/pipeline_view.rs`, `config_items`, from the list `runtime/src/primitives/dashboard.rs` carries):
 
 ```text
-disabled rule files: <N> (.ductus/config.toml) — <comma-separated basenames>
+Disabled rule files: <N> (<config file>) — <comma-separated basenames>
 ```
 
-Single line; no verbose mode. Adopters who need the reasons read `.ductus/config.toml` directly. Surfacing the list at all is the AC6 contract — the dashboard is the discoverability surface, not a full pretty-printer.
+Past the view's bound it collapses to `Disabled rule files: <N> (<config file>)`. Single line; no verbose mode. Adopters who need the reasons read `.ductus/config.toml` directly. Surfacing the list at all is the AC6 contract — the dashboard is the discoverability surface, not a full pretty-printer.
 
 The dashboard reads only each entry's `file` (`runtime/src/primitives/dashboard.rs`, `DisabledRuleFile`), so an entry missing its `file` fails `/ductus:status`'s config parse with a TOML error naming the file, while a short or missing `reason` — which the dashboard does not read — does not stop it. The named halt for every malformed shape is `/ductus:review`'s, the reader that consumes the reason. Each basename passes through `flatten_line` before the callout renders it, as in `/ductus:review`'s notices, so a newline in committed config cannot forge a dashboard line (`BE-INPUT-011`).
 
@@ -53,7 +53,7 @@ The dashboard reads only each entry's `file` (`runtime/src/primitives/dashboard.
 
 ### Example TOML block
 
-The canonical `.ductus/config.toml` schema example lives in `framework/bootstrap/ductus.md` §Project Configuration (showing `[pinned]` and, at the time, `[workflows]`). Add a commented-out `[[review.disabled-rule-files]]` block alongside, so adopters running through bootstrap see the schema at the same place they see the others. This replaces the spec body's reference to a `framework/templates/project/ductus-toml.md` file that does not exist.
+The canonical `.ductus/config.toml` schema example lives in `framework/bootstrap/ductus.md` §Project Configuration (showing `[pinned]` and, at the time, `[workflows]`). Add a commented-out `[[review.disabled-rule-files]]` block alongside, so adopters running through bootstrap see the schema at the same place they see the others. This replaces the spec body's reference to a project template for the config file, which `framework/templates/project/` does not hold (`git ls-files framework/templates/project`).
 
 ### Analysis honors the list (AC10)
 
@@ -63,7 +63,7 @@ An analysis reads a disabled file and judges none of its rules (judging only, th
 - `rule_verdicts::load_universe` leaves the files out, so `write-analysis` neither digests them nor records their rules unjudged.
 - The exec walker's `payload::load_rules` leaves them out of the rules it asks about and of `loaded-rule-files`, and the walk emits the notices as progress lines; a malformed entry halts it through `load_rules_once`.
 
-The read set stays whole: `selected` and `rule-files` under `all`, and the `rule-files` the walker seeds, keep every file. So `check-rule-ids` resolves a citation of a disabled rule, which a project-authored file needs, having no shipped index to fall back on; the rule-file integrity checks still read the file; and `check-departures` still finds its tiers. A rule cited under `## Applicable Rules` whose file is disabled is not reported as a citation that does not fire (`framework/commands/analyze.md`, step 14), since no run judged it: the run's notice and the record's `rule-digest`, which omits the file, say so.
+The read set stays whole: `selected` and `rule-files` under `all`, and the `rule-files` the walker seeds, keep every file. So `check-rule-ids` resolves a citation of a disabled rule, which a project-authored file needs, having no shipped index to fall back on (`check-rule-ids`' description); the rule-file integrity checks still read the file (**§Rules (blocking and advisory)** in `framework/reference/analyze.md`); and `check-departures` still finds its tiers (its description). A rule cited under `## Applicable Rules` whose file is disabled is not reported as a citation that does not fire (`framework/commands/analyze.md`, step 14), since no run judged it: the run's notice and the record's `rule-digest`, which omits the file, say so.
 
 AC7 is corrected (the agent's recommendation, adopted by the operator, 2026-12-02): the key is never reported unknown and a well-formed entry never stops an analysis, but a malformed one halts it before any rule is judged (`CFG-ENV-008`), as AC4 halts a review. The text changes in the commit that lands the halt, so the ticked criterion never describes behavior the code lacks.
 
@@ -71,14 +71,14 @@ Cost: no new check; each of the three readers reads `.ductus/config.toml` once p
 
 ### `scripts/lint-ductus-toml.sh` — out of scope
 
-Verified during planning: the script does not exist. The spec body Affected files row carries an `(if it exists)` qualifier, and the Q3 resolution treats `.ductus/config.toml` hygiene as a separate single-purpose tool. Adding the script as part of 025 is scope creep — the runtime's stdout notices, and its halt on a malformed entry, already cover the operator-feedback path. Defer to a future spec when demand emerges.
+No such script exists (`git ls-files scripts` lists none). The spec body Affected files row carries an `(if it exists)` qualifier, and the Q3 resolution treats `.ductus/config.toml` hygiene as a separate single-purpose tool. Adding the script as part of 025 is scope creep — the runtime's stdout notices, and its halt on a malformed entry, already cover the operator-feedback path. Defer to a future spec when demand emerges.
 
 ## Affected Files
 
 | File | Action | Purpose |
 | --- | --- | --- |
 | `framework/commands/review.md` | edit | §Inputs (add `[[review.disabled-rule-files]]` Config bullet); §Behavior step 5 (apply disabled-files filter after stack filter, emit per-entry notices); §Output (document the new notices); §Notes for adopters (one bullet on the override and a link to `.ductus/config.toml`'s `[[review.disabled-rule-files]]`) |
-| `framework/commands/status.md` | edit | Step 6 — add a fourth below-the-table callout when the disabled list is non-empty |
+| `runtime/src/primitives/dashboard.rs` | edit | The dashboard carries the disabled list, which the pipeline view's callout renders (`pipeline_view.rs`, spec 080) |
 | `framework/constitution.md` | edit | §rules' filename-suffix paragraph — the opt-out binds review and an analysis's judging, never its citation checks |
 | `framework/bootstrap/ductus.md` | edit | Example TOML block in §Project Configuration — add a commented-out `[[review.disabled-rule-files]]` example alongside `[pinned]` (and, at the time, `[workflows]`, since sunset by 043); the key's note names both readers |
 | `runtime/src/primitives/discover_rule_files.rs` | edit | The one derivation of the disabled set; under `all` its notices, the `disabled` list, and `verdicts` without the disabled rules |
@@ -95,9 +95,9 @@ Verified during planning: the script does not exist. The spec body Affected file
 
 ### Considered and rejected
 
-- **Surface `.ductus/config.toml` parsing in a shared TOML reader module.** Ductus has no shared parser — each command's markdown instructions tell the agent to read the file ad-hoc. Following the precedent set by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified` keeps the change shape uniform; introducing a shared module for one new key is premature.
+- **Surface `.ductus/config.toml` parsing in a shared TOML reader module.** When this spec was planned, each command's markdown instructions told the agent to read the file ad-hoc, following the precedent set by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified`, so a shared module for one new key was premature. The entries are now read in the runtime: through `discover_rule_files.rs`' `validate_disabled_entries` by every reader but the dashboard (**Analysis honors the list (AC10)**), and by `dashboard.rs` for the callout.
 - **Extend `framework/commands/analyze.md` to validate `.ductus/config.toml`.** A whole-file validator in analyze would couple two unrelated concerns (artifact-vs-artifact audits vs. config hygiene); single-purpose `scripts/lint-ductus-toml.sh` is the right home if and when it exists. Since AC10 an analysis validates the disabled entries only, as one of their readers (`CFG-ENV-008`).
-- **Leaving a disabled file out of an analysis altogether** (AC10). Its rules' citations would then stop resolving in `check-rule-ids`: a shipped rule's would read as not installed and go unexamined, a project-authored file's as an unknown rule, which blocks. Declined for judging only (the agent's recommendation, adopted by the operator, 2026-12-02).
+- **Leaving a disabled file out of an analysis altogether** (AC10). Its rules' citations would then stop resolving in `check-rule-ids`: a shipped rule's would read as not installed and go unexamined, a project-authored file's as an unknown rule, which blocks (`check-rule-ids`' description; `framework/commands/analyze.md` step 5). Declined for judging only (the agent's recommendation, adopted by the operator, 2026-12-02).
 - **Filtering in each reader of the rule files.** Three copies of one rule drift, and a reader that disagrees with the others reads `rule-files-changed` on every run or leaves the disabled rules unjudged, which holds `done`.
 - **A new unexamined reason for a disabled rule's citation.** A closed-set member is a corpus sweep, for a state the run's notice and the record's `rule-digest` already state.
 - **Create `scripts/lint-ductus-toml.sh` as part of this spec.** Spec body line 68's `(if it exists)` qualifier and the Q3 resolution both treat the lint as a separate concern. The feature works without it — a malformed entry halts `/ductus:review` itself, naming the entry. Deferring keeps 025 narrow.
@@ -107,13 +107,13 @@ Verified during planning: the script does not exist. The spec body Affected file
 
 ### Known limitations
 
-- The disabled list is read once per run of each reader. There is no in-process rescan or hot-reload — consistent with the rest of `.ductus/config.toml` reads in the codebase.
+- The disabled list is read once per run of each reader, with no in-process rescan or hot-reload: an edit to the entries takes effect on the next run.
 - The no-op notice (`disabled-rule-file (no-op): ...`) depends on stack detection having produced a definite result. The existing tech-stack alignment gate (`review.md`, Instructions step 1) guarantees this either via `tech-stack-verified = true` or a fresh check; if both fail the run halts before step 5, so the no-op branch is never reached without a stack.
 - Adopters who rename a rule file in their fork (e.g., `accessibility-frontend.md` → `a11y-frontend.md`) and forget to update `.ductus/config.toml` get the `unknown disabled-rule-file` warning and the rule file stays enforced. This is the AC3 design — quiet re-enablement would be a worse failure mode.
 
 ## Cross-spec impact
 
-AC10 changes two shared runtime surfaces, each declared in the spec's `cross-spec-impact:` and discharged by a signpost in its owner's spec back-linking 025. Both owners are `done`, and a signpost owes no work, so neither reopens.
+AC10 changes two shared runtime surfaces, each declared in the spec's `cross-spec-impact:` and discharged by a signpost in its owner's spec back-linking 025. A signpost owes no work, so it reopens neither owner (§spec-lifecycle).
 
 - **022** owns `discover-rule-files` and the exec walker: `all` gains its notices, its halt and the `disabled` list, and the analyze walk judges no disabled rule.
 - **082** owns the stored rule verdicts, whose judged set (`load_universe`, `standing`) leaves disabled files out.
