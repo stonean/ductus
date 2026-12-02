@@ -1,14 +1,14 @@
 ---
 spec: 050-constitution
-last-run: 2026-11-28T02:06:48Z
-analyzed-against: f552bd4b8c89eafd989f7a79cf312860f6add8bb
+last-run: 2026-12-02T21:09:26Z
+analyzed-against: 115456f3f2b7d60ef28984ddb6068e3eaea22a0f
 hard-fail: 0
 blocking-findings: 0
-advisory: 8
-unexamined: 9
+advisory: 7
+unexamined: 10
 analyzed-digest:
-  plan.md: 381582ae78ea08938ec158b11449ef81b5cc5b7e0626474c4036e66d36d0a8ae
-  review.md: fda27b7f7e90c296186d36e7c9acd42f5c85838d78a0da0aa278b7e1b3f897c3
+  plan.md: 0f0d8616afa442f1c5918aa3f56647be60f0abd023eb5b54c9d453a1e78bd851
+  review.md: fe1078a067a15bc5bb024b92e3289d5131d26153749751d162b41e81acf849ea
   scenarios/a-canonical-source-is-pointed-at-not-copied.md: 45915ab8b9b9a37c7756eeea6245a625c0c9daeaadba8fcf9bf57cd2a622cf00
   scenarios/a-decision-is-attributed-to-whoever-made-it.md: c8b4b4d99838ee611f06a4a8f2ee73e84ed809c49476095e4614fe7b1c9c7466
   scenarios/a-declared-cross-spec-impact-gates-done.md: 97d8177a7ebc26e684deceae88a809e6aa26cf01417eab3b8a7ae58ea2854158
@@ -23,7 +23,7 @@ analyzed-digest:
   scenarios/adopter-practices-classified-for-promotion.md: 4a86d894ab208e694ca761c3b977c6adb07eeeb87b8933637725bae750f330f1
   scenarios/agents-md-holds-only-what-every-session-needs.md: d98998ffcc8ddc321ef97b6e3b80fc2b6a523f82357d00b778a576b0790a8c68
   scenarios/an-answer-is-applied-as-chosen.md: ddccff2f13211a718842fd0954bc8e2e446eb99ad8fe6c60ebc9f87f2704f5fc
-  scenarios/artifacts-are-as-short-as-their-required-content.md: 9cdb9568fd92e7ad24a1d213924733f31266809d9dabe97daf22fe8847044cc6
+  scenarios/artifacts-are-as-short-as-their-required-content.md: 61acfc3d617da2f47f038742d9d57c1b28f01e513807d6229e11fdb278603474
   scenarios/completion-claims-carry-no-caveats.md: 2b2e43f4cea73ba9c81dc21848b5c668e1db5bf6a5e3becd7467ce025c4179c4
   scenarios/decisions-go-to-the-owner-one-at-a-time.md: 91dd288f71c59a081c23f8b380218cc89924859727e52885a88cf491c5465060
   scenarios/findings-route-by-scope.md: 9a18b894ae7be561bda0309f114314d57cd26ab4f4ea466aa6953398640c1d0f
@@ -34,10 +34,10 @@ analyzed-digest:
   scenarios/reports-end-with-the-remaining-work.md: 816e498bb2ba5bd9bfa42682cad814955af57b5af656669754cdcec5c7dbdc3d
   scenarios/the-constitution-fits-one-read.md: 26c63cbf857a23a360fe4f887c62eccf2abcdf33763bce25fa973d4ae0605840
   scenarios/the-constitution-states-rules-not-stories.md: 691e5ea78b7012fd9f9a8114f20632d7852d5c319f54e3951b2ebaed65c013bc
-  spec.md: b1b46940e656c6c654cada90fdcc490f0300121c03b676871990a8f9c6c1325d
+  spec.md: b9b3e155e7141273b931169b19a5df3de4e5675cf54120faa432dd1e48b0c4d2
   tasks.md: 7a4b4a94b36aaa84387470e11cca435db34224bc5c0d247fb08c7e8e52415569
 unexamined-by-reason:
-  anchor-target-unjudgeable: 2
+  anchor-target-unjudgeable: 3
   not-a-live-claim: 1
   root-absent: 4
   ships-to-adopter: 2
@@ -46,7 +46,7 @@ rule-digest:
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
@@ -64,10 +64,10 @@ section-digest:
   "plan.md#A superseded requirement is never kept": 9666f1c319ce6999
   "plan.md#A task uses what it needs, and no more": ff98e1f9fb85670f
   "plan.md#Adopter practices — classified 2026-11-12": 2b3eaae2bc8d58a9
-  "plan.md#Affected Files": 4293e89148fb6b04
+  "plan.md#Affected Files": 5e4e6e68ffefef3c
   "plan.md#Already promoted": 39fe55c462f09a78
   "plan.md#An answer is applied as chosen": db880aca5e8abd11
-  "plan.md#Artifacts are as short as their required content": 647ab8358f02aa93
+  "plan.md#Artifacts are as short as their required content": 3d1faae294f11684
   "plan.md#Classification": 9a0ac70a1f3948f0
   "plan.md#Fifth round — classified 2026-10-17": 19596a57c032d647
   "plan.md#Fifth round — project-only": 12cd884e226f307a
@@ -199,9 +199,9 @@ section-digest:
   "scenarios/an-answer-is-applied-as-chosen.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/artifacts-are-as-short-as-their-required-content.md": f4036d4aa3763d17
   "scenarios/artifacts-are-as-short-as-their-required-content.md#Artifacts-are-as-short-as-their-required-content": 09c6f5c0b9eda0cd
-  "scenarios/artifacts-are-as-short-as-their-required-content.md#Behavior": b84ae74f06ee10a0
+  "scenarios/artifacts-are-as-short-as-their-required-content.md#Behavior": c4f673a3b71a2bc1
   "scenarios/artifacts-are-as-short-as-their-required-content.md#Context": c722b079b4981296
-  "scenarios/artifacts-are-as-short-as-their-required-content.md#Edge Cases": 78be9e81a25b436e
+  "scenarios/artifacts-are-as-short-as-their-required-content.md#Edge Cases": a06dd1b29ca9200e
   "scenarios/artifacts-are-as-short-as-their-required-content.md#Open Questions": 9fc5979d590cdb97
   "scenarios/artifacts-are-as-short-as-their-required-content.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/completion-claims-carry-no-caveats.md": f4036d4aa3763d17
@@ -275,7 +275,7 @@ section-digest:
   "scenarios/the-constitution-states-rules-not-stories.md#Open Questions": 9fc5979d590cdb97
   "scenarios/the-constitution-states-rules-not-stories.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/the-constitution-states-rules-not-stories.md#The Constitution States Rules, Not Stories": 65cf7677a688d317
-  "spec.md": b8e99225022ee096
+  "spec.md": f04e1a99e43ad02b
   "spec.md#050 — Constitution": 8edf2d0aa482b32e
   "spec.md#Acceptance Criteria": 5663cb910714cd58
   "spec.md#Classification": 4ff595c8962e6d23
@@ -291,7 +291,7 @@ blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 8
+  waived: 7
   undispositioned: 0
 decisions:
   - key: plan-record — plan.md §Classification is outside the design record
@@ -319,20 +319,15 @@ decisions:
     reason: the excess is the §Classification table, AC1's verdict record that the promotion-coverage audit reads, and the per-section byte measurement the-constitution-fits-one-read requires
     decided-at: 2026-11-28T02:06:48Z
     decided-by: andy@stone.dev
-  - key: grounding — §Technical Decisions (The classification is written down before anything moves) states the four sections 'hold 34, 16, 2 and 2 entries respectively' with no count method or source.
-    outcome: waived
-    reason: the four counts are the 2026-08-17 survey's per-section tally of the 54 entries AC1 classifies, counted as AC1 states (top-level bullets in the four sections); AGENTS.md has changed since, so nothing on disk re-derives the tally by section, and §Classification's tables hold the 54 row by row
-    decided-at: 2026-11-28T02:06:48Z
-    decided-by: rule
   - key: grounding — §Technical Decisions (The constitution fits one read, What Claude Code makes of the import) cites an adopter on 0.59.11 who 'saw it reported as 115.1k' with no link to the report or artifact that holds it.
     outcome: waived
     reason: the figure is an adopter's report quoted as reported; this repository records an adopter's report without naming the project (AGENTS.md), so no link to it can be given
     decided-at: 2026-11-28T02:06:48Z
     decided-by: rule
-  - key: "scenario-consistency — specs/050-constitution/scenarios/the-constitution-fits-one-read.md: behavior"
+  - key: "grounding — §Memory routing lives in AGENTS.md states a fixture walk (17 cases, 2026-10-27) \"found four readings that gave a wrong result\" without naming the fixture, its location or the command that reproduces it."
     outcome: waived
-    reason: the two sentences are dated provenance, the owner's decision with its date and a measurement with its method and commit, both true as stated; moving them to Resolved Questions changes no behavior the scenario requires, a restructure rather than a mechanical fix
-    decided-at: 2026-11-28T02:06:48Z
+    reason: the walk was an agent's run of the migration's procedure against fixtures built outside the repository, as AGENTS.md has fixtures built, and never committed, so nothing on disk names or re-derives them, and its introducing commit 3b359742 records 18 cases walked twice; the design rests on the steps the walk tightened, which framework/migrations/memory-routing-leaves-claude-md.md states, not on the count
+    decided-at: 2026-12-02T21:09:26Z
     decided-by: rule
 ---
 
@@ -340,7 +335,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 8 advisory; not blocking. 9 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 8 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 7 advisory; not blocking. 10 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 7 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -352,14 +347,13 @@ decisions:
 
 ## Advisory findings
 
+- grounding — Resolved Questions ("Do promoted rules join existing constitution sections or get their own?") states the constitution's largest sections "already run to roughly 69 lines" with no method, command or source for the count. — `specs/050-constitution/spec.md` — **waived**: the figure is the approximate measurement the Resolved Question's decision rested on when it was taken; the constitution's per-section sizes as they stand are plan.md's table under The constitution fits one read, which states its method (decided by the rule)
+- grounding — §The constitution fits one read reports an adopter on 0.59.11 "saw it reported as 115.1k", an adopter-side observation with no artifact, command or link that substantiates it. — `specs/050-constitution/plan.md` — **waived**: the figure is an adopter's report quoted as reported; this repository records an adopter's report without naming the project (AGENTS.md), so no link to it can be given (decided by the rule)
+- grounding — §The constitution fits one read states a first cut "falsified about 30 passages quoted or relied on in 16 done specs" without naming the method, query or list the figures were counted from. — `specs/050-constitution/plan.md` — **waived**: the figure records why the first cut was restored (2026-10-27), a cut never committed, so nothing on disk re-derives it; the design rests on the second cut's hunk-by-hunk sweep, which the same paragraph states with its outcomes (decided by the rule)
+- grounding — §A reopen is a cost, not a reason cites a "2026-11-12 audit: six sessions where a reopen decided the recommendation" with no artifact, command or query naming where that audit or its count can be re-derived. — `specs/050-constitution/plan.md` — **waived**: the count is the owner's 2026-11-12 finding that prompted the rule, recorded with its date; it was taken from session transcripts, which are no project artifact, and the decision rests on the failure being general to adopters, not on the count (decided by the rule)
+- grounding — §Memory routing lives in AGENTS.md states a fixture walk (17 cases, 2026-10-27) "found four readings that gave a wrong result" without naming the fixture, its location or the command that reproduces it. — `specs/050-constitution/plan.md` — **waived**: the walk was an agent's run of the migration's procedure against fixtures built outside the repository, as AGENTS.md has fixtures built, and never committed, so nothing on disk names or re-derives them, and its introducing commit 3b359742 records 18 cases walked twice; the design rests on the steps the walk tightened, which framework/migrations/memory-routing-leaves-claude-md.md states, not on the count (decided by the rule)
 - plan-record — plan.md §Classification is outside the design record — `specs/050-constitution/plan.md` — **waived**: the section is 050's AC1 verdict table, one promotion verdict per AGENTS.md rule-bearing entry, which the promotion-coverage audit reads; it is deliberately part of this plan's design, the case analyze.md names a Classification for
-- artifact-size — `specs/050-constitution/plan.md` is 66673 bytes, 2 read pages at the 50000-byte read size — `specs/050-constitution/plan.md` — **waived**: the excess is the §Classification table, AC1's verdict record that the promotion-coverage audit reads, and the per-section byte measurement the-constitution-fits-one-read requires
-- grounding — §Resolved Questions (Do promoted rules join existing sections) states the constitution's largest sections 'already run to roughly 69 lines' with no command, count method or source, and no assumption marker. — `specs/050-constitution/spec.md` — **waived**: the figure is the approximate measurement the Resolved Question's decision rested on when it was taken; the constitution's per-section sizes as they stand are plan.md's table under The constitution fits one read, which states its method (decided by the rule)
-- grounding — §Technical Decisions (The classification is written down before anything moves) states the four sections 'hold 34, 16, 2 and 2 entries respectively' with no count method or source. — `specs/050-constitution/plan.md` — **waived**: the four counts are the 2026-08-17 survey's per-section tally of the 54 entries AC1 classifies, counted as AC1 states (top-level bullets in the four sections); AGENTS.md has changed since, so nothing on disk re-derives the tally by section, and §Classification's tables hold the 54 row by row (decided by the rule)
-- grounding — §Technical Decisions (The constitution fits one read, What Claude Code makes of the import) cites an adopter on 0.59.11 who 'saw it reported as 115.1k' with no link to the report or artifact that holds it. — `specs/050-constitution/plan.md` — **waived**: the figure is an adopter's report quoted as reported; this repository records an adopter's report without naming the project (AGENTS.md), so no link to it can be given (decided by the rule)
-- grounding — §Technical Decisions (The constitution fits one read, passage another spec quotes) states a first cut 'falsified about 30 passages quoted or relied on in 16 done specs' with no method, list or source for the figures. — `specs/050-constitution/plan.md` — **waived**: the figure records why the first cut was restored (2026-10-27), a cut never committed, so nothing on disk re-derives it; the design rests on the second cut's hunk-by-hunk sweep, which the same paragraph states with its outcomes (decided by the rule)
-- grounding — §Technical Decisions (A reopen is a cost, not a reason) states a '2026-11-12 audit: six sessions where a reopen decided the recommendation' with no citation to the audit or its record. — `specs/050-constitution/plan.md` — **waived**: the count is the owner's 2026-11-12 finding that prompted the rule, recorded with its date; it was taken from session transcripts, which are no project artifact, and the decision rests on the failure being general to adopters, not on the count (decided by the rule)
-- scenario-consistency — scenarios/the-constitution-fits-one-read.md: Behavior carries an owner decision (2026-10-26) and a point-in-time byte measurement (49,861 at ad4fae5b) that belong in Resolved Questions, not in the requirement. — `specs/050-constitution/scenarios/the-constitution-fits-one-read.md` — **waived**: the two sentences are dated provenance, the owner's decision with its date and a measurement with its method and commit, both true as stated; moving them to Resolved Questions changes no behavior the scenario requires, a restructure rather than a mechanical fix (decided by the rule)
+- artifact-size — `specs/050-constitution/plan.md` is 67504 bytes, 2 read pages at the 50000-byte read size — `specs/050-constitution/plan.md` — **waived**: the excess is the §Classification table, AC1's verdict record that the promotion-coverage audit reads, and the per-section byte measurement the-constitution-fits-one-read requires
 
 ## Deferred to other specs
 
@@ -371,7 +365,7 @@ decisions:
 
 ## Unexamined targets
 
-- anchor-target-unjudgeable: 2
+- anchor-target-unjudgeable: 3
 - not-a-live-claim: 1
 - root-absent: 4
 - ships-to-adopter: 2
