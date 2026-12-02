@@ -103,6 +103,8 @@ Each earlier attempt at this cost added machinery: `058-findings-route-at-discov
 - **The sample for `done`.** A reopening holding no run does not count toward the 10. If fewer than 10 can close, `done` waits, and changing the number is the owner's, through `/{project}:amend`.
 - **A primitive that fails.** It reports an error and a non-zero exit, and the run treats the affected check as not run, never as passed.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: Each of the 10 reopenings AC20 counts (a reopening is one pass from `in-progress` to `done`) holds at most one `/{project}:review` run and one `/{project}:analyze` run, and a second of either only after the earlier run left a gating finding, was cut off with its fix-round loop open, or recorded a skipped pass or a budget stop, or has a task on this spec disposing of the miss; a miss closing after that sample is the owner's call, as the Resolved Question on this spec's own `done` says. The bound is measured by a method this spec records that reports each reopening over the bound, each it could not attribute, and the count of `in-progress` specs with no unchecked task.

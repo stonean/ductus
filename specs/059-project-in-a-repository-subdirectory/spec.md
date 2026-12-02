@@ -45,6 +45,8 @@ The prose-claim sweep during implementation found the same defect in two command
 - **A subdirectory project wired before 059.** Its `core.hooksPath` is `.githooks`, which a pre-059 `/ductus` wrote and which points at nothing at the work-tree root. When the work-tree root has no `.githooks` directory, `/ductus` rewires it to the project's hooks directory. When it has one, the value is someone else's, and the custom-hooks-directory branch applies.
 - **An outer hook created before 059.** The adopter-owned outer hook still invokes the inner hook from the work-tree root, where a subdirectory project's inner hook is not. `/ductus` does not wire the hook while it does, and warns with the line to replace: the file is the adopter's, and wiring it as it stands would fail every commit.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `check-stuck` finds a subdirectory project's `in-progress` commit and counts the commits touching its `tasks.md` since then, as it does at the repository root

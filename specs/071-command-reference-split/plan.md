@@ -118,8 +118,8 @@ get no line.
   set the twelve destinations, pinned honored). A **Reference cleanup**
   paragraph under Shared Files gives the markdown-only path's equivalent of
   its **Slash command cleanup**.
-- **`govern.md`.** Copied from `ductus.md` in the same change; Family 21 holds
-  them byte-identical.
+- **`govern.md`.** Copied from `ductus.md` in the same change, while Family 21
+  held them byte-identical; since 049's AC14 it is a stub.
 
 ### The generator dogfoods the adopter layout
 

@@ -85,7 +85,7 @@ Four edits, net-negative together, since it held 49,936 of 50,000 bytes by `wc -
 
 The bytes come from the sentences these replace, the two-paths text, and sentences stating one primitive's behavior, which move to its compiled description. §cross-spec-impact also followed AC15: a signpost on a `done` spec reopens nothing, and `check-review-gate`'s guidance says so; under spec 084 it leaves the spec `done` because it owes no code.
 
-`framework/bootstrap/ductus.md`'s shell text stays this bootstrap's own contract, since it runs before the binary exists: it carries the steps before acquisition and 029's per-step fallback when a primitive call errors, and everything else runs through the tool or `{pointer-path}` (owner, 2026-11-05). `framework/bootstrap/govern.md` stays byte-identical to it.
+`framework/bootstrap/ductus.md`'s shell text stays this bootstrap's own contract, since it runs before the binary exists: it carries the steps before acquisition and 029's per-step fallback when a primitive call errors, and everything else runs through the tool or `{pointer-path}` (owner, 2026-11-05). `framework/bootstrap/govern.md` was byte-identical to it until 049's AC14 made it a stub.
 
 ### Prose cuts come last
 

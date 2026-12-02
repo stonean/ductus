@@ -108,6 +108,8 @@ The framework's existing failure vocabulary covers these: an argument that canno
 - **Fold-back interrupted partway** — fold-back processes one branch-scoped spec at a time, completing its writes and its retirement before the next begins, so every spec *other than the one in flight* is untouched and still flagged. The one in flight is **recoverable rather than atomic**: the runtime provides per-file atomic writes (`write_atomic_bytes`, `runtime/src/primitives/mod.rs`), not multi-file transactions, so the recovery is to re-run the fold against that spec, and every step is a no-op where a previous run already landed. The one write that could not be recovered by re-running — the corpus-wide link rewrite, which is idempotent in the wrong direction — refuses before writing anything when the fold target does not exist.
 - **Branch merged with no fold-back performed** — the detection check flags every surviving branch-scoped directory; nothing is rewritten automatically at merge time, since fold-back is a reviewed step.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: A spec created in branch-scoped mode under branch identifier `1234` is named `1234.1-{slug}`; the next one created under the same identifier is `1234.2-{slug}`

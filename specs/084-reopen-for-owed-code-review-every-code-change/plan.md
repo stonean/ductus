@@ -142,7 +142,7 @@ For each line git gives on stdin, it runs `check-unreviewed-code --at <local sha
 - two manifest rows in `framework/bootstrap/ductus.md` §Shared Files;
 - `framework/bootstrap/ductus-procedure.md` §Hook Installation's file list, `chmod` line, report lines, manual-integration snippet and `pinned.files` paragraph;
 - the `chmod` seed entries in the `claude` Agent Registry row, and `install.sh`'s copy of that row's seed, which `scripts/audit/installer-registry-parity.sh` compares with it;
-- the same edits in `framework/bootstrap/govern.md`, held byte-identical to `ductus.md` by Family 21 (`scripts/audit/transitional-bootstrap-parity.sh`);
+- the same edits in `framework/bootstrap/govern.md`, then held byte-identical to `ductus.md` by Family 21 (a stub since 049's AC14);
 - a `scripts/audit/adopter-shell-behavior.sh` fixture for each AC8 case, a shallow clone among them.
 
 `.github/workflows/runtime.yml`'s path triggers do not name it: no runtime test reads it, and Family 22 runs in framework-checks, which has no path filter, on every push (the agent's recommendation, adopted by the operator, 2026-11-24).

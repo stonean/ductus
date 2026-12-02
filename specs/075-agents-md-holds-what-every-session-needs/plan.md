@@ -39,7 +39,7 @@ AC1's test and homes go in §drift-prevention *Shared knowledge stays in git*, a
 
 ### The memory-routing block and the templates (075)
 
-- **Block.** The one line in `framework/bootstrap/ductus.md` §Memory routing, step 1, names `AGENTS.md` for what every session needs and each other home with when to read it. `merge-managed-block` writes it on every run, so existing adopters receive it. `framework/bootstrap/govern.md` must stay byte-identical (`scripts/audit/transitional-bootstrap-parity.sh`).
+- **Block.** The one line in step 1 of the **Memory routing** merge, under **§Shared files with conflict handling** in `framework/bootstrap/ductus.md`, names `AGENTS.md` for what every session needs and each other home with when to read it. `merge-managed-block` writes it on every run, so existing adopters receive it. `framework/bootstrap/govern.md` carried the line while it was a byte-identical copy; since 049's AC14 it is a stub.
 - **Templates.** The `agents.md` template's header points at the constitution's test and drops its instruction to append a project-only rule to the matching section. Its Project Structure keeps the three top-level rows and replaces the `specs/` subtree with a pointer to §spec-phase. The `system.md`, `events.md` and `errors.md` headers each point at §spec-phase. These reach new adoptions only (spec, Surfaces).
 - **This repository's `AGENTS.md`.** Its header carries the same "append to the matching section" instruction, so the sweep changes it to match.
 

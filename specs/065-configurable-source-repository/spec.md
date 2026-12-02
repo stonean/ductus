@@ -95,6 +95,8 @@ rather than merely absent."* The fetch sites never caught up with the audit.
   adopter at the next `ductus-v*` release (061); a project on `--ref=main` sees
   it on commit.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `install.sh` fetches the bootstrap from `raw.githubusercontent.com/$DUCTUS_REPO/{ref}/…`, at the ref the installer resolved (the latest release by default), defaulting to `stonean/ductus` when `DUCTUS_REPO` is unset or empty, and the variable's semantics are documented in its header
@@ -104,7 +106,7 @@ rather than merely absent."* The fetch sites never caught up with the audit.
 - [x] AC5: Every fetch site uses a single variable with a single default — no site hardcodes a different repository
 - [x] AC6: `self-url-resolution.sh` still derives the canonical slug from the archive URL (default text unchanged), passes on the default tree, and reports no footing loss
 - [x] AC7: The staleness/self-update fetch (which compares the installed bootstrap against upstream) resolves the same `$DUCTUS_REPO`, so a fork adoption sees its own upstream rather than the canonical one
-- [x] AC8: `ductus.md` documents `$DUCTUS_REPO` in its pre-flight / fetch sections and in §Project Configuration's environment-notes (as appropriate), and `govern.md` remains byte-identical to `ductus.md`
+- [x] AC8: `ductus.md` documents `$DUCTUS_REPO` in its pre-flight / fetch sections and in §Project Configuration's environment-notes (as appropriate); `govern.md` is the stub `049-rename-govern-to-ductus`'s AC14 defines, not a copy of `ductus.md`
 
 ## Resolved Questions
 

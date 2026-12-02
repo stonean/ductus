@@ -103,6 +103,8 @@ An `AGENTS.md` entry true for every adopter is checked against the framework the
 - **An organization with no registered shared constitution** — its rules stay in `AGENTS.md` and count toward its size, as `050-constitution` already states for the middle tier.
 - **`specs/inbox.md`** is not a subject: `/groom` drains it.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: The constitution's §drift-prevention *Shared knowledge stays in git* states the four-part test under *What AGENTS.md holds* in this spec and names the homes under *Where everything else goes*, and says the added questions never move a learning between population tiers.

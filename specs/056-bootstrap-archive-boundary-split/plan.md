@@ -50,7 +50,7 @@ That file's header asserted *"Each non-blank, non-comment line is a repo-relativ
 
 ### `govern.md` is re-copied, and gains no counterpart
 
-Audit Family 21 holds `framework/bootstrap/govern.md` byte-identical to `ductus.md`, and `scripts/audit/transitional-bootstrap-parity.sh`'s header states why: an unmigrated adopter's self-update byte-compares against that path and **writes whatever it finds** over their installed command. So it must be a copy of the post-split installed half — `cp framework/bootstrap/ductus.md framework/bootstrap/govern.md` in the same commit.
+Audit Family 21 then held `framework/bootstrap/govern.md` byte-identical to `ductus.md`, since an unmigrated adopter's self-update byte-compares against that path and **writes whatever it finds** over their installed command, so the split copied the post-split installed half there in the same commit (`cp framework/bootstrap/ductus.md framework/bootstrap/govern.md`). Since 049's AC14 that path holds a stub naming the installer instead.
 
 No `govern-procedure.md` is created. Such a run reaches the archive half through the archive, which is one tree for every adopter, by the path the installed half names.
 

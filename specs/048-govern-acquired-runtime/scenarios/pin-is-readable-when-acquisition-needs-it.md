@@ -75,11 +75,6 @@ approach it.
   moves one step earlier and names the pin URL instead of the release URL. Both
   halt, both name what could not be reached, and the `[runtime] path` escape
   hatch is the documented answer to either.
-- **`govern.md` must be updated in the same change.** Family 21 asserts the
-  retired `framework/bootstrap/govern.md` stays byte-identical to `ductus.md`,
-  because every pre-rename adopter's self-update fetch still resolves to that
-  path. A fix landing in only one of them ships the broken procedure to exactly
-  the adopters who cannot yet reach the fixed one.
 
 > **Signpost:** the ref the pin is fetched at, and the step that fetches it,
 > are [061 — Updates track the latest release tag](../../061-updates-track-the-latest-release-tag/spec.md)'s.

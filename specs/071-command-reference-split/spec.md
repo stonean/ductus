@@ -344,6 +344,8 @@ its schema.
 - **The maintainer-only `audit` command.** Its reference is dogfooded here at
   `.ductus/reference/audit.md` and never shipped.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: No file under `framework/commands/` contains a `## Markdown-only reference` heading.
@@ -352,7 +354,7 @@ its schema.
 - [x] AC4: No `framework/reference/*.md` file contains `{cli-config-dir}`, a hardcoded agent config directory, or `$ARGUMENTS` used as the argument token, and `placeholder-roundtrip.sh` fails when one is introduced.
 - [x] AC5: `framework/bootstrap/ductus.md`'s Shared Files manifest carries one `update` row per shipped reference file, mapping `framework/reference/<command>.md` to `.ductus/reference/<command>.md`, with `audit` withheld, and Family 16 fails when a reference file lacks a row or a row lacks a source.
 - [x] AC6: `.ductus/reference/` is in the installer's enforce-directories list and in its markdown-only cleanup, so a reference file no manifest row produces is removed unless pinned.
-- [x] AC7: `framework/bootstrap/govern.md` is byte-identical to `framework/bootstrap/ductus.md`.
+- [x] AC7: The split changes `framework/bootstrap/ductus.md` alone: `framework/bootstrap/govern.md` is the stub `049-rename-govern-to-ductus`'s AC14 defines, not a copy of it.
 - [x] AC8: No reference file is written under any agent's commands or prompts directory, for either layout.
 - [x] AC9: `scripts/gen-claude-commands.sh` writes `.ductus/reference/*.md` from `framework/reference/*.md` with `{project}` substituted and prunes one with no source, its `--check` mode reports drift in either, and the pre-commit hook stages the directory.
 - [x] AC10: Family 18 reads its marker restatement from `framework/reference/analyze.md` and still reports a finding when the sentence is absent.

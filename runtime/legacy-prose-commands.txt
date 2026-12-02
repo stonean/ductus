@@ -39,3 +39,7 @@ framework/commands/audit.md
 
 # Reference prose
 framework/bootstrap/ductus-procedure.md
+
+# Reference prose: the stub at the retired bootstrap path, which a pre-rename
+# /govern install fetches and which has the user run the installer (spec 049, AC14)
+framework/bootstrap/govern.md

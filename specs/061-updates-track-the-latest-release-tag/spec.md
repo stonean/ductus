@@ -69,6 +69,8 @@ The installer writes no project configuration, so its `--ref` is not recorded. W
 - **A project on a named tag when a newer release ships.** A plain run stays on the recorded tag. Only `--ref` moves it.
 - **Two contributors record different sources.** The committed configuration conflicts in the ordinary way, and the merged value governs every later run.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: With no source argument, `/ductus` fetches its bootstrap self-update, the runtime version pin, and the framework archive from the latest release tag

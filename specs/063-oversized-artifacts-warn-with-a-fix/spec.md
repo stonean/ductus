@@ -88,6 +88,8 @@ These gaps remain after a warning, and each is its own change:
 - **Moving existing spec content into a scenario.** `/amend` records only new input, and its scenario route appends an implement task for behavior that is already built.
 - **Reading a plan by section.** A large plan that really is one concern has no fix but paging or a waiver.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `/analyze` reports an advisory finding for each subject artifact (`spec.md`, `plan.md`, `tasks.md`, `data-model.md`, each scenario) larger than the threshold, naming the file, its size in bytes, the threshold, and its read-page count.

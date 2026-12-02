@@ -59,6 +59,8 @@ A `done` spec reopens only when it owes code: an unchecked task or an unticked a
 - A review under the project record writes `{specs-root}/review.md`, which its own fix rounds would otherwise read as a change, since `fix_rounds::round_paths` leaves out only a feature's record; its rounds leave it out too.
 - A later `/{project}:analyze` of a `done` spec still judges the record it writes, so a blocking finding a non-reopening edit introduced is reported then as analyze-state drift, which `--fix` does not revert (`framework/reference/analyze.md` §Analyze state drift (blocking)).
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `framework/constitution.md` §spec-lifecycle states that a `done` spec is `in-progress` exactly when its `tasks.md` holds an unchecked box or its `spec.md` an unticked acceptance criterion, in place of the third back-edge and of the correction and mechanical classes, keeps the back-edge to `draft` on a new open question, and names `/{project}:review`'s reopen of the spec it reviews, on an untick or a deferral to that spec's own work, as the one status `/{project}:review` writes on that spec.

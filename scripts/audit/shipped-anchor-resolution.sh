@@ -26,9 +26,9 @@
 # a subset. Enumerating from `git ls-files` rather than from the manifest keeps
 # the archive-half files in scope — `ductus-procedure.md` and the migration
 # bodies, which a host reads during a run without installing — and they carried
-# twenty of the references that did not resolve. `govern.md` is included though
-# Family 21 holds it byte-identical to `ductus.md`: pre-rename installs still
-# fetch it, so it ships in its own right.
+# twenty of the references that did not resolve. `govern.md`, the stub
+# pre-rename installs still fetch (049's AC14), is included: it ships in its
+# own right.
 #
 # THE CHECK IS THE PRIMITIVE AND THIS IS THE ENTRY POINT — the Family 30 shape.
 # A second anchor resolver here would drift from the one an adopter runs, and

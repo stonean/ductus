@@ -94,7 +94,7 @@ Adding a directory form and a command touches the framework's own registries, an
 - `framework/constitution.md` §numbering states both forms; §spec-lifecycle records that a branch-scoped spec is a staging form discharged by fold-back (AC17).
 - `framework/commands/fold.md` is the new command source. It must parse under the procedure parser, which asserts every command's step numbering (`runtime/src/parser/mod.rs`'s `rewritten_command_files_parse_with_document_step_numbers` test), and its name joins that test's command list.
 - `framework/runtime-tools.txt` gains the four new primitive names — `runtime/tests/mcp.rs` holds the manifest set-equal to the tools the server serves, and `scripts/lint-tool-coverage.sh` requires a command naming one to carry the §runtime-host-integration pointer.
-- Installer and help surfaces: `scripts/gen-help-tables.sh`, `scripts/gen-claude-commands.sh`, and the bootstrap manifests under `framework/bootstrap/`, checked by `scripts/audit/installer-command-parity.sh` and `installer-registry-parity.sh`. `framework/bootstrap/govern.md` is held byte-identical to `ductus.md` by audit Family 21, so the `fold.md` installer row was copied across, and any future manifest edit needs the same.
+- Installer and help surfaces: `scripts/gen-help-tables.sh`, `scripts/gen-claude-commands.sh`, and the bootstrap manifests under `framework/bootstrap/`, checked by `scripts/audit/installer-command-parity.sh` and `installer-registry-parity.sh`. The `fold.md` installer row was also copied into `framework/bootstrap/govern.md` while audit Family 21 held it byte-identical to `ductus.md`; since 049's AC14 that file is a stub, and a manifest edit changes `ductus.md` alone.
 
 ## Affected Files
 

@@ -4,8 +4,8 @@ Implements [064 — Pi Host Support](spec.md).
 
 ## Overview
 
-Five surface changes, one runtime change, one release. The bootstrap (`ductus.md` /
-`govern.md`) gains the `pi` registry row, the derived-values `pi` column, the
+Five surface changes, one runtime change, one release. The bootstrap (`ductus.md`, and
+`govern.md` while it was a copy, until 049's AC14) gains the `pi` registry row, the derived-values `pi` column, the
 MCP-registration row (mechanism `write-file`, target the bridge file), and a
 `### Pi layout` scaffolding section; the new zero-dependency extension bridge
 (`framework/bootstrap/pi/ductus-bridge.ts`) ships as a Shared-Files-style row under

@@ -1,6 +1,7 @@
 ---
 status: in-progress
 dependencies: [022-deterministic-runtime, 027-bootstrap-migration-registry, 042-consolidate-govern-per-project-files-under-govern-directory, 048-govern-acquired-runtime]
+cross-spec-impact: [009-scenario-targeting, 012-multi-agent-govern, 022-deterministic-runtime, 026-framework-self-audit, 048-govern-acquired-runtime, 051-branch-scoped-spec-numbering, 054-remove-supersession, 055-shared-constitution, 056-bootstrap-archive-boundary-split, 059-project-in-a-repository-subdirectory, 061-updates-track-the-latest-release-tag, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 071-command-reference-split, 075-agents-md-holds-what-every-session-needs, 079-review-and-analysis-work-converges, 084-reopen-for-owed-code-review-every-code-change, 087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file, 088-rule-judgments-cost-only-what-changed]
 next-criterion: 15
 ---
 
@@ -115,13 +116,15 @@ reaches a user at the moment they next look. It was published from a scratch
 manifest named `gvrn` staged from that tag, since this repository's manifest is
 now named `ductus` and cannot produce it.
 
-**Operational constraints this rename leaves permanently in force**, both
-recorded in `AGENTS.md` because they outlive this spec: a repository named
-`govern` must never be created under this account again (it silently severs the
-redirect every un-migrated adopter still depends on), and the retired bootstrap
-path `framework/bootstrap/govern.md` must keep serving the current bootstrap
-byte-for-byte until no adopter can still be running a pre-rename copy —
-`/{project}:audit` Family 21 enforces the second.
+**Operational constraints this rename leaves permanently in force**, because
+they outlive this spec: a repository named `govern` must never be created under
+this account again (recorded in `AGENTS.md`; it silently severs the redirect
+every un-migrated adopter still depends on), and the retired bootstrap
+path `framework/bootstrap/govern.md` must keep answering, as the stub AC14
+describes, so a pre-rename copy's self-update installs it and the user is
+told to run the installer — `/{project}:audit` Family 21 enforces the second.
+It served the current bootstrap byte-for-byte until AC14 (the agent's
+recommendation, adopted by the operator, 2026-12-02).
 
 The completion bar for the tag was the operator's, recorded in
 [022's task 86](../022-deterministic-runtime/tasks.md): every identified piece of
@@ -170,6 +173,8 @@ Everything else in a spec body describes the project as it *is*, and specs are l
 
 The rule is therefore: sweep every occurrence except those naming a published version, tag, or asset. Because the exception is a determinable class rather than a per-occurrence decision, every change in the resulting diff is still the same substitution — a mechanical sweep per [§drift-prevention](../../framework/constitution.md#drift-prevention), so the `done` specs the sweep touches stay `done`, because the substitution leaves no owed work.
 
+**Why split from govern-acquired-runtime:** [048](../048-govern-acquired-runtime/spec.md) acquires the runtime and owns the release surface; this spec renames the project and owns what the retired name leaves behind, the stub at `framework/bootstrap/govern.md` among it (AC14). They share the bootstrap, the release workflow and the MCP configuration because any change to either touches them, and they were sequenced rather than merged (**Sequencing with 048** above).
+
 **What happens to the crates.io crate, and does the version series continue?**
 
 `ductus` is published as a new crate — a published name cannot be reused or transferred — and it **continues the existing version series** rather than restarting.
@@ -202,7 +207,7 @@ The Actions caveat does not reach adopters here. The only workflow this project 
 
 Three adopter-facing URLs carry the repository path, and all three are updated in the sweep: the archive fetch (`codeload.github.com/…/tar.gz/refs/heads/main`), the bootstrap's self-update fetch (`raw.githubusercontent.com/…/framework/bootstrap/govern.md`), and the documentation links in the post-scaffolding output.
 
-The self-update fetch is what makes the cutover self-completing. An adopter still holding the old bootstrap fetches it through the redirect, receives the *new* bootstrap carrying the new URLs, and the self-update check writes it — so each adopter converges on their next run, and the redirect only has to survive until then. This is the same shape as the runtime's new-location-first read with a legacy fallback: the old path stays live exactly long enough to hand over.
+The self-update fetch is what reaches an adopter who has not re-bootstrapped. An adopter still holding the old bootstrap fetches it through the redirect and the self-update check writes what it receives: the stub AC14 describes, which has the user run the installer, whose `/ductus` converges them on its first run, so the redirect only has to survive until then. This is the same shape as the runtime's new-location-first read with a legacy fallback: the old path stays live exactly long enough to hand over.
 
 One operational constraint follows and is permanent: **a repository named `govern` must never be created under this account again.** Doing so silently severs the redirect for every adopter who has not yet re-bootstrapped — no error on this side, no signal, and the failure appears only in their next bootstrap. It is the one failure mode in this rename with no detection.
 

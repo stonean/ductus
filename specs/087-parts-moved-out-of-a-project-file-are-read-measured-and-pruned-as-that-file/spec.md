@@ -82,6 +82,8 @@ Measured at `11941009` with the release build of its `runtime/`, over this repos
 
 **What it retires.** Nothing. 087 widens what existing commands read, measure and route, and none of the result fields, findings, the move or the migration entry it adds stands in for a primitive, check, step or record field that existed. A procedure's home moves from `docs/` to `.ductus/docs/agents/`, which changes where it lives and retires nothing.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: Over a fixture with an index `system.md` and one part, a runtime primitive's result lists the part under its project file with its state, and `framework/commands/plan.md`, `framework/reference/plan.md` and `framework/commands/analyze.md` direct the run to read every part that result lists under the file before judging the plan against the file, and to name the parts it read.

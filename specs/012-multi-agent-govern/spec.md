@@ -126,9 +126,11 @@ These are the checks 007 describes; the unified command runs them once per run, 
 
 The signpost note added to 007 is delivered by this spec. 007 keeps its `done` status — its work shipped, and this spec carries forward the new design.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
-- [x] AC1: A single `framework/bootstrap/ductus.md` replaces the two per-CLI bootstrap files, one per CLI — only one bootstrap source exists. `framework/bootstrap/govern.md` is not a second source: it is a byte-identical copy at the retired name, kept so an adopter whose installed bootstrap predates the rename still fetches the current file (`049-rename-govern-to-ductus`), and `/ductus:audit` Family 21 holds the two byte-identical.
+- [x] AC1: A single `framework/bootstrap/ductus.md` replaces the two per-CLI bootstrap files, one per CLI — only one bootstrap source exists. `framework/bootstrap/govern.md` is not a second source: it is a stub at the retired name, kept so an adopter whose installed bootstrap predates the rename is told to run the installer (`049-rename-govern-to-ductus`, AC14), and `/ductus:audit` Family 21 checks it.
 - [x] AC2: Running `/ductus` in a project with at least one detected agent dir (`.claude/` or `.pi/`) updates the detected agents silently — no agent-selection prompt is shown (routine-update path)
 - [x] AC3: Running `/ductus --add-agent` shows the agent-selection prompt with detected agents pre-selected, allowing the user to add additional agents
 - [x] AC4: Running `/ductus` for the first time in a project with no detected agent dirs (e.g., immediately after the curl install) shows the agent-selection prompt with the agent whose dir holds the running `ductus.md` pre-selected

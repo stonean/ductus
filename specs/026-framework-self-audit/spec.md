@@ -110,6 +110,8 @@ The maintainer reviews findings and routes each to a fix path:
 - Sibling-spec coupling → record the bundling decision in the second spec's clarify resolution (split with rationale, or fold).
 - Missing parity → add the missing file/permission/registry entry to the lagging side.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: A new slash command `/audit` exists at `framework/commands/audit.md` (and its generated `.claude/commands/ductus/audit.md` mirror). The command runs without a session target and audits the framework's own cross-cutting artifacts.

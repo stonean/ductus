@@ -13,8 +13,8 @@ fetch, which must name the same origin as the bootstrap that installed the file
 being compared. The
 default is spelled in the committed text, so unset behavior is byte-identical
 and every audit that greps the committed URLs (self-url resolution, placeholder
-recognition) stays green. `govern.md` is re-copied from `ductus.md` (Family 21
-byte-identity).
+recognition) stays green. `govern.md` was re-copied from `ductus.md` (Family 21
+byte-identity, until 049's AC14 made it a stub).
 
 ## Technical Decisions
 

@@ -97,6 +97,8 @@ It also already has the three properties a migration would have been written to 
 
 Two adopter-side non-events, stated so their absence is deliberate rather than overlooked: a `supersedes:` key already written into an adopter's spec frontmatter is left as inert YAML that no validator reads, and a sunset banner an adopter wrote is body prose that nothing mechanical touches.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `framework/commands/supersede.md` does not exist, and neither does any generated copy of it under a host command or skill directory
@@ -111,7 +113,7 @@ Two adopter-side non-events, stated so their absence is deliberate rather than o
 - [x] AC10: `check-artifacts` returns `supersession-reciprocity` by no code path, and `analyze.md` states no family count, naming the families `check-artifacts`' description lists, so the runtime and that description are what agree.
 - [x] AC11: `cargo build`, `cargo clippy`, and the full `cargo test` suite pass with no dead-code or unused-import warnings from the removal
 - [x] AC12: `help.md`, `docs/slash-commands.md`, and `README.md` document sixteen commands with no `/supersede` among them, and `scripts/gen-help-tables.sh` carries no supersede entry
-- [x] AC13: The installer manifest carries no `supersede.md` row, and every hardcoded command count in `framework/bootstrap/ductus.md` and `framework/bootstrap/govern.md` reads sixteen rather than seventeen; the incident account in both files that counts "all 17 commands" counts the sixteen manifest rows plus `configure`, installed copies and not commands
+- [x] AC13: The installer manifest carries no `supersede.md` row, and every hardcoded command count in `framework/bootstrap/ductus.md` reads sixteen rather than seventeen, `framework/bootstrap/govern.md` carrying none since `049-rename-govern-to-ductus`'s AC14 made it a stub; the incident account there that counts "all 17 commands" counts the sixteen manifest rows plus `configure`, installed copies and not commands
 - [x] AC14: `framework/bootstrap/configure/claude.md` grants no supersession tool permission, and `scripts/gen-configure-mcp.sh` reproduces the block it covers byte-for-byte; step 4's revoke list names the two tools, which removes them from an adopter's settings
 - [x] AC15: `/{project}:audit` reports zero findings, including Family 16 (installer-command-parity) and Family 33 (readme-command-parity)
 - [x] AC16: No entry is added to `framework/migrations.toml` and no procedure file to `framework/migrations/`; an adopter carrying an installed supersede command has it removed by slash-command cleanup on the next `/{project}` run, in each agent layout that ever installed it, with a pinned path kept and no adopter spec content edited

@@ -38,8 +38,8 @@
 #
 #   ductus.md — the `permissions.allow` entries of the claude row's
 #     settings_template in the Agent Registry section, read as JSON.
-#     install.sh's copy is held to this row by Family 14 and govern.md's
-#     byte copy by Family 21, so the row is the one seed subject.
+#     install.sh's copy is held to this row by Family 14, so the row is the
+#     one seed subject (govern.md is a stub with no seed, 049's AC14).
 #
 #   configure/claude.md — bullet entries of the form `- `Bash(...)`` inside
 #     the `permissions.allow` section, whose bounds are derived from the

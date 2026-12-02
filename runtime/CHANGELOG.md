@@ -4,6 +4,15 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+### Changed
+
+- **`check-step-references` reads `framework/bootstrap/ductus.md` alone
+  (spec 049, AC14).** The retired `framework/bootstrap/govern.md` is a stub
+  naming the installer rather than a copy of the bootstrap, so it holds no
+  procedure to check, and the primitive no longer reads it. Its `examined`
+  count is one file lower than in a tree where `govern.md` was a copy. No
+  field is added, removed or retyped.
+
 ## [0.66.0] — 2026-12-02
 
 A minor release with breaking changes: 11 of the 16 entries below are marked

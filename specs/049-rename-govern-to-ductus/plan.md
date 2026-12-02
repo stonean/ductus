@@ -104,16 +104,30 @@ a bad trade. This is what AC11 asserts.
 ### The bootstrap renames its own entry point mid-run
 
 `framework/bootstrap/govern.md` → `framework/bootstrap/ductus.md`, and the `/govern` command
-becomes `/ductus`. The self-update fetch inside the bootstrap is what makes this converge
-without a flag day: an adopter still holding the old bootstrap fetches through GitHub's rename
-redirect, receives the *new* bootstrap carrying the new URLs and paths, and the self-update
-check writes it (`framework/bootstrap/govern.md` §Self-update check, lines 245-306). Their next
-run is already the new command. The redirect only has to survive until each adopter's next run
-— which is why the retired repo name can never be recreated (already recorded in `AGENTS.md`).
+becomes `/ductus`. The self-update fetch inside the old bootstrap is what reaches an adopter
+without a flag day: one still holding it fetches through GitHub's rename redirect, and the
+self-update check writes what the retired path holds (the Self-update check section of
+`framework/bootstrap/govern.md` as `gvrn-v0.27.2` holds it). That path held the new bootstrap
+until AC14 and holds a stub naming the installer since (below), so their next run tells the
+user to run it, and the installer's `/ductus` runs the migration. The redirect only has to
+survive until each adopter's next run — which is why the retired repo name can never be
+recreated (already recorded in `AGENTS.md`).
 
 Slash-command cleanup then removes the old `commands/gov/` copies, and the migration installs
-the new namespace. AC5 is satisfied by the redirect plus the migration's own summary line
-naming `/ductus`.
+the new namespace. AC5 is satisfied by the redirect, the stub naming the installer, and the
+migration's own summary line naming `/ductus`.
+
+### The retired path holds a stub, not a copy (AC14)
+
+`framework/bootstrap/govern.md` is a stub under 1,024 bytes: frontmatter, a `# govern`
+heading, and the `install.sh` line `README.md` gives, with an instruction to change nothing.
+A copy of `ductus.md` had to be kept byte-identical by hand on every bootstrap edit, which the
+owner retired (2026-12-02); deleting the path instead would 404 the old self-update, whose
+abort message names no command, against AC5. The old bootstrap writes whatever the path holds
+into the installed command after its post-write check for a `# govern` heading, so the stub is
+installed as it is. Family 21 (`scripts/audit/transitional-bootstrap-parity.sh`) holds it to
+its size, its heading and `README.md`'s line; `check-step-references` reads `ductus.md` alone,
+and the parseability lint lists the stub as reference prose (`runtime/legacy-prose-commands.txt`).
 
 ### `[host] project` default and the basename fallback
 
@@ -177,13 +191,16 @@ Planning aid; the write boundary is derived from git history at implement time.
 | `runtime/src/**` | Modify | Server key, `TOOL_NAMES` prose, doc comments, error strings |
 | `runtime/tests/golden/*.jsonl` (9) | Modify | Re-blessed via `BLESS=1` |
 | `runtime/tests/fixtures/**` | Modify | New-layout fixtures renamed; legacy-layout fixtures untouched |
-| `framework/bootstrap/govern.md` | Rename + modify | → `ductus.md`; self-update URL, MCP shapes, permission seeds |
+| `framework/bootstrap/govern.md` | Rename + modify | → `ductus.md`; self-update URL, MCP shapes, permission seeds; since AC14 a stub at the retired path naming the installer |
 | `framework/commands/*.md` | Modify | Namespace placeholders, primitive prefixes |
 | `framework/constitution.md` | Modify | Name, directory, runtime references |
 | `framework/migrations.toml` | Modify | New `[[migrations]]` entry |
-| `framework/migrations/ductus-rename.md` | Create | Migration procedure body |
+| `framework/migrations/ductus-rename.md` | Create | Migration procedure body; its notes state the stub (AC14) |
 | `framework/migrations/govern-dir-consolidate.md` | **Unchanged** | Records history (AC1 carve-out) |
-| `scripts/audit/*.sh` | Modify | Hardcoded names; `introducing-drift` catalog |
+| `scripts/audit/*.sh` | Modify | Hardcoded names; `introducing-drift` catalog; Family 21 checks the stub and three comments state it (AC14) |
+| `scripts/audit/README.md`, `framework/reference/audit.md` | Modify | Family 21 described as the stub check (AC14) |
+| `runtime/src/primitives/check_step_references.rs`, `runtime/CHANGELOG.md` | Modify | The step-reference check reads `ductus.md` alone (AC14) |
+| `runtime/legacy-prose-commands.txt` | Modify | The stub listed as reference prose (AC14) |
 | `scripts/gen-*.sh` | Modify | `PROJECT`, permission-string emitters |
 | `.github/workflows/runtime-release.yml` | Modify | Tag trigger `gvrn-v*` → `ductus-v*`; asset names |
 | `README.md`, `AGENTS.md`, `CLAUDE.md` | Modify | Name, install route, contributor-local checklist |

@@ -12,7 +12,7 @@ section: "Edge Cases"
 
 - A `read-size-bytes` value that is not a positive whole number of bytes halts the command that reads it, naming the setting, the offending value, and the accepted form. No default is substituted for a value the project set.
 - An unset `read-size-bytes` still means the 50,000-byte default; only a present, malformed value halts.
-- The spec's edge case, `data-model.md`, and the `read-size-bytes` comment in `framework/bootstrap/ductus.md` (and its `govern.md` mirror) state the fail-fast behavior instead of the reported fallback.
+- The spec's edge case, `data-model.md`, and the `read-size-bytes` comment in `framework/bootstrap/ductus.md` state the fail-fast behavior instead of the reported fallback.
 
 ## Edge Cases
 

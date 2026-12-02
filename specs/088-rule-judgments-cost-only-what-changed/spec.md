@@ -49,6 +49,8 @@ Measured at `254db2af` with the release build, in `git clone --local` copies of 
   - A run over this corpus at `7f8095e1`, before its records were backfilled, wrote 10 records in 0.11 s; five runs after it wrote none in 0.04 s each, as did five at `254db2af`.
 - **What it retires.** No primitive, check or record field. The counts hold what no field held, since `judged-rules` is an argument `write-analysis` never stored; AC2 replaces 082's per-file currency rule, not a field; and the backfill, which its migration runs once per repository, writes a field only an analysis run wrote before it.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `write-analysis` records, for each run, the count of loaded rules judged afresh and the count of stored verdicts carried, and a test proves both counts on a fixture run that carries one verdict and judges one rule afresh.

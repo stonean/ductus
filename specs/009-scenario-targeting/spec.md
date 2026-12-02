@@ -111,6 +111,8 @@ When `clarify` is run with only a feature targeted (no scenario):
 - Existing behavior is unchanged — resolves spec-level open questions
 - Scenario-level open questions are resolved after the spec-level ones: the run walks each scenario carrying one, a question at a time, moving each answer to that scenario's `## Resolved Questions`, and names any it leaves open with the scenario-targeted command that resolves them (`framework/commands/clarify.md`, Scope Boundaries; spec 046, AC33). Spec 046 added the report and then the walk; the run was silent before it
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: Session file supports an optional `scenario` and `scenario-path` field
@@ -130,7 +132,7 @@ When `clarify` is run with only a feature targeted (no scenario):
 - [x] AC15: `target` command reports no scenarios exist when the feature has no `scenarios/` directory
 - [x] AC16: `target` command reports feature not found when the feature does not exist
 - [x] AC17: Command file parity maintained between `framework/commands/` and `.claude/commands/ductus/`
-- [x] AC18: Ductus file parity is maintained: `framework/bootstrap/ductus.md` is the single registry-driven bootstrap source (`012-multi-agent-govern`), and `framework/bootstrap/govern.md`, the alias at the retired name, is held byte-identical to it by `/ductus:audit` Family 21.
+- [x] AC18: Ductus file parity is maintained: `framework/bootstrap/ductus.md` is the single registry-driven bootstrap source (`012-multi-agent-govern`), and `framework/bootstrap/govern.md`, at the retired name, is not a copy of it but the stub `049-rename-govern-to-ductus`'s AC14 defines, which `/ductus:audit` Family 21 checks.
 
 ## Open Questions
 

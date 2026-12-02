@@ -119,6 +119,8 @@ Existing adopters have an MCP entry naming the bare `ductus` command and, usuall
 > **Signpost ([022-deterministic-runtime](../022-deterministic-runtime/spec.md)):** 022's task 18 holds the permission seeds this spec's
 > acquisition relies on to the exact commands each step spells, and leaves the binary's install to the
 > host's prompt; AC22 states the result.
+>
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
 
 ## Acceptance Criteria
 

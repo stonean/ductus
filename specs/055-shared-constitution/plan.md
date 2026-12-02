@@ -108,9 +108,10 @@ validation, which is what `link.md` already says for the analogous case
 
 ### Both bootstrap twins take every edit
 
-`framework/bootstrap/govern.md` is byte-identical to `framework/bootstrap/ductus.md`
-(verified with `diff -q`; audit Family 21 pins it). Every bootstrap edit is followed
-by `cp framework/bootstrap/ductus.md framework/bootstrap/govern.md`.
+`framework/bootstrap/govern.md` was byte-identical to `framework/bootstrap/ductus.md`
+(verified with `diff -q`; audit Family 21 pinned it), so each bootstrap edit here was
+followed by `cp framework/bootstrap/ductus.md framework/bootstrap/govern.md`. Since
+049's AC14 that file is a stub, and a bootstrap edit changes `ductus.md` alone.
 
 ### Editing `target.md` stales a parity golden
 

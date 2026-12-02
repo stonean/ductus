@@ -91,12 +91,10 @@ use crate::schema::primitives::{
 /// finding twice and neither copy would be the one to fix.
 const COMMANDS_DIR: &str = "framework/commands";
 
-/// The bootstrap procedures, which number their steps the same way and drift
-/// the same way.
-const BOOTSTRAP_FILES: [&str; 2] = [
-    "framework/bootstrap/ductus.md",
-    "framework/bootstrap/govern.md",
-];
+/// The bootstrap procedure, which numbers its steps the same way and drifts
+/// the same way. The retired `framework/bootstrap/govern.md` is a stub with no
+/// procedure since spec 049's AC14, so it is not read.
+const BOOTSTRAP_FILES: [&str; 1] = ["framework/bootstrap/ductus.md"];
 
 /// The references whose sections the commands reach.
 const REFERENCE_DIR: &str = "framework/reference";

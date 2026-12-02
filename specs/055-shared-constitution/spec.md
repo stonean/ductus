@@ -58,6 +58,8 @@ Presence of the entry enables the feature; absence is today's behavior exactly. 
 - **Fetching anything.** A registered checkout is the operator's to obtain and update; ductus reads it and never
   acquires it.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: With no `[constitutions.*]` entry in `.ductus/config.toml` — the key absent, or the table present and empty — no source resolution is attempted and no new prompt fires. `/ductus` writes an empty `ductus:constitutions` block, since an empty block says it looked and found nothing (`framework/bootstrap/ductus.md` §Shared constitution imports), and `write-review` renders `## Unexamined governance`, reading *None.*

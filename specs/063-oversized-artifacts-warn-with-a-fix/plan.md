@@ -108,7 +108,7 @@ Under `BE-COMPAT-001` this is **breaking** for a result past the read size, wher
 
 ### Documentation
 
-The setting is documented in the two places the spec names (AC17): a bullet in `README.md`'s Configuration list of hand-editable keys, and a commented `[artifacts]` block in `framework/bootstrap/ductus.md` §Project Configuration, mirrored in its transitional twin `framework/bootstrap/govern.md` (the two are held together by the transitional-bootstrap parity audit family). Each states the 50,000-byte default, that the value is a whole number of bytes, and that it raises or lowers the threshold but cannot switch the check off. `docs/analyze.md` gains the family, and `runtime/CHANGELOG.md`'s `[Unreleased]` section gains the entry.
+The setting is documented in the two places the spec names (AC17): a bullet in `README.md`'s Configuration list of hand-editable keys, and a commented `[artifacts]` block in `framework/bootstrap/ductus.md` §Project Configuration (its transitional twin `framework/bootstrap/govern.md` carried it too until 049's AC14 made that file a stub). Each states the 50,000-byte default, that the value is a whole number of bytes, and that it raises or lowers the threshold but cannot switch the check off. `docs/analyze.md` gains the family, and `runtime/CHANGELOG.md`'s `[Unreleased]` section gains the entry.
 
 ### Registration
 

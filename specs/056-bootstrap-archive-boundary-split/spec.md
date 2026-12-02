@@ -95,7 +95,7 @@ No audit family's extraction target moves, and no `runtime/` source changes. Eac
 | `installer-registry-parity.sh` | `§Agent Registry` | installed |
 | `host-namespace-parity.sh` | `§Derived values` | installed |
 | `runtime-probe-parity.sh` | the store probe | installed |
-| Family 21 `transitional-bootstrap-parity.sh` | `ductus.md` ↔ `govern.md` byte-identity | installed |
+| Family 21 `transitional-bootstrap-parity.sh` | the `govern.md` stub (049's AC14) | installed |
 
 `adopter_destinations` is the one that would have failed quietly: it fails toward an **empty set** rather than an error, so moving the manifest tables out from under it would have silently stopped suppressing adopter-destination findings instead of reporting a problem. Keeping them installed is what makes this a `framework/` change.
 
@@ -115,7 +115,7 @@ The self-update check keeps comparing the installed file against upstream, now o
 
 ### The retired bootstrap alias
 
-`framework/bootstrap/govern.md` stays a byte-identical copy of the installed half, which is what audit Family 21 already requires and why it requires it: an unmigrated adopter's self-update byte-compares against that path and **writes whatever it finds** over their installed command. It needs no archive-half counterpart of its own — the archive half is resolved from the archive, which is the same tree for every adopter, so such a run reaches it by the path the installed half names.
+`framework/bootstrap/govern.md` is not a copy of the installed half but the stub `049-rename-govern-to-ductus`'s AC14 defines: an unmigrated adopter's self-update byte-compares against that path and **writes whatever it finds** over their installed command, which then has the user run the installer. It needs no archive-half counterpart of its own — the archive half is resolved from the archive, which is the same tree for every adopter, so such a run reaches it by the path the installed half names.
 
 ### Rationale disposition
 
@@ -124,6 +124,8 @@ Rationale does not move as one class. (The `specs/inbox.md` item this spec retir
 - **Rationale that constrains execution stays** with the step it constrains, in whichever half that step lands. It is what stops an agent doing the tempting wrong thing, and a pointer to it elsewhere would be read after the mistake.
 - **Dated incident narrative moves** to the spec that decided the fix, with a pointer back from the procedure.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `framework/bootstrap/ductus.md` contains no step that runs before extraction and requires the framework archive, and every such step resolves within it — including both executable forward-dependencies named in §The boundary. The steps after extraction read the archive by design: step 4's `apply-manifest` passes, and each archive-half section at the place its **Where the archive half's sections run** list gives it.
@@ -131,7 +133,7 @@ Rationale does not move as one class. (The `specs/inbox.md` item this spec retir
 - [x] AC3: `install.sh` places only the installed half, for every one of its agent arms, and its frontmatter-delimiter payload check still passes against it. It had four arms when this shipped, and has two, `claude` and `pi`, since `b1d319f1` dropped the others.
 - [x] AC4: The `ductus` self-install step writes only the installed half, at each layout's install path, and the Post-Write Integrity Check's body assertion holds against it for every layout.
 - [x] AC5: The self-update check byte-compares the installed half alone; no staleness check is defined for the archive half, and its freshness is stated to come from the archive fetch.
-- [x] AC6: `framework/bootstrap/govern.md` is byte-identical to the post-split `framework/bootstrap/ductus.md`, so audit Family 21 passes unchanged; no `govern-procedure.md` counterpart is created beside it.
+- [x] AC6: No `govern-procedure.md` counterpart is created beside `framework/bootstrap/govern.md`, which is not a copy of the post-split `framework/bootstrap/ductus.md` but the stub `049-rename-govern-to-ductus`'s AC14 defines, so audit Family 21 passes on it.
 - [x] AC7: `adopter_destinations` in `check_artifacts.rs` still derives the same non-empty destination set from `framework/bootstrap/ductus.md` after the split as before it, verified by probe in both directions, and no `runtime/` source file changes.
 - [x] AC8: Every consumer listed in §What the split does not reach still resolves its subject from `framework/bootstrap/ductus.md` after the split, each verified by running the family rather than by reading the assignment; any consumer whose subject does move is re-pointed and still reports a finding on an absent subject rather than treating an empty extraction as agreement.
 - [x] AC9: `scripts/audit/run-all.sh` reports no findings, and the three generators plus `derive-dependencies` and `derive-references` report no drift.

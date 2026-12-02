@@ -194,6 +194,8 @@ mechanism; nothing in the pipeline depends on either.
   install before the tag, and a real `pi` run in the framework repo is the
   pre-tag composition check.
 
+> **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+
 ## Acceptance Criteria
 
 - [x] AC1: `install.sh` carries a `pi` arm that writes `.pi/prompts/ductus.md` verbatim, writes **no** settings file (stated in-arm), and the unknown-agent error line names `pi`
@@ -210,7 +212,7 @@ mechanism; nothing in the pipeline depends on either.
 - [x] AC12: Constitution §runtime-host-integration names Pi's tool prefix, `ductus__`, ahead of the bare `<verb>-<noun>` name, and names the `.pi/extensions/ductus.ts` bridge as Pi's tool surface "rather than pi's own MCP client", which pi ships from 0.99.0, keeping the runtime's MCP server the single source for names and schemas. That the bridge wraps the runtime's own MCP server over stdio is stated in `framework/bootstrap/ductus.md`'s Pi layout.
 - [x] AC13: `README.md` names Pi in the agent list, accepts `pi` in the per-agent install section, and the invocation-paragraph names `/{project}-<name>` for Pi
 - [x] AC14: A real `pi` run in a trusted project resolves a `/{project}-…` command from `.pi/prompts/`, registers the `ductus__*` tools, round-trips a live tool call, and `ductus exec` resolves the `.pi/prompts/` candidate — result recorded in this spec's plan as verification evidence
-- [x] AC15: `framework/bootstrap/govern.md` remains byte-identical to `framework/bootstrap/ductus.md` (Family 21)
+- [x] AC15: The Pi changes live in `framework/bootstrap/ductus.md` alone: `framework/bootstrap/govern.md` is the stub `049-rename-govern-to-ductus`'s AC14 defines (Family 21), not a copy of it
 
 ## Resolved Questions
 
