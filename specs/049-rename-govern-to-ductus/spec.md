@@ -154,7 +154,7 @@ The relationship ran the other way too: 048's remaining migration entry and this
 - [x] AC8: The runtime's own test suite, the parity goldens, and the generated command copies are consistent with the new name, with goldens re-blessed rather than hand-edited
 - [x] AC9: `README.md` and the bootstrap describe acquiring, registering, and invoking the project under the new name only
 - [x] AC10: The contributor-local checklist is documented for a maintainer renaming their own checkout — the local directory, the git remote, and per-project agent state keyed by path — since none of it is reachable by the adopter migration
-- [ ] AC14: `framework/bootstrap/govern.md`, the path a pre-rename `/govern` install self-updates from, holds a stub of under 1,024 bytes rather than a copy of `framework/bootstrap/ductus.md`: frontmatter, a `# govern` heading so the old bootstrap's post-write check passes, and an instruction to change nothing and have the user run the `install.sh` one-liner `README.md` gives; audit Family 21 (`scripts/audit/transitional-bootstrap-parity.sh`) fails when the stub reaches 1,024 bytes, loses the heading, or does not carry that one-liner.
+- [x] AC14: `framework/bootstrap/govern.md`, the path a pre-rename `/govern` install self-updates from, holds a stub of under 1,024 bytes rather than a copy of `framework/bootstrap/ductus.md`: frontmatter, a `# govern` heading so the old bootstrap's post-write check passes, and an instruction to change nothing and have the user run the `install.sh` one-liner `README.md` gives; audit Family 21 (`scripts/audit/transitional-bootstrap-parity.sh`) fails when the stub reaches 1,024 bytes, loses the heading, or does not carry that one-liner.
 
 ## Open Questions
 
