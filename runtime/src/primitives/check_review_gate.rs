@@ -424,10 +424,10 @@ fn review_owed_block(owed_by: &[String], criteria_owing: &[String], project: &st
             "A review's window moves only at the commit holding its record, so a review that \
              has just finished clears this once that record is committed. A broken contract it \
              left open clears when a run finds it fixed, a person waives it, or a deferral to \
-             another spec's work releases it. An uncommitted path \
-             counts, whoever's it is: commit it, or isolate another session's work with `git \
-             worktree`. Run /{project}:analyze after the review, since its record is one of an \
-             analysis's subjects."
+             another spec's work releases it. An uncommitted path counts unless it lies under \
+             another spec's directory or another open spec's plan holds it: commit it, or \
+             isolate another session's work with `git worktree`. Run /{project}:analyze after \
+             the review, since its record is one of an analysis's subjects."
         )),
         violations: vec![],
         cross_spec_impact: vec![],
@@ -3583,6 +3583,29 @@ mod tests {
         assert!(!result.passed, "{result:?}");
         assert_eq!(result.blocked_by, Some(ReviewGateBlock::ReviewOwed));
         assert!(result.message.unwrap().contains("src/a.rs"));
+    }
+
+    /// The review-owed guidance names the uncommitted paths that owe this spec no review,
+    /// as `compute-review-scope` leaves them out of its scope (spec 084, AC23).
+    #[test]
+    fn the_review_owed_guidance_names_the_uncommitted_paths_that_owe_no_review() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path(), REVIEWED_CLEAN);
+        with_review_fields(
+            tmp.path(),
+            &format!("{LOOP_FIELDS}not-re-read: 0\nopen-findings:\n  - src/a.rs\n"),
+        );
+        let result = run_with_lint(&args(), tmp.path(), clean_lint).unwrap();
+        assert_eq!(result.blocked_by, Some(ReviewGateBlock::ReviewOwed));
+        let guidance = result.guidance.unwrap_or_default();
+        assert!(
+            guidance.contains(
+                "An uncommitted path counts unless it lies under another spec's directory or \
+                 another open spec's plan holds it"
+            ),
+            "{guidance}"
+        );
+        assert!(!guidance.contains("whoever's"), "{guidance}");
     }
 
     /// A break a person waived, or one fixed since, is decided: it may still count, it

@@ -15,8 +15,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   nothing to another spec. Another session's uncommitted edits to its own
   spec's files no longer join every other spec's scope. Such a path is an
   artifact, so `review-owed` does not change; a first review still reads a
-  file there the spec's own commits changed (spec 086, AC6). No field is
-  added, removed or retyped. Breaking for a consumer reading `scope` or
+  file there the spec's own commits changed (spec 086, AC6), and
+  `check-review-gate`'s review-owed guidance names both exceptions. No field
+  is added, removed or retyped. Breaking for a consumer reading `scope` or
   `excluded` while another spec's directory carries uncommitted work.
 - **BREAKING: a path of a commit no spec claims goes to the one spec whose
   plan lists it (spec 083, AC17).** A commit that touches no spec directory and whose

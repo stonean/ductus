@@ -1,5 +1,5 @@
 ---
-next-task: 37
+next-task: 38
 ---
 
 # 084 — Reopen for owed code, review every code change Tasks
@@ -25,3 +25,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [x] `runtime/src/primitives/write_review.rs` — `an_outcome_the_scope_holds_is_accepted` changes its planned file in a commit no spec claims, which since 083's AC17 gives the file to the one plan naming it, so its finding is accepted without the plan pattern and `scripts/mutation/outcomes-outside-the-scope-086.py` M5 survives at `dd387df2` — fixed: another spec's commit changes the file, and M5 is killed
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 37. The gate's review-owed guidance names the uncommitted paths that owe no review
+
+- [x] `check_review_gate.rs`'s review-owed guidance says an uncommitted path counts whoever's it is; it names the two exceptions AC23 makes, a path under another spec's directory and one another open spec's plan holds, and a gate test asserts the wording
+
+- **Done when**: the guidance names both exceptions, a test fails without the new wording, and no live artifact says an uncommitted path counts whoever's it is
