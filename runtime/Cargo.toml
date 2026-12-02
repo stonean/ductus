@@ -34,7 +34,10 @@ reqwest = { version = "0.13", default-features = false, features = ["blocking", 
 # graph through reqwest's rustls backend, at these versions.
 rustls = { version = "0.23", default-features = false }
 rustls-native-certs = "0.8"
-rmcp = { version = "3", features = ["server", "client", "macros", "transport-io"] }
+# rmcp's default features but `chrono`, which pulls in the chrono crate
+# (RUSTSEC-2026-0543, unmaintained) for two typed `Annotations` constructors the
+# runtime never calls; `lastModified` is a string either way.
+rmcp = { version = "3", default-features = false, features = ["base64", "server", "client", "macros", "transport-io"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

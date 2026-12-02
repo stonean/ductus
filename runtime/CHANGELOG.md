@@ -19,9 +19,10 @@ stops cleanly where a step says to stop, where it had halted with an error,
 walked past a blocked gate or written a status the step did not name; a
 feature-targeted `clarify` asks its scenarios' questions too (specs 022 and
 046). `BE-TRACE-002` binds only a service that records traces
-(spec 037). The lockfile moves 6 dependencies, and the toolchain stays Rust
-1.100.1, with the MSRV still 1.89. The lockfile entry was added with this
-release; the others were written as their changes landed.
+(spec 037). The lockfile moves 6 dependencies and drops 3, `chrono` among
+them, and the toolchain stays Rust 1.100.1, with the MSRV still 1.89. The
+lockfile entry was added with this release; the others were written as their
+changes landed.
 
 ### Changed
 
@@ -222,15 +223,20 @@ release; the others were written as their changes landed.
   question; additive: `question.scenario-path`, and `read-spec`'s
   `scenario-open-questions[].file`.
 - **Lockfile, net from 0.65.1 to the release head: 6 dependencies change
-  version, none is added or removed, and no advisory is open.** Counted as the
-  `[[package]]` name and version pairs of `runtime/Cargo.lock` at
-  `ductus-v0.65.1` against the release commit (`git diff ductus-v0.65.1 HEAD
-  -- runtime/Cargo.lock`), the crate's own version aside; the lockfile keeps
-  its 265 package entries. `http` moves to 1.6.0, `jiff`, `jiff-core` and
+  version, 3 are removed and none is added, and no advisory is open.** Counted
+  as the `[[package]]` name and version pairs of `runtime/Cargo.lock` at
+  `ductus-v0.65.1` against the release head (`git diff ductus-v0.65.1 HEAD
+  -- runtime/Cargo.lock`), the crate's own version aside; the lockfile's 265
+  package entries become 262. `http` moves to 1.6.0, `jiff`, `jiff-core` and
   `jiff-static` to 1.1.0, `rustls` to 0.23.47 and `sha2` to 0.11.3, each the
-  highest compatible with Rust 1.89. `scripts/check-runtime-currency.sh`
-  scanned 265 crates and found no advisory, and the manifest's dependencies
-  are unchanged.
+  highest compatible with Rust 1.89. `chrono` leaves with `num-traits` and
+  `autocfg`: RUSTSEC-2026-0543 names `chrono` unmaintained with no fixed
+  upgrade, and it came only through `rmcp`'s default `chrono` feature, which
+  adds two typed `Annotations` constructors the runtime never calls, the
+  `lastModified` field being a string either way. The manifest now takes
+  `rmcp`'s default features but that one; its other dependencies are
+  unchanged. `cargo audit` reports no advisory over the 262 crates, a
+  warning such as an unmaintained crate's included.
 
 ### Fixed
 
