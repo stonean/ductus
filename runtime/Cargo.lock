@@ -360,7 +360,7 @@ dependencies = [
 
 [[package]]
 name = "ductus"
-version = "0.65.1"
+version = "0.66.0"
 dependencies = [
  "clap",
  "flate2",

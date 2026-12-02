@@ -4,6 +4,25 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+## [0.66.0] — 2026-12-02
+
+A minor release with breaking changes: 11 of the 16 entries below are marked
+BREAKING, all under Changed. A commit no spec claims by its subject or a
+directory gives each path the plan of exactly one spec below `done` lists to
+that spec, read as the commit's own tree held the plans, and a fold from below
+`done` brings the paths its staging plan gave (spec 083); an uncommitted path
+under another spec's directory leaves a spec's review scope (spec 084).
+`check-review-gate` blocks `done` while the spec body holds an open question
+(spec 066). `ductus exec` walks `implement`, `clarify`, `plan`, `specify`,
+`log` and `fold` as their steps read: each step binds what it names, and a walk
+stops cleanly where a step says to stop, where it had halted with an error,
+walked past a blocked gate or written a status the step did not name; a
+feature-targeted `clarify` asks its scenarios' questions too (specs 022 and
+046). `BE-TRACE-002` binds only a service that records traces
+(spec 037). The lockfile moves 6 dependencies, and the toolchain stays Rust
+1.100.1, with the MSRV still 1.89. The lockfile entry was added with this
+release; the others were written as their changes landed.
+
 ### Changed
 
 - **BREAKING: an uncommitted path under another spec's directory leaves a
@@ -202,6 +221,16 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   above). Breaking for a host that expects one request per spec-body
   question; additive: `question.scenario-path`, and `read-spec`'s
   `scenario-open-questions[].file`.
+- **Lockfile, net from 0.65.1 to the release head: 6 dependencies change
+  version, none is added or removed, and no advisory is open.** Counted as the
+  `[[package]]` name and version pairs of `runtime/Cargo.lock` at
+  `ductus-v0.65.1` against the release commit (`git diff ductus-v0.65.1 HEAD
+  -- runtime/Cargo.lock`), the crate's own version aside; the lockfile keeps
+  its 265 package entries. `http` moves to 1.6.0, `jiff`, `jiff-core` and
+  `jiff-static` to 1.1.0, `rustls` to 0.23.47 and `sha2` to 0.11.3, each the
+  highest compatible with Rust 1.89. `scripts/check-runtime-currency.sh`
+  scanned 265 crates and found no advisory, and the manifest's dependencies
+  are unchanged.
 
 ### Fixed
 
