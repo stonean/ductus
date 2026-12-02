@@ -791,17 +791,30 @@ fn descriptions_hold_the_review_gate_details_066_points_at() {
 /// Both primitives that attribute a commit state every way one is claimed: its
 /// subject's leading `kind(scope)`, a spec directory it touches, and the plan of
 /// the one spec below `done` listing a path, as the commit's own tree holds the
-/// plans (spec 083, AC17 and AC19).
+/// plans, the paths a fold below `done` brings by a staging plan, and the
+/// paths a plan gave a spec `done` since (spec 083, AC17, AC18 and AC19).
 #[test]
 fn descriptions_state_every_way_a_commit_is_claimed() {
     let held = [
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
-            "it belongs to each spec whose number its subject's leading kind(scope) names and to each whose directory it touches, and a commit belonging to no spec either way gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, a done spec's plan giving none (spec 083, AC17), the specs, their statuses and their plans read as the commit's own tree holds them, so a later plan edit moves none of its paths (AC19)",
+            "each path its plan alone gave it as that commit's tree held the plans (spec 083, AC18)",
         ),
         (
             descriptions::CHECK_UNREVIEWED_CODE,
-            "by each spec its subject's leading kind(scope) names and each whose directory it touches, and, for a commit claimed neither way, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a done spec is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
+            "the paths its plan alone gave included (spec 083, AC18)",
+        ),
+        (
+            descriptions::CHECK_UNREVIEWED_CODE,
+            "a path a plan gave it while below done, as that commit's own tree held it, included (spec 083, AC19)",
+        ),
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
+            "it belongs to each spec whose number its subject's leading kind(scope) names and to each whose directory it touches, and a commit belonging to no spec either way gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, the plan of a spec done then giving none (spec 083, AC17), the specs, their statuses and their plans read as the commit's own tree holds them, so a later plan edit moves none of its paths (AC19)",
+        ),
+        (
+            descriptions::CHECK_UNREVIEWED_CODE,
+            "by each spec its subject's leading kind(scope) names and each whose directory it touches, and, for a commit claimed neither way, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
         ),
     ];
     let missing: Vec<_> = held

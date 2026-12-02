@@ -4428,8 +4428,10 @@ mod tests {
 
         let own = compute(&args("022-a", None), tmp.path()).unwrap();
         let other = compute(&args("034-b", None), tmp.path()).unwrap();
-        assert!(has(&own, "src/lib.rs"), "{:?}", own.scope);
-        assert!(!has(&other, "src/lib.rs"), "{:?}", other.scope);
+        for path in ["src/lib.rs", "specs/022-a/tasks.md"] {
+            assert!(has(&own, path), "{path}: {:?}", own.scope);
+            assert!(!has(&other, path), "{path}: {:?}", other.scope);
+        }
         assert!(other.excluded.contains("src/lib.rs"));
     }
 

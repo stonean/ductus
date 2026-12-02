@@ -9,7 +9,9 @@ or that the scope had no window
 `runtime/src/primitives/commit_attribution.rs`,
 `runtime/src/primitives/write_review.rs`); and a commit no spec claims gives
 each path exactly one plan lists to that plan's spec, the rest to no spec,
-counted path by path (AC17: `commit_attribution.rs`, `check_unreviewed_code.rs`).
+counted path by path (AC17), as the commit's own tree holds the specs and
+their plans, so a spec `done` since is still given its paths (AC19:
+`commit_attribution.rs`, `check_unreviewed_code.rs`).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/commit-counts.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -218,5 +220,33 @@ MUTATIONS = [
         'let Some(listing) = spec_root_listing(repository, &commit.tree()?, &root) else {',
         'let Some(listing) = spec_root_listing(repository, &repository.head()?.peel_to_commit()?.tree()?, &root) else {',
         'check_unreviewed_code::tests::a_later_plan_edit_moves_no_path_of_an_earlier_commit',
+    ),
+    (
+        'M32 the done spec walk takes no path a plan gave a spec done since',
+        'src/primitives/check_unreviewed_code.rs',
+        '            if !claims.gives_to(&spec.form) {',
+        '            if !claims.is_claimed_by(&spec.form) {',
+        'check_unreviewed_code::tests::a_path_a_plan_gave_a_spec_done_since_is_reported_under_it',
+    ),
+    (
+        'M33 the done spec walk skips the diff of a commit naming no spec on disk',
+        'src/primitives/check_unreviewed_code.rs',
+        '                && !self\n                    .attributor\n                    .may_give(&memo.may_claim(self.attributor, &commit)?, &spec.form)\n',
+        '                && !memo\n                    .may_claim(self.attributor, &commit)?\n                    .contains(&spec.form)\n',
+        'check_unreviewed_code::tests::a_path_a_plan_gave_a_spec_done_since_is_reported_under_it',
+    ),
+    (
+        'M34 a spec two directories carry counts twice among the plans naming a path',
+        'src/primitives/commit_attribution.rs',
+        '                if plan.names(path) && !naming.contains(&form) {',
+        '                if plan.names(path) {',
+        'commit_attribution::tests::a_spec_two_directories_carry_is_given_a_path_both_its_plans_list',
+    ),
+    (
+        'M35 a plan or spec.md that is no UTF-8 text halts attribution',
+        'src/primitives/mod.rs',
+        '    Ok(std::str::from_utf8(blob.content()).ok().map(str::to_string))',
+        '    Ok(Some(String::from_utf8(blob.content().to_vec()).map_err(|_| git2::Error::from_str("not UTF-8"))?))',
+        'commit_attribution::tests::a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing',
     ),
 ]

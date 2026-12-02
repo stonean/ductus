@@ -6,11 +6,12 @@
 //! Everything is read from a commit and its history, never from the disk or
 //! `HEAD`: a push carries commits, and the hook passes a pushed commit that need
 //! not be `HEAD`. So the spec directories, each spec's status, each plan and
-//! each review record come from that commit's tree, and uncommitted work no
-//! spec claims stays with the open specs' reviews
-//! (`compute_review_scope::split_changes`). Only `[review] unreviewed-push`,
-//! which says what the caller does with the report, is read from the working
-//! tree's configuration.
+//! each review record come from that commit's tree, but for the plan that gives
+//! a path of a commit no spec claims, read as that walked commit's own tree held
+//! it (spec 083, AC19); and uncommitted work no spec claims stays with the open
+//! specs' reviews (`compute_review_scope::split_changes`). Only `[review]
+//! unreviewed-push`, which says what the caller does with the report, is read
+//! from the working tree's configuration.
 //!
 //! A `done` spec's window starts where `compute-review-scope` would start it at
 //! that commit (`compute_review_scope::base_at`), and its share of each commit
@@ -192,11 +193,12 @@ pub(crate) struct UnclaimedCode {
 /// The code no spec claims that the commits after `start`, up to `at`, changed.
 ///
 /// A commit belongs to the project by [`project_share`], the rule a review's
-/// scope leaves it out of an open spec by, and the specs that may claim one are
-/// those `at`'s tree holds. Code is every path that is not one of the project's
-/// artifacts (`is_project_artifact`), so the record itself is never among them.
-/// A path `at`'s tree no longer holds has nothing to read, and is set apart
-/// in `deleted`.
+/// scope leaves it out of an open spec by. The specs that may claim one by its
+/// subject or a directory are those `at`'s tree holds, and a plan gives a path
+/// as the walked commit's own tree holds it (spec 083, AC19). Code is every
+/// path that is not one of the project's artifacts (`is_project_artifact`), so
+/// the record itself is never among them. A path `at`'s tree no longer holds
+/// has nothing to read, and is set apart in `deleted`.
 ///
 /// # Errors
 ///
@@ -818,9 +820,12 @@ impl DoneSubject<'_> {
     ///
     /// The window is `compute-review-scope`'s at this commit, and each commit's
     /// share [`SpecShare`]'s, less any path an `in-progress` spec's share of the
-    /// same commit holds, whose gate reviews it. What a staging spec folded into
-    /// the spec below `done` brought joins wherever the window starts, as a
-    /// review's scope takes it.
+    /// same commit holds, whose gate reviews it. A commit no spec claims gives the
+    /// spec each path its plan alone listed as that commit's own tree held it, the
+    /// spec below `done` then, so a path a review before that commit could not read
+    /// is reported here once the spec is `done` (spec 083, AC19). What a staging
+    /// spec folded into the spec below `done` brought joins wherever the window
+    /// starts, as a review's scope takes it.
     fn code(
         &self,
         index: usize,
@@ -845,13 +850,13 @@ impl DoneSubject<'_> {
         let mut giving: BTreeSet<Oid> = BTreeSet::new();
         for oid in window {
             let commit = repository.find_commit(oid)?;
-            // The diff is read only for a commit that may be this spec's, or
-            // may have folded a staging spec: most of a long window is neither.
+            // The diff is read only for a commit that may give this spec a path,
+            // or may have folded a staging spec: most of a long window is neither.
             let may_fold = fold.may_have_folded(&commit)?;
             if !may_fold
-                && !memo
-                    .may_claim(self.attributor, &commit)?
-                    .contains(&spec.form)
+                && !self
+                    .attributor
+                    .may_give(&memo.may_claim(self.attributor, &commit)?, &spec.form)
             {
                 continue;
             }
@@ -859,7 +864,7 @@ impl DoneSubject<'_> {
             if may_fold {
                 folded.extend(fold.committed(&commit, &claims.paths)?);
             }
-            if !claims.is_claimed_by(&spec.form) {
+            if !claims.gives_to(&spec.form) {
                 continue;
             }
             let mut in_hand: BTreeSet<String> = BTreeSet::new();
@@ -1818,8 +1823,8 @@ mod tests {
         format!("---\nstatus: {status}\ndependencies: []\nfolds-into: 002-b\n---\n\n# Staged\n")
     }
 
-    /// AC19: code a staging spec folded into a `done` spec below `done` brought is
-    /// reported under that spec, which stays `done`; a fold from `done` brings
+    /// Spec 084, AC19: code a staging spec folded into a `done` spec below `done`
+    /// brought is reported under that spec, which stays `done`; a fold from `done` brings
     /// nothing, its own review having read its code.
     #[test]
     fn code_a_staging_spec_folded_below_done_brought_is_reported_under_its_upstream() {
@@ -2106,7 +2111,6 @@ mod tests {
     /// A commit naming no spec changes `src/p.rs`, and a project review reads the
     /// window; then `edit` changes the plans. Who reports what, and 001-a's scope.
     fn plan_edit_after_a_review(
-        listed: bool,
         edit: &dyn Fn(&Path, &Repository),
     ) -> (Vec<(String, Vec<String>)>, Vec<String>) {
         let tmp = tempfile::tempdir().unwrap();
@@ -2120,15 +2124,13 @@ mod tests {
             "spec(003): add",
         );
         let added = install(root, &repository);
-        if listed {
-            put(
-                root,
-                &repository,
-                "specs/001-a/plan.md",
-                &plan_listing(&["src/p.rs"]),
-                "plan(001): list p",
-            );
-        }
+        put(
+            root,
+            &repository,
+            "specs/001-a/plan.md",
+            &plan_listing(&["src/p.rs"]),
+            "plan(001): list p",
+        );
         change(
             root,
             &repository,
@@ -2150,7 +2152,7 @@ mod tests {
     #[test]
     fn a_later_plan_edit_moves_no_path_of_an_earlier_commit() {
         let has_p = |scope: &[String]| scope.iter().any(|path| path == "src/p.rs");
-        let (reported, scope) = plan_edit_after_a_review(true, &|root, repository| {
+        let (reported, scope) = plan_edit_after_a_review(&|root, repository| {
             put(
                 root,
                 repository,
@@ -2161,7 +2163,7 @@ mod tests {
         });
         assert_eq!(reported, [], "the plan dropped it");
         assert!(has_p(&scope), "the plan dropped it: {scope:?}");
-        let (reported, scope) = plan_edit_after_a_review(true, &|root, repository| {
+        let (reported, scope) = plan_edit_after_a_review(&|root, repository| {
             put(
                 root,
                 repository,
@@ -2207,6 +2209,119 @@ mod tests {
             unclaimed,
             "listed after the commit"
         );
+    }
+
+    /// 001-a's review is recorded and 001-a set `done`, and a code-only commit its
+    /// plan lists is made while 001-a was below `done` but after that review: on one
+    /// line of history, or on `main` while a branch reviewed 001-a and set it
+    /// `done`, then merged. Who reports what, and 001-a's scope.
+    fn done_after_a_planned_commit(merged: bool) -> (Vec<(String, Vec<String>)>, Vec<String>) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        install(root, &repository);
+        put(
+            root,
+            &repository,
+            "specs/001-a/plan.md",
+            &plan_listing(&["src/p.rs"]),
+            "plan(001): list p",
+        );
+        let review = clean_record("001-a", "2026-11-04T00:00:00Z");
+        if !merged {
+            put(
+                root,
+                &repository,
+                "specs/001-a/review.md",
+                &review,
+                "review(001)",
+            );
+            change(
+                root,
+                &repository,
+                "src/p.rs",
+                "PROJ-42 fix foo for spec 101",
+            );
+            put(
+                root,
+                &repository,
+                "specs/001-a/spec.md",
+                &spec("done"),
+                "status(001): done",
+            );
+            return (reporters(&check(root)), scope_of_a(root));
+        }
+        let main_tip = repository.head().unwrap().target().unwrap();
+        let main_ref = repository.head().unwrap().name().unwrap().to_string();
+        put(
+            root,
+            &repository,
+            "specs/001-a/review.md",
+            &review,
+            "review(001)",
+        );
+        let branch = put(
+            root,
+            &repository,
+            "specs/001-a/spec.md",
+            &spec("done"),
+            "status(001): done",
+        );
+        let mut checkout = git2::build::CheckoutBuilder::new();
+        checkout.force().remove_untracked(true);
+        repository.set_head_detached(main_tip).unwrap();
+        repository.checkout_head(Some(&mut checkout)).unwrap();
+        repository
+            .reference(&main_ref, main_tip, true, "rewind main")
+            .unwrap();
+        repository.set_head(&main_ref).unwrap();
+        change(
+            root,
+            &repository,
+            "src/p.rs",
+            "PROJ-42 fix foo for spec 101",
+        );
+        write(&root.join("specs/001-a/review.md"), &review);
+        write(&root.join("specs/001-a/spec.md"), &spec("done"));
+        let mut index = repository.index().unwrap();
+        index
+            .add_all(["*"], git2::IndexAddOption::DEFAULT, None)
+            .unwrap();
+        index.write().unwrap();
+        let tree = repository.find_tree(index.write_tree().unwrap()).unwrap();
+        let head = repository.head().unwrap().peel_to_commit().unwrap();
+        let other = repository.find_commit(branch).unwrap();
+        let signature = git2::Signature::now("Test", "test@example.com").unwrap();
+        repository
+            .commit(
+                Some("HEAD"),
+                &signature,
+                &signature,
+                "Merge branch 'story'",
+                &tree,
+                &[&head, &other],
+            )
+            .unwrap();
+        (reporters(&check(root)), scope_of_a(root))
+    }
+
+    /// A path a plan gave a spec below `done`, by the commit's own tree, is that
+    /// spec's once it is `done` too, so code its review never read is reported
+    /// under it, never left to no report (spec 083, AC19).
+    #[test]
+    fn a_path_a_plan_gave_a_spec_done_since_is_reported_under_it() {
+        for merged in [false, true] {
+            let (reported, scope) = done_after_a_planned_commit(merged);
+            assert_eq!(
+                reported,
+                [("001-a".to_string(), strings(&["src/p.rs"]))],
+                "merged: {merged}"
+            );
+            assert!(
+                scope.iter().any(|path| path == "src/p.rs"),
+                "merged: {merged}: {scope:?}"
+            );
+        }
     }
 
     /// A project in a subdirectory of its repository is checked as one at the root.

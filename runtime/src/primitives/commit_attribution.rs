@@ -506,19 +506,20 @@ impl<'a> Attributor<'a> {
 /// and its fix rounds share, so the two cannot disagree (spec 079, AC6; spec 081;
 /// spec 084).
 ///
-/// A commit no spec claims gives the spec only the paths its plan alone names
-/// among the plans of specs below `done`, so a `done` spec is given none (spec
-/// 083, AC17): the rest is reviewed under the project record, never in an
-/// open spec's window (spec 084, AC6). A commit only other specs claim gives it
-/// nothing. Of a commit the spec claims, alone or with others,
-/// a path in another claimant's directory is that claimant's, whose own review reads
-/// it: a groom commit routing scenarios to many specs would otherwise put every one
-/// of them in each claimant's scope (owner, 2026-11-08). A subject naming specs gives
-/// its code to the specs it names, and a spec that claims the commit only by touching
-/// its directory takes that directory's files and nothing else (spec 081). A subject
-/// naming none keeps 079's rule, since an adopter's subjects usually name no spec and
-/// a plan need not list every file: alone, every path is this spec's, and with other
-/// claimants each takes its own plan's paths and the unplanned ones.
+/// A commit no spec claims gives the spec only the paths its plan alone names among
+/// the plans of the specs below `done` the commit's own tree holds, so a spec
+/// `done` then is given none (spec 083, AC17 and AC19): the rest is reviewed under
+/// the project record, never in an open spec's window (spec 084, AC6). A commit
+/// only other specs claim gives it nothing. Of a commit the spec claims, alone or
+/// with others, a path in another claimant's directory is that claimant's, whose
+/// own review reads it: a groom commit routing scenarios to many specs would
+/// otherwise put every one of them in each claimant's scope (owner, 2026-11-08). A
+/// subject naming specs gives its code to the specs it names, and a spec that
+/// claims the commit only by touching its directory takes that directory's files
+/// and nothing else (spec 081). A subject naming none keeps 079's rule, since an
+/// adopter's subjects usually name no spec and a plan need not list every file:
+/// alone, every path is this spec's, and with other claimants each takes its own
+/// plan's paths and the unplanned ones.
 pub(crate) struct SpecShare<'a> {
     attributor: &'a Attributor<'a>,
     form: &'a FeatureForm,
@@ -789,6 +790,68 @@ mod tests {
         let claimed = claims_for(tmp.path(), &repository, "src/one.rs", "fix(034): x");
         assert_eq!(claimed.planned, BTreeMap::new());
         assert!(!claimed.gives_to(&seq(12)));
+    }
+
+    /// A spec whose number two directories carry is one spec, so its two plans
+    /// listing a path give that path to it once (spec 083, AC17).
+    #[test]
+    fn a_spec_two_directories_carry_is_given_a_path_both_its_plans_list() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        for directory in ["012-a", "012-renamed"] {
+            status(tmp.path(), directory, "in-progress");
+            write(
+                &tmp.path().join(format!("specs/{directory}/plan.md")),
+                &plan(&["src/p.rs"]),
+            );
+        }
+        commit_all(&repository, "chore: plans");
+        write(&tmp.path().join("src/p.rs"), "fn changed() {}\n");
+        let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
+
+        let claims = attribute(tmp.path(), oid);
+        assert_eq!(
+            claims.planned,
+            BTreeMap::from([("src/p.rs".to_string(), seq(12))])
+        );
+    }
+
+    /// A sibling spec's `plan.md`, or a spec's `spec.md`, that the commit's tree
+    /// holds as no UTF-8 text names no path and halts nothing, so another spec's
+    /// plan still gives its path (spec 083, AC19).
+    #[test]
+    fn a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        status(tmp.path(), "012-a", "in-progress");
+        write(
+            &tmp.path().join("specs/012-a/plan.md"),
+            &plan(&["src/p.rs"]),
+        );
+        status(tmp.path(), "034-b", "in-progress");
+        std::fs::write(
+            tmp.path().join("specs/034-b/plan.md"),
+            b"\xff\xfe`src/q.rs`",
+        )
+        .unwrap();
+        std::fs::create_dir_all(tmp.path().join("specs/056-c")).unwrap();
+        std::fs::write(tmp.path().join("specs/056-c/spec.md"), b"\xff\xfe").unwrap();
+        write(
+            &tmp.path().join("specs/056-c/plan.md"),
+            &plan(&["src/q.rs"]),
+        );
+        commit_all(&repository, "chore: plans");
+        for file in ["src/p.rs", "src/q.rs"] {
+            write(&tmp.path().join(file), "fn changed() {}\n");
+        }
+        let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
+
+        let claims = attribute(tmp.path(), oid);
+        assert_eq!(
+            claims.planned,
+            BTreeMap::from([("src/p.rs".to_string(), seq(12))])
+        );
+        assert!(claims.is_unclaimed());
     }
 
     /// A walk reads the diff of a commit `may_claim` names no spec on disk for,
@@ -1149,24 +1212,26 @@ mod tests {
         assert!(!claims.is_unclaimed());
     }
 
-    /// A merge that changed a spec directory itself gives no path by a plan, as
-    /// AC17 reads only a commit touching none (spec 083).
+    /// A merge that changed a spec directory itself gives no path by a plan, though
+    /// the plan its tree holds lists the path, as AC17 reads only a commit touching
+    /// none (spec 083, AC17 and AC19).
     #[test]
     fn a_merge_touching_a_spec_directory_gives_no_path_by_a_plan() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         let branch = diverged_branch(tmp.path(), &repository);
+        status(tmp.path(), "034-b", "in-progress");
+        write(
+            &tmp.path().join("specs/034-b/plan.md"),
+            &plan(&["src/evil.rs"]),
+        );
+        commit_all(&repository, "plan(034): list evil on main");
         write(&tmp.path().join("src/evil.rs"), "only in the merge\n");
         write(
             &tmp.path().join("specs/012-a/notes.md"),
             "only in the merge\n",
         );
         let merge = merge_commit(&repository, branch, "Merge branch 'story'");
-        status(tmp.path(), "034-b", "in-progress");
-        write(
-            &tmp.path().join("specs/034-b/plan.md"),
-            &plan(&["src/evil.rs"]),
-        );
 
         let claims = attribute(tmp.path(), merge);
         assert_eq!(claims.claimants, Vec::<FeatureForm>::new());

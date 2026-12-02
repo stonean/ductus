@@ -65,13 +65,15 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   and plans are now read from its own tree, each spec directory once per
   version, so a plan edit moves none of an earlier commit's paths; a path a
   plan gave a spec below `done` stays that spec's once it is `done`, so a
-  project review no longer reads it a second time; and a fold brings a staging
+  project review no longer reads it a second time, and `check-unreviewed-code`
+  reports it under that spec when no review of it read the commit, as when a
+  branch that set the spec `done` is merged after the commit; and a fold brings a staging
   spec each path its plan gave a commit as that commit held the plans. A plan
   a commit holds as no UTF-8 text names no path, where an unreadable `plan.md`
   on disk halted the walk. No field is added, removed or retyped. Breaking for
   a consumer reading an open spec's scope, `excluded`, `review-owed` or
-  `commits-unclaimed`, or `check-unreviewed-code`'s `unclaimed`, after a plan
-  edit.
+  `commits-unclaimed`, or `check-unreviewed-code`'s `unclaimed` or
+  `done-specs`, after a plan or status edit.
 - **`BE-TRACE-002` binds only a service that records traces (spec 037, AC8;
   the agent's recommendation, adopted by the operator, 2026-12-01).** Its
   Statement asked for a span around every significant unit of work, database
