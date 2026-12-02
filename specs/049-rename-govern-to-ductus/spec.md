@@ -22,8 +22,8 @@ The name was spread across every layer of the project and had no single source o
 
 What made this more than a find-and-replace is that parts of the name were **already published and cannot be recalled**:
 
-- The `gvrn` crate was published to crates.io. A published crate name cannot be reused or transferred to a differently-named crate.
-- 47 `gvrn-v*` release tags exist, each with attached binaries adopters may still be downloading.
+- The `gvrn` crate was published to crates.io, where a publish is generally permanent and "once a crate name is taken, it cannot be used for another crate" ([the Cargo Book, Publishing on crates.io](https://doc.rust-lang.org/cargo/reference/publishing.html)), so the name stays with that crate.
+- 47 `gvrn-v*` release tags exist (`git ls-remote --tags origin 'gvrn-v*'`), each with attached binaries adopters may still be downloading.
 - Every adopter's checkout carried the name in files the project does not own — their MCP server registration, their agent permission entries (`mcp__gvrn__*`), their committed `.govern/config.toml`, and their installed command files.
 
 So the rename divided into three populations with different rules: **live artifacts**, which are swept; **published history**, which stays as written because rewriting it would invalidate what adopters already hold; and **adopter state**, which converges through the migration registry ([027](../027-bootstrap-migration-registry/spec.md)) on the next bootstrap run.
@@ -42,7 +42,7 @@ Four classes, each with a different disposition.
 
 **Superseded** — the crates.io crate, which cannot be renamed in place.
 
-**Contributor-local** — state keyed to the old *path* rather than to the old name, which no in-repo migration can reach because it is not in the repo and differs per contributor: the local checkout directory, the git remote URL, and any per-project agent state an AI CLI keys by working-directory path (Claude Code stores per-project memory under a slug derived from the absolute path, and that memory may itself contain absolute references). Renaming the GitHub repository and the local checkout orphans all of it silently — nothing errors, the state is simply no longer found. This population is documented rather than automated: it is per-user, per-machine, and outside any artifact the project ships.
+**Contributor-local** — state keyed to the old *path* rather than to the old name, which no in-repo migration can reach because it is not in the repo and differs per contributor: the local checkout directory, the git remote URL, and any per-project agent state an AI CLI keys by working-directory path (Claude Code stores per-project memory under a slug derived from the absolute path, one directory per checkout path as `ls ~/.claude/projects/` shows, and that memory may itself contain absolute references). Renaming the GitHub repository and the local checkout orphans all of it silently — nothing errors, the state is simply no longer found. This population is documented rather than automated: it is per-user, per-machine, and outside any artifact the project ships.
 
 The maintainer checklist for a local checkout, since none of it is reachable by the adopter migration:
 
@@ -84,7 +84,7 @@ sweep missed: `runtime/src/primitives/fetch_archive.rs` named its
 insecure-host allowlist `GVRN_FETCH_ALLOW_INSECURE_HOSTS`. The sweep passed
 over it because the Rust *constant* carries no project token — only the string
 literal did — so an identifier-scoped grep saw nothing, and no audit family
-checks environment-variable names. AC1 was ticked while untrue.
+checks environment-variable names (`git grep -l GVRN ductus-v0.28.0 -- scripts/audit` finds none). AC1 was ticked while untrue.
 
 It is now `DUCTUS_FETCH_ALLOW_INSECURE_HOSTS`, with no fallback to the old
 name: honouring it would leave exactly the live reference AC1 forbids, and
@@ -111,7 +111,9 @@ instead…"*, its `repository` points at this repo, and its README opens with a
 deprecation banner naming `cargo install ductus`. Both halves of the criterion
 hold together: nothing is yanked (`0.26.2` through `0.27.3` all remain
 installable), and the newest release is the one crates.io shows, so the notice
-reaches a user at the moment they next look. It was published from a scratch
+reaches a user at the moment they next look (crates.io's
+`https://crates.io/api/v1/crates/gvrn` gives `max_version` 0.27.3 and none of
+its 49 versions yanked, 2026-12-02). It was published from a scratch
 manifest named `gvrn` staged from that tag, since this repository's manifest is
 now named `ductus` and cannot produce it.
 
@@ -176,7 +178,7 @@ The rule is therefore: sweep every occurrence except those naming a published ve
 
 **What happens to the crates.io crate, and does the version series continue?**
 
-`ductus` is published as a new crate — a published name cannot be reused or transferred — and it **continues the existing version series** rather than restarting.
+`ductus` is published as a new crate, since the `gvrn` name cannot be used for another crate, and it **continues the existing version series** rather than restarting.
 
 Continuity is the load-bearing half. The CHANGELOG, the release tags, and the `version` pin [048](../048-govern-acquired-runtime/spec.md) introduces all describe one piece of software with one history; restarting at `0.1.0` would put a discontinuity in the middle of that record, and 048's version-agreement family compares the pin against `Cargo.toml` and the newest CHANGELOG heading with no way to express "the series restarted here". The rename changes what the software is called, not what it is.
 
@@ -200,7 +202,7 @@ The bare primitive names in `framework/runtime-tools.txt` do not change. They ne
 
 Yes, and the redirect is a transition mechanism rather than a permanent one.
 
-GitHub's rename behavior, confirmed against its documentation rather than assumed: web traffic and every `git clone` / `fetch` / `push` against the old location continue to work — **but only for as long as the old name is not reused**, and calls to Actions hosted in a renamed repository are explicitly *not* redirected.
+GitHub's rename behavior, confirmed against its documentation ([Renaming a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository)) rather than assumed: web traffic and every `git clone` / `fetch` / `push` against the old location continue to work — **but only for as long as the old name is not reused**, and calls to Actions hosted in a renamed repository are explicitly *not* redirected.
 
 The Actions caveat does not reach adopters here. The only workflow this project ships is `framework/templates/ci/adopter-generators.yml`, which uses `actions/checkout` and nothing hosted in this repository.
 
