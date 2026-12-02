@@ -1,8 +1,8 @@
 ---
 spec: project
-last-run: 2026-12-02T16:52:28Z
-reviewed-against: 7fce531a48c67ae6af235c3cac79fc14d1076d42
-diff-base: a3cfbf0744e5bd494a550e090d840ba3d167118a
+last-run: 2026-12-02T17:37:12Z
+reviewed-against: c7493a94f5ef39b02c6c90b13a15b3a8eea4aaa0
+diff-base: 2a651c67423e041a8567ba8be7831534499df011
 must-violations: 0
 should-violations: 0
 low-confidence: 0
@@ -12,14 +12,14 @@ unread: []
 excluded: 0
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 1
-re-reads: 1
+fix-rounds: 0
+re-reads: 0
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 2
+  fixed: 0
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -40,22 +40,23 @@ decisions:
 
 ## Summary
 
-The window holds the code no spec claims after `a3cfbf07`: two chore commits, `07277363` and `7fce531a`, both touching `scripts/check-runtime-currency.sh` and `scripts/tests/test-check-runtime-currency.sh`. One passes part read both files whole, read all five loaded rule files whole (231,962 bytes), and ran every pass.
+The window holds the code no spec claims after `2a651c67`: `bf00dc58`, which replaces the yanked `pin-project-lite` 0.2.18 with 0.2.19 in `runtime/Cargo.lock`, and `c7493a94`, which makes `runtime.yml`'s audit job, the push and release dependency gate, run `cargo audit --deny warnings`. The second applies the owner's decision of 2026-12-02 (the agent's recommendation, adopted by the operator).
 
-`07277363` applies the owner's decision of 2026-12-02 (the agent's recommendation, adopted by the operator): the weekly currency check fails on a warning-class advisory.
+One passes part read both files whole, read all five loaded rule files whole (231,962 bytes), and ran every pass. It found no rule violation and no observation.
 
-There is no rule violation. The passes made two observations, both fixed in `7fce531a`:
+Checked:
 
-- A yanked crate, whose report carries no `ID:` line, read as NOT EXAMINED rather than behind.
-- No test held check 4's NOT EXAMINED or yanked outcomes.
+- `cargo audit --deny warnings` exits 0 at HEAD.
+- On the lockfile before `bf00dc58`, plain `cargo audit` prints the yanked crate as allowed and exits 0, and `--deny warnings` exits 1, so the gate is proven to fail.
+- 0.2.19 is not yanked, and its index checksum equals the lock's; `cargo fetch --locked` passes in a fresh `CARGO_HOME`.
+- Nothing else in the lock moved.
+- The job's changed comment holds: the release run calls `runtime.yml`, and `publish` needs it.
+- 022's plan sentence "any advisory affecting the resolved Cargo.lock graph fails the build" is now true of the job.
+- `actionlint` passes.
 
-The passes part re-ran over the fix. Against real cargo-audit 0.23.0, a lockfile holding yanked `sha2` 0.1.0 now exits 1, and an audit that could not run exits 2. The new cases AG and AH each fail, in mutated copies outside the tree, with the behaviour they pin removed.
+0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-Not examined here: whether 022's plan sentence "any advisory affecting the resolved Cargo.lock graph fails the build" should also hold for `runtime.yml`'s push audit, which runs plain `cargo audit`. That sentence predates this window, and the owner was told it is a separate decision.
-
-1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
-
-2 of 8 commits in the window left a path to no spec.
+2 of 5 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
@@ -79,8 +80,7 @@ Not examined here: whether 022's plan sentence "any advisory affecting the resol
 
 ## Observations
 
-- bug — check 4 read a yanked crate's cargo audit report, which carries no `ID:` line, as NOT EXAMINED (exit 2) rather than behind, and counted advisories by `ID:` — `scripts/check-runtime-currency.sh` — **fixed** (decided by the rule)
-- other — no case held check 4's NOT EXAMINED outcome under `--deny warnings` or a yanked warning — `scripts/tests/test-check-runtime-currency.sh` — **fixed** (decided by the rule)
+*None.*
 
 ## Skipped passes
 
