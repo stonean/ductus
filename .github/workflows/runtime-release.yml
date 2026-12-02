@@ -9,11 +9,12 @@ name: runtime-release
 # requires the release commit to version.
 #
 # Job order is load-bearing and reads top to bottom:
-#   audit ───────┐                                                ┌─→ verify-published
-#   cargo-audit ─┼─→ acquire ─→ sbom ─→ publish ─→ release-assets ┤
-#   build ───────┘                                                └─→ verify-installer
+#   audit ─┐                                                ┌─→ verify-published
+#   build ─┴─→ acquire ─→ sbom ─→ publish ─→ release-assets ┤
+#                                                           └─→ verify-installer
 # framework-checks, generators and runtime, the push CI called on the tagged
-# commit, gate publish too (spec 048, AC26).
+# commit, gate publish too (spec 048, AC26), and they carry the release's
+# framework self-audit and `cargo audit`, so this run keeps no copy of either.
 # The crate publishes BEFORE the GitHub release is created. See the
 # release-assets comment at the bottom for why that direction and not the
 # other one (spec 048, scenarios/release-halves-publish-together.md).
@@ -32,103 +33,31 @@ permissions:
   contents: read
 
 jobs:
-  # Framework self-audit (spec 026) — a release gate. It runs alongside the
-  # build matrix, not before it (no `needs:` edge orders them), and `acquire`
-  # and `publish` both need it, so a finding stops the release before the
-  # crate is published or any asset reaches the release. The v1 advisories
-  # (Family 4, 8, 9) were resolved in commit 1aca768. Per spec 026 §Q4 and the
-  # audit-ci-hard-gate scenario, this job is a hard release gate: any finding
-  # aborts the release. To deliberately allow a finding, use the documented
-  # ignore-marker annotations inside the affected source.
+  # The tag check (spec 048, AC15), a release gate. It runs alongside the build
+  # matrix, not before it (no `needs:` edge orders them), and `acquire` and
+  # `publish` both need it, so a tag naming another version than `version`
+  # stops the release before the crate is published or any asset reaches the
+  # release. Family 20 holds version, Cargo.toml and the CHANGELOG together but
+  # cannot see a tag pushed after them. scripts/lint-release-ordering.sh
+  # asserts that `publish` needs the job running this check.
+  #
+  # The framework self-audit (spec 026) ran in this job, and `cargo audit` in a
+  # job of its own, until the push CI was called on the tagged commit (spec
+  # 048, AC26): the framework-checks and runtime calls below run both there.
   audit:
-    name: Framework self-audit
-    runs-on: ubuntu-latest
-    # Bounds the whole job (BE-TIMEOUT-001); 022's plan, Release workflow,
-    # gives the sizing.
-    timeout-minutes: 20
-    steps:
-      # Full history, for one step. Family 10's check 10d
-      # (scripts/audit/migration-coverage.sh), which `Run /audit` reaches
-      # through run-all.sh, orders the registry's entries by the commit that
-      # first held each, so a depth-1 clone cannot run it: it reports a shallow
-      # checkout as a finding, never a pass. Family 19 needed full history
-      # until spec 081 retired it; measured at debcc8cf, the steps this job then
-      # ran passed in a depth-1 clone; 10d was added after that measurement.
-      # The families that call `dashboard` read only its spec
-      # inventory, through lib.sh's spec_corpus, and never its reopenings and
-      # inbox-age fields, which read history.
-      # A step whose result comes to depend on history needs `fetch-depth: 0`
-      # and a comment naming it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      # The tag must name `version` (spec 048, AC15). Family 20 holds version,
-      # Cargo.toml and the CHANGELOG together but cannot see a tag pushed after
-      # them, and `publish`, the irreversible half, needs this job, so a tag
-      # naming another version stops here with nothing published.
-      # scripts/lint-release-ordering.sh asserts that `publish` needs the job
-      # running this check.
-      - name: Tag names the version
-        run: bash scripts/check-release-tag.sh "$GITHUB_REF_NAME"
-
-      # run-all.sh's check-zero pass runs `cargo build` under runtime/, so this
-      # job needs the toolchain the build jobs pin.
-      # Pinned — keep in sync with runtime/rust-toolchain.toml.
-      # `components` must match the toolchain file: any cargo command run
-      # under runtime/ makes rustup honor rust-toolchain.toml, and if the
-      # declared components are missing it auto-installs them mid-build —
-      # a path that hits rustup's "detected conflict: 'bin/cargo-fmt'" bug.
-      # Pre-installing them here keeps that auto-install path from running.
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: 1.100.1
-          components: clippy, rustfmt
-
-      - name: Run /audit
-        run: bash scripts/audit/run-all.sh
-
-  # A release gate distinct from the framework self-audit above, and it exists
-  # because that one is not a substitute. `run-all.sh` audits this repository's
-  # own artifacts for drift; it says nothing about the dependency tree the
-  # published binary links. ductus-v0.49.5 shipped linking rustls 0.23.41 under
-  # RUSTSEC-2026-0285 with every release job green, because no job in this
-  # workflow looked: `cargo audit` ran only on push, where its failure blocks
-  # nothing that has already been tagged.
-  #
-  # Gating `publish` matters more than gating `build`. The crates.io publish is
-  # the irreversible half (see scripts/lint-release-ordering.sh), so a known
-  # vulnerability must stop the release *before* the half that cannot be undone.
-  #
-  # An advisory that must be accepted rather than fixed goes in runtime/.cargo/audit.toml
-  # with a justification comment naming the RUSTSEC id and the revisit condition
-  # — never by dropping this job.
-  cargo-audit:
-    name: cargo audit
+    name: Tag check
     runs-on: ubuntu-latest
     # Bounds the whole job (BE-TIMEOUT-001); 022's plan, Release workflow,
     # gives the sizing.
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: runtime
     steps:
+      # The check reads files at the tagged commit and no history, so the
+      # default depth-1 checkout is enough. A step whose result comes to depend
+      # on history needs `fetch-depth: 0` and a comment naming it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Pinned — keep in sync with runtime/rust-toolchain.toml.
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: 1.100.1
-          components: clippy, rustfmt
-
-      # Prebuilt binary — a cargo install would recompile cargo-audit on every
-      # cold cache and dominate the job's wall-clock.
-      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
-        with:
-          tool: cargo-audit@0.23.0
-
-      - name: cargo audit
-        run: cargo audit
+      - name: Tag names the version
+        run: bash scripts/check-release-tag.sh "$GITHUB_REF_NAME"
 
   build:
     name: build ${{ matrix.target }}
@@ -299,7 +228,7 @@ jobs:
   # would publish the half nobody uses and skip the half everybody does.
   acquire:
     name: Acquire ${{ matrix.target }}
-    needs: [audit, cargo-audit, build]
+    needs: [audit, build]
     runs-on: ${{ matrix.runner }}
     # Bounds the whole job (BE-TIMEOUT-001); 022's plan, Release workflow,
     # gives the sizing.
@@ -457,6 +386,16 @@ jobs:
   # called rather than restated, as verify-published calls
   # runtime-acquisition.yml, so the gate and the push CI cannot drift apart;
   # runtime.yml runs whatever paths the release changed.
+  #
+  # They are also the release's framework self-audit and dependency gate, and
+  # this run keeps no copy of either. framework-checks' step (h) runs
+  # scripts/audit/run-all.sh, spec 026's hard release gate. runtime's audit job
+  # runs `cargo audit`: ductus-v0.49.5 shipped linking rustls 0.23.41 under
+  # RUSTSEC-2026-0285 with every release job green, because `cargo audit` then
+  # ran only on push, where its failure blocks nothing already tagged. An
+  # advisory that must be accepted rather than fixed goes in
+  # runtime/.cargo/audit.toml with a justification comment naming the RUSTSEC
+  # id and the revisit condition, never by dropping that gate.
   framework-checks:
     name: Push CI — framework-checks
     uses: ./.github/workflows/framework-checks.yml
@@ -496,7 +435,7 @@ jobs:
     # version already uploaded". That is safe — it is not a partial write —
     # but the failure is indistinguishable from a real one without reading the
     # log.
-    needs: [audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime]
+    needs: [audit, build, acquire, sbom, framework-checks, generators, runtime]
     runs-on: ubuntu-latest
     # Bounds the whole job (BE-TIMEOUT-001); 022's plan, Release workflow,
     # gives the sizing.

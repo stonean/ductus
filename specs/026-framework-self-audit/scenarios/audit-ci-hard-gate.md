@@ -22,7 +22,7 @@ All three preconditions are already met as of commit `1aca768` ("fix(audit): res
 
 Gate flip: remove `continue-on-error: true` from the audit step in the PR workflow and from the `audit` job in [`.github/workflows/runtime-release.yml`](../../../.github/workflows/runtime-release.yml). `/audit` becomes a hard PR gate and a hard release gate. The two CI files are the only edits; no script changes.
 
-**Shipped.** Both flips are in place: `run-all.sh` runs unguarded as `(h) Framework self-audit` in `.github/workflows/framework-checks.yml` and as the `audit` job in `runtime-release.yml`, where a finding aborts the publish and the asset upload.
+**Shipped.** Both flips are in place: `run-all.sh` runs unguarded as `(h) Framework self-audit` in `.github/workflows/framework-checks.yml`, which `runtime-release.yml` also calls on the tagged commit, where a finding aborts the publish and the asset upload. The release's own `audit` job ran it until 048's AC26 made that call, and now runs the tag check alone.
 
 Verification: `bash scripts/audit/run-all.sh` exits 0 on `main` at HEAD (already confirmed); the next PR-check run passes with the audit step blocking-eligible; a deliberately-introduced finding (e.g., test commit adding a `/ductus:` literal to a command source without the ignore marker) would be rejected.
 

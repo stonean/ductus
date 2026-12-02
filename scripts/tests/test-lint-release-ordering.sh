@@ -176,7 +176,7 @@ fi
 # L. a check publish does not wait for runs too late to stop it: here audit is
 #    dropped from acquire's and publish's needs, so nothing upstream of
 #    publish reaches it.
-if probe l-tag-check-unordered 's|^    needs: \[audit, cargo-audit, build\]$|    needs: [cargo-audit, build]|;s|^    needs: \[audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [cargo-audit, build, acquire, sbom, framework-checks, generators, runtime]|'; then
+if probe l-tag-check-unordered 's|^    needs: \[audit, build\]$|    needs: [build]|;s|^    needs: \[audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [build, acquire, sbom, framework-checks, generators, runtime]|'; then
   fail "L: a tag check publish does not wait for was accepted"
 elif grep -q "publish does not wait for the job that runs" "$WORK/l-tag-check-unordered/out"; then
   pass "L: a tag check publish does not wait for is rejected"
@@ -186,7 +186,7 @@ fi
 
 # M. publish waiting on audit only through acquire is still gated, so the lint
 #    follows needs transitively rather than crying wolf.
-if probe m-tag-check-transitive 's|^    needs: \[audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [cargo-audit, build, acquire, sbom, framework-checks, generators, runtime]|'; then
+if probe m-tag-check-transitive 's|^    needs: \[audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [build, acquire, sbom, framework-checks, generators, runtime]|'; then
   if cmp -s "$WORKFLOW" "$WORK/m-tag-check-transitive/.github/workflows/runtime-release.yml"; then
     fail "M: the edit matched nothing, so the transitive path was not tested"
   else
@@ -242,7 +242,7 @@ done
 # Q. a call publish does not wait for runs beside the publish rather than ahead
 #    of it: here runtime is dropped from publish's needs, and nothing else
 #    upstream of publish reaches it.
-q_edit='s|^    needs: \[audit, cargo-audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [audit, cargo-audit, build, acquire, sbom, framework-checks, generators]|'
+q_edit='s|^    needs: \[audit, build, acquire, sbom, framework-checks, generators, runtime\]$|    needs: [audit, build, acquire, sbom, framework-checks, generators]|'
 if probe q-ci-unordered "$q_edit"; then
   fail "Q: a push CI call publish does not wait for was accepted"
 elif grep -q "publish does not wait for the job that calls runtime.yml" "$WORK/q-ci-unordered/out"; then

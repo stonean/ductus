@@ -11,13 +11,12 @@ and the crates.io publish carrying the source crate. Nothing makes them
 atomic, so a failure in the second leaves a version that is half-released,
 and the recovery is always a manual re-run someone has to notice.
 
-`runtime-release.yml` gates `publish` correctly: `needs: [audit, build,
-release-assets, acquire, sbom]`. What it does **not** do is gate the GitHub
-release on `publish`. So the ordering is release-then-publish, and a publish
-failure cannot roll the release back.
+Before this scenario, `runtime-release.yml` gated `publish` with `needs:
+[audit, build, release-assets, acquire, sbom]` but did not gate the GitHub
+release on `publish`. So the ordering was release-then-publish, and a publish
+failure could not roll the release back.
 
-This has now happened twice, both recorded in the workflow's own comments or
-history:
+That happened twice, both recorded in the workflow's own comments or history:
 
 - **`ductus-v0.29.9`** — the SBOM upload hit a transient GitHub 5xx, the job
   failed, and the crates.io publish went ahead regardless, because `sbom` was
@@ -31,12 +30,10 @@ history:
   rotated; `0.31.0` needed a second re-run because its publish job had already
   started and captured the stale secret at job start.
 
-**Both 2026-08-19 releases are fully recovered — nothing operational is
-outstanding.** crates.io reports `max_version: 0.31.0`, and the GitHub
-releases for `ductus-v0.30.0` and `ductus-v0.31.0` are live with all five
-platform assets and their SBOMs. This scenario is about the *class*, not about
-repairing those two; a session picking it up should change the workflow, not
-re-run anything.
+Both 2026-08-19 releases were recovered in full: crates.io then reported
+`max_version: 0.31.0`, and the GitHub releases for `ductus-v0.30.0` and
+`ductus-v0.31.0` carried the five platform assets of the time and their
+SBOMs. This scenario is about the *class*, not about repairing those two.
 
 The shape is the same each time: the irreversible half succeeds, the
 recoverable half fails, and the release is left inconsistent in the direction
@@ -54,10 +51,10 @@ makes the two consistent has to attempt the irreversible one first.
 depends on it. A failed `cargo publish` therefore leaves no GitHub release at
 all, rather than a downloadable release whose crate is missing.
 
-The `needs` chain becomes `audit → build → acquire → sbom → publish →
-release-assets`, so every gate that guards the current publish still guards it,
-and the release becomes the last thing that happens rather than the first
-irreversible one.
+The `needs` chain is `audit` and `build` → `acquire` → `sbom` → `publish` →
+`release-assets`, `publish` needing each of them directly, so every gate that
+guarded the publish still guards it, and the release is the last thing that
+happens rather than the first irreversible one.
 
 Two consequences the scenario accepts deliberately:
 
@@ -66,9 +63,10 @@ Two consequences the scenario accepts deliberately:
   and no adopter ever sees a version that exists in one place and not the other.
 - **A `cargo publish` that succeeds and a release-assets step that then fails**
   leaves a crate with no binaries — the inverse split. It is strictly better
-  than today's: `release-assets` is retryable and its inputs are already built
-  artifacts, whereas a missing crate publish for an already-tagged version is
-  the case that needed two manual re-runs this session.
+  than the order before this scenario: `release-assets` is retryable and its
+  inputs are already built artifacts, whereas a missing crate publish for an
+  already-tagged version is the case the 2026-08-19 releases needed manual
+  re-runs to recover from.
 
 The acquisition invariant is unaffected: `acquire` still runs against the
 built assets before either publish, so a release that cannot be acquired still
@@ -76,7 +74,9 @@ fails before anything is published.
 
 The push CI is a gate too (AC26): the run calls `framework-checks.yml`,
 `generators.yml` and `runtime.yml` on the tagged commit, and `publish` needs
-all three, so a release whose CI fails publishes neither half.
+all three, so a release whose CI fails publishes neither half. Their framework
+self-audit and `cargo audit` are the release's, so the `audit` job runs the tag
+check alone and no job repeats either.
 
 ## Edge Cases
 

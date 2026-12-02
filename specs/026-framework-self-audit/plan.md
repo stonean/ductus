@@ -143,7 +143,7 @@ The binary is already built earlier in the workflow, by its `Build the runtime` 
   run: ./runtime/target/release/ductus exec audit
 ```
 
-**As delivered:** the release workflow's `audit` job runs `bash scripts/audit/run-all.sh`, as the PR workflow does. This is belt-and-suspenders per Q4 — the PR gate above already blocks merge of any drift-bearing PR, so a tagged commit shouldn't have drift in practice; but the release-time check guards against tags pushed directly to main without PR.
+**As delivered:** the release run calls `framework-checks.yml` on the tagged commit (048's AC26), so its step (h) runs `bash scripts/audit/run-all.sh` there, and `publish` needs that call; the release workflow's own `audit` job ran it until then. This is belt-and-suspenders per Q4 — the PR gate above already blocks merge of any drift-bearing PR, so a tagged commit shouldn't have drift in practice; but the release-time check guards against tags pushed directly to main without PR.
 
 The shipped `framework/templates/ci/adopter-generators.yml` is NOT modified.
 

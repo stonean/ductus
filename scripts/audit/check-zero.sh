@@ -32,8 +32,8 @@ audit_family check-zero
 # Lints already run in read-only mode by design — no flag.
 runtime_bin="runtime/target/release/ductus"
 # `--locked` builds from the committed Cargo.lock alone, as every other CI
-# build does (BE-DEPS-002); run-all.sh runs it in framework-checks.yml and
-# in the release workflow's audit job.
+# build does (BE-DEPS-002); run-all.sh runs it in framework-checks.yml, on
+# every push and in the release run, which calls that workflow.
 # The build's output is captured and shown on failure, as the loop below does
 # for each check: a lockfile that disagrees with Cargo.toml is one cause among
 # several (a compile error, a missing toolchain, a network failure), and the

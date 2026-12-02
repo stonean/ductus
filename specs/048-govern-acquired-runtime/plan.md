@@ -30,7 +30,7 @@ The bootstrap already contains the precedent: `ductus.md` fetches the framework 
 
 One SemVer line. `runtime/Cargo.toml`, the newest `runtime/CHANGELOG.md` heading, the `ductus-v{version}` tag, and this file all carry the same number, bumped in the release commit.
 
-As planned, `/ductus` read it from the extracted archive — the same download that carried `framework/`, so the pin could not disagree with the framework revision it describes. Grounding at the time: `framework/bootstrap/ductus.md` fetches `codeload.github.com/stonean/ductus/tar.gz/refs/heads/main`, whose top-level directory is `ductus-main/`, so the file resolved at `ductus-main/version` after extraction. **That decision did not survive implementation.** Acquisition runs in the Pre-flight Phase, which precedes the archive fetch, so the file was never on disk when the step read it. Task 16 (`pin-is-readable-when-acquisition-needs-it`) moved the read to a direct fetch of `raw.githubusercontent.com/stonean/ductus/main/version` into `{tempdir}`, and retired `{staging-dir}` from the procedure.
+`/ductus` reads it in the Pre-flight Phase by a direct fetch of `raw.githubusercontent.com/stonean/ductus/{raw-ref}/version` into `{tempdir}` (`framework/bootstrap/ductus.md` Source resolution step 5; scenario `pin-is-readable-when-acquisition-needs-it`). `{raw-ref}` is the one ref the run resolves for the pin, the self-update fetch and the framework archive alike (061), so the pin cannot disagree with the framework revision it describes. Reading it from the extracted archive was rejected: acquisition runs in the Pre-flight Phase, before the archive is fetched, so the file is not on disk when the step reads it.
 
 A self-audit family asserts the three files agree, and the release workflow refuses a tag that names another version before anything is published (`scripts/check-release-tag.sh`, spec AC15). Those two checks are what make the single-number invariant real rather than a convention someone remembers.
 
@@ -73,7 +73,7 @@ The `version` file, the publish gate, and the `.tar.gz` packaging touch only `ru
 
 ### The crates.io publish needs the push CI on the tagged commit
 
-`runtime-release.yml` calls `framework-checks.yml`, `generators.yml` and `runtime.yml` as jobs of its own run, through the `workflow_call:` trigger each declares beside its push and pull-request triggers, and `publish` needs all three (AC26; the spec's Resolved Question on it holds the decision and what it gives up). A called workflow runs on the caller's event, so each runs on the tagged commit, and none of the three reads the ref, the event or the push's `before`, so each runs there the steps a push to `main` runs. `scripts/lint-release-ordering.sh` asserts it as its fifth property: each workflow is called by a job-level `uses: ./.github/workflows/<file>` in a job `publish` waits for, directly or through other jobs, as its fourth property follows the tag check. A calling job cannot set `timeout-minutes` (022's plan, Release workflow), so the called workflows' own jobs carry the bounds.
+`runtime-release.yml` calls `framework-checks.yml`, `generators.yml` and `runtime.yml` as jobs of its own run, through the `workflow_call:` trigger each declares beside its push and pull-request triggers, and `publish` needs all three (AC26; the spec's Resolved Question on it holds the decision and what it gives up). A called workflow runs on the caller's event, so each runs on the tagged commit, and none of the three reads the ref, the event or the push's `before`, so each runs there the steps a push to `main` runs. `scripts/lint-release-ordering.sh` asserts it as its fifth property: each workflow is called by a job-level `uses: ./.github/workflows/<file>` in a job `publish` waits for, directly or through other jobs, as its fourth property follows the tag check. A calling job cannot set `timeout-minutes` (022's plan, Release workflow), so the called workflows' own jobs carry the bounds. The calls carry the release's framework self-audit (`framework-checks.yml`'s step (h)) and its `cargo audit` (`runtime.yml`'s `audit` job), so the run keeps no copy of either: its `audit` job runs the tag check alone, on a depth-1 checkout, since the check reads no history, and `acquire` needs `audit` and `build`.
 
 ### `fetch-archive`'s HTTP configuration is read once
 
@@ -84,13 +84,14 @@ The `version` file, the publish gate, and the `.tar.gz` packaging touch only `ru
 | File | Action | Purpose |
 | --- | --- | --- |
 | `version` | Create | The repo-root SemVer pin, fetched directly in pre-flight (task 16 moved the read off the archive) |
-| `.github/workflows/runtime-release.yml` | Modify | Publish gate on the complete asset set; assets as `.tar.gz`; no Windows target (task 34); the push CI called on the tagged commit, which `publish` needs (task 36) |
+| `.github/workflows/runtime-release.yml` | Modify | Publish gate on the complete asset set; assets as `.tar.gz`; no Windows target (task 34); the push CI called on the tagged commit, which `publish` needs (task 36), and no copy of the self-audit or `cargo audit` the calls run (048's review, 2026-12-02) |
 | `.github/workflows/framework-checks.yml` | Rename | Was `markdown-only-pipeline.yml`, whose job asserted the retired opt-in invariant; `workflow_call:`, so the release run calls it (task 36) |
 | `.github/workflows/generators.yml` | Modify | `workflow_call:`, so the release run calls it (task 36) |
 | `scripts/lint-release-ordering.sh` | Modify | Its fifth property: `publish` waits for a job calling each push CI workflow (task 36) |
-| `scripts/tests/test-lint-release-ordering.sh` | Modify | Cases P to T for the fifth property (task 36) |
+| `scripts/tests/test-lint-release-ordering.sh` | Modify | Cases P to T for the fifth property (task 36); its probes' `needs:` lines follow the workflow's |
 | `.ductus/docs/agents/developing-ductus.md` | Modify | §Cutting a release: a tag publishes only once its run's push CI passes (task 36) |
-| `specs/022-deterministic-runtime/plan.md`, `specs/022-deterministic-runtime/spec.md` | Modify | The release workflow's local reusable workflows and the jobs that set no `timeout-minutes`; the signpost back to AC26 (task 36) |
+| `specs/022-deterministic-runtime/plan.md`, `specs/022-deterministic-runtime/spec.md` | Modify | The release workflow's local reusable workflows and the jobs that set no `timeout-minutes`; the signpost back to AC26 (task 36); the release's `cargo audit` run by the called `runtime.yml` |
+| `specs/026-framework-self-audit/spec.md`, `specs/026-framework-self-audit/plan.md`, `specs/026-framework-self-audit/scenarios/audit-ci-hard-gate.md`, `specs/026-framework-self-audit/scenarios/family-40-deprecated-rules-are-removed-on-time.md`, `scripts/audit/check-zero.sh`, `scripts/audit/README.md` | Modify | The release's self-audit runs as `framework-checks.yml`'s step (h) in the called workflow, not in a release job of its own |
 | `.github/workflows/runtime-acquisition.yml` | Create | Replacement: end-to-end acquisition on each runner platform |
 | `framework/constitution.md` | Modify | §runtime-boundary principle 3 + Opt-in invariant; §text-first-artifacts narrowing |
 | `framework/bootstrap/ductus.md` | Modify | Acquisition procedure, MCP shapes, detection states, permission seeds, gitignore block, Shared Files note |
@@ -109,7 +110,7 @@ The `version` file, the publish gate, and the `.tar.gz` packaging touch only `ru
 | `runtime/src/primitives/fetch_archive.rs` | Modify | Proxy variables applied from the startup capture; Linux roots loaded once; the proxy trust boundary stated (task 18) |
 | `runtime/src/main.rs` | Modify | Capture the proxy variables at startup (task 18) |
 | `runtime/src/primitives/mod.rs` | Modify | The `--*-json` path shown on one line and held to a staging directory (task 30) |
-| `runtime/tests/fetch_archive_startup_env.rs` | Create | The startup capture of the proxy variables, one test per named mutation (task 30) |
+| `runtime/tests/fetch_archive_startup_env.rs` | Create | The binary-level proof that `main` captures the proxy variables; the named mutations' killing tests are library tests in `runtime/src/primitives/fetch_archive.rs` and `runtime/src/primitives/mod.rs` (task 30) |
 | `runtime/tests/fetch_archive_cert_env_startup.rs` | Create | The certificate variables are read at startup, proved where the verifier reads them (task 30) |
 | `framework/bootstrap/hooks/ductus-pre-commit` | Modify | The guard's probes bounded by a watchdog; the printable, bounded version echo (task 30) |
 | `scripts/measure-replace-under-server.sh` | Create | The CI measurement of replacing the store and the pointer under a running server (tasks 29, 31); it spells step 6's per-run tempfile (048's review) |
