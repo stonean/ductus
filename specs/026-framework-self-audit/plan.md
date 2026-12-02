@@ -149,7 +149,7 @@ The shipped `framework/templates/ci/adopter-generators.yml` is NOT modified.
 
 ### Contract classification
 
-**`BE-COMPAT-001`**, within major version zero: the reachability check (scenario `family-34-reference-section-reachability`) is breaking: `check-step-references` gains the finding kinds `unreached-section`, `empty-exemption`, `stale-exemption` and `misplaced-exemption`, its kinds not documented as open to new values, and its CLI exits non-zero on each. Additive: its `reachability` list and the `sections-examined`, `sections-exempt`, `sections-unreached` and `references-without-sections` counts.
+**`BE-COMPAT-001`**, within major version zero: the reachability check (scenario `family-34-reference-section-reachability`) is breaking: `check-step-references` gains the finding kinds `unreached-section`, `empty-exemption`, `stale-exemption` and `misplaced-exemption`, its kinds not documented as open to new values (`ductus check-step-references --help` names each kind and declares none open), and its CLI exits non-zero on each. Additive: its `reachability` list and the `sections-examined`, `sections-exempt`, `sections-unreached` and `references-without-sections` counts.
 
 ## Affected Files
 
