@@ -188,13 +188,13 @@ The `gvrn` crate is **left installable**, with a final release whose description
 
 New releases tag `ductus-v{version}`; the 47 existing `gvrn-v*` tags are left exactly as they are.
 
-This follows from the binary name and the continuity decision above, and needs no separate judgment. The historical tags hold published assets that adopters on older versions may still be fetching — they belong to the *published history* population, which is left as written. The release workflow's trigger pattern is updated to the new scheme in the sweep, so the first release under the new name is the first `ductus-v*` tag, continuing the same version series.
+This follows from the continuity decision above and the binary name resolved below, and needs no separate judgment. The historical tags hold published assets that adopters on older versions may still be fetching — they belong to the *published history* population, which is left as written. The release workflow's trigger pattern is updated to the new scheme in the sweep, so the first release under the new name is the first `ductus-v*` tag, continuing the same version series.
 
 **Do the MCP server key and tool prefixes change?**
 
 Yes — `ductus` is the server key, producing `mcp__ductus__<verb>-<noun>` on Claude Code and `ductus__<verb>-<noun>` on Pi.
 
-No separate decision was needed: the server key is the binary name, resolved above. What the rename requires is that the migration rewrite the **permission entries**, which name the prefix directly and are the reason an adopter's tool calls stop prompting. Those entries live in Claude's settings file, and `scripts/audit/host-namespace-parity.sh` audits the result, so the sweep is checkable rather than trusted.
+No separate decision was needed: the server key is the binary name, resolved below. What the rename requires is that the migration rewrite the **permission entries**, which name the prefix directly and are the reason an adopter's tool calls stop prompting. Those entries live in Claude's settings file, and `scripts/audit/host-namespace-parity.sh` audits the result, so the sweep is checkable rather than trusted.
 
 The bare primitive names in `framework/runtime-tools.txt` do not change. They never carried the project name — namespacing is supplied by each host's MCP registration, which is exactly why the tool-coverage lint is unaffected by any of this.
 
@@ -240,6 +240,6 @@ The question assumed `gvrn` was a contraction chosen for keystrokes. It was not.
 
 That reframes the choice. Keystroke economy buys very little here: a human types the binary name when installing, once. Every other occurrence — the MCP registration, the hooks, the `exec` invocations, the pre-flight probe — is written by the bootstrap or driven by the agent, and a name that reads clearly in a config file is worth more than one that is quick to type.
 
-So the disambiguation 022 requires is preserved, but relocated: it now lives between the MCP prefix (`ductus`) and the command namespace, which is resolved separately below. Both remain distinct, greppable strings; they are simply derived from one project name rather than from two unrelated ones.
+So the disambiguation 022 requires is preserved, but relocated: it now lives between the MCP prefix (`ductus`) and the command namespace, which is resolved separately above. Both remain distinct, greppable strings; they are simply derived from one project name rather than from two unrelated ones.
 
 This also fixes the store filename [048](../048-govern-acquired-runtime/spec.md) installs, which was blocked on this answer.
