@@ -1,25 +1,25 @@
 ---
 spec: project
-last-run: 2026-12-02T15:11:42Z
-reviewed-against: 970aa871dea620ac77e522d478f7b588100985a4
-diff-base: 0dc635202095cc68c5ee5ce5580363941775848b
+last-run: 2026-12-02T16:52:28Z
+reviewed-against: 7fce531a48c67ae6af235c3cac79fc14d1076d42
+diff-base: a3cfbf0744e5bd494a550e090d840ba3d167118a
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 1
-scope: 1
+examined: 2
+scope: 2
 unread: []
 excluded: 0
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 0
-re-reads: 0
+fix-rounds: 1
+re-reads: 1
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 2
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -40,11 +40,22 @@ decisions:
 
 ## Summary
 
-The project review of the code no spec claims after `0dc63520`, the commit `ductus-v0.66.0` tags, at `970aa871`: one commit, chore: the adopter CI template installs ductus 0.66.0, and its one path, `framework/templates/ci/adopter-generators.yml` (14,423 bytes), read whole by one passes part running all five passes against the four loaded rule files, also read whole (181,621 bytes); `[rules] surfaces` is unset and the detected stack is backend, so `security-frontend.md` is not loaded, and five rule files are judged by analysis alone, by their headers. The window's claims hold: `DUCTUS_VERSION` names the published 0.66.0 (2026-12-02T14:47:24Z), and `DUCTUS_SHA256` its x86_64 Linux sidecar, which the downloaded archive matches, in the step's own `printf` form too; the download URL names an existing asset, whose one member, `ductus`, is an x86-64 ELF carrying 0.66.0; the steps' subcommands and the stderr prefixes they parse are the 0.66.0 runtime's; and actionlint passes. Not run: the extracted Linux binary, which cannot execute on the macOS host the part ran on, so its steps were checked against the 0.66.0 source and the local build. No MUST, SHOULD or observation, and no fix round. The record's two stored decisions, on `scripts/analyze/detect.py` and `runtime/CHANGELOG.md`, are outside the window and retained.
+The window holds the code no spec claims after `a3cfbf07`: two chore commits, `07277363` and `7fce531a`, both touching `scripts/check-runtime-currency.sh` and `scripts/tests/test-check-runtime-currency.sh`. One passes part read both files whole, read all five loaded rule files whole (231,962 bytes), and ran every pass.
 
-0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+`07277363` applies the owner's decision of 2026-12-02 (the agent's recommendation, adopted by the operator): the weekly currency check fails on a warning-class advisory.
 
-1 of 1 commits in the window left a path to no spec.
+There is no rule violation. The passes made two observations, both fixed in `7fce531a`:
+
+- A yanked crate, whose report carries no `ID:` line, read as NOT EXAMINED rather than behind.
+- No test held check 4's NOT EXAMINED or yanked outcomes.
+
+The passes part re-ran over the fix. Against real cargo-audit 0.23.0, a lockfile holding yanked `sha2` 0.1.0 now exits 1, and an audit that could not run exits 2. The new cases AG and AH each fail, in mutated copies outside the tree, with the behaviour they pin removed.
+
+Not examined here: whether 022's plan sentence "any advisory affecting the resolved Cargo.lock graph fails the build" should also hold for `runtime.yml`'s push audit, which runs plain `cargo audit`. That sentence predates this window, and the owner was told it is a separate decision.
+
+1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+
+2 of 8 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
@@ -68,7 +79,8 @@ The project review of the code no spec claims after `0dc63520`, the commit `duct
 
 ## Observations
 
-*None.*
+- bug — check 4 read a yanked crate's cargo audit report, which carries no `ID:` line, as NOT EXAMINED (exit 2) rather than behind, and counted advisories by `ID:` — `scripts/check-runtime-currency.sh` — **fixed** (decided by the rule)
+- other — no case held check 4's NOT EXAMINED outcome under `--deny warnings` or a yanked warning — `scripts/tests/test-check-runtime-currency.sh` — **fixed** (decided by the rule)
 
 ## Skipped passes
 
