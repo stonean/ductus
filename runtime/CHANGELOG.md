@@ -13,10 +13,11 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `disabled-count`, keeps the file in `selected` and `rule-files`, so a
   citation of its rules still resolves, lists none of its rules in `verdicts`,
   and leaves it out of the closing `loading rule files:` line;
-  `check-departures`, which reads the rule files through the same selection,
-  halts on a malformed entry too. `write-analysis`
-  neither digests a disabled file nor records its rules under
-  `unjudged-rules`, and halts on a malformed entry. The `ductus exec` analyze
+  `check-departures`, which reads the rule files through the same selection
+  once the spec holds a departure entry, then halts on a malformed entry too,
+  and still knows a disabled file's rules. `write-analysis` neither digests a
+  disabled file nor records its rules under `unjudged-rules`, and halts on a
+  malformed entry. The `ductus exec` analyze
   walk asks about none of its rules, names the file in a progress line, and
   halts on a malformed entry, a walk naming no feature included. An entry
   added or removed changes the judged set, so each spec's next analysis

@@ -10,7 +10,7 @@ section: "Acceptance Criteria"
 
 ## Behavior
 
-- A malformed `[[review.disabled-rule-files]]` entry halts `/{project}:review` before any rule file is selected, naming the entry's index and the field that failed, the way a degenerate `[rules] surfaces` value already halts it (`framework/commands/review.md` step 5). The entry is not skipped.
+- A malformed `[[review.disabled-rule-files]]` entry halts `/{project}:review` before any rule file is selected, naming the entry's index and the field that failed, the way a degenerate `[rules] surfaces` value already halts it (`framework/commands/review.md` step 2). The entry is not skipped.
 - The halt is a configuration error that stops the run, not a review finding, so `blocking: true` keeps meaning only that a MUST rule was violated — the reason this spec's Resolved Questions gave for keeping malformed entries out of the exit status still holds.
 - AC4 and `framework/commands/review.md`'s malformed-entry handling state the fail-fast behavior, and the generated command copies are regenerated.
 

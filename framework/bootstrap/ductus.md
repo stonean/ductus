@@ -742,12 +742,14 @@ last_applied = "substitute-seed-placeholders"
 #
 # unreviewed-push = "warn"
 
-# Consumed by /{project}:review (not /ductus itself). Excludes rule files from
-# /{project}:review's selection regardless of stack detection. The `reason`
-# field is mandatory (trimmed length ≥ 16 Unicode codepoints) and is the audit
-# trail for the override. A malformed entry (not a table, a missing or
-# non-string `file` or `reason`, or a short `reason`) halts /{project}:review
-# before any rule file is selected, naming the entry's index and the field.
+# Consumed by /{project}:review and /{project}:analyze (not /ductus itself).
+# Excludes rule files from /{project}:review's selection regardless of stack
+# detection, and from /{project}:analyze's judging, which still reads a listed
+# file for its rule IDs. The `reason` field is mandatory (trimmed length ≥ 16
+# Unicode codepoints) and is the audit trail for the override. A malformed
+# entry (not a table, a missing or non-string `file` or `reason`, or a short
+# `reason`) halts either command before any rule file is selected or judged,
+# naming the entry's index and the field.
 # Absent means no rule file is excluded. Listed here for schema reference;
 # uncomment and edit to use.
 #

@@ -4,7 +4,7 @@ The deep reference for the rules `/review` holds code to and `/analyze` holds sp
 
 ## How a rule is enforced
 
-A spec says what a feature should do; the rules say what any code is held to regardless of feature — and before a spec can reach `done`, `/analyze` checks its spec and plan against every rule file and `/review` audits the implementation against each file whose header names it. Without them the review has taste and nothing else.
+A spec says what a feature should do; the rules say what any code is held to regardless of feature — and before a spec can reach `done`, `/analyze` checks its spec and plan against every rule file your project has not stood down ([Which rules load](#which-rules-load)) and `/review` audits the implementation against each file whose header names it. Without them the review has taste and nothing else.
 
 They are plain markdown in your project's rule-file directory — the `rules/` directory under your spec root once scaffolded, or [`framework/rules/`](../framework/rules/) here in `ductus`'s own repo — and they are the **only** normative source a review may cite: `/review` is instructed not to invent criteria beyond these files and your `AGENTS.md`. That is what keeps two reviews of the same code from disagreeing, and what makes a finding arguable — every one quotes the rule it came from.
 

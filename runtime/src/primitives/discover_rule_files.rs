@@ -88,9 +88,10 @@ fn classify(basename: &str) -> Surface {
 ///   invalid.
 /// - Without `all`, which selects past them: [`PrimitiveError::InvalidSurfacesMember`]
 ///   when `[rules] surfaces` or `detected-surfaces` names a value outside
-///   `{backend, frontend}`, [`PrimitiveError::InvalidSurfacesType`] when the
-///   key is not a list of strings, and [`PrimitiveError::InvalidDisabledRuleFile`]
-///   when a `[[review.disabled-rule-files]]` entry is malformed.
+///   `{backend, frontend}`, and [`PrimitiveError::InvalidSurfacesType`] when the
+///   key is not a list of strings.
+/// - With or without `all`, [`PrimitiveError::InvalidDisabledRuleFile`] when a
+///   `[[review.disabled-rule-files]]` entry is malformed (spec 025, AC10).
 /// - [`PrimitiveError::Io`] on filesystem failures listing the rule-file
 ///   directory.
 /// - With `rules`, [`PrimitiveError::InvalidPath`] for an `extra-files` entry
@@ -222,7 +223,8 @@ pub(crate) fn compute(
 }
 
 /// `result` held to `[artifacts] read-size-bytes` once `notices` is whole:
-/// inline while it fits, and past it with `selected` and `notices`, with `rules` its
+/// inline while it fits, and past it with `selected` and `notices`, under `all` its
+/// `disabled`, with `rules` its
 /// `rule-files` and a non-empty `unreadable`, and with `verdicts` its
 /// `reusable` and `judge`, in the file it names and only their counts inline
 /// (`bounded_lists::place`; spec 080, AC7, and 022 task 32 for `notices`, a

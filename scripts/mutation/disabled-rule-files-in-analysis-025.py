@@ -9,7 +9,10 @@ universe leaves it out and halts on a malformed entry
 (`rule_verdicts.rs`'s `load_universe`); and the exec walk asks about none of
 its rules, names it in the stream and halts on a malformed entry
 (`interpreter/payload.rs`'s `load_rules`, `interpreter/mod.rs`'s
-`load_rules_once`). With no rule-file directory nothing is said of an entry.
+`load_rules_once`); `check-departures`, reading the rule files through the
+same selection, still knows a disabled file's rules and halts on a malformed
+entry (`check_departures.rs`'s `RuleFacts::load`). With no rule-file
+directory nothing is said of an entry.
 
 Run with `python3 scripts/mutation/run.py
 scripts/mutation/disabled-rule-files-in-analysis-025.py [ID ...]`; see run.py
@@ -113,5 +116,19 @@ MUTATIONS = [
         '    if let Some(disabled) = &result.disabled {\n        lists["disabled"] = serde_json::json!(disabled);\n    }\n',
         '',
         'discover_rule_files::tests::past_the_read_size_disabled_moves_to_the_file',
+    ),
+    (
+        'M14 check-departures reads no disabled file',
+        'src/primitives/check_departures.rs',
+        '            .flatten()\n            .map(|name| format!("{}/{name}", discovered.rules_dir))',
+        '            .flatten()\n            .filter(|name| !discovered.disabled.iter().flatten().any(|d| d == *name))\n            .map(|name| format!("{}/{name}", discovered.rules_dir))',
+        'check_departures::tests::a_disabled_file_still_defines_its_rules_and_a_malformed_entry_halts',
+    ),
+    (
+        'M15 check-departures swallows a malformed entry',
+        'src/primitives/check_departures.rs',
+        '            repo,\n        )?;\n        let files: Vec<String> = discovered',
+        '            repo,\n        )\n        .unwrap_or_default();\n        let files: Vec<String> = discovered',
+        'check_departures::tests::a_disabled_file_still_defines_its_rules_and_a_malformed_entry_halts',
     ),
 ]
