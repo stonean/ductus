@@ -21,7 +21,7 @@
 /framework/** -export-ignore
 /.markdownlint-cli2.jsonc -export-ignore
 # Fetched by pre-rename adopters from raw.githubusercontent.com, never from
-# the archive (049; /audit Family 21 keeps it identical to ductus.md).
+# the archive (049; /audit Family 21 keeps it a stub naming the installer).
 /framework/bootstrap/govern.md export-ignore
 # The generator and test input for the MCP tool list.
 /framework/runtime-tools.txt export-ignore

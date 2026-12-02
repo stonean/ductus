@@ -398,6 +398,15 @@ jobs:
       - name: (ae) The audit-record gate fails each finding on its file
         run: bash scripts/tests/test-audit-record-gate.sh
 
+      # (af) Family 21 holds the retired bootstrap path to the stub 049's AC14
+      # describes. Step (h) runs it over the tree, where the stub passes, so a
+      # check that stopped checking would pass there too. The test builds
+      # fixture trees and shows the family fails on a stub at or over 1,024
+      # bytes, one without the `# govern` heading, and one without README.md's
+      # installer line, and on an absent stub or README.md.
+      - name: (af) The retired bootstrap path stays the stub
+        run: bash scripts/tests/test-transitional-bootstrap-parity.sh
+
       # (j) The shell surface is the framework's own machinery — the audit
       # families that form the release gate, the generators, the lints, the
       # installer and the hooks. The Rust half has been gated at

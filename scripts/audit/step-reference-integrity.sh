@@ -44,8 +44,8 @@
 # partial removal, which makes every later reference ambiguous rather than
 # wrong).
 #
-# SUBJECT — the Instructions section of `framework/commands/*.md` plus the two
-# bootstrap procedures. A numbered list outside Instructions restarts at 1 and
+# SUBJECT — the Instructions section of `framework/commands/*.md` plus the
+# bootstrap procedure `framework/bootstrap/ductus.md`. A numbered list outside Instructions restarts at 1 and
 # is a different list, so its mentions are counted and not resolved (a
 # command's reference is its own file under
 # framework/reference/, outside the step subject, which the second subject below reads);

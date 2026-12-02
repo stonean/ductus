@@ -23,7 +23,7 @@ section: "What the run reads, and when"
 
 ## Edge Cases
 
-- **A migration that moves the config file.** `govern-dir-consolidate` makes `.ductus/config.toml` the active config file for every later step, so the placement keeps Pre-run Migrations ahead of every walker step that reads or writes the active config file, step 6's host block included.
+- **A migration that moves the config file.** `govern-dir-consolidate` makes `.govern/config.toml`, and `ductus-rename` `.ductus/config.toml`, the active config file for every later step, so the placement keeps Pre-run Migrations ahead of every walker step that reads or writes the active config file, step 6's host block included.
 - **A halt in steps 5–9.** The Security Audit and Hook Installation have already run, so a later halt skips neither.
 - **A host that walks only the numbered steps.** Every scratch-adopter host on 2026-11-16 walked steps 1 to 11 in order, and each section it misplaced was one only prose named. With only the paragraph above the steps placing them, two of three ran Hook Installation after step 10. With a sentence in step 4 naming them, one of two still ran it after step 5. The five runs put Shared constitution imports and Memory routing, which no step placed, in three different spots. So each now has a lettered sub-step (owner decision, 2026-11-16).
 - **`specs/templates/spec.md`, which step 4 writes and the Frontmatter Migration's `specs/**/spec.md` glob matches.** The migration runs before step 4 and skips a file that already carries frontmatter, so the template is untouched in either order.

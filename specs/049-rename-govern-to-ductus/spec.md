@@ -38,7 +38,7 @@ Four classes, each with a different disposition.
 
 **Migrated** — adopter-held state the sweep cannot reach: the MCP server key and command, the agent permission entries naming the old tool prefixes, the per-project directory, and the installed command files under the old namespace.
 
-**Left as written** — published history. Release tags, their attached assets, CHANGELOG entries describing past releases, and commit messages are the record of what was named when. `AGENTS.md` already states this rule for renames: *"Commit messages and published PR/release notes stay as written (git history is the audit trail of what was named when)."*
+**Left as written** — published history. Release tags, their attached assets, CHANGELOG entries describing past releases, and commit messages are the record of what was named when. `AGENTS.md` already states this rule for renames: *"Commit messages and published release notes stay as written."*
 
 **Superseded** — the crates.io crate, which cannot be renamed in place.
 
@@ -59,11 +59,10 @@ A registry entry ([027](../027-bootstrap-migration-registry/spec.md)) converges 
 
 The ordering constraint is that an adopter running the migration is, by definition, running a command whose own name may be changing. The migration must therefore be reachable from the adopter's *current* installation and leave them with a working *new* one — a bootstrap that renames its own entry point mid-run.
 
-## Sequencing and current state
+## How the rename shipped
 
-**Complete (2026-08-16). The rename shipped in `ductus-v0.28.0`, with a
-follow-up residue fix in `ductus-v0.28.1`.** Every criterion is met and nothing
-here is awaiting a decision; no decision recorded in this spec should be
+**The rename shipped in `ductus-v0.28.0` (2026-08-16), with a follow-up
+residue fix in `ductus-v0.28.1`.** No decision recorded in this spec should be
 reopened.
 
 What shipped, in the order it was done:
@@ -92,7 +91,7 @@ name: honouring it would leave exactly the live reference AC1 forbids, and
 dropping it fails **closed** rather than silently — the variable only loosens
 the SSRF guard, so a host that was exempt is screened again and the fetch is
 refused with an error naming the scheme or the internal address. Recorded as
-BREAKING in `runtime/CHANGELOG.md` under Unreleased.
+BREAKING in `runtime/CHANGELOG.md` under 0.28.1.
 
 **That release shipped as `ductus-v0.28.1` (2026-08-16).** The fix was a
 `runtime/` change, which per `AGENTS.md` reaches no adopter until a `ductus-v*`
@@ -127,7 +126,7 @@ It served the current bootstrap byte-for-byte until AC14 (the agent's
 recommendation, adopted by the operator, 2026-12-02).
 
 The completion bar for the tag was the operator's, recorded in
-[022's task 86](../022-deterministic-runtime/tasks.md): every identified piece of
+022's task 86, kept in the tree of `2f62804d^` since 022's tasks were pruned: every identified piece of
 work ships first, **including all MUST and SHOULD findings from
 `/{project}:review` and every issue `/{project}:analyze` reports** across the
 affected specs. That bar was met at the tag — the audit exits 0, every affected

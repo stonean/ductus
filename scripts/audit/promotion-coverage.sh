@@ -57,14 +57,7 @@ TABLE_FILE="specs/050-constitution/plan.md"
 TABLE_SECTION="Classification"
 POINTER_LINK="framework/constitution.md#"
 
-ductus_bin=""
-if [ -x .ductus/bin/ductus ]; then
-  ductus_bin=".ductus/bin/ductus"
-elif [ -x runtime/target/release/ductus ]; then
-  ductus_bin="runtime/target/release/ductus"
-elif command -v ductus > /dev/null 2>&1; then
-  ductus_bin="ductus"
-fi
+ductus_bin="$(ductus_bin)"
 
 # An unreachable runtime is a finding, never a silent pass: a family that
 # cannot run must not exit 0 wearing the costume of one that passed.

@@ -12,7 +12,7 @@ non-mechanical parts are small and enumerated here:
 1. **Path resolution gains a third tier.** The runtime today resolves the project config and
    session file new-first-then-legacy across two locations; the new per-project directory
    makes it three. This is new runtime behavior, so it lands as a scenario under
-   [022](../022-deterministic-runtime/spec.md) per `AGENTS.md`'s runtime-routing rule.
+   [022](../022-deterministic-runtime/spec.md) per `AGENTS.md`'s rule that a change to a shared runtime surface lands in the spec that requires it.
 2. **A migration entry** converges adopter state the sweep cannot reach.
 3. **The bootstrap renames its own entry point mid-run**, which is what makes the cutover
    self-completing rather than a flag day.
@@ -40,7 +40,7 @@ longer one. Apply longest-first:
 that misses any one of them ships a lie or breaks an adopter:
 
 - **Legacy path constants.** `runtime/src/schema/paths.rs` (`LEGACY_CONFIG_FILE =
-  ".govern.toml"`) and `:56` (`LEGACY_SESSION_FILE = ".govern.session.toml"`) name files that
+  ".govern.toml"`, `LEGACY_SESSION_FILE = ".govern.session.toml"`) name files that
   exist in adopter checkouts right now. Rewriting them silently drops the pre-042 fallback.
   `.govern/config.toml` and `.govern/session.toml` join them as a middle tier (see below)
   rather than being rewritten.
@@ -56,27 +56,16 @@ that misses any one of them ships a lie or breaks an adopter:
 
 ### Path resolution becomes a three-tier chain
 
-Grounded in `runtime/src/schema/paths.rs`'s `CONFIG_FILE`, `LEGACY_CONFIG_FILE`, `SESSION_FILE` and `LEGACY_SESSION_FILE` constants and its `active_path`. Today:
+Grounded in `runtime/src/schema/paths.rs`: `CONFIG_FILE` (`.ductus/config.toml`), `LEGACY_DIR_CONFIG_FILE` (`.govern/config.toml`) and `LEGACY_CONFIG_FILE` (`.govern.toml`) form `CONFIG_CHAIN`, and the matching session constants form `SESSION_CHAIN`, each a fixed-size array of `TIERS` entries that `active_path` walks, first-existing-wins, defaulting to the primary for a fresh project, as `config_path` and `session_path` do for reads.
 
-```rust
-pub(crate) const CONFIG_FILE: &str = ".govern/config.toml";        // new (042)
-pub(crate) const LEGACY_CONFIG_FILE: &str = ".govern.toml";        // legacy (pre-042)
-```
-
-with `active_path(repo, new, legacy)` implementing new-wins-then-legacy for writes and
-`config_path` / `session_path` doing the same for reads.
-
-The rename inserts a tier rather than replacing one: `.ductus/config.toml` becomes primary,
-`.govern/config.toml` demotes to a middle tier, `.govern.toml` stays oldest. `active_path`
-generalizes from a `(new, legacy)` pair to an ordered slice, first-existing-wins, defaulting
-to the primary for a fresh project. The same shape applies to the session file. This preserves
+The rename inserted a tier rather than replacing one: `.ductus/config.toml` is primary,
+`.govern/config.toml` the middle tier, `.govern.toml` the oldest, and the same shape
+applies to the session file. This preserves
 042's guarantee one level up — an adopter who upgrades the binary before re-running the
 bootstrap is never broken, on either of the two prior layouts.
 
-This is the one **behavior** change in the spec, so per `AGENTS.md` it lands as a scenario
-under 022 with `specs/022-deterministic-runtime/data-model.md` updated, and 022 reopens
-`done → in-progress` through the task that scenario appends. The sweep of `runtime/src/` prose is mechanical and rides
-along without reopening anything.
+This is the one **behavior** change in the spec, so it is 022's: its scenario
+`project-directory-resolution-chain` and `specs/022-deterministic-runtime/data-model.md` state the chain. The sweep of `runtime/src/` prose is mechanical and reopened nothing.
 
 ### `govern-dir-consolidate` keeps writing `.govern/`; the new migration completes the second hop
 
@@ -144,21 +133,20 @@ The stale comment gets corrected rather than deleted.
 
 ### Two migration entries, not one
 
-The spec's `spec.md` §Sequencing with 048 leaves this open ("they must compose — or 048's is authored
-already knowing the new names, and there is only one"). Because 049 lands first, 048's entry
-does not exist yet, so it is authored afterward against final names and the two are disjoint:
-049's rewrites the MCP server **key**, the permission entries, the per-project directory, and
-the installed command files; 048's rewrites the MCP **command path** to the acquired-runtime
-store. They touch the same file and different keys, in registry order. Recorded here so 048's
-task 8 is written knowing it owns only the path.
+`ductus-rename` and 048's `runtime-store-path` both rewrite an adopter's MCP configuration,
+and they are disjoint: `ductus-rename` rewrites the MCP server **key**, the permission entries,
+the per-project directory, and the installed command files; `runtime-store-path` rewrites the
+MCP **command path** to the acquired-runtime store. Both are registered at
+`introduced_in = "0.28.0"` in `framework/migrations.toml`, so the id tie-break runs
+`ductus-rename` first; they touch the same file and different keys (spec §Sequencing with 048).
 
 ### Goldens are re-blessed, never hand-edited
 
 `runtime/tests/parity.rs`'s `run_parity_case` supports `BLESS=1` to overwrite goldens from captured stdout.
-The sweep changes command names and paths inside all 9 goldens under `runtime/tests/golden/`,
+The sweep changes command names and paths inside every golden under `runtime/tests/golden/`,
 so they are regenerated by running the suite with `BLESS=1` after the source sweep — AC8's
 explicit requirement. Hand-editing them would defeat the check they exist to perform. Note the
-version line is a `{{runtime-version}}` placeholder (`AGENTS.md` runtime-release entry), so the
+version line is a `{{runtime-version}}` placeholder (`.ductus/docs/agents/developing-ductus.md`, the `BLESS=1` entry), so the
 version bump itself needs no bless.
 
 ### The retired-name guard gets the new tokens
@@ -177,7 +165,7 @@ The rename introduces no domain entity and no new primitive result shape. It cha
 *constants* and adds one registry row. The resolution-order contract is the one structural
 change: `runtime/src/schema/paths.rs` declares it and `specs/022-deterministic-runtime/data-model.md` records it, which the
 022 back-edge updates. Adding a second record here would create the divergent-copy problem
-`AGENTS.md`'s canonical-table rule exists to prevent.
+`framework/constitution.md` §drift-prevention's canonical-sources rule exists to prevent.
 
 ## Affected Files
 
@@ -189,7 +177,7 @@ Planning aid; the write boundary is derived from git history at implement time.
 | `runtime/src/host.rs` | Modify | `FALLBACK_PROJECT` → `ductus` |
 | `runtime/Cargo.toml` | Modify | Crate, bin, lib name; description; repository URL |
 | `runtime/src/**` | Modify | Server key, `TOOL_NAMES` prose, doc comments, error strings |
-| `runtime/tests/golden/*.jsonl` (9) | Modify | Re-blessed via `BLESS=1` |
+| `runtime/tests/golden/*.jsonl` | Modify | Re-blessed via `BLESS=1` |
 | `runtime/tests/fixtures/**` | Modify | New-layout fixtures renamed; legacy-layout fixtures untouched |
 | `framework/bootstrap/govern.md` | Rename + modify | → `ductus.md`; self-update URL, MCP shapes, permission seeds; since AC14 a stub at the retired path naming the installer |
 | `framework/commands/*.md` | Modify | Namespace placeholders, primitive prefixes |
@@ -201,6 +189,8 @@ Planning aid; the write boundary is derived from git history at implement time.
 | `scripts/audit/README.md`, `framework/reference/audit.md` | Modify | Family 21 described as the stub check (AC14) |
 | `runtime/src/primitives/check_step_references.rs`, `runtime/CHANGELOG.md` | Modify | The step-reference check reads `ductus.md` alone (AC14) |
 | `runtime/legacy-prose-commands.txt` | Modify | The stub listed as reference prose (AC14) |
+| `scripts/tests/test-transitional-bootstrap-parity.sh`, `.github/workflows/framework-checks.yml` | Create, Modify | Family 21 shown to fail on each broken stub property, as step (af) (AC14) |
+| `framework/bootstrap/ductus-procedure.md` | Modify | Pre-run Migrations' marker target follows each directory migration: `.govern/config.toml` after `govern-dir-consolidate`, `.ductus/config.toml` after `ductus-rename` (AC11) |
 | `scripts/gen-*.sh` | Modify | `PROJECT`, permission-string emitters |
 | `.github/workflows/runtime-release.yml` | Modify | Tag trigger `gvrn-v*` → `ductus-v*`; asset names |
 | `README.md`, `AGENTS.md`, `CLAUDE.md` | Modify | Name, install route, contributor-local checklist |
