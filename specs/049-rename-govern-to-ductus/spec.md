@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 dependencies: [022-deterministic-runtime, 027-bootstrap-migration-registry, 042-consolidate-govern-per-project-files-under-govern-directory, 048-govern-acquired-runtime]
 cross-spec-impact: [009-scenario-targeting, 012-multi-agent-govern, 022-deterministic-runtime, 026-framework-self-audit, 048-govern-acquired-runtime, 051-branch-scoped-spec-numbering, 054-remove-supersession, 055-shared-constitution, 056-bootstrap-archive-boundary-split, 059-project-in-a-repository-subdirectory, 061-updates-track-the-latest-release-tag, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 071-command-reference-split, 075-agents-md-holds-what-every-session-needs, 079-review-and-analysis-work-converges, 084-reopen-for-owed-code-review-every-code-change, 087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file, 088-rule-judgments-cost-only-what-changed]
 next-criterion: 15
