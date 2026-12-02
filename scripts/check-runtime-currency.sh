@@ -150,9 +150,11 @@ elif (cd "$runtime" && cargo audit --version) >/dev/null 2>&1; then
   status=$?
   if [ "$status" -eq 0 ]; then
     report "advisories: none ($(grep -oE 'for vulnerabilities \([0-9]+ crate dependencies\)' "$tmp/audit.out" | grep -oE '[0-9]+') crates scanned)"
-  elif grep -q 'vulnerabilit' "$tmp/audit.out" && grep -qE '^ID:' "$tmp/audit.out"; then
+  # Each advisory cargo audit reports opens with a `Crate:` line; a yanked
+  # crate's carries no `ID:`, so counting IDs would call it NOT EXAMINED.
+  elif grep -qE '^Crate:' "$tmp/audit.out"; then
     behind=1
-    report "advisories: $(grep -cE '^ID:' "$tmp/audit.out") found by cargo audit:"
+    report "advisories: $(grep -cE '^Crate:' "$tmp/audit.out") found by cargo audit:"
     grep -E '^(Crate|Version|Warning|ID|Solution):' "$tmp/audit.out" | sed 's/^/  /'
   else
     unexamined=1
