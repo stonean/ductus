@@ -147,6 +147,10 @@ The binary is already built earlier in the workflow, by its `Build the runtime` 
 
 The shipped `framework/templates/ci/adopter-generators.yml` is NOT modified.
 
+### Contract classification
+
+**`BE-COMPAT-001`**, within major version zero: the reachability check (scenario `family-34-reference-section-reachability`) is breaking: `check-step-references` gains the finding kinds `unreached-section`, `empty-exemption`, `stale-exemption` and `misplaced-exemption`, its kinds not documented as open to new values, and its CLI exits non-zero on each. Additive: its `reachability` list and the `sections-examined`, `sections-exempt`, `sections-unreached` and `references-without-sections` counts.
+
 ## Affected Files
 
 | File | Action | Purpose |
