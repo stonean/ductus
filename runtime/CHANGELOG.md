@@ -18,8 +18,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   production path, a verbose mode a production request can turn on included.
   Formatting that does not vary with the environment and carries no internal
   detail in any environment is not flagged. The Statement and the
-  `CFG-ENV-006` hand-off are unchanged; a spec that passed before still
-  passes, so no finding is added.
+  `CFG-ENV-006` hand-off are unchanged; a spec committing to
+  environment-conditional formatting meets the new commitment as it met the
+  old, so no finding is added.
 
 ## [0.67.0] — 2026-12-02
 

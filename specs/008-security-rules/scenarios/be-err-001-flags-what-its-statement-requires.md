@@ -19,7 +19,7 @@ An adopting project on 0.67.0 reported that `BE-ERR-001`'s Verification asks for
 
 ## Edge Cases
 
-- **An environment-conditional design** whose production branch carries no internal detail still passes, so the change removes a finding and adds none.
+- **An environment-conditional design** still meets the commitment, as it met the old one, and a design whose formatting does not vary with the environment, which the old Verification flagged, is no longer flagged: the change removes a finding and adds none.
 - **Verbose errors outside production** stay permitted, never required.
 - **A spec that drops an environment condition** it kept only for this rule is not flagged for dropping it.
 
