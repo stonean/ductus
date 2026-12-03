@@ -1,6 +1,6 @@
 # Configuration
 
-`.ductus/config.toml` is a project's configuration and the store of the decisions `ductus` should not ask again. `/ductus` creates it and keeps it current, so an adopted project always has one, and it is committed, so the whole team shares it. This page lists every section and key `ductus` reads: what each does, its default, and what writes it. The authoritative schema is the installer's [Project Configuration](../framework/bootstrap/ductus.md#project-configuration). A test holds this page and that section to the keys the runtime recognizes, so neither can omit one or name one the runtime does not read.
+`.ductus/config.toml` is a project's configuration and the store of the decisions `ductus` should not ask again. `/ductus` creates it and keeps it current, so an adopted project always has one, and it is committed, so the whole team shares it. This page lists every section and key `ductus` reads: what each does, its default, and what writes it. The authoritative schema is the installer's [Project Configuration](../framework/bootstrap/ductus.md#project-configuration). A test holds this page to every section and key the runtime recognizes, in both directions, so the page cannot omit one or name one the runtime does not read; another holds that section to them too, apart from the retired `[workflows]` and the legacy `[host] cli-config-dir`.
 
 These rules apply to the whole file:
 
@@ -9,7 +9,7 @@ These rules apply to the whole file:
 - **An unknown key is named, not an error.** A key `ductus` does not recognize in a section it owns, such as a typo or a key a newer version added, is reported with its section and the file, as `unknown config key: [rules] surface (.ductus/config.toml) — this version of ductus does not read it`, and the run continues. `/status` names every one in the file. `/review` and `/analyze` name those in `[rules]` and `[review]` as they run, and `/clarify`, `/plan` and `/analyze` those in `[artifacts]`; `/ductus` names those in the sections it reads in its summary; and the runtime writes any other to its stderr, which over MCP reaches the server's log rather than the agent. A section `ductus` does not own is never read.
 - **A write keeps the rest of the file.** A command that records a decision changes only its own keys or managed block, so comments, ordering and other sections survive.
 
-`/ductus` keeps `[host]`, `[source]`, `[project]` and `[migrations]`; the rest are yours to edit, except `[services]`, which `/link` writes.
+`/ductus` keeps `[host]`, `[source]`, `[project]` and `[migrations]`, and writes `[rules]` and `[paths]` from the answers it collects on a first adoption, which are yours to edit after; `/review` writes `[review] tech-stack-verified`, and `/link` writes `[services]`. Every other key is yours to write by hand.
 
 ## `[host]`
 

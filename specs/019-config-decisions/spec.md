@@ -50,7 +50,7 @@ Each decision domain gets its own top-level section keyed to the thing it govern
 ## Applicable Rules
 
 - departs: `CFG-ENV-002`
-  - reason: `docs/configuration.md` is the adopter's reference to `.ductus/config.toml`, read in the repository and installed by no row of the installer's Shared Files, beside the inventory the host reads, the installer's Project Configuration; `the_installer_documents_the_registry` and `the_configuration_doc_documents_the_registry` hold both to the registry's key set, so neither can omit or invent a key, while their descriptions of a key can drift (the plan's Trade-offs; the agent's recommendation, adopted by the operator, 2026-12-03)
+  - reason: `docs/configuration.md` is the adopter's reference to `.ductus/config.toml`, read in the repository and installed by no row of the installer's Shared Files, beside the inventory the host reads, the installer's Project Configuration; `the_installer_documents_the_registry` and `the_configuration_doc_documents_the_registry` hold the page to every key the registry recognizes and the installer's section to all but the retired `[workflows]` and the legacy `[host] cli-config-dir`, so neither names a key the registry lacks and the page omits none, while their descriptions of a key can drift (the plan's Trade-offs; the agent's recommendation, adopted by the operator, 2026-12-03)
 
 ## Open Questions
 
