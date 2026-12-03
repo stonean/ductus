@@ -1,8 +1,8 @@
 ---
-status: done
+status: draft
 dependencies: [079-review-and-analysis-work-converges]
 cross-spec-impact: [020-code-review, 026-framework-self-audit, 047-analyze-findings-durability, 050-constitution, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges]
-next-criterion: 15
+next-criterion: 17
 ---
 
 # 081 — Reviews and checks follow what changed
@@ -65,6 +65,8 @@ Specs reached `done` slowly because reviews and checks were owed for changes out
 - [x] AC12: `write-review` records `unread`, the scope entries the run's passes did not read, whenever the run states it: an empty list when the passes read every entry, and a refusal for an entry the run's scope does not hold. A run that states nothing writes no `unread`. `framework/commands/review.md` step 11 passes it, and the constitution's review-record table and 066's and 020's data models list it.
 - [x] AC13: A path of a commit whose subject names no spec and that touches no spec directory, and that no single spec's plan lists, leaves an open spec's scope, and is listed in `excluded`, whatever any spec's review record states: a record's `unread` credits no path.
 - [x] AC14: A fixture proves a path no spec claims leaves an open spec's scope whatever another spec's record states: one that lists the path in `unread`, one that lists none, one with a skipped pass, and one with no `unread` each leave it excluded (`another_specs_record_neither_keeps_nor_credits_an_unclaimed_path` in `runtime/src/primitives/compute_review_scope.rs`).
+- [ ] AC15: `compute-review-scope` and `check-unreviewed-code` treat as no code each path outside the project's artifacts that `framework/bootstrap/ductus.md`'s manifest writes with `update` strategy, every path under an agent's `{config_dir}/commands/{project}/` included, unless `[pinned] files` lists it; a pinned path stays code, as does every `create` and `merge` destination, and `framework/constitution.md`'s check-selection rule owes the others no code checks; each result counts the paths it left out this way, a test fails when the runtime's set and the manifest's `update` rows disagree, and a fixture proves both directions, a pinned hook among them.
+- [ ] AC16: A `[review]` array-of-tables in `.ductus/config.toml` lists paths or globs that owe no review, each entry with a mandatory `reason`: `compute-review-scope` and `check-unreviewed-code` leave a path an entry matches out of the code they report, each result counts the paths each entry left out, a malformed entry (not a table, a missing or non-string path or reason, or a short reason) halts both, naming the entry and the file, as `[[review.disabled-rule-files]]` does, the key is listed in `framework/bootstrap/ductus.md`'s Project Configuration, and a fixture proves a matched path left out, an unmatched one kept, and the halt.
 
 ## Applicable Rules
 
@@ -72,7 +74,9 @@ Specs reached `done` slowly because reviews and checks were owed for changes out
 
 ## Open Questions
 
-*None — all resolved.*
+- For a commit's paths, which tree are `[pinned] files`, `[host] project` and AC16's entries read from: that commit's own tree, as 083's AC19 reads plans, or the commit `at` the check runs at, so that a pin or entry added after a blocked push clears the commits before it?
+- What pattern syntax do AC16's entries take: the matcher `compute-review-scope` already applies to a plan's Affected Files patterns (084's AC23), or another?
+- Is an AC16 entry bounded, so that an over-broad pattern such as `src/**` cannot silently empty the check, as `framework/templates/ci/adopter-generators.yml` bounds its audit-record exemption against committed high-water marks, or does each entry's reported count suffice?
 
 ## Resolved Questions
 
