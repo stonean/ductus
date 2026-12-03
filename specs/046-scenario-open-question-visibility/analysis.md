@@ -1,15 +1,15 @@
 ---
 spec: 046-scenario-open-question-visibility
-last-run: 2026-12-01T22:50:31Z
-analyzed-against: 2a30f835b566b0e6f32a76e6ef7d15c428a61a49
+last-run: 2026-12-03T22:26:18Z
+analyzed-against: 4797e13fae0f2bb305701d4ac8422eef28c77fe1
 hard-fail: 0
 blocking-findings: 0
 advisory: 0
 unexamined: 0
 analyzed-digest:
-  plan.md: 234aa11e01760017fce79a568b58dabe3bc8bc519f964bb079a86e53144c71fb
+  plan.md: 940b984832546a4832e36f4e6b57f4085cdf33c5212b93dd4a239ed13929603d
   review.md: ae51413cfa01fcaf298415f2231953d5264e84371f393dfef029d5ffe71ad9a7
-  spec.md: 9395ab617f55ebf07070c9d02fb5b0d584655d7265f0ec2b7c0d9d64738191ac
+  spec.md: 5e0d9b96c436e2f080be49cedf3645e8c19eaab452f187261be4f6d45e4852fd
   tasks.md: a8baaca974af1be4da0bb0c0c1854fdc205da43e16e88f1ef92155821972f76b
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
@@ -21,7 +21,7 @@ rule-digest:
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
@@ -30,7 +30,7 @@ section-digest:
   "plan.md#Affected Files": ba78e80bf4a322b2
   "plan.md#Constitution amendments stay with this spec": 8d568b5add9258fb
   "plan.md#Detection mirrors review-state drift exactly": 01d2fe3d74981efc
-  "plan.md#Feature-targeted clarify resolves scenario questions": 0621d954b0941df7
+  "plan.md#Feature-targeted clarify resolves scenario questions": 3cd4df0f91164b5f
   "plan.md#No `data-model.md` for this feature": 5b267443c9b509cd
   "plan.md#Overview": d146a890cfd8fd85
   "plan.md#Rendering reuses the recovery-state shapes": 8c8356f39e425271
@@ -47,7 +47,7 @@ section-digest:
   "spec.md#Behavior": 29ab98cdbf8ff7c1
   "spec.md#Completion gating": 4485be5744352603
   "spec.md#Design decision: separate counts, shared resolution and completion": a0e48102ab6a3937
-  "spec.md#Edge Cases": 47cb415d76b245d4
+  "spec.md#Edge Cases": cee6cd8ac0ee2fd9
   "spec.md#Implementation ownership": 0c5b750209f7d863
   "spec.md#Motivation": e395cfae20d75f49
   "spec.md#Observed case": 28ca3e3729768e70
@@ -58,16 +58,14 @@ section-digest:
   "spec.md#What counts as an open question": 1e60347888fc14e5
 rule-verdicts:
   BE-COMPAT-001: {verdict: addressed, cite: "plan.md#Feature-targeted clarify resolves scenario questions"}
-  BE-INPUT-001: {verdict: addressed, cite: "spec.md#Edge Cases"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#Feature-targeted clarify resolves scenario questions"}
   BE-PAYLOAD-001: {verdict: addressed, cite: "spec.md#Edge Cases"}
   BE-RACE-003: {verdict: addressed, cite: "spec.md#Edge Cases"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Acceptance Criteria"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Edge Cases"}
 rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 2
+  fixed: 1
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -77,7 +75,7 @@ dispositions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 0 advisory; not blocking. 0 unexamined target(s). Dispositions: 2 fixed, 0 deferred, 0 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 0 advisory; not blocking. 0 unexamined target(s). Dispositions: 1 fixed, 0 deferred, 0 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -105,5 +103,4 @@ dispositions:
 
 ## Fixed in this run
 
-- grounding — Technical Decision 'The gate extends check-review-gate rather than adding a primitive' asserts the release notes of gvrn-v0.25.0 'did not record' the breaking blocked-by value; the tag is cited (git tag --contains) but the release-notes claim names no source file or command — `specs/046-scenario-open-question-visibility/plan.md` — **fixed** (decided by the rule)
-- grounding — Edge Cases, 'An unreadable or malformed scenario file': says the file is never separately surfaced and never produces a finding at any severity, which AC22 and AC32 contradict (named outside the scope of 046's review) — `specs/046-scenario-open-question-visibility/spec.md` — **fixed** (decided by the rule)
+- grounding — Edge Cases, 'Non-.md files, and case-varying filenames, under scenarios/': asserts the shared scenario-file listing defines the set and is inherited, with no symbol citation in that bullet (list_scenario_files is cited only later, under Resolved Questions). — `specs/046-scenario-open-question-visibility/spec.md` — **fixed** (decided by the rule)
