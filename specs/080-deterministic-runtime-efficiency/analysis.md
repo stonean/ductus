@@ -1,7 +1,7 @@
 ---
 spec: 080-deterministic-runtime-efficiency
-last-run: 2026-12-03T23:17:14Z
-analyzed-against: b8042aa01382af329c7fd0a677c8d08595cbfbd6
+last-run: 2026-12-03T23:44:02Z
+analyzed-against: d7074a147a99a09f95cf8242043e8ad616c8f717
 hard-fail: 0
 blocking-findings: 0
 advisory: 16
@@ -10,7 +10,7 @@ analyzed-digest:
   data-model.md: cab755958196e066d1613402f5447922717ebe555e468fde624a92f5e574cb30
   plan.md: 5063d870c87176858f855d3b9f85c0e70ab461ad83d6198e5f8bb6e2f6b7ccff
   research.md: 16385f3f5b68b134a7cd5736b88cb11856b2e9159e17010fb0f87290fc9cd2c0
-  review.md: d5ea8cf3f4746cd8a4d8d00a89c5170e104247ed3578bf759488d8e167b56d6c
+  review.md: db13d1c53fbb537a88cb86ceb023d282d2e071ea3f148bdfa16b327f01131817
   scenarios/a-step-gates-on-a-bounded-list-by-its-count.md: bdf77659a5e3c0b7dac784691889a9a0160fbe5859a072adb33f7a4134217e83
   scenarios/configure-types-no-permission-entries.md: 6c764c4d44c20f0b7d88582dbd52de2d9c1efd915080813f41eb858e16ca7313
   scenarios/groom-derives-routing-candidates.md: 4eb0d78c838663e44391d9ff28ec9f88f815673edffbfa6e3c2e9d86e865eb09
@@ -168,11 +168,11 @@ rule-verdicts:
   CFG-ENV-005: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
   CFG-ENV-007: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
   CFG-ENV-008: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
-rules-judged: 306
-rules-carried: 0
+rules-judged: 0
+rules-carried: 306
 blocking: false
 dispositions:
-  fixed: 4
+  fixed: 0
   deferred: 0
   waived: 16
   undispositioned: 0
@@ -263,7 +263,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 16 advisory; not blocking. 8 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 16 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 16 advisory; not blocking. 8 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 16 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -313,7 +313,4 @@ decisions:
 
 ## Fixed in this run
 
-- stale-claim — Cross-spec impact: '022 — deterministic runtime, `in-progress`, owner of the runtime core.' stated a linked spec's status as current; specs/022-deterministic-runtime/spec.md is now `done`; the status is asserted as current with no commit pin. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
-- stale-claim — Cross-spec impact: '063 — oversized artifacts warn with a fix, `in-progress`.' stated a linked spec's status as current; 063 is now `done`; stated as current, unpinned. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
-- stale-claim — Cross-spec impact: '066 — audit records and the completion gate, `in-progress`.' stated a linked spec's status as current; 066 is now `done`; stated as current, unpinned. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
-- stale-claim — Cross-spec impact: '064 — Pi host support, `in-progress`, reopened for its AC12 by the owner's decision (4b6c5fe4).' stated a linked spec's status as current; The reopening is pinned to a commit, but the bare status `in-progress` is current-tense and 064 is now `done`. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
+*None.*
