@@ -1,85 +1,33 @@
 ---
 spec: 019-config-decisions
-last-run: 2026-11-14T02:31:02Z
-analyzed-against: c9da403a5ecb11fc6f0c6c4d71cecf40dbbeb1ca
+last-run: 2026-12-03T01:04:12Z
+analyzed-against: 6626af33f17d13b3cff5f0e2bcdc85734d7fb1d7
 hard-fail: 0
 blocking-findings: 0
-advisory: 4
-unexamined: 2
+advisory: 7
+unexamined: 1
 analyzed-digest:
   data-model.md: 4987aa08476438494a0c8351e96db5c6cd577e5359cf9baaf945f48fe63726aa
-  plan.md: 38e09b797fc24498f818db73768404b9b4a663b7d49708058b1f5d8502ad75f2
-  review.md: bc875f21810d4dbde73a13852232782c8e485ce2a2c94aa5214e8097c9f5128e
-  scenarios/an-unknown-config-key-is-named.md: eb41ca8d0c1f6064da2407524a5e8e23a9b043a4a19dd067dd8cf0af6e0f8c34
-  spec.md: 4ac99a36eb2c4991eae7d7e5b44a3062003b7747485d673176ebde3eccb3e114
-  tasks.md: dfd167de04cc4e95dd769c9ff89f3c3e312af25ba59f56a9f7de09c50ceb1466
+  plan.md: 367c285a127466e594996961809f06501134b6f44c069bbe9be766cd9119db12
+  review.md: 646460b31c4aa628ef4886b082db1b862b3a1bf4fb06845ee7eecf73aa6bdf45
+  scenarios/an-unknown-config-key-is-named.md: 5921d3583d3215956bd741092fcd2c5451d6c2d37a3679bb2ecfd276c008ab10
+  spec.md: f95a8ee7883dc340af5b826cc8a9ecc64f9f7ab5b9312c8e72134e731ce8dc4e
+  tasks.md: 77b717340cc91d53eedb1d81bf085a0eff1e1c07e20193f6ad7fd7cf064260af
 unexamined-by-reason:
-  not-a-live-claim: 1
   root-absent: 1
 rule-digest:
-  accessibility-frontend.md: 5c1e7a9b5f625f14e6a1879c145ee30e25c5f5aff04ae4c853ee589e21b1efbb
-  api-backend.md: 0caddd70fd1a546d80a5e77d254a38c36d158fcad464ee2493491a23cde06ea5
-  concurrency-backend.md: 15209bb99ee1c7a63cfcde08a73f6de5df857834776cea43fadb7f0f1040370c
-  configuration-cross.md: 2a807ba8facdfd1c3738383e6d44a1f6f2c6f91b387eac0ca5ed90d75dc9e178
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
+  api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
+  concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
+  configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
-  reliability-backend.md: 0522a169c04113521bad128dfef283cd7e910264bf49c4a5320f27ba625fcdee
-  security-backend.md: d89d6dad3ab51586ae4e68944b0c8e9ad4d5da721560f10590de3cdecc904d3f
-  security-cross.md: dc98261801405fccaf5de9eb8f8ed9b020ebc78fcb5bfb124778a5fcc287950b
-  security-frontend.md: e648707661636c2461485b362dfacc38cdfb9c770731e81599aee6929271a90e
-rule-verdicts:
-  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#The runtime half is owned by 022 and 063"}
-  BE-DEPS-007: {verdict: finding, tier: should, at: "plan.md#Affected Files", message: "The plan changes CI configuration (.github/workflows/runtime.yml trigger paths) but commits to no automated dependency-vulnerability scan on dependency-set changes."}
-  BE-INPUT-001: {verdict: addressed, cite: "plan.md#Validation is per key, at the point of use"}
-  BE-INPUT-002: {verdict: addressed, cite: "data-model.md#Unknown keys"}
-  BE-INPUT-008: {verdict: addressed, cite: "data-model.md#File location and lifecycle"}
-  BE-INPUT-011: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  BE-LOCK-001: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  BE-LOG-002: {verdict: addressed, cite: "data-model.md#Unknown keys"}
-  BE-PAYLOAD-001: {verdict: finding, tier: must, at: "plan.md#Unknown keys are reported by name, never dropped", message: "dashboard config.unknown-keys and the discover-rule-files/check-artifact-size unknown-key notices are returned lists with no stated maximum or lists-file bound (deferred to 022 task 32)"}
-  BE-RACE-001: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  BE-RACE-002: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  BE-RACE-003: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  CFG-CONST-001: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  CFG-ENV-002: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  CFG-ENV-012: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
-  SEC-LOG-001: {verdict: addressed, cite: "data-model.md#Unknown keys"}
-blocking: false
-dispositions:
-  fixed: 0
-  deferred: 1
-  waived: 4
-  undispositioned: 0
-decisions:
-  - key: "rule-assessment — BE-DEPS-007: The plan modifies .github/workflows/runtime.yml (CI configuration) and commits to no automated vulnerability scan on dependency-set changes."
-    outcome: waived
-    reason: "advisory and no chore: 019's plan changes runtime.yml only to add framework/bootstrap/ductus.md to its trigger paths, so no dependency set changes; cargo audit runs in runtime.yml on every runtime/** change (as 024's analysis waived the same finding)"
-    decided-at: 2026-11-14T02:18:25Z
-    decided-by: rule
-  - key: "rule-assessment — BE-PAYLOAD-001: dashboard's new config.unknown-keys list and the unknown-key notices added to discover-rule-files and check-artifact-size are lists bounded only by the config file's key count; the plan commits to no maximum or read-size-bytes/lists-file bound for them"
-    outcome: deferred
-    target: specs/022-deterministic-runtime/tasks.md
-    task: "32"
-    reason: "the owner deferred it to 022's task 32 on 2026-11-14: dashboard and discover-rule-files are 022's primitives (019's plan, The runtime half is owned by 022 and 063), and check-artifact-size's notices were bounded by 063's task 17"
-    decided-at: 2026-11-14T02:18:25Z
-    decided-by: andy@stone.dev
-  - key: decision-reasons — Plan Trade-off 'Over MCP, stderr reaches the server log' rejects a notice list on every reader because it 'would have reopened 063, 062, 055, 030 and 067'; the reopens are the stated reason.
-    outcome: waived
-    reason: "advisory and no chore: the owner's 2026-10-20 decision (the scenario's Resolved Questions) chose where unknown keys are reported, and the trade-off also states the result the chosen option gives up; rewording its reason would re-decide it, which is the owner's"
-    decided-at: 2026-11-14T02:18:25Z
-    decided-by: rule
-  - key: grounding — Spec intro states 'config.toml is currently a single-purpose pin file' as present fact with no citation; it is a pre-delivery description now superseded.
-    outcome: waived
-    reason: "advisory and no chore: the intro states the problem as it stood before this spec, under the spec's own note marking it historical; the fix is a rewrite of the motivation, not a citation"
-    decided-at: 2026-11-14T02:18:25Z
-    decided-by: rule
-  - key: grounding — Resolved Question 'Validation rules' asserts the framework's existing posture for config.toml (no commit hook, no validate rule, summary-only enforcement) without a citation.
-    outcome: waived
-    reason: "advisory and no chore: a Resolved Question's account of the posture when it was decided; data-model.md's Schema validation section states the current posture with its sources"
-    decided-at: 2026-11-14T02:18:25Z
-    decided-by: rule
+  reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
+  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
+  security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#019 — Config-Persisted Decisions Data Model": f5ee2009a16d0322
@@ -95,33 +43,93 @@ section-digest:
   "plan.md#Overview": d4768fd6378e2efd
   "plan.md#Persisted decisions are config sections": ee7ac1a901d5136d
   "plan.md#Technical Decisions": ad85a1d406c0b799
-  "plan.md#The runtime half is owned by 022 and 063": 1292997c0e5ce871
+  "plan.md#The runtime half is owned by 022 and 063": b5ccb2c65cccf6c2
   "plan.md#Trade-offs": 311797268e9ff4fa
-  "plan.md#Unknown keys are reported by name, never dropped": 978db784257bc789
+  "plan.md#Unknown keys are reported by name, never dropped": 346d71ec6d432648
   "plan.md#Validation is per key, at the point of use": cefa1846a72a809e
   "plan.md#Writes leave the rest of the file intact": ef4410c91e9394a1
   "scenarios/an-unknown-config-key-is-named.md": 5473ad62d52d0e72
   "scenarios/an-unknown-config-key-is-named.md#An-unknown-config-key-is-named": f50be02c6a33947a
-  "scenarios/an-unknown-config-key-is-named.md#Behavior": 85c210f0cba36a99
+  "scenarios/an-unknown-config-key-is-named.md#Behavior": b9fd62cecf1ff32e
   "scenarios/an-unknown-config-key-is-named.md#Context": 50bae7c555fbd0a4
   "scenarios/an-unknown-config-key-is-named.md#Edge Cases": 33aab20b82b64845
   "scenarios/an-unknown-config-key-is-named.md#Open Questions": 20edda8881516e4e
   "scenarios/an-unknown-config-key-is-named.md#Resolved Questions": 2353c885aac392ee
-  "spec.md": 254f4f45c4457c56
-  "spec.md#019 — Config-Persisted Decisions": 483102d7cf3e2ea0
-  "spec.md#Acceptance Criteria": 8052bb7826173fd9
-  "spec.md#Behavior": b4f6f3e988075a70
-  "spec.md#Motivation": c0e8322b0226f3e6
+  "spec.md": dd2dd9233bcd4513
+  "spec.md#019 — Config-Persisted Decisions": 6e43d5f63c85f70b
+  "spec.md#Acceptance Criteria": ad61be07cfbea7dc
+  "spec.md#Behavior": e3b0053c8cdb6f9b
+  "spec.md#Motivation": d87e2b9b042f0846
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": 529569a1e658d6d2
-  "spec.md#Schema": 87f6d51e4b93fc29
+  "spec.md#Resolved Questions": 7ee60f2606073e0f
+  "spec.md#Schema": be439c2d5f5f8ead
+rule-verdicts:
+  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#The runtime half is owned by 022 and 063"}
+  BE-DEPS-007: {verdict: finding, tier: should, at: "plan.md#Affected Files", message: "The plan changes CI configuration (.github/workflows/runtime.yml trigger paths) but commits to no automated dependency-vulnerability scan on dependency-set changes."}
+  BE-INPUT-001: {verdict: addressed, cite: "plan.md#Validation is per key, at the point of use"}
+  BE-INPUT-002: {verdict: addressed, cite: "data-model.md#Unknown keys"}
+  BE-INPUT-008: {verdict: addressed, cite: "data-model.md#File location and lifecycle"}
+  BE-INPUT-011: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  BE-LOCK-001: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  BE-LOG-002: {verdict: addressed, cite: "data-model.md#Unknown keys"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#The runtime half is owned by 022 and 063"}
+  BE-RACE-001: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  BE-RACE-002: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  BE-RACE-003: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  CFG-ENV-002: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  CFG-ENV-012: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+  SEC-LOG-001: {verdict: addressed, cite: "plan.md#Unknown keys are reported by name, never dropped"}
+rules-judged: 305
+rules-carried: 1
+blocking: false
+dispositions:
+  fixed: 0
+  deferred: 0
+  waived: 7
+  undispositioned: 0
+decisions:
+  - key: decision-reasons — Plan Trade-off 'Over MCP, stderr reaches the server log' rejects a notice list on every reader because it 'would have reopened 063, 062, 055, 030 and 067'; the reopens are the stated reason.
+    outcome: waived
+    reason: "advisory and no chore: the owner's 2026-10-20 decision (the scenario's Resolved Questions) chose where unknown keys are reported, and the trade-off also states the result the chosen option gives up; rewording its reason would re-decide it, which is the owner's"
+    decided-at: 2026-11-14T02:18:25Z
+    decided-by: rule
+  - key: "grounding — Technical Decisions, 'Unknown keys are reported by name': 'serde drops every key its struct does not name' is an external-library claim with no citation."
+    outcome: waived
+    reason: "advisory and no chore: the sentence goes on to name what the runtime builds on it, `runtime/src/schema/config_keys.rs`, whose module docs state the same and whose per-reader tests fail when a reader's struct reads a key the registry lacks; it is serde's derive default, which those tests exercise, and a citation of serde's documentation would copy it"
+    decided-at: 2026-12-03T01:04:12Z
+    decided-by: rule
+  - key: "grounding — Technical Decisions, 'Unknown keys are reported by name': 'Host::load still reads [host] cli-config-dir as a fallback' is a claim about current code, cited only to the registry's own list."
+    outcome: waived
+    reason: "advisory and no chore: `runtime/src/host.rs`'s module docs state the fallback to the config file's `[host] cli-config-dir`, and the registry the sentence names is held to each reader's struct by its `fields_of` test"
+    decided-at: 2026-12-03T01:04:12Z
+    decided-by: rule
+  - key: "grounding — Technical Decisions, 'Unknown keys are reported by name' (stderr readers paragraph): 'the MCP server handles tool calls concurrently' has no citation."
+    outcome: waived
+    reason: "advisory and no chore: a premise about the MCP SDK's request handling, not this repository's code; the design it motivates, a process-wide record held under a `Mutex` only for the check-and-insert, is correct whether or not calls overlap, so no requirement rests on the claim"
+    decided-at: 2026-12-03T01:04:12Z
+    decided-by: rule
+  - key: "grounding — Technical Decisions, 'The runtime half is owned by 022 and 063': 'Cargo's caret requirements treat 0.y as the compatibility boundary' is an external-tool claim with no link."
+    outcome: waived
+    reason: "advisory and no chore: 022's data model (Versioning of these schemas) states the same rule with its source, the Cargo Book's Specifying Dependencies, Caret requirements; a link here would copy it"
+    decided-at: 2026-12-03T01:04:12Z
+    decided-by: rule
+  - key: "grounding — Technical Decisions, 'Unknown keys are reported by name' (stderr readers paragraph): 'eprintln! would panic on a broken pipe' has no citation beside the claim."
+    outcome: waived
+    reason: "advisory and no chore: `runtime/tests/config_unknown_keys.rs`'s `a_warning_stderr_cannot_take_does_not_fail_the_run` holds the drop against a pipe whose reader has gone, and `AGENTS.md`'s Gotchas state the panic; the sentence says why the code drops the write"
+    decided-at: 2026-12-03T01:04:12Z
+    decided-by: rule
+  - key: "rule-assessment — BE-DEPS-007: The plan changes CI configuration (.github/workflows/runtime.yml trigger paths) but commits to no automated dependency-vulnerability scan on dependency-set changes."
+    outcome: waived
+    reason: "advisory and no chore: 019's plan changes runtime.yml only to add framework/bootstrap/ductus.md to its trigger paths, so no dependency set changes; cargo audit --deny warnings runs in runtime.yml's audit job on every runtime/** change (as 024's analysis waived the same finding)"
+    decided-at: 2026-12-03T01:04:12Z
+    decided-by: rule
 ---
 
 # Analysis — 019-config-decisions
 
 ## Summary
 
-0 hard-fail, 0 blocking, 4 advisory; not blocking. 2 unexamined target(s). Dispositions: 0 fixed, 1 deferred, 4 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 7 advisory; not blocking. 1 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 7 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -133,14 +141,17 @@ section-digest:
 
 ## Advisory findings
 
-- rule-assessment — BE-DEPS-007: The plan changes CI configuration (.github/workflows/runtime.yml trigger paths) but commits to no automated dependency-vulnerability scan on dependency-set changes. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: 019's plan changes runtime.yml only to add framework/bootstrap/ductus.md to its trigger paths, so no dependency set changes; cargo audit runs in runtime.yml on every runtime/** change (as 024's analysis waived the same finding)
-- decision-reasons — Plan Trade-off 'Over MCP, stderr reaches the server log' rejects a notice list on every reader because it 'would have reopened 063, 062, 055, 030 and 067'; the reopens are the stated reason. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: the owner's 2026-10-20 decision (the scenario's Resolved Questions) chose where unknown keys are reported, and the trade-off also states the result the chosen option gives up; rewording its reason would re-decide it, which is the owner's
-- grounding — Spec intro states 'config.toml is currently a single-purpose pin file' as present fact with no citation; it is a pre-delivery description now superseded. — `specs/019-config-decisions/spec.md` — **waived**: advisory and no chore: the intro states the problem as it stood before this spec, under the spec's own note marking it historical; the fix is a rewrite of the motivation, not a citation
-- grounding — Resolved Question 'Validation rules' asserts the framework's existing posture for config.toml (no commit hook, no validate rule, summary-only enforcement) without a citation. — `specs/019-config-decisions/spec.md` — **waived**: advisory and no chore: a Resolved Question's account of the posture when it was decided; data-model.md's Schema validation section states the current posture with its sources
+- grounding — Technical Decisions, 'Unknown keys are reported by name': 'serde drops every key its struct does not name' is an external-library claim with no citation. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: the sentence goes on to name what the runtime builds on it, `runtime/src/schema/config_keys.rs`, whose module docs state the same and whose per-reader tests fail when a reader's struct reads a key the registry lacks; it is serde's derive default, which those tests exercise, and a citation of serde's documentation would copy it (decided by the rule)
+- grounding — Technical Decisions, 'Unknown keys are reported by name': 'Host::load still reads [host] cli-config-dir as a fallback' is a claim about current code, cited only to the registry's own list. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: `runtime/src/host.rs`'s module docs state the fallback to the config file's `[host] cli-config-dir`, and the registry the sentence names is held to each reader's struct by its `fields_of` test (decided by the rule)
+- grounding — Technical Decisions, 'Unknown keys are reported by name' (stderr readers paragraph): 'the MCP server handles tool calls concurrently' has no citation. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: a premise about the MCP SDK's request handling, not this repository's code; the design it motivates, a process-wide record held under a `Mutex` only for the check-and-insert, is correct whether or not calls overlap, so no requirement rests on the claim (decided by the rule)
+- grounding — Technical Decisions, 'The runtime half is owned by 022 and 063': 'Cargo's caret requirements treat 0.y as the compatibility boundary' is an external-tool claim with no link. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: 022's data model (Versioning of these schemas) states the same rule with its source, the Cargo Book's Specifying Dependencies, Caret requirements; a link here would copy it (decided by the rule)
+- grounding — Technical Decisions, 'Unknown keys are reported by name' (stderr readers paragraph): 'eprintln! would panic on a broken pipe' has no citation beside the claim. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: `runtime/tests/config_unknown_keys.rs`'s `a_warning_stderr_cannot_take_does_not_fail_the_run` holds the drop against a pipe whose reader has gone, and `AGENTS.md`'s Gotchas state the panic; the sentence says why the code drops the write (decided by the rule)
+- decision-reasons — Trade-offs, 'Over MCP, stderr reaches the server log': the reason for rejecting a notice list on every reader is that it 'would have reopened 063, 062, 055, 030 and 067 for their result contracts' (a reopen cost); the result given up is not stated. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: the owner's 2026-10-20 decision (the scenario's Resolved Questions) chose where unknown keys are reported, and the trade-off also states the result the chosen option gives up; rewording its reason would re-decide it, which is the owner's (decided by the rule)
+- rule-assessment — BE-DEPS-007: The plan changes CI configuration (.github/workflows/runtime.yml trigger paths) but commits to no automated dependency-vulnerability scan on dependency-set changes. — `specs/019-config-decisions/plan.md` — **waived**: advisory and no chore: 019's plan changes runtime.yml only to add framework/bootstrap/ductus.md to its trigger paths, so no dependency set changes; cargo audit --deny warnings runs in runtime.yml's audit job on every runtime/** change (as 024's analysis waived the same finding) (decided by the rule)
 
 ## Deferred to other specs
 
-- rule-assessment — BE-PAYLOAD-001: dashboard config.unknown-keys and the discover-rule-files/check-artifact-size unknown-key notices are returned lists with no stated maximum or lists-file bound (deferred to 022 task 32) — `specs/019-config-decisions/plan.md` — **deferred** to `specs/022-deterministic-runtime/tasks.md` task 32
+*None.*
 
 ## Contradictions
 
@@ -148,7 +159,6 @@ section-digest:
 
 ## Unexamined targets
 
-- not-a-live-claim: 1
 - root-absent: 1
 
 ## Fixed in this run
