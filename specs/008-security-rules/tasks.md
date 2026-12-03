@@ -9,6 +9,6 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 51. BE-ERR-001 flags what its Statement requires
 
-- [ ] Implement the behavior described in `scenarios/be-err-001-flags-what-its-statement-requires.md`
+- [x] Implement the behavior described in `scenarios/be-err-001-flags-what-its-statement-requires.md`
 
 - **Done when**: the scenario's described behavior is correctly implemented and tested.

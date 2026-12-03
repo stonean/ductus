@@ -4,6 +4,23 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+### Changed
+
+- **`BE-ERR-001` flags what its Statement requires (spec 008 task 51, from
+  an adopting project's 0.67.0 report).** Its Verification required
+  environment-conditional error formatting and flagged an error-handling spec
+  that does not distinguish environments, though the Statement only bars
+  internal detail from a production error response and never requires
+  verbose errors anywhere. It now requires a commitment that production error
+  responses carry no internal detail, by formatting that does not vary with
+  the environment or by environment-conditional formatting, and flags a spec
+  or plan that makes none or emits an internal-detail response in a
+  production path, a verbose mode a production request can turn on included.
+  Formatting that does not vary with the environment and carries no internal
+  detail in any environment is not flagged. The Statement and the
+  `CFG-ENV-006` hand-off are unchanged; a spec that passed before still
+  passes, so no finding is added.
+
 ## [0.67.0] — 2026-12-02
 
 A minor release with a breaking change: 1 of the 8 entries below is marked

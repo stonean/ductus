@@ -596,7 +596,7 @@ Enforceable security rules for server-side code, APIs, data persistence, and int
 
 > Production error responses MUST NOT include stack traces, file paths, database error messages, framework versions, or any internal implementation detail. Verbose errors MUST appear only in non-production environments.
 
-**Verification:** Any spec or plan that describes error handling MUST commit to environment-conditional error formatting. `/{project}:analyze` flags error-handling specs that do not distinguish environments or that emit internal-detail responses in production paths. **Not flagged:** a sensitive configuration value, alone or in a configuration object, which `configuration-cross.md` `CFG-ENV-006` owns in any error response; the internal detail around it, such as the rest of a connection string or a database driver's message, stays this rule's.
+**Verification:** Any spec or plan that describes error handling MUST commit to production error responses carrying no internal detail, whether by formatting that does not vary with the environment or by environment-conditional formatting. `/{project}:analyze` flags an error-handling spec or plan that makes no such commitment, or that emits an internal-detail response in a production path, a verbose mode a production request can turn on included. **Not flagged:** formatting that does not vary with the environment and carries no internal detail in any environment; a sensitive configuration value, alone or in a configuration object, which `configuration-cross.md` `CFG-ENV-006` owns in any error response; the internal detail around it, such as the rest of a connection string or a database driver's message, stays this rule's.
 
 **Source:** OWASP Error Handling Cheat Sheet
 
