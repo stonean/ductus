@@ -65,7 +65,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] `framework/bootstrap/ductus.md` §Project Configuration and `docs/configuration.md` say pinning makes an installer-written file code, owing a review that under `unreviewed-push = "block"` stops a push, and list `exempt-paths`, with a commented example in the installer's block
 - [ ] `framework/reference/review.md` §Window and coverage states the rule
 
-- **Done when**: 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` pass, `framework/constitution.md` stays under 50,000 bytes, and a prose-claim sweep (`scripts/stale-literals.sh`, then a search for claims that every path outside the artifacts is code) finds no stale claim; after the push, a scratch-adopter bootstrap (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change, on a subject far enough behind to cross the whole migration chain) has `check-unreviewed-code --at` the update's commit report none of its installer-written files, and an edit to a pinned hook reported
+- **Done when**: 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` pass, `framework/constitution.md` stays under 50,000 bytes, and a prose-claim sweep (`scripts/stale-literals.sh`, then a search for claims that every path outside the artifacts is code) finds no stale claim; after the push, a scratch-adopter bootstrap (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push, on a subject far enough behind to cross the whole migration chain) has `check-unreviewed-code --at` the update's commit report none of its installer-written files, and an edit to a pinned hook reported
 
 ## 18. Cross-spec back-links
 
