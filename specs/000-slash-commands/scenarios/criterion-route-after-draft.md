@@ -24,6 +24,7 @@ The direct edit is legitimate on a non-`done` spec (no back-edge is owed), so th
 - The route does not require the spec to carry an open question, and does not manufacture one to unlock a back-edge.
 - A criterion added this way lands unchecked. Marking it is `/{project}:review`'s criteria step's job, at verification time — a route that wrote it pre-checked would assert a verification that never ran.
 - On a `done` spec the route takes the owed-code back-edge, reopening the spec once `check-owed-work` reports the new criterion; or, when the input corrects a ticked criterion the owner confirms the code bears out, it corrects that criterion's text in place and reopens nothing (spec 084). It does not silently edit a `done` spec's body.
+- A criterion that replaces an existing one deletes it in the same write. The route names each existing criterion the draft would contradict, the owner says which, if any, it replaces, and the replaced criterion is never kept ticked, struck through or annotated as superseded, since `next-criterion` keeps its label retired. Each reference to that label in a live artifact is rewritten to the replacement or to what now holds; a record of the decision keeps it.
 
 ## Edge Cases
 
@@ -32,6 +33,8 @@ The direct edit is legitimate on a non-`done` spec (no back-edge is owed), so th
 - **The spec is `done`** — the route takes the `done → in-progress` back-edge for a new criterion, which spec 084 states as owed code; the second Resolved Question below settled that, and this bullet said "part of the open question" while the question was still open.
 - **A missing `## Acceptance Criteria` section** — created in template order, the way `append-question` creates a missing `## Open Questions` section, rather than refusing.
 - **The criterion describes behavior with no implementation yet** — that is the normal case on a reopened spec, and is exactly why it lands unchecked.
+- **The replaced criterion is ticked on a `done` spec** — it is deleted all the same, since its requirement no longer holds, and the spec reopens through the unticked replacement. A correction, where the code is right and only the text is wrong, is the in-place edit above instead, and keeps its label.
+- **The draft contradicts another spec's criterion** — that spec owns it, so the route names it, says to target that spec, and changes neither.
 
 ## Open Questions
 

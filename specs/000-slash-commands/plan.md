@@ -49,7 +49,7 @@ The message shape is one bullet in the constitution's §spec-lifecycle, which ev
 
 ### `/amend`'s criterion route writes with host tools, not a primitive
 
-No runtime primitive in `framework/runtime-tools.txt` appends an acceptance criterion, and none is added. The route is a classifier signal plus four steps in `framework/commands/amend.md`: a normalized-whitespace duplicate check by the host (the check the question route's preview already makes), the host appending `- [ ] {text}` to `## Acceptance Criteria` (creating the section in template order when missing), `label-criteria` for the label, and `set-status` for the `done` back-edge. The label, the counter and the status are the primitives' writes; the append is one unlabelled list item, which a primitive would only restate. A `draft` spec is refused, since `/{project}:clarify` owns criteria there (owner, 2026-11-12).
+No runtime primitive in `framework/runtime-tools.txt` appends an acceptance criterion, and none is added. The route is a classifier signal plus five steps in `framework/commands/amend.md`: a normalized-whitespace duplicate check by the host (the check the question route's preview already makes), the host appending `- [ ] {text}` to `## Acceptance Criteria` (creating the section in template order when missing) and deleting in the same edit any criterion the owner says at the approval gate it replaces, `label-criteria` for the label, the host rewriting each reference to a deleted label in the live artifacts, and `set-status` for the `done` back-edge. The label, the counter and the status are the primitives' writes; the append and the deletion are one list item each, which a primitive would only restate, and telling a reference to this spec's criterion from one to another spec's is a reading of each hit, which no primitive can make. The deletion follows §drift-prevention's Decision resolution, and the label stays retired through `next-criterion`, so nothing is kept to stop its reuse (AC16). A `draft` spec is refused, since `/{project}:clarify` owns criteria there (owner, 2026-11-12).
 
 ### `/target` names the completion gate's next step from `check-review-gate`
 
@@ -67,6 +67,7 @@ For an `in-progress` spec with no open question, `framework/commands/target.md` 
 | `framework/commands/clarify.md` | Create | Resolve open questions, advance to clarified |
 | `framework/commands/plan.md` | Create | Create plan and tasks, advance to planned |
 | `framework/commands/implement.md` | Create | Execute tasks, advance to done |
+| `framework/commands/amend.md` | Modify | The criterion route, which deletes a criterion its new one replaces and rewrites each reference to the deleted label |
 | `framework/commands/analyze.md` | Create | Audit artifacts for consistency; project-level consistency reads the installed command set by its layout-derived rows (scenario `analyze-reads-the-layout-derived-command-set`), and its generated copies follow through `scripts/gen-claude-commands.sh` |
 
 ## Trade-offs

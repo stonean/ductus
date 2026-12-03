@@ -15,7 +15,7 @@ The back-edges that keep the spec lifecycle honest (§spec-lifecycle), as `/amen
 
 - **Question route — `clarified` / `planned` / `in-progress` → `draft`**, in the same write as the new open question. The user's acceptance of the refined question at the approval gate is the consent; no separate prompt fires.
 - **Scenario route — `done` → `in-progress`.** The task the scenario appends is owed work, so the spec reopens; the task is implemented, and the spec returns to `done`.
-- **Criterion route — `done` → `in-progress`.** A new acceptance criterion lands unticked, which is owed work, so a `done` spec reopens. The criterion is appended unlabelled and the label assigned by `label-criteria`, never by hand. On a spec below `done` the criterion is recorded with no status change. Its behavior and edge cases are [000's `criterion-route-after-draft`](https://github.com/stonean/ductus/blob/main/specs/000-slash-commands/scenarios/criterion-route-after-draft.md).
+- **Criterion route — `done` → `in-progress`.** A new acceptance criterion lands unticked, which is owed work, so a `done` spec reopens. The criterion is appended unlabelled and the label assigned by `label-criteria`, never by hand, and a criterion it replaces is deleted in the same write, never kept beside it (§drift-prevention, Decision resolution). On a spec below `done` the criterion is recorded with no status change. Its behavior and edge cases are [000's `criterion-route-after-draft`](https://github.com/stonean/ductus/blob/main/specs/000-slash-commands/scenarios/criterion-route-after-draft.md).
 
 A `done` spec reopens exactly when its `tasks.md` holds an unchecked box or its `spec.md` an unticked acceptance criterion (§spec-lifecycle), so every reopen this command writes is read first from `check-owed-work`, and an edit that leaves neither, to a scenario's text, the data model or prose, leaves the spec `done`.
 
@@ -29,11 +29,11 @@ Resolve the session target as above. If it includes a `scenario` and `scenario-p
 
 ## Scope Boundaries
 
-- This command reads the target artifact, appends to its `## Open Questions` section, appends an unchecked item to its `## Acceptance Criteria` section (the criterion route, with the host's file-editing tool and no other change to the spec body), corrects a ticked criterion's text in place once the owner says the code is correct (the criterion route's step 3), or writes a new `scenarios/{slug}.md` file and appends a linked task to `tasks.md`, and — when a back-edge applies — updates the spec's frontmatter `status` field. No other artifact contents are modified. Plan files and source code are never read or written — except the files a confirmed chore fix names (see **Refine the input (scenario route)**), the one case in which this command writes outside the spec directory, and it records nothing on the spec.
+- This command reads the target artifact, appends to its `## Open Questions` section, appends an unchecked item to its `## Acceptance Criteria` section and deletes a criterion that item replaces (the criterion route, with the host's file-editing tool and no other change to the spec body but the references to the deleted criterion's label), corrects a ticked criterion's text in place once the owner says the code is correct (the criterion route's step 3), or writes a new `scenarios/{slug}.md` file and appends a linked task to `tasks.md`, and — when a back-edge applies — updates the spec's frontmatter `status` field. No other artifact contents are modified, except each reference to a deleted criterion's label, which the criterion route rewrites in whichever live artifact holds it, plan files included. Otherwise plan files and source code are never read or written, except the files a confirmed chore fix names (see **Refine the input (scenario route)**), when it records nothing on the spec.
 - Spec `status` is mutated by this command only on a back-edge (clarified+ → draft, or done → in-progress once `check-owed-work` reports owed work).
-- For the impact display, this command may read sibling specs' frontmatter (only) under `specs/` to detect dependents. It does not read sibling spec bodies.
+- For the impact display, this command may read sibling specs' frontmatter (only) under `specs/` to detect dependents. It does not read sibling spec bodies, apart from the lines a search for a deleted criterion's label finds.
 - For the re-open precondition and the reconcile pass, this command may run `git status --porcelain` scoped to the feature directory to detect uncommitted scenario/task edits, and no other git command; whether the delta reopens the spec is `check-owed-work`'s answer, read from the spec's state, never the diff. The reconcile pass additionally reads `specs/{feature}/tasks.md` to find the tasks referencing each candidate scenario, and appends a task there on confirmation; it never reads or rewrites the scenario bodies.
-- Reference: §spec-requirements, §spec-lifecycle, §scenarios, §text-first-artifacts, §bug-handling, §brownfield-inbox (Finding dispositions), §spec-phase (spec-root resolution) (constitution loaded by `/{project}:target` — do not re-read).
+- Reference: §spec-requirements, §spec-lifecycle, §drift-prevention (Decision resolution, No dead references), §scenarios, §text-first-artifacts, §bug-handling, §brownfield-inbox (Finding dispositions), §spec-phase (spec-root resolution) (constitution loaded by `/{project}:target` — do not re-read).
 
 ## Instructions
 
@@ -158,6 +158,7 @@ The goal is one testable condition `/{project}:review`'s criteria step can judge
    ```
 
    **The code is correct**: the draft is that criterion's corrected text, which **Record the input** writes in place of its text. It stays ticked, the spec owes nothing and stays `done`, and the review the spec next owes judges the corrected text. **The criterion is correct**: the code is a bug (§bug-handling): leave the criterion as it reads, and `flip` to the scenario route, whose task reopens the spec.
+4. **A criterion the draft replaces** — when the input changes a requirement rather than reporting code that disagrees with one (step 3), compare the draft with each existing criterion and name every one it would contradict. The approval gate asks whether the draft replaces one of them, or another the owner names, and the owner's answer decides. A replaced criterion is deleted when the draft is recorded: it is never kept ticked, struck through or annotated as superseded, since `next-criterion` already keeps its label from being reissued (§spec-requirements). A criterion of another spec is that spec's to replace: name it and say to target that spec.
 
 ### Refine the input (scenario route)
 
@@ -184,6 +185,8 @@ Recording as [question|scenario|criterion] — preview drafted at [`## Open Ques
 Accept this form, refine further, or `flip` to switch route?
 ```
 
+On the criterion route the preview ends with `Replaces: {label} — {its text}` for each criterion step 4 of **Refine the input (criterion route)** named, or `Replaces: none`, and the prompt asks which, if any, the draft replaces: accepting keeps the lines as shown, and a refinement may name another or none.
+
 - **Accept** → proceed to **Record the input**.
 - **Refine further** → incorporate feedback, redraft, re-present.
 - **`flip`** → switch the classification to another route (name it when more than one remains). Discard the current refined draft. Re-enter the appropriate **Refine the input** section under the new route. The flip keyword is recognized only as a standalone command at this prompt, not mid-sentence in user-provided content. **On a `done` spec, `flip` toward the question route is rejected**, so `append-question` is never called on a `done` spec. Reject with: "A `done` spec accepts only scenarios and criteria — `flip` to the question route is unavailable. Reopen the spec first (record a scenario, or reflect an on-disk delta) to raise open questions."
@@ -203,7 +206,7 @@ This display is informational only — the user's prior acceptance is the consen
 
 ### Impact display (spec target, criterion route, status = done)
 
-Display the same reopen impact as the scenario route, with the criterion in place of the scenario: the prior status qualified as §spec-lifecycle's *A `done` stop never says the request is built* says, preceded by "Not built yet: {request}."; the criterion's text; and a note that the criterion lands unchecked and the spec returns to `done` only once `/{project}:implement` verifies it. A ticked criterion corrected under step 3 of **Refine the input (criterion route)** reopens nothing, so it shows no reopen impact: display the criterion's text before and after, and that it stays ticked and the spec stays `done`.
+Display the same reopen impact as the scenario route, with the criterion in place of the scenario: the prior status qualified as §spec-lifecycle's *A `done` stop never says the request is built* says, preceded by "Not built yet: {request}."; the criterion's text; the text of any criterion it replaces, which is deleted; and a note that the criterion lands unchecked and the spec returns to `done` only once `/{project}:implement` verifies it. A ticked criterion corrected under step 3 of **Refine the input (criterion route)** reopens nothing, so it shows no reopen impact: display the criterion's text before and after, and that it stays ticked and the spec stays `done`.
 
 ### Impact display (spec target, scenario route, status = done)
 
@@ -232,10 +235,11 @@ Informational; no separate confirmation prompt.
 
 **Criterion route:** the runtime has no primitive that appends a criterion, so the host writes it (000's `plan.md` records why).
 
-1. With the host's file-editing tool, append `- [ ] {criterion}` — unchecked and with no label — as the last item of the spec's `## Acceptance Criteria` list. When the section is missing, add it in template order, before `## Applicable Rules`, else before `## Open Questions`. Change nothing else in `spec.md`.
-2. Invoke `label-criteria` against the feature, which assigns the new item its `AC{n}:` label and advances `next-criterion`. Never write the label by hand.
-3. If the spec's `status` is `done`, invoke `check-owed-work` against the feature, which reports the new criterion unticked, and on `owes: true` invoke `set-status` to flip `done → in-progress`. (For other statuses, no status mutation occurs.)
-4. Invoke `lint-markdown` on `spec.md`.
+1. With the host's file-editing tool, append `- [ ] {criterion}` — unchecked and with no label — as the last item of the spec's `## Acceptance Criteria` list. When the section is missing, add it in template order, before `## Applicable Rules`, else before `## Open Questions`. In the same edit, delete the whole list item of each criterion the approval gate's answer said the draft replaces. Change nothing else in `spec.md` but the references step 3 rewrites.
+2. Invoke `label-criteria` against the feature, which assigns the new item its `AC{n}:` label and advances `next-criterion`, never lowering it, so a deleted criterion's label is not reissued. Never write the label by hand.
+3. **Rewrite each reference to a deleted criterion's label** (§drift-prevention, *No dead references*). Search the project's live artifacts for the label with the host's search tool, read each hit to tell a reference to this spec's criterion from one to another spec's, and rewrite each reference to the replacement's label where it holds for the replacement, or otherwise to what now holds. A record of the decision, such as a Resolved Question or the commit, keeps the label. Skip this step when nothing was deleted or the deleted criterion carried no label.
+4. If the spec's `status` is `done`, invoke `check-owed-work` against the feature, which reports the new criterion unticked, and on `owes: true` invoke `set-status` to flip `done → in-progress`. (For other statuses, no status mutation occurs.)
+5. Invoke `lint-markdown` on `spec.md` and on each file step 3 rewrote.
 
 A ticked criterion the owner said the code bears out (step 3 of **Refine the input (criterion route)**) is corrected instead: with the host's file-editing tool, replace that item's text, after its `AC{n}:` label when it carries one, with the accepted draft, keeping its checkbox ticked and its label, and change nothing else; invoke `lint-markdown` on `spec.md`. No status mutation occurs: the spec owes nothing.
 
@@ -249,6 +253,7 @@ A ticked criterion the owner said the code bears out (step 3 of **Refine the inp
 | Spec | `draft` / `clarified` / `planned` / `in-progress` | scenario | Create scenario, append task, update session target. No status mutation. |
 | Spec | `clarified` / `planned` / `in-progress` | criterion | Append the unchecked criterion, label it. No status mutation. |
 | Spec | `done` | criterion | Show reopen impact, append the unchecked criterion, label it, revert `status` to `in-progress` once `check-owed-work` reports it. |
+| Spec | `clarified` / `planned` / `in-progress` / `done` | criterion, replacing an existing one | As the row for its status, deleting the replaced criterion in the same write and rewriting each reference to its label. |
 | Spec | `done` | criterion, correcting a ticked one the owner says the code bears out | Correct its text in place, keep it ticked. No status mutation: the spec owes nothing. |
 | Spec | `draft` | criterion | Not reachable: `/{project}:clarify` owns criteria on a `draft` spec. |
 | Spec | `done` | scenario | Show reopen impact, create scenario, append task, revert `status` to `in-progress` once `check-owed-work` reports the task, update session target. |
@@ -268,7 +273,7 @@ When the user is done, display the next step:
 
 - If a question was recorded on a spec: "Question recorded. Run `/{project}:clarify` to resolve it." On a spec, the status is now `draft` regardless of where it started.
 - If a question was recorded on a scenario: "Question recorded. Run `/{project}:clarify` to resolve it." The parent spec's status is unchanged.
-- If a criterion was recorded: "Criterion recorded unchecked as {label}." On a reopened spec add "The spec is `in-progress`; run `/{project}:implement` to build it and `/{project}:review` to verify it."
+- If a criterion was recorded: "Criterion recorded unchecked as {label}." When it replaced one, add "{replaced label} is deleted; references rewritten in {files}." naming each file step 3 of the criterion route's **Record the input** rewrote, or "no reference found". On a reopened spec add "The spec is `in-progress`; run `/{project}:implement` to build it and `/{project}:review` to verify it."
 - If a ticked criterion was corrected: "Criterion {label} corrected; it stays ticked, and the spec stays `done`."
 - If a scenario was recorded: "Scenario recorded at `specs/{feature}/scenarios/{slug}.md` and set as the session target. Run `/{project}:implement` to work on the new task."
 - If the input was a chore: "That's general maintenance, not a spec addition — fixed in {files}." Nothing was recorded on the spec. If the user declined the fix, say that nothing was written.
