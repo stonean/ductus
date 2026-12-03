@@ -90,11 +90,16 @@ const SECTIONS: &[Section] = &[
     // `re-reads-off`: each caller of `fix_rounds::re_reads_off` (spec 078).
     // `disabled-rule-files`: `discover-rule-files` and `dashboard` (spec 025).
     // `unreviewed-push`: `check-unreviewed-code` (spec 084).
+    // `exempt-paths`: `compute-review-scope` and `check-unreviewed-code`
+    // (spec 081, AC16).
     Section {
         name: "review",
         keys: &["tech-stack-verified", "re-reads-off", "unreviewed-push"],
         entries: false,
-        tables: &[("disabled-rule-files", &["file", "reason"])],
+        tables: &[
+            ("disabled-rule-files", &["file", "reason"]),
+            ("exempt-paths", &["path", "reason"]),
+        ],
     },
     // `/ductus` (spec 048).
     Section::keys("runtime", &["path"]),
@@ -862,7 +867,10 @@ mod tests {
         );
         assert_eq!(
             configuration_doc_mismatches(&without("- **`reason`**")),
-            ["omits [[review.disabled-rule-files]] reason"]
+            [
+                "omits [[review.disabled-rule-files]] reason",
+                "omits [[review.exempt-paths]] reason"
+            ]
         );
         assert_eq!(
             configuration_doc_mismatches(&without("- **`cli-config-dir`**")),

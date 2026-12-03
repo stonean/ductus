@@ -9,9 +9,21 @@
 //! each review record come from that commit's tree, but for the plan that gives
 //! a path of a commit no spec claims, read as that walked commit's own tree held
 //! it (spec 083, AC19); and uncommitted work no spec claims stays with the open
-//! specs' reviews (`compute_review_scope::split_changes`). Only `[review]
-//! unreviewed-push`, which says what the caller does with the report, is read
-//! from the working tree's configuration.
+//! specs' reviews (`compute_review_scope::split_changes`).
+//!
+//! What is code is each walked commit's own tree's rule
+//! (`code_rule::CommitRules`; spec 081): no path among the project's artifacts,
+//! no unpinned path the installer writes with `update` strategy (AC15), and no
+//! path a `[[review.exempt-paths]]` entry names (AC16), its `[host] project`,
+//! `[pinned] files` and entries read from that tree. The paths so left out are
+//! counted, never reported. `at`'s configuration alone halts the check when it
+//! does not parse or holds a malformed entry; an earlier commit's, under
+//! `since` too, exempts nothing. A staging spec's brought paths come with no
+//! commit, so `at`'s rule judges them.
+//!
+//! Two inputs are read from the working tree's configuration instead: `[paths]
+//! specs-root`, where the spec directories are, and `[review] unreviewed-push`,
+//! which says what the caller does with the report.
 //!
 //! A `done` spec's window starts where `compute-review-scope` would start it at
 //! that commit (`compute_review_scope::base_at`), and its share of each commit
@@ -29,6 +41,7 @@ use std::path::Path;
 use git2::{Commit, Oid, Repository, Sort, Tree};
 
 use crate::primitives::check_stuck::{TreeListings, commits_between, tree_entry_id};
+use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut, PathClass};
 use crate::primitives::commit_attribution::{Attributor, CommitClaims, SpecShare, project_share};
 use crate::primitives::compute_review_scope::{
     FoldTest, PlanEntries, ReviewEnd, WindowCommits, base_at, last_review_commit, record_at,
@@ -36,7 +49,7 @@ use crate::primitives::compute_review_scope::{
 use crate::primitives::review_subject::ReviewSubject;
 use crate::primitives::{
     FeatureForm, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE, Result, blob_text,
-    frontmatter_status, is_project_artifact, read_text,
+    frontmatter_status, read_text,
 };
 use crate::schema::primitives::{
     CheckUnreviewedCodeArgs, CheckUnreviewedCodeResult, ListsForm, UnreviewedCodeCounts,
@@ -188,6 +201,9 @@ pub(crate) struct UnclaimedCode {
     pub(crate) code_commits: usize,
     /// The walk's commit counts.
     pub(crate) commits: WindowCommits,
+    /// The paths such commits changed that each one's own tree's rule left out
+    /// (spec 081, AC15 and AC16).
+    pub(crate) left_out: LeftOut,
 }
 
 /// The code no spec claims that the commits after `start`, up to `at`, changed.
@@ -195,10 +211,12 @@ pub(crate) struct UnclaimedCode {
 /// A commit belongs to the project by [`project_share`], the rule a review's
 /// scope leaves it out of an open spec by. The specs that may claim one by its
 /// subject or a directory are those `at`'s tree holds, and a plan gives a path
-/// as the walked commit's own tree holds it (spec 083, AC19). Code is every
-/// path that is not one of the project's artifacts (`is_project_artifact`), so
-/// the record itself is never among them. A path `at`'s tree no longer holds
-/// has nothing to read, and is set apart in `deleted`.
+/// as the walked commit's own tree holds it (spec 083, AC19). Code is what the
+/// walked commit's own tree's rule calls code ([`CommitRules`]): no path among
+/// the project's artifacts, so the record itself is never among them, and no
+/// unpinned path the installer writes or path an exempt entry names, which are
+/// noted in `left_out` (spec 081). A path `at`'s tree no longer holds has
+/// nothing to read, and is set apart in `deleted`.
 ///
 /// # Errors
 ///
@@ -210,6 +228,7 @@ pub(crate) fn unclaimed_code(
     specs_root: &str,
     start: Oid,
     at: &Commit<'_>,
+    rules: &CommitRules<'_>,
 ) -> Result<UnclaimedCode> {
     let repository = &project.repository;
     let tree = at.tree()?;
@@ -227,11 +246,12 @@ pub(crate) fn unclaimed_code(
         commits: WindowCommits::of(&commits),
         ..UnclaimedCode::default()
     };
-    for (_, claims) in commits {
+    for (oid, claims) in commits {
+        let rule = rules.of(&repository.find_commit(oid)?.tree()?)?;
         let changed: Vec<String> = project_share(claims)
             .0
             .into_iter()
-            .filter(|path| !is_project_artifact(path, specs_root))
+            .filter(|path| code.left_out.keeps(&rule, path, specs_root))
             .collect();
         code.code_commits += usize::from(!changed.is_empty());
         for path in changed {
@@ -267,6 +287,8 @@ pub(crate) struct ProjectScope {
     pub(crate) code_commits: usize,
     /// The window's commit counts.
     pub(crate) commits: WindowCommits,
+    /// The paths the window's commits left out by their own trees' rules.
+    pub(crate) left_out: LeftOut,
 }
 
 /// The scope of a project review at `HEAD`: the window [`project_window`]
@@ -278,12 +300,16 @@ pub(crate) struct ProjectScope {
 /// `HEAD` leaves open or left unread, is held in scope wherever the window
 /// starts, as a spec's is (spec 079), while `HEAD`'s tree still holds the path.
 ///
+/// Each commit's paths are judged by its own tree's rule, and `HEAD`'s
+/// configuration, where the scope ends, is read strictly, so a malformed one
+/// halts while an earlier commit's exempts nothing (spec 081).
+///
 /// # Errors
 ///
 /// [`PrimitiveError::Git`] for a project no work tree contains, a `since`
 /// naming no commit, or any libgit2 failure, and whatever loading the project's
-/// configuration returns. A window that cannot be placed is the `Err` of the
-/// inner result.
+/// configuration, or `HEAD`'s ([`CodeRule::at_tree`]), returns. A window that
+/// cannot be placed is the `Err` of the inner result.
 pub(crate) fn project_scope(
     repo: &Path,
     since: Option<&str>,
@@ -291,7 +317,9 @@ pub(crate) fn project_scope(
     let specs_root = paths::Paths::load(repo)?.specs_root;
     let project = ProjectRepository::discover(repo)?;
     let head = project.repository.head()?.peel_to_commit()?;
-    project_scope_at(&project, repo, &specs_root, &head, since)
+    CodeRule::at_tree(&project, repo, &head.tree()?)?;
+    let rules = CommitRules::new(&project, repo);
+    project_scope_at(&project, repo, &specs_root, &head, since, &rules)
 }
 
 /// [`project_scope`] as the commit `at` holds it, for `check-unreviewed-code`,
@@ -302,6 +330,7 @@ fn project_scope_at(
     specs_root: &str,
     head: &Commit<'_>,
     since: Option<&str>,
+    rules: &CommitRules<'_>,
 ) -> Result<std::result::Result<ProjectScope, NotPlaced>> {
     let repository = &project.repository;
     let window = match since {
@@ -317,7 +346,7 @@ fn project_scope_at(
             Err(not_placed) => return Ok(Err(not_placed)),
         },
     };
-    let code = unclaimed_code(project, repo, specs_root, window.start, head)?;
+    let code = unclaimed_code(project, repo, specs_root, window.start, head, rules)?;
     let tree = head.tree()?;
     let record = project.to_git(&ReviewSubject::Project.record_rel(specs_root));
     let at_head = record_at(repository, &tree, &record)?;
@@ -340,6 +369,7 @@ fn project_scope_at(
         deleted: code.deleted,
         code_commits: code.code_commits,
         commits: code.commits,
+        left_out: code.left_out,
     }))
 }
 
@@ -412,6 +442,9 @@ pub struct Checked {
     pub not_examined: Vec<UnreviewedNotExamined>,
     /// The subjects examined.
     pub examined: usize,
+    /// The paths the subjects' windows changed that the check left out of the
+    /// code it reports (spec 081, AC15 and AC16).
+    pub left_out: LeftOut,
 }
 
 impl Checked {
@@ -441,6 +474,25 @@ impl Checked {
         self.unclaimed
             .as_ref()
             .map_or(0, |code| code.paths.len() + code.deleted.len())
+    }
+
+    /// Forget from `left_out` each path reported: one some commit left out and
+    /// another made code is reported, never left out.
+    fn forget_reported(&mut self) {
+        let reported: BTreeSet<&str> = self
+            .done_specs
+            .iter()
+            .flat_map(|spec| spec.paths.iter().chain(&spec.deleted))
+            .chain(
+                self.unclaimed
+                    .iter()
+                    .flat_map(|code| code.paths.iter().chain(&code.deleted)),
+            )
+            .map(String::as_str)
+            .collect();
+        let mut left_out = std::mem::take(&mut self.left_out);
+        left_out.forget(|path| reported.contains(path));
+        self.left_out = left_out;
     }
 }
 
@@ -536,8 +588,16 @@ pub fn compute(args: &CheckUnreviewedCodeArgs, repo: &Path) -> Result<Unreviewed
     let at = repository
         .revparse_single(args.at.as_deref().unwrap_or("HEAD"))?
         .peel_to_commit()?;
+    // `at`'s configuration alone halts the check; every walked commit's,
+    // under `since` too, is read leniently (spec 081).
+    let end = CodeRule::at_tree(&project, repo, &at.tree()?)?;
+    let rules = CommitRules::new(&project, repo);
     let mut memo = ClaimsMemo::default();
-    let checked = check_at(&project, repo, &specs_root, &at, &mut memo)?;
+    let ends = Ends {
+        end: &end,
+        rules: &rules,
+    };
+    let checked = check_at(&project, repo, &specs_root, &at, ends, &mut memo)?;
     let since = match &args.since {
         None => None,
         Some(reference) => {
@@ -552,7 +612,12 @@ pub fn compute(args: &CheckUnreviewedCodeArgs, repo: &Path) -> Result<Unreviewed
                 let state = if commit.id() == at.id() {
                     checked.state()
                 } else {
-                    check_at(&project, repo, &specs_root, &commit, &mut memo)?.state()
+                    let end = rules.of(&commit.tree()?)?;
+                    let ends = Ends {
+                        end: &end,
+                        rules: &rules,
+                    };
+                    check_at(&project, repo, &specs_root, &commit, ends, &mut memo)?.state()
                 };
                 count.walked += 1;
                 count.reporting += usize::from(state == UnreviewedState::Found);
@@ -569,18 +634,21 @@ pub fn compute(args: &CheckUnreviewedCodeArgs, repo: &Path) -> Result<Unreviewed
     })
 }
 
-/// Hold `found` to the read size: past it `done-specs`, `unclaimed` and
-/// `not-examined` go to the file the result names, with their counts inline.
+/// Hold `found` to the read size: past it `done-specs`, `unclaimed`,
+/// `not-examined` and `exempt-paths` go to the file the result names, with
+/// their counts inline.
 ///
 /// # Errors
 ///
 /// Those `bounded_lists::place` returns.
 pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult> {
     let checked = found.checked;
+    let exempt_paths = checked.left_out.exempt_counts();
     let lists = serde_json::json!({
         "done-specs": checked.done_specs,
         "unclaimed": checked.unclaimed,
         "not-examined": checked.not_examined,
+        "exempt-paths": exempt_paths,
     });
     let mut result = CheckUnreviewedCodeResult {
         at: found.at,
@@ -591,6 +659,9 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
         not_examined_count: checked.not_examined.len(),
         examined_count: checked.examined,
         reported_path_count: checked.reported_paths(),
+        installed_path_count: checked.left_out.installed.len(),
+        exempt_paths_count: exempt_paths.len(),
+        exempt_paths: Some(exempt_paths),
         done_specs: Some(checked.done_specs),
         unclaimed: checked.unclaimed,
         not_examined: Some(checked.not_examined),
@@ -604,6 +675,7 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
         result.done_specs = None;
         result.unclaimed = None;
         result.not_examined = None;
+        result.exempt_paths = None;
         result.form = ListsForm::File;
         result.lists_file = Some(file);
     }
@@ -670,12 +742,22 @@ struct TreeSpec {
     plan: PlanEntries,
 }
 
+/// The rule of the commit a check ends at, and the walked commits' rules.
+#[derive(Clone, Copy)]
+struct Ends<'a> {
+    /// The rule of the commit the check runs at, which a staging spec's brought
+    /// paths are judged by, since they come with no commit.
+    end: &'a CodeRule,
+    rules: &'a CommitRules<'a>,
+}
+
 /// Run the check at the commit `at`.
 fn check_at(
     project: &ProjectRepository,
     repo: &Path,
     specs_root: &str,
     at: &Commit<'_>,
+    ends: Ends<'_>,
     memo: &mut ClaimsMemo,
 ) -> Result<Checked> {
     let repository = &project.repository;
@@ -698,7 +780,10 @@ fn check_at(
         .iter()
         .map(|spec| SpecShare::new(&attributor, &spec.form, &spec.directory, &spec.plan))
         .collect();
-    let mut checked = Checked::default();
+    let mut checked = Checked {
+        left_out: LeftOut::ordered_by(ends.end),
+        ..Checked::default()
+    };
     let subject = DoneSubject {
         project,
         specs_root,
@@ -706,6 +791,7 @@ fn check_at(
         at,
         tree: &tree,
         specs: &specs,
+        ends,
     };
     for (index, spec) in specs.iter().enumerate() {
         match spec.status.as_deref() {
@@ -721,7 +807,7 @@ fn check_at(
                 continue;
             }
         }
-        match subject.code(index, &mut shares, memo)? {
+        match subject.code(index, &mut shares, memo, &mut checked.left_out)? {
             Ok(found) => {
                 checked.examined += 1;
                 checked.done_specs.extend(found);
@@ -741,12 +827,13 @@ fn check_at(
             ReviewSubject::Project.record_rel(specs_root)
         ))
     } else {
-        project_scope_at(project, repo, specs_root, at, None)?
+        project_scope_at(project, repo, specs_root, at, None, ends.rules)?
             .map_err(|not_placed| not_placed.reason(specs_root))
     };
     match placed {
         Ok(scope) => {
             checked.examined += 1;
+            checked.left_out.join(scope.left_out);
             if !scope.scope.is_empty() || !scope.deleted.is_empty() {
                 checked.unclaimed = Some(UnreviewedUnclaimed {
                     window_start: scope.diff_base,
@@ -761,6 +848,7 @@ fn check_at(
             reason,
         }),
     }
+    checked.forget_reported();
     Ok(checked)
 }
 
@@ -772,6 +860,7 @@ struct DoneSubject<'a> {
     at: &'a Commit<'a>,
     tree: &'a Tree<'a>,
     specs: &'a [TreeSpec],
+    ends: Ends<'a>,
 }
 
 /// Why a `done` spec whose history is cut was not examined.
@@ -831,6 +920,7 @@ impl DoneSubject<'_> {
         index: usize,
         shares: &mut [SpecShare<'_>],
         memo: &mut ClaimsMemo,
+        left_out: &mut LeftOut,
     ) -> Result<std::result::Result<Option<UnreviewedDoneSpec>, String>> {
         let repository = &self.project.repository;
         let spec = &self.specs[index];
@@ -877,12 +967,13 @@ impl DoneSubject<'_> {
                     in_hand.extend(share.split(claims.clone())?.0);
                 }
             }
+            let rule = self.ends.rules.of(&commit.tree()?)?;
             let own: Vec<String> = shares[index]
                 .split(claims)?
                 .0
                 .into_iter()
-                .filter(|path| !is_project_artifact(path, self.specs_root))
                 .filter(|path| !in_hand.contains(path))
+                .filter(|path| left_out.keeps(&rule, path, self.specs_root))
                 .collect();
             if !own.is_empty() {
                 giving.insert(oid);
@@ -890,15 +981,26 @@ impl DoneSubject<'_> {
             changed.extend(own);
         }
         let in_tree = |path: &str| holds(self.project, self.tree, path);
-        // Code alone, so a staging commit that brought only artifacts gives
-        // the spec no path and is not counted among the commits that did.
-        let code_in_tree =
-            |path: &str| !is_project_artifact(path, self.specs_root) && in_tree(path);
+        // Code alone, so a staging commit that brought only artifacts, or only
+        // paths the rule leaves out, gives the spec no path and is not counted
+        // among the commits that did. The paths come with no commit of their
+        // own, so the rule is the one of the commit the check runs at.
+        let end = self.ends.end;
+        let class = |path: &str| end.classify(path, self.specs_root);
+        let code_in_tree = |path: &str| class(path) == PathClass::Code && in_tree(path);
         let (brought, bringing) = match fold.brought(self.at.id(), &code_in_tree, &folded) {
             Ok(brought) => brought,
             Err(PrimitiveError::ShallowHistory { .. }) => return Ok(Err(SHALLOW.into())),
             Err(error) => return Err(error),
         };
+        if !folded.is_empty() {
+            let left_in_tree = |path: &str| {
+                matches!(class(path), PathClass::Installed | PathClass::Exempt(_)) && in_tree(path)
+            };
+            for path in fold.brought(self.at.id(), &left_in_tree, &folded)?.0 {
+                left_out.keeps(end, &path, self.specs_root);
+            }
+        }
         changed.extend(brought);
         giving.extend(bringing);
         if changed.is_empty() {
@@ -922,7 +1024,7 @@ mod tests {
     use super::*;
     use crate::primitives::git_fixture::{commit_all, subdirectory_project, write};
     use crate::primitives::write_review;
-    use crate::schema::primitives::{ReviewFinding, SeedOutcome, WriteReviewArgs};
+    use crate::schema::primitives::{ExemptPathCount, ReviewFinding, SeedOutcome, WriteReviewArgs};
     use crate::schema::severity::ReviewSeverity;
 
     /// A project with spec 001 on disk and in history.
@@ -2589,6 +2691,7 @@ mod tests {
             result.done_specs.is_none()
                 && result.unclaimed.is_none()
                 && result.not_examined.is_none()
+                && result.exempt_paths.is_none()
         );
         assert_eq!(result.state, UnreviewedState::NotExamined);
         assert_eq!(
@@ -2611,9 +2714,280 @@ mod tests {
         let mut counted =
             crate::primitives::bounded_lists::counted_lists(PRIMITIVE, shown.as_object().unwrap());
         counted.sort();
-        assert_eq!(counted, ["done-specs", "not-examined", "unclaimed"]);
+        assert_eq!(
+            counted,
+            ["done-specs", "exempt-paths", "not-examined", "unclaimed"]
+        );
         for list in counted {
             assert!(lists.get(&list).is_some(), "{list}");
         }
+    }
+
+    // -- spec 081, AC15 and AC16: what each commit's rule leaves out ------
+
+    /// A configuration naming the project `acme`, with `rest` after it.
+    fn configure(root: &Path, repository: &Repository, rest: &str, subject: &str) -> Oid {
+        put(
+            root,
+            repository,
+            ".ductus/config.toml",
+            &format!("[host]\nproject = \"acme\"\n{rest}"),
+            subject,
+        )
+    }
+
+    const GENERATED: &str = "[[review.exempt-paths]]\npath = \"src/generated/\"\nreason = \"generated by the build, never hand-edited\"\n";
+
+    fn delete(root: &Path, repository: &Repository, file: &str, subject: &str) -> Oid {
+        std::fs::remove_file(root.join(file)).unwrap();
+        commit_all(repository, subject)
+    }
+
+    #[test]
+    fn an_unpinned_installer_path_is_no_code_and_a_pinned_one_or_a_merge_destination_is() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(
+            root,
+            &repository,
+            "[pinned]\nfiles = [\".githooks/ductus-pre-push\"]\n",
+            "chore: configure",
+        );
+        install(root, &repository);
+        change(
+            root,
+            &repository,
+            ".githooks/ductus-pre-commit",
+            "chore: update",
+        );
+        change(
+            root,
+            &repository,
+            ".claude/commands/acme/review.md",
+            "chore: update",
+        );
+        change(
+            root,
+            &repository,
+            ".githooks/ductus-pre-push",
+            "chore: a pinned hook edited",
+        );
+        change(root, &repository, ".mcp.json", "chore: a merge destination");
+        let found = check(root);
+        assert_eq!(
+            found.unclaimed.as_ref().map(|code| code.paths.clone()),
+            Some(strings(&[".githooks/ductus-pre-push", ".mcp.json"]))
+        );
+        assert_eq!(
+            found.left_out.installed,
+            [
+                ".claude/commands/acme/review.md",
+                ".githooks/ductus-pre-commit"
+            ]
+            .map(String::from)
+            .into()
+        );
+        let result = run(&CheckUnreviewedCodeArgs::default(), root).unwrap();
+        assert_eq!(
+            (result.installed_path_count, result.exempt_paths_count),
+            (2, 0)
+        );
+    }
+
+    #[test]
+    fn a_pin_added_after_a_commit_leaves_that_commits_path_no_code() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(root, &repository, "", "chore: configure");
+        install(root, &repository);
+        change(
+            root,
+            &repository,
+            ".githooks/ductus-pre-commit",
+            "chore: update",
+        );
+        configure(
+            root,
+            &repository,
+            "[pinned]\nfiles = [\".githooks/ductus-pre-commit\"]\n",
+            "chore: pin the hook",
+        );
+        assert_eq!(check(root).state(), UnreviewedState::None);
+        change(
+            root,
+            &repository,
+            ".githooks/ductus-pre-commit",
+            "chore: a hand edit",
+        );
+        assert_eq!(
+            check(root).unclaimed.map(|code| code.paths),
+            Some(strings(&[".githooks/ductus-pre-commit"]))
+        );
+    }
+
+    #[test]
+    fn an_entry_leaves_out_what_it_names_and_reaches_no_commit_before_its_own() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(root, &repository, "", "chore: configure");
+        install(root, &repository);
+        change(
+            root,
+            &repository,
+            "src/generated/old.rs",
+            "chore: before the entry",
+        );
+        configure(root, &repository, GENERATED, "chore: exempt generated code");
+        change(
+            root,
+            &repository,
+            "src/generated/new.rs",
+            "chore: generated",
+        );
+        change(root, &repository, "src/b.rs", "chore: written by hand");
+        // Exempt in this commit, code in the one before the entry: reported, so
+        // never counted as left out.
+        change(
+            root,
+            &repository,
+            "src/generated/old.rs",
+            "chore: regenerated",
+        );
+        let found = check(root);
+        assert_eq!(
+            found.unclaimed.as_ref().map(|code| code.paths.clone()),
+            Some(strings(&["src/b.rs", "src/generated/old.rs"]))
+        );
+        let result = run(&CheckUnreviewedCodeArgs::default(), root).unwrap();
+        assert_eq!(
+            result.exempt_paths,
+            Some(vec![ExemptPathCount {
+                path: "src/generated/".into(),
+                count: 1,
+            }])
+        );
+        assert_eq!(result.exempt_paths_count, 1);
+    }
+
+    #[test]
+    fn a_malformed_entry_at_the_end_halts_and_an_earlier_one_exempts_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        let malformed = "[[review.exempt-paths]]\npath = \"src/generated/\"\nreason = \"short\"\n";
+        let first = configure(root, &repository, malformed, "chore: a short reason");
+        install(root, &repository);
+        let broken = change(root, &repository, "src/generated/a.rs", "chore: generated");
+        let halted = compute(&CheckUnreviewedCodeArgs::default(), root).unwrap_err();
+        assert!(
+            matches!(halted, PrimitiveError::InvalidExemptPath { index: 0, .. }),
+            "{halted}"
+        );
+        configure(root, &repository, GENERATED, "chore: the reason fixed");
+        change(root, &repository, "src/generated/b.rs", "chore: generated");
+        assert_eq!(
+            check(root).unclaimed.map(|code| code.paths),
+            Some(strings(&["src/generated/a.rs"]))
+        );
+        assert!(
+            compute(
+                &CheckUnreviewedCodeArgs {
+                    at: Some(broken.to_string()),
+                    since: None,
+                },
+                root
+            )
+            .is_err()
+        );
+        let since = compute(
+            &CheckUnreviewedCodeArgs {
+                at: None,
+                since: Some(first.to_string()),
+            },
+            root,
+        )
+        .unwrap();
+        assert!(since.since.is_some_and(|count| count.walked > 2));
+    }
+
+    #[test]
+    fn a_pi_prompts_deletion_in_the_projects_namespace_is_left_out() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(root, &repository, "", "chore: configure");
+        write(&root.join(".pi/prompts/acme-retired.md"), "retired\n");
+        write(&root.join(".pi/prompts/mine.md"), "mine\n");
+        commit_all(&repository, "chore: prompts");
+        install(root, &repository);
+        delete(
+            root,
+            &repository,
+            ".pi/prompts/acme-retired.md",
+            "chore: update",
+        );
+        delete(
+            root,
+            &repository,
+            ".pi/prompts/mine.md",
+            "chore: my own prompt removed",
+        );
+        let found = check(root);
+        assert_eq!(
+            found.unclaimed.map(|code| code.deleted),
+            Some(strings(&[".pi/prompts/mine.md"]))
+        );
+        assert_eq!(
+            found.left_out.installed,
+            [".pi/prompts/acme-retired.md".to_owned()].into()
+        );
+    }
+
+    /// A `done` spec's share is judged as the unclaimed code is: by each giving
+    /// commit's own tree's rule, so an entry reaches no commit before its own.
+    #[test]
+    fn a_done_specs_share_is_judged_by_each_commits_own_rule() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(root, &repository, "", "chore: configure");
+        install(root, &repository);
+        a_done_spec(root, &repository);
+        change(
+            root,
+            &repository,
+            "src/generated/old.rs",
+            "fix(002): before the entry",
+        );
+        change(
+            root,
+            &repository,
+            ".claude/commands/acme/x.md",
+            "fix(002): a command copy",
+        );
+        configure(root, &repository, GENERATED, "chore: exempt generated code");
+        change(
+            root,
+            &repository,
+            "src/generated/new.rs",
+            "fix(002): generated",
+        );
+        let found = check(root);
+        assert_eq!(
+            found
+                .done_specs
+                .iter()
+                .map(|spec| spec.paths.clone())
+                .collect::<Vec<_>>(),
+            [strings(&["src/generated/old.rs"])]
+        );
+        assert_eq!(
+            found.left_out.installed,
+            [".claude/commands/acme/x.md".to_owned()].into()
+        );
+        assert_eq!(found.left_out.exempt_counts().len(), 1);
     }
 }

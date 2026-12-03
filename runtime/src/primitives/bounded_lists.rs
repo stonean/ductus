@@ -76,6 +76,8 @@ const IRREGULAR_COUNTS: &[(&str, &str, Option<&str>)] = &[
     ("check-owed-work", "examined-count", None),
     ("check-unreviewed-code", "examined-count", None),
     ("check-unreviewed-code", "reported-path-count", None),
+    ("check-unreviewed-code", "installed-path-count", None),
+    ("compute-review-scope", "installed-path-count", None),
     (
         "check-unreviewed-code",
         "unclaimed-path-count",

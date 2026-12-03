@@ -1419,6 +1419,19 @@ pub struct ComputeReviewScopeResult {
     pub deleted_count: usize,
     /// Entries in `excluded`, in either form.
     pub excluded_count: usize,
+    /// The changed paths the scope left out, into `excluded`, because the
+    /// installer writes them with `update` strategy and `[pinned] files` does
+    /// not list them, each commit's judged by its own tree's configuration and
+    /// an uncommitted one by the working tree's (spec 081, AC15). Each is
+    /// counted once.
+    pub installed_path_count: usize,
+    /// Each `[[review.exempt-paths]]` entry that left such a path out, with how
+    /// many (spec 081, AC16): the working tree's entries in file order, then any
+    /// only a walked commit's held. Absent in the file form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exempt_paths: Option<Vec<ExemptPathCount>>,
+    /// Entries in `exempt-paths`, in either form.
+    pub exempt_paths_count: usize,
     /// How many commits the window's walk examined, in either form (spec 083).
     /// Absent when there is no window to walk: an empty `diff-base`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1479,7 +1492,8 @@ pub struct ComputeReviewScopeResult {
     pub excluded: Option<Vec<String>>,
     /// In the file form, the file holding the lists whole, from the project
     /// root: a JSON object with `diff-base`, `scope`, `modified-since`,
-    /// `plan-affected`, `deleted`, `excluded` and `criteria-owing`, one entry per line.
+    /// `plan-affected`, `deleted`, `excluded`, `criteria-owing` and
+    /// `exempt-paths`, one entry per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
 }
@@ -7383,6 +7397,18 @@ pub struct UnreviewedNotExamined {
     pub reason: String,
 }
 
+/// A `[[review.exempt-paths]]` entry and the paths it left out of a result
+/// (spec 081, AC16).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub struct ExemptPathCount {
+    /// The entry's `path`, as written.
+    pub path: String,
+    /// The paths it left out, each counted once, by the first entry in file
+    /// order that names it.
+    pub count: usize,
+}
+
 /// Result of `check-unreviewed-code`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -7415,6 +7441,18 @@ pub struct CheckUnreviewedCodeResult {
     pub examined_count: usize,
     /// Every path reported, `deleted` ones among them, over all subjects.
     pub reported_path_count: usize,
+    /// The paths a subject's window changed that the check left out of the code
+    /// it reports because the installer writes them with `update` strategy and
+    /// `[pinned] files` does not list them, each commit's judged by its own
+    /// tree's configuration (spec 081, AC15). Each is counted once.
+    pub installed_path_count: usize,
+    /// Each `[[review.exempt-paths]]` entry that left such a path out, with how
+    /// many (spec 081, AC16): the entries of `at`'s configuration in file
+    /// order, then any only an earlier commit's held. Absent in the file form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exempt_paths: Option<Vec<ExemptPathCount>>,
+    /// Entries in `exempt-paths`, in either form.
+    pub exempt_paths_count: usize,
     /// With `since`: the first-parent commits walked, from `at` back to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commits_walked: Option<usize>,
@@ -7425,8 +7463,9 @@ pub struct CheckUnreviewedCodeResult {
     /// `commits-reporting` does not count.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commits_not_examined: Option<usize>,
-    /// Where `done-specs`, `unclaimed` and `not-examined` are: in this result,
-    /// or past `[artifacts] read-size-bytes` in the file `lists-file` names.
+    /// Where `done-specs`, `unclaimed`, `not-examined` and `exempt-paths` are:
+    /// in this result, or past `[artifacts] read-size-bytes` in the file
+    /// `lists-file` names.
     #[serde(default)]
     pub form: ListsForm,
     /// In the file form, the file holding them whole, from the project root: a

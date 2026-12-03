@@ -117,8 +117,8 @@ MUTATIONS = [
     (
         'M15 an artifact is code no spec claims',
         'src/primitives/check_unreviewed_code.rs',
-        '        .filter(|path| !is_project_artifact(path, specs_root))\n',
-        '',
+        '            .filter(|path| code.left_out.keeps(&rule, path, specs_root))\n',
+        '            .filter(|path| !code.left_out.leaves_out(&rule, path, specs_root))\n',
         'check_unreviewed_code::tests::the_scope_holds_only_committed_code_no_spec_claims',
     ),
     (

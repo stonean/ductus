@@ -37,6 +37,7 @@ use crate::primitives::check_stuck::{
     feature_entry_in_tree, feature_file_in_tree, find_done_commit, find_in_progress_commit_at,
     history_of, leaves_done, reopening_is_open, spec_root_listing,
 };
+use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut, PathClass};
 use crate::primitives::commit_attribution::{Attributor, CommitClaims, SpecShare};
 use crate::primitives::spec_ownership::{self, Ownership};
 use crate::primitives::{
@@ -61,6 +62,7 @@ use crate::schema::primitives::{
 pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewScopeResult> {
     let scope = compute(args, repo)?;
     let excluded: Vec<String> = scope.excluded.iter().cloned().collect();
+    let exempt_paths = scope.left_out.exempt_counts();
     let mut result = ComputeReviewScopeResult {
         diff_base: scope.diff_base.clone(),
         base_source: scope.base_source,
@@ -73,6 +75,9 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         plan_affected_count: scope.plan_affected.len(),
         deleted_count: scope.deleted.len(),
         excluded_count: excluded.len(),
+        installed_path_count: scope.left_out.installed.len(),
+        exempt_paths_count: exempt_paths.len(),
+        exempt_paths: Some(exempt_paths.clone()),
         commits_examined: scope.commits.map(|commits| commits.examined),
         commits_unclaimed: scope.commits.map(|commits| commits.unclaimed),
         ownership: scope.ownership,
@@ -94,6 +99,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         "deleted": scope.deleted,
         "excluded": excluded,
         "criteria-owing": scope.criteria_owing,
+        "exempt-paths": exempt_paths,
     });
     if let Some(file) =
         super::bounded_lists::place(repo, "compute-review-scope", &args.feature, &result, &lists)?
@@ -105,6 +111,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         result.deleted = None;
         result.excluded = None;
         result.criteria_owing = Vec::new();
+        result.exempt_paths = None;
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -145,6 +152,10 @@ pub(crate) struct ReviewScope {
     pub(crate) ownership: Option<OwnershipState>,
     /// See [`ComputeReviewScopeResult::ownership_reason`].
     pub(crate) ownership_reason: Option<String>,
+    /// The changed paths the scope left out by AC15 and AC16 (spec 081), which
+    /// [`ComputeReviewScopeResult::installed_path_count`] and
+    /// [`ComputeReviewScopeResult::exempt_paths`] count.
+    pub(crate) left_out: LeftOut,
 }
 
 /// How many commits a window's walk examined, and how many of them no spec
@@ -200,6 +211,10 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     // project in a subdirectory found no transition and reviewed nothing.
     let project = ProjectRepository::discover(repo)?;
     let repository = &project.repository;
+    // The working tree is where this primitive ends, so its configuration alone
+    // halts it; each walked commit's is read leniently (spec 081).
+    let working = CodeRule::working_tree(repo)?;
+    let rules = CommitRules::new(&project, repo);
     let record_rel = format!(
         "{}/{}/{REVIEW_RECORD_FILE}",
         layout.specs_root, args.feature
@@ -241,15 +256,15 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
         (&layout, &args.feature),
         &diff_base,
         &plan_affected,
+        &rules,
     )?;
 
-    let (mut scope, mut excluded) =
-        split_changes(&modified_since, &deleted, &window, &uncommitted, &elsewhere);
-
-    for path in &window.folded_in {
-        excluded.remove(path);
-        scope.insert(path.clone());
-    }
+    let (mut scope, mut excluded, mut left_out, not_its_own) = divide(
+        &layout.specs_root,
+        (&modified_since, &deleted),
+        (&window, &uncommitted, &elsewhere),
+        &working,
+    );
 
     // A spec's first review reads what belongs to it beyond the window, and a later one
     // only what changed. The record at `HEAD` decides, so a run's own uncommitted record
@@ -265,6 +280,7 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
             (&layout.specs_root, &args.feature),
             (&plan_affected, &deleted),
             (&mut scope, &mut excluded),
+            (&working, &mut left_out),
         ))
     } else {
         None
@@ -275,19 +291,17 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     // the window starts at hands on, which a later run passed over need not list again.
     // A path either names that is gone, or that leaves the project, has nothing to read.
     let rel_dir = format!("{}/{}", layout.specs_root, args.feature);
-    let at_head = record_at(repository, &head_tree, &project.to_git(&record_rel))?;
-    let changed_contracts = contracts_against_digest(at_head.as_ref(), repo, &rel_dir);
-    let (mut left_open, mut unread) = at_head.map_or_else(Default::default, |record| {
-        (record.open_findings, record.unread.unwrap_or_default())
-    });
-    add_new(&mut left_open, carried.open_findings);
-    add_new(&mut unread, carried.unread);
-    let held = left_open.iter().chain(&changed_contracts);
-    hold_in_scope(held, repo, &mut scope, &mut excluded);
+    let (left_open, unread) = records_hand_on(
+        &project,
+        repo,
+        (&head_tree, &record_rel, &rel_dir),
+        carried,
+        (&mut scope, &mut excluded),
+    )?;
 
     let owed_by = paths_owing_a_review(
         &layout.specs_root,
-        (&scope, &deleted, &elsewhere),
+        (&scope, &deleted, &not_its_own),
         &window,
         &uncommitted,
         left_open,
@@ -303,6 +317,8 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     let criteria_owing = super::criterion_verdicts::owing_in(repo, &rel_dir, record.as_present())?;
     let review_owed = owes_a_review(run, &owed_by, &criteria_owing);
     let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, &owed_by));
+    // A path the record leaves open or unread was held in scope: it is read, not left out.
+    left_out.forget(|path| scope.contains(path));
 
     Ok(ReviewScope {
         diff_base,
@@ -320,7 +336,121 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
         commits: window.commits,
         ownership: ownership.as_ref().map(|(state, _)| *state),
         ownership_reason: ownership.and_then(|(_, reason)| reason),
+        left_out,
     })
+}
+
+/// What the records hand a review, wherever its window starts (spec 079): each path the
+/// record at `HEAD` leaves open, with what the record the window starts at, `carried`,
+/// hands on, and each contract the `HEAD` record's digest says changed, held in scope;
+/// and the entries either left unread, which join the scope after the owed rule. Returns
+/// the paths left open and the entries left unread.
+///
+/// # Errors
+///
+/// [`PrimitiveError::Git`] when the record at `HEAD` cannot be read.
+fn records_hand_on(
+    project: &ProjectRepository,
+    repo: &Path,
+    (head_tree, record_rel, rel_dir): (&Tree<'_>, &str, &str),
+    carried: Carried,
+    (scope, excluded): (&mut BTreeSet<String>, &mut BTreeSet<String>),
+) -> Result<(Vec<String>, Vec<String>)> {
+    let at_head = record_at(&project.repository, head_tree, &project.to_git(record_rel))?;
+    let changed_contracts = contracts_against_digest(at_head.as_ref(), repo, rel_dir);
+    let (mut left_open, mut unread) = at_head.map_or_else(Default::default, |record| {
+        (record.open_findings, record.unread.unwrap_or_default())
+    });
+    add_new(&mut left_open, carried.open_findings);
+    add_new(&mut unread, carried.unread);
+    let held = left_open.iter().chain(&changed_contracts);
+    hold_in_scope(held, repo, scope, excluded);
+    Ok((left_open, unread))
+}
+
+/// The window's changed paths divided between a review's scope and `excluded`, with what
+/// the rule left out, noted as [`leave_out`] notes it, and the changed paths that are not
+/// this spec's to owe a review for: `elsewhere`, and each, deletions among them, that left
+/// the scope by the rule.
+type Divided = (
+    BTreeSet<String>,
+    BTreeSet<String>,
+    LeftOut,
+    BTreeSet<String>,
+);
+
+/// The changed paths divided as [`split_changes`] divides them, less what the rule
+/// leaves out ([`leave_out`]), with what a staging spec folded into this one brought,
+/// which comes with no commit of its own, so the working tree's rule judges it.
+fn divide(
+    specs_root: &str,
+    (modified_since, deleted): (&[String], &BTreeSet<String>),
+    (window, uncommitted, elsewhere): (&WindowClaims, &BTreeSet<String>, &BTreeSet<String>),
+    working: &CodeRule,
+) -> Divided {
+    let (mut scope, mut excluded) =
+        split_changes(modified_since, deleted, window, uncommitted, elsewhere);
+    let mut left_out = LeftOut::ordered_by(working);
+    let leaving = leave_out(
+        specs_root,
+        modified_since,
+        (window, uncommitted),
+        working,
+        (&mut scope, &mut excluded),
+        &mut left_out,
+    );
+    for path in &window.folded_in {
+        if left_out.leaves_out(working, path, specs_root) {
+            continue;
+        }
+        excluded.remove(path);
+        scope.insert(path.clone());
+    }
+    let not_its_own = elsewhere.union(&leaving).cloned().collect();
+    (scope, excluded, left_out, not_its_own)
+}
+
+/// Move out of `scope`, into `excluded`, each changed path that every commit giving it
+/// to this spec left out by its own tree's rule (spec 081, AC15 and AC16), unless it is
+/// uncommitted code by the working tree's rule, and each uncommitted path the working
+/// tree's rule leaves out that no commit gave as code. Each is noted in `left_out`, a
+/// committed one under the giving commit's entry. Returns every changed path, deletions
+/// among them, that so leaves, which then owes no review.
+fn leave_out(
+    specs_root: &str,
+    changed: &[String],
+    (window, uncommitted): (&WindowClaims, &BTreeSet<String>),
+    working: &CodeRule,
+    (scope, excluded): (&mut BTreeSet<String>, &mut BTreeSet<String>),
+    left_out: &mut LeftOut,
+) -> BTreeSet<String> {
+    let mut leaving = BTreeSet::new();
+    let mut committed = window.left_out.clone();
+    for path in changed.iter().filter(|path| !window.kept.contains(*path)) {
+        let given_left_out = window.left_out.holds(path);
+        let leaves = if uncommitted.contains(path) {
+            match working.classify(path, specs_root) {
+                PathClass::Code | PathClass::Artifact => false,
+                PathClass::Installed | PathClass::Exempt(_) => {
+                    if !given_left_out {
+                        left_out.leaves_out(working, path, specs_root);
+                    }
+                    true
+                }
+            }
+        } else {
+            given_left_out
+        };
+        if leaves {
+            if scope.remove(path) {
+                excluded.insert(path.clone());
+            }
+            leaving.insert(path.clone());
+        }
+    }
+    committed.retain(|path| leaving.contains(path));
+    left_out.join(committed);
+    leaving
 }
 
 /// What a spec's first review reads beyond its window (spec 086, AC6): each plan entry
@@ -336,16 +466,26 @@ fn first_review_reads(
     (specs_root, feature): (&str, &str),
     (plan_affected, deleted): (&[String], &BTreeSet<String>),
     (scope, excluded): (&mut BTreeSet<String>, &mut BTreeSet<String>),
+    (working, left_out): (&CodeRule, &mut LeftOut),
 ) -> (OwnershipState, Option<String>) {
-    scope.extend(
-        plan_affected
-            .iter()
-            .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))
-            .cloned(),
-    );
+    // What the working tree's rule leaves out is not read, so neither a plan entry nor a
+    // file the spec changed re-adds an installer-written or exempt path (spec 081).
+    for path in plan_affected
+        .iter()
+        .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))
+    {
+        if !left_out.leaves_out(working, path, specs_root) {
+            scope.insert(path.clone());
+        }
+    }
     let ownership = spec_ownership::of_spec_or_why(project, repo, specs_root, feature);
     if let Ownership::Examined(owned) = &ownership {
-        hold_in_scope(owned.changed().iter(), repo, scope, excluded);
+        let read: Vec<&String> = owned
+            .changed()
+            .iter()
+            .filter(|path| !left_out.leaves_out(working, path, specs_root))
+            .collect();
+        hold_in_scope(read.into_iter(), repo, scope, excluded);
     }
     ownership.state()
 }
@@ -419,10 +559,9 @@ fn paths_owing_a_review(
     left_open: Vec<String>,
 ) -> Vec<String> {
     // An uncommitted deletion in another spec's directory or another open spec's plan
-    // holds is that spec's, as in the scope (AC23).
+    // holds is that spec's, as in the scope (AC23), and so, for this, is one the rule
+    // leaves out (spec 081), which `elsewhere` holds too.
     let deleted: BTreeSet<String> = deleted.difference(elsewhere).cloned().collect();
-    // A deletion left the scope because it cannot be read, and is still a change:
-    // this spec's unless only another spec's commit made it, as the scope's own rule.
     let its_own_deletions = deleted.iter().filter(|path| {
         window.own.contains(*path) || uncommitted.contains(*path) || !window.others.contains(*path)
     });
@@ -651,12 +790,19 @@ fn window_and_uncommitted(
     (layout, feature): (&paths::Paths, &str),
     diff_base: &str,
     plan_affected: &[String],
+    rules: &CommitRules<'_>,
 ) -> Result<(WindowClaims, BTreeSet<String>, BTreeSet<String>)> {
     if diff_base.is_empty() {
         return Ok(Default::default());
     }
     let specs_root = &layout.specs_root;
-    let window = attribute_window(project, repo, specs_root, feature, diff_base, plan_affected)?;
+    let window = attribute_window(
+        project,
+        repo,
+        (specs_root, feature),
+        (diff_base, plan_affected),
+        rules,
+    )?;
     let head = project
         .repository
         .head()?
@@ -1182,19 +1328,23 @@ struct WindowClaims {
     folded_in: BTreeSet<String>,
     /// The walk's commit counts; `None` when no window was walked.
     commits: Option<WindowCommits>,
+    /// Paths of `own` some giving commit's rule did not leave out: code or an artifact.
+    kept: BTreeSet<String>,
+    /// Paths of `own` a giving commit's rule left out (spec 081, AC15 and AC16).
+    left_out: LeftOut,
 }
 
 /// Walk `base..HEAD` and give each commit's paths to this spec or to the others, as
-/// [`SpecShare`] divides them. A feature directory
+/// [`SpecShare`] divides them, each path this spec is given judged by the giving
+/// commit's own tree's rule (spec 081). A feature directory
 /// [`parse_feature_dir`] does not recognize can be claimed by no commit, so
 /// nothing is left to another spec and every changed path stays in scope.
 fn attribute_window(
     project: &ProjectRepository,
     repo: &Path,
-    specs_root: &str,
-    feature: &str,
-    base: &str,
-    plan_affected: &[String],
+    (specs_root, feature): (&str, &str),
+    (base, plan_affected): (&str, &[String]),
+    rules: &CommitRules<'_>,
 ) -> Result<WindowClaims> {
     let mut window = WindowClaims::default();
     let repository = &project.repository;
@@ -1228,6 +1378,14 @@ fn attribute_window(
         let commit = repository.find_commit(oid)?;
         folded.extend(fold.committed(&commit, &claims.paths)?);
         let (own, others) = share.split(claims)?;
+        if !own.is_empty() {
+            let rule = rules.of(&commit.tree()?)?;
+            for path in &own {
+                if !window.left_out.leaves_out(&rule, path, specs_root) {
+                    window.kept.insert(path.clone());
+                }
+            }
+        }
         window.own.extend(own);
         window.others.extend(others);
     }
@@ -1469,8 +1627,19 @@ fn is_glob(entry: &str) -> bool {
 /// source reads a plan's claims through it too, so both agree on what a plan's
 /// entry names.
 pub(crate) fn entry_pattern(entry: &str) -> Option<Regex> {
+    checked_entry_pattern(entry).ok().flatten()
+}
+
+/// As [`entry_pattern`], for an entry a configuration declares, where a pattern
+/// that does not compile is malformed rather than literal text: `Ok(None)` for a
+/// literal path, `Ok(Some)` for a pattern, and the compile error for one that
+/// does not compile, which a `[[review.exempt-paths]]` entry halts on (spec 081,
+/// AC16).
+pub(crate) fn checked_entry_pattern(
+    entry: &str,
+) -> std::result::Result<Option<Regex>, regex::Error> {
     if !entry.ends_with('/') && !is_glob(entry) {
-        return None;
+        return Ok(None);
     }
     let mut pattern = String::from("^");
     let mut chars = entry.chars().peekable();
@@ -1500,7 +1669,7 @@ pub(crate) fn entry_pattern(entry: &str) -> Option<Regex> {
         pattern.push_str(".*");
     }
     pattern.push('$');
-    Regex::new(&pattern).ok()
+    Regex::new(&pattern).map(Some)
 }
 
 /// Whether the spec's move into `in-progress` is still uncommitted: `spec.md`
@@ -6245,5 +6414,236 @@ mod tests {
 
         let scope_y = y(&tmp);
         assert!(has(&scope_y, "src/x.rs"), "{:?}", scope_y.scope);
+    }
+
+    // -- spec 081, AC15 and AC16: what each commit's rule leaves out ------
+
+    const ACME: &str = "[host]\nproject = \"acme\"\n";
+
+    /// The code `scope` holds: its paths outside the project's artifacts, which stay
+    /// in a scope beside the code they describe.
+    fn code_in(scope: &ReviewScope) -> Vec<&str> {
+        scope
+            .scope
+            .iter()
+            .map(String::as_str)
+            .filter(|path| !is_project_artifact(path, "specs"))
+            .collect()
+    }
+    const GENERATED: &str = "[[review.exempt-paths]]\npath = \"src/generated/\"\nreason = \"generated by the build, never hand-edited\"\n";
+
+    /// 001-x, `done` with a clean record carrying `fields`, reopened by `steps`: each
+    /// a configuration after `[host] project = "acme"` and a path, written and
+    /// committed under a subject naming 001.
+    fn reopened_under(fields: &str, steps: &[(&str, &str)]) -> (tempfile::TempDir, ReviewScope) {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(tmp.path()).unwrap();
+        write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &record(fields, "2026-10-01T00:00:00Z"),
+        );
+        write(&tmp.path().join(".ductus/config.toml"), ACME);
+        commit_all(&repo, "chore: seed");
+        write(
+            &tmp.path().join("specs/001-x/spec.md"),
+            &spec("in-progress"),
+        );
+        for (i, (config, path)) in steps.iter().enumerate() {
+            write(
+                &tmp.path().join(".ductus/config.toml"),
+                &format!("{ACME}{config}"),
+            );
+            write(&tmp.path().join(path), &format!("edit {i}\n"));
+            commit_all(&repo, &format!("feat(001): step {i}"));
+        }
+        let scope = x(&tmp);
+        (tmp, scope)
+    }
+
+    #[test]
+    fn an_unpinned_installer_path_leaves_the_scope_and_a_pinned_one_owes_a_review() {
+        let command = ".claude/commands/acme/review.md";
+        let (_tmp, scope) = reopened_under(DISPOSITIONS, &[("", command)]);
+        assert!(!scope.review_owed, "{:?}", scope.owed_by);
+        assert!(!scope.scope.contains(&command.to_owned()));
+        assert!(scope.excluded.contains(command));
+        assert_eq!(scope.left_out.installed, [command.to_owned()].into());
+        let pinned = format!("[pinned]\nfiles = [\"{command}\"]\n");
+        let (_tmp, scope) = reopened_under(DISPOSITIONS, &[(&pinned, command)]);
+        assert!(scope.review_owed);
+        assert!(scope.scope.contains(&command.to_owned()));
+        assert_eq!(scope.left_out.installed, BTreeSet::new());
+    }
+
+    #[test]
+    fn an_exempt_entry_leaves_out_what_it_names_and_keeps_the_rest() {
+        let (tmp, scope) = reopened_under(DISPOSITIONS, &[(GENERATED, "src/generated/a.rs")]);
+        assert!(!scope.review_owed, "{:?}", scope.owed_by);
+        assert!(scope.excluded.contains("src/generated/a.rs"));
+        let result = run(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(
+            result.exempt_paths,
+            Some(vec![crate::schema::primitives::ExemptPathCount {
+                path: "src/generated/".into(),
+                count: 1,
+            }])
+        );
+        assert_eq!(
+            (result.exempt_paths_count, result.installed_path_count),
+            (1, 0)
+        );
+        let (_tmp, scope) = reopened_under(
+            DISPOSITIONS,
+            &[(GENERATED, "src/generated/a.rs"), (GENERATED, "src/b.rs")],
+        );
+        assert!(scope.review_owed);
+        assert_eq!(code_in(&scope), ["src/b.rs"]);
+    }
+
+    #[test]
+    fn a_malformed_entry_in_the_working_tree_halts() {
+        let (tmp, _) = reopened_under(DISPOSITIONS, &[("", "src/b.rs")]);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            &format!(
+                "{ACME}[[review.exempt-paths]]\npath = \"src/{{a\"\nreason = \"an unclosed brace in this pattern\"\n"
+            ),
+        );
+        let halted = compute(&args("001-x", None), tmp.path()).unwrap_err();
+        assert!(
+            matches!(halted, PrimitiveError::InvalidExemptPath { index: 0, .. }),
+            "{halted}"
+        );
+    }
+
+    #[test]
+    fn a_path_one_commit_exempts_and_a_later_commits_tree_does_not_is_still_owed() {
+        let (_tmp, scope) = reopened_under(
+            DISPOSITIONS,
+            &[
+                (GENERATED, "src/generated/a.rs"),
+                ("", "src/generated/a.rs"),
+            ],
+        );
+        assert!(scope.review_owed);
+        assert_eq!(code_in(&scope), ["src/generated/a.rs"]);
+        assert_eq!(scope.left_out.exempt_counts(), []);
+    }
+
+    #[test]
+    fn an_uncommitted_change_is_judged_by_the_working_trees_rule() {
+        let (tmp, _) = reopened_under(DISPOSITIONS, &[("", "src/b.rs")]);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            &format!("{ACME}{GENERATED}"),
+        );
+        write(&tmp.path().join("src/generated/c.rs"), "uncommitted\n");
+        let scope = x(&tmp);
+        assert!(scope.excluded.contains("src/generated/c.rs"));
+        assert_eq!(code_in(&scope), ["src/b.rs"]);
+    }
+
+    #[test]
+    fn an_open_finding_on_an_exempt_path_is_held_in_scope() {
+        let fields = format!("{DISPOSITIONS}open-findings:\n  - src/generated/a.rs\n");
+        let (_tmp, scope) = reopened_under(&fields, &[(GENERATED, "src/generated/a.rs")]);
+        assert!(scope.review_owed);
+        assert!(scope.scope.contains(&"src/generated/a.rs".to_owned()));
+        assert_eq!(scope.left_out.exempt_counts(), []);
+    }
+
+    /// A first review's plan entries and the files the spec's commits changed are
+    /// judged by the working tree's rule, so neither re-adds an installer-written
+    /// or exempt path (spec 081).
+    #[test]
+    fn a_first_reviews_held_files_are_judged_by_the_working_trees_rule() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(tmp.path()).unwrap();
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            &format!("{ACME}{GENERATED}"),
+        );
+        write(&tmp.path().join("specs/001-x/spec.md"), &spec("planned"));
+        write(
+            &tmp.path().join("specs/001-x/plan.md"),
+            "# Plan\n\n## Affected Files\n\n| File | Action | Purpose |\n| --- | --- | --- |\n\
+             | `src/generated/planned.rs` | Create | x |\n| `src/c.rs` | Create | x |\n",
+        );
+        commit_all(&repo, "plan(001): planned");
+        write(
+            &tmp.path().join("specs/001-x/spec.md"),
+            &spec("in-progress"),
+        );
+        write(&tmp.path().join("src/generated/b.rs"), "b\n");
+        write(&tmp.path().join(".claude/commands/acme/x.md"), "x\n");
+        write(&tmp.path().join("src/c.rs"), "c\n");
+        commit_all(&repo, "feat(001): the work");
+        let scope = x(&tmp);
+        assert!(scope.ownership.is_some(), "a first review");
+        assert_eq!(code_in(&scope), ["src/c.rs"], "{:?}", scope.excluded);
+        assert_eq!(
+            scope.left_out.installed,
+            [".claude/commands/acme/x.md".to_owned()].into()
+        );
+        assert_eq!(
+            scope.left_out.exempt_counts(),
+            [crate::schema::primitives::ExemptPathCount {
+                path: "src/generated/".into(),
+                count: 2,
+            }]
+        );
+    }
+
+    /// A pin or an entry added after a commit reaches no path of that commit: the
+    /// hook updated before the pin stays no code, and the file generated before the
+    /// entry stays owed (spec 081, Edge Cases).
+    #[test]
+    fn a_pin_or_an_entry_added_after_a_commit_reaches_none_of_its_paths() {
+        let hook = ".githooks/ductus-pre-commit";
+        let pin = format!("[pinned]\nfiles = [\"{hook}\"]\n");
+        let (_tmp, scope) =
+            reopened_under(DISPOSITIONS, &[("", hook), (&pin, "specs/001-x/plan.md")]);
+        assert!(!scope.review_owed, "{:?}", scope.owed_by);
+        assert!(scope.excluded.contains(hook));
+        let (_tmp, scope) = reopened_under(
+            DISPOSITIONS,
+            &[
+                ("", "src/generated/a.rs"),
+                (GENERATED, "specs/001-x/plan.md"),
+            ],
+        );
+        assert!(scope.review_owed);
+        assert_eq!(code_in(&scope), ["src/generated/a.rs"]);
+    }
+
+    /// A deletion the rule leaves out is no change this spec's review owes, and a
+    /// deleted path it does not leave out is (spec 081, Edge Cases).
+    #[test]
+    fn a_deleted_installer_path_owes_no_review() {
+        let deleted_in_reopening = |file: &str| {
+            let tmp = tempfile::tempdir().unwrap();
+            let repo = Repository::init(tmp.path()).unwrap();
+            write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
+            write(
+                &tmp.path().join("specs/001-x/review.md"),
+                &record(DISPOSITIONS, "2026-10-01T00:00:00Z"),
+            );
+            write(&tmp.path().join(".ductus/config.toml"), ACME);
+            write(&tmp.path().join(file), "installed\n");
+            commit_all(&repo, "chore: seed");
+            write(
+                &tmp.path().join("specs/001-x/spec.md"),
+                &spec("in-progress"),
+            );
+            std::fs::remove_file(tmp.path().join(file)).unwrap();
+            commit_all(&repo, "feat(001): the file removed");
+            x(&tmp)
+        };
+        let command = ".claude/commands/acme/retired.md";
+        let scope = deleted_in_reopening(command);
+        assert!(scope.deleted.contains(&command.to_owned()));
+        assert!(!scope.review_owed, "{:?}", scope.owed_by);
+        assert!(deleted_in_reopening("src/retired.rs").review_owed);
     }
 }

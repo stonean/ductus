@@ -252,8 +252,8 @@ MUTATIONS = [
     (
         "M40 a plan file another spec's commit changed returns on a first review",
         'src/primitives/compute_review_scope.rs',
-        '            .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))\n',
-        '            .filter(|path| !deleted.contains(*path))\n',
+        '        .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))\n',
+        '        .filter(|path| !deleted.contains(*path))\n',
         'compute_review_scope::tests::a_plan_file_only_another_specs_commit_changed_moves_to_that_spec',
     ),
     (
@@ -1099,15 +1099,15 @@ MUTATIONS = [
     (
         'M167 what a fold brought stays excluded',
         'src/primitives/compute_review_scope.rs',
-        '    for path in &window.folded_in {\n        excluded.remove(path);\n',
-        '    for path in &window.folded_in {\n',
+        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n    let not_its_own',
+        '        scope.insert(path.clone());\n    }\n    let not_its_own',
         'compute_review_scope::tests::a_fold_below_done_lifts_the_exclusion_in_a_window_spanning_its_commits',
     ),
     (
         'M168 what a fold brought stays out of scope',
         'src/primitives/compute_review_scope.rs',
-        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n\n    // A spec\'s first review',
-        '        excluded.remove(path);\n    }\n\n    // A spec\'s first review',
+        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n    let not_its_own',
+        '        excluded.remove(path);\n    }\n    let not_its_own',
         'compute_review_scope::tests::a_fold_below_done_brings_its_code_into_a_window_starting_at_the_fold',
     ),
     (
@@ -1477,8 +1477,8 @@ MUTATIONS = [
     (
         "M221 the digest is read from the run's own uncommitted record",
         'src/primitives/compute_review_scope.rs',
-        '    let changed_contracts = contracts_against_digest(at_head.as_ref(), repo, &rel_dir);',
-        '    let working = load_review_record(&feature_dir);\n    let changed_contracts = contracts_against_digest(working.as_present(), repo, &rel_dir);',
+        '    let changed_contracts = contracts_against_digest(at_head.as_ref(), repo, rel_dir);',
+        '    let working = load_review_record(&repo.join(rel_dir));\n    let changed_contracts = contracts_against_digest(working.as_present(), repo, rel_dir);',
         'compute_review_scope::tests::a_contract_changed_before_the_window_joins_the_scope',
     ),
     (
@@ -2011,8 +2011,8 @@ MUTATIONS = [
     (
         "M353 an uncommitted path another open plan holds stays in the scope (084, AC23)",
         'src/primitives/compute_review_scope.rs',
-        '        if scope.remove(path) {',
-        '        if false && scope.remove(path) {',
+        '    for path in elsewhere {\n        if scope.remove(path) {',
+        '    for path in elsewhere {\n        if false && scope.remove(path) {',
         'compute_review_scope::tests::an_uncommitted_path_another_open_plan_holds_leaves_the_scope_and_owes_no_review',
     ),
     (

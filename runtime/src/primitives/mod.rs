@@ -37,6 +37,7 @@ pub mod check_step_references;
 pub mod check_stuck;
 pub mod check_unfolded_specs;
 pub mod check_unreviewed_code;
+pub mod code_rule;
 pub(crate) mod commit_attribution;
 pub mod compute_review_scope;
 pub mod create_feature;
@@ -60,6 +61,7 @@ pub mod gate_confirm;
 pub(crate) mod guarded;
 pub(crate) mod host_config;
 pub(crate) mod inbox_standing;
+pub(crate) mod installed_paths;
 pub mod invalidate_review;
 pub mod label_criteria;
 pub(crate) mod line_citations;
@@ -788,6 +790,28 @@ pub enum PrimitiveError {
         path: PathBuf,
         /// The entry's 0-based position in the array, as the duplicate
         /// warning numbers it.
+        index: usize,
+        /// What failed, naming the field: `` `reason` is missing ``.
+        problem: String,
+    },
+    /// A `[[review.exempt-paths]]` entry is malformed: it is not a table, its
+    /// `path` or `reason` is missing or not a string, its `path` is a pattern
+    /// that does not compile, or its `reason` is shorter than the minimum once
+    /// trimmed (spec 081, AC16). Raised from the configuration a primitive ends
+    /// at, as [`Self::InvalidDisabledRuleFile`] is, rather than the entry
+    /// skipped (`CFG-ENV-008`): skipping it would leave its paths owing a review
+    /// while the operator believes them exempt. An earlier commit's malformed
+    /// entry raises nothing and exempts nothing there. `problem` names the
+    /// failing field and carries any offending value flattened to one line
+    /// (`BE-INPUT-011`).
+    #[error(
+        "invalid [[review.exempt-paths]] entry [{index}] in {path}: {problem} — each entry is a table with a `path` naming the paths that owe no review (a literal path, a directory ending in `/`, or a pattern of `*`, `**`, `?` and `{{a,b}}`) and a `reason` of at least {min} characters",
+        min = discover_rule_files::MIN_REASON_LEN
+    )]
+    InvalidExemptPath {
+        /// Path of the config file carrying the entry.
+        path: PathBuf,
+        /// The entry's 0-based position in the array.
         index: usize,
         /// What failed, naming the field: `` `reason` is missing ``.
         problem: String,

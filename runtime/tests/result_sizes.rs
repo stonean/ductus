@@ -90,11 +90,21 @@ enum Prep {
     /// `process-decisions`' `dropped` grow with a record's entries on files that belong
     /// to no spec, and the corpus holds none.
     Unowned,
+    /// [`EXEMPT_ENTRIES`] `[[review.exempt-paths]]` entries, each naming a directory
+    /// that a commit naming no spec and a commit naming the subject each add a file
+    /// under, after a seeded project record (spec 081, AC16): `check-unreviewed-code`'s
+    /// and `compute-review-scope`'s `exempt-paths` grow with a project's entries that
+    /// left a path out, and the corpus holds none.
+    Exempt,
 }
 
 /// How many entries [`Prep::Unowned`] writes of each kind: enough that each
 /// classifier's `dropped` and its notices pass the default read size.
 const UNOWNED_ENTRIES: usize = 300;
+
+/// How many entries [`Prep::Exempt`] writes: enough that `exempt-paths` passes the
+/// default read size.
+const EXEMPT_ENTRIES: usize = 1200;
 
 /// How many departure entries [`Prep::Departures`] writes: enough that the
 /// result's three lists pass the default read size of 50,000 bytes.
@@ -339,6 +349,16 @@ fn modes(name: &str, ctx: &Context) -> Vec<(&'static str, Value, Prep)> {
                 Prep::Move,
             ),
         ],
+        "check-unreviewed-code" => vec![(
+            "every `[[review.exempt-paths]]` entry leaving code no spec claims out, past the read size",
+            json!({}),
+            Prep::Exempt,
+        )],
+        "compute-review-scope" => vec![(
+            "every `[[review.exempt-paths]]` entry leaving the subject's code out, past the read size",
+            json!({"feature": f}),
+            Prep::Exempt,
+        )],
         "process-decisions" => vec![(
             "the subject's record holding decisions on files no spec owns past the read size",
             json!({"feature": f, "record": "review"}),
@@ -484,6 +504,27 @@ fn run_case(template: &Path, name: &str, ctx: &Context) -> Outcome {
 
 /// Call `name` with `args` on a fresh copy of `template`.
 fn call_on_copy(template: &Path, name: &str, args: &Value, prep: Prep) -> Outcome {
+    match text_on_copy(template, name, args, prep) {
+        Ok(text) => {
+            let bounded =
+                serde_json::from_str::<Value>(&text).is_ok_and(|value| value.get("form").is_some());
+            Outcome::Measured {
+                chars: text.chars().count(),
+                bounded,
+            }
+        }
+        Err(text) => Outcome::Errored(text),
+    }
+}
+
+/// The text of `name`'s result, called with `args` on a fresh copy of `template`
+/// that `prep` prepared, or the error's text.
+fn text_on_copy(
+    template: &Path,
+    name: &str,
+    args: &Value,
+    prep: Prep,
+) -> std::result::Result<String, String> {
     let copy = tempfile::tempdir().unwrap();
     common::copy_dir_recursive(template, copy.path());
     match prep {
@@ -496,11 +537,12 @@ fn call_on_copy(template: &Path, name: &str, args: &Value, prep: Prep) -> Outcom
         Prep::Parts => write_parts(copy.path()),
         Prep::Move => write_move(copy.path()),
         Prep::Unowned => write_unowned(copy.path()),
+        Prep::Exempt => write_exempt(copy.path()),
     }
     let mut server = Server::start(copy.path());
     let response = server.request("tools/call", &json!({"name": name, "arguments": args}));
     if let Some(error) = response.get("error") {
-        return Outcome::Errored(error.to_string());
+        return Err(error.to_string());
     }
     let result = &response["result"];
     let text: String = result["content"]
@@ -513,14 +555,9 @@ fn call_on_copy(template: &Path, name: &str, args: &Value, prep: Prep) -> Outcom
         })
         .unwrap_or_default();
     if result["isError"] == json!(true) {
-        return Outcome::Errored(text);
+        return Err(text);
     }
-    let bounded =
-        serde_json::from_str::<Value>(&text).is_ok_and(|value| value.get("form").is_some());
-    Outcome::Measured {
-        chars: text.chars().count(),
-        bounded,
-    }
+    Ok(text)
 }
 
 /// The sequential specs of a copy, by number, from the corpus's own count.
@@ -610,6 +647,61 @@ fn write_unowned(root: &Path) {
         ),
     )
     .unwrap();
+}
+
+/// Commit every change under `root` under `message`.
+fn commit_all(root: &Path, message: &str) {
+    let repo = git2::Repository::open(root).unwrap();
+    let mut index = repo.index().unwrap();
+    index
+        .add_all(["*"], git2::IndexAddOption::DEFAULT, None)
+        .unwrap();
+    index.write().unwrap();
+    let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
+    let sig = git2::Signature::now("Corpus", "corpus@example.com").unwrap();
+    let parent = repo.head().unwrap().peel_to_commit().unwrap();
+    repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &[&parent])
+        .unwrap();
+}
+
+fn write_exempt(root: &Path) {
+    use ductus::schema::primitives::WriteReviewArgs;
+    let seeded = ductus::primitives::write_review::run(
+        &WriteReviewArgs {
+            seed: true,
+            ..WriteReviewArgs::default()
+        },
+        root,
+    );
+    assert!(seeded.is_ok(), "{seeded:?}");
+    let config = root.join(".ductus/config.toml");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    for i in 0..EXEMPT_ENTRIES {
+        let _ = write!(
+            text,
+            "\n[[review.exempt-paths]]\npath = \"generated/{i:04}/\"\nreason = \"generated by the corpus, entry {i}\"\n"
+        );
+    }
+    std::fs::write(&config, text).unwrap();
+    commit_all(
+        root,
+        "chore: seed the project record and exempt generated code",
+    );
+    let number = SUBJECT.split('-').next().unwrap();
+    for (file, message) in [
+        (
+            "unclaimed.rs",
+            "chore: generated code no spec claims".to_owned(),
+        ),
+        ("subject.rs", format!("feat({number}): generated code")),
+    ] {
+        for i in 0..EXEMPT_ENTRIES {
+            let dir = root.join(format!("generated/{i:04}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(file), format!("// generated {i}\n")).unwrap();
+        }
+        commit_all(root, &message);
+    }
 }
 
 fn write_parts(root: &Path) {
@@ -930,11 +1022,11 @@ fn the_corpus_scales_every_dimension() {
     assert_eq!(walk.count(), 3);
 }
 
-/// The parts, move and unowned cases each carry what they are named for: on a
-/// corpus read at a size past every result, each mode's result is larger than
-/// the plain call's by more than a few records, so a prep that builds nothing, or
-/// a mode that names no move, measures an empty list and fails here, in
-/// `cargo test`, rather than reading as a bounded result in the table.
+/// The parts, move, unowned and exempt cases each carry what they are named for:
+/// on a corpus read at a size past every result, each mode's result is larger
+/// than the plain call's by more than a few records, so a prep that builds
+/// nothing, or a mode that names no move, measures an empty list and fails here,
+/// in `cargo test`, rather than reading as a bounded result in the table.
 /// `prune-review`'s `all` row grows with the corpus alone, so only its
 /// unowned rows are held to it (spec 086).
 #[test]
@@ -958,6 +1050,8 @@ fn the_parts_and_move_modes_each_grow_their_result_past_the_plain_call() {
         "process-decisions",
         "process-waivers",
         "prune-review",
+        "check-unreviewed-code",
+        "compute-review-scope",
     ] {
         let plain = chars(&run_case(template.path(), name, &ctx));
         let moded: Vec<_> = modes(name, &ctx)
@@ -972,6 +1066,39 @@ fn the_parts_and_move_modes_each_grow_their_result_past_the_plain_call() {
                 "`{name}` with {label}: {grown} chars against the plain call's {plain}"
             );
         }
+    }
+}
+
+/// The exempt case's entries each leave a path out of both primitives' results,
+/// so their rows measure `exempt-paths` rather than another list the commits grow
+/// (spec 081, AC16).
+#[test]
+fn the_exempt_mode_leaves_a_path_out_by_every_entry() {
+    let size = CorpusSize {
+        read_size_bytes: Some(UNBOUNDED),
+        ..corpus::SMALL
+    };
+    let template = tempfile::tempdir().unwrap();
+    corpus::generate(template.path(), &size);
+    let (base, head) = commit_shas(template.path());
+    let ctx = Context { size, base, head };
+    for name in ["check-unreviewed-code", "compute-review-scope"] {
+        let (_, args, prep) = modes(name, &ctx)
+            .into_iter()
+            .find(|(_, _, prep)| matches!(prep, Prep::Exempt))
+            .unwrap();
+        let text = text_on_copy(template.path(), name, &args, prep).unwrap();
+        let result: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            result["exempt-paths-count"],
+            json!(EXEMPT_ENTRIES),
+            "{name}"
+        );
+        let entries = result["exempt-paths"].as_array().unwrap();
+        assert!(
+            entries.iter().all(|entry| entry["count"] == json!(1)),
+            "{name}"
+        );
     }
 }
 

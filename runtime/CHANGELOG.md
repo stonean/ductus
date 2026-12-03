@@ -4,6 +4,49 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+Additive by `BE-COMPAT-001`: two result fields on each of two primitives, one
+configuration key, and one error that only a project writing that key can
+meet. Narrowing what is code is a behavior change, which a pre-1.0 release
+carries as a minor bump.
+
+### Added
+
+- **What `/ductus` overwrites is no code while unpinned (spec 081, AC15).**
+  `compute-review-scope` and `check-unreviewed-code` leave out of the code
+  they report each path the installer writes with `update` strategy outside
+  the project's artifacts unless `[pinned] files` lists it: the hooks
+  `.githooks/ductus-pre-commit` and `.githooks/ductus-pre-push`,
+  `.markdownlint-cli2.jsonc`, every path under a `claude-style` agent's
+  `{config_dir}/commands/{project}/` and its `commands/ductus.md`, and every
+  path matching a `pi` agent's `{config_dir}/prompts/{project}-*.md` and its
+  `prompts/ductus.md` and `extensions/ductus.ts`, deletions among them. A
+  pinned path stays code, as does every `create` and `merge` destination.
+  The set is compiled into the runtime, and a test fails when it and the
+  manifest's `update` rows disagree. Each result gains
+  `installed-path-count`. So a `/ductus` update no longer owes a project
+  review, and no longer stops a push under `[review] unreviewed-push =
+  "block"`.
+- **`[[review.exempt-paths]]` (spec 081, AC16).** Each entry's `path`, in a
+  plan's Affected Files syntax, names paths that owe no review, and its
+  `reason`, at least 16 characters once trimmed, is mandatory. Both
+  primitives leave a path an entry names out of the code they report, and
+  each result gains `exempt-paths`, each entry that left a path out with its
+  count, and `exempt-paths-count`, moved to `lists-file` past the read size.
+  `check-unreviewed-code`'s CLI report names each such entry with its count.
+  A malformed entry, in the configuration a primitive ends at (the commit
+  `check-unreviewed-code` runs at, the working tree for
+  `compute-review-scope`), halts it with `InvalidExemptPath`, naming the
+  entry and the file.
+
+### Changed
+
+- **Each commit is judged by its own tree's configuration (spec 081).**
+  `[host] project`, `[pinned] files` and the exempt entries are read from each
+  walked commit's own tree, and from the working tree for an uncommitted path,
+  so a later pin, unpin or entry reclassifies no commit already made. A walked
+  commit whose configuration does not parse, or holds a malformed entry,
+  exempts nothing: its paths are code.
+
 ## [0.67.1] — 2026-12-03
 
 A patch release with nothing breaking, in two entries, both from an adopting

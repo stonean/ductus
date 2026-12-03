@@ -520,8 +520,10 @@ const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's l
 /// The stderr report of `check-unreviewed-code`: one line per subject with its
 /// counts, one per path, after the code no spec claims how a commit is claimed
 /// (spec 083, AC17), and one per subject not examined with its reason, and under
-/// `block` the review command to run, in the project's namespace `project`. No
-/// line when nothing is reported.
+/// `block` the review command to run, in the project's namespace `project`; then
+/// one per `[[review.exempt-paths]]` entry that left a path out, with its count,
+/// whatever else is reported (spec 081, AC16). No line when nothing is reported
+/// or left out.
 fn unreviewed_code_lines(
     found: &primitives::check_unreviewed_code::Unreviewed,
     project: &str,
@@ -587,6 +589,15 @@ fn unreviewed_code_lines(
             }
         });
     }
+    // Whatever else is reported, so a push is read beside what was exempted
+    // (spec 081, AC16). One space after the name, never a path line's indent.
+    lines.extend(checked.left_out.exempt_counts().into_iter().map(|entry| {
+        format!(
+            "{name}: [[review.exempt-paths]] entry `{}` left {} path(s) out of the code reported",
+            display_text(&entry.path),
+            entry.count
+        )
+    }));
     lines
 }
 
@@ -2035,6 +2046,7 @@ mod tests {
                 reason: "its record does not parse".into(),
             }],
             examined: 2,
+            ..Checked::default()
         };
         let lines = unreviewed_code_lines(
             &unreviewed(UnreviewedPushMode::Block, checked.clone()),
@@ -2059,6 +2071,62 @@ mod tests {
         assert_eq!(
             warned[7],
             "check-unreviewed-code: `[review] unreviewed-push = \"warn\"`: reported, not blocked"
+        );
+    }
+
+    /// Each `[[review.exempt-paths]]` entry that left a path out is named with
+    /// its count, whatever else is reported, and only one that did (spec 081,
+    /// AC16). The line opens with the name and one space, never a path line's
+    /// indent, and holds no `was not examined:`, so neither `sed` pattern in
+    /// `framework/templates/ci/adopter-generators.yml`'s unreviewed-code step
+    /// reads it as a path or a subject.
+    #[test]
+    fn the_unreviewed_code_report_names_each_entry_that_left_a_path_out() {
+        use ductus::primitives::check_unreviewed_code::Checked;
+        use ductus::primitives::code_rule::LeftOut;
+        use ductus::schema::primitives::{UnreviewedPushMode, UnreviewedUnclaimed};
+        let left_out = LeftOut {
+            installed: [".githooks/ductus-pre-push".to_owned()].into(),
+            exempt: vec![
+                (
+                    "src/generated/".to_owned(),
+                    [
+                        "src/generated/a.rs".to_owned(),
+                        "src/generated/b.rs".to_owned(),
+                    ]
+                    .into(),
+                ),
+                ("vendor/".to_owned(), std::collections::BTreeSet::new()),
+            ],
+        };
+        let only_exempt = Checked {
+            left_out: left_out.clone(),
+            ..Checked::default()
+        };
+        let lines =
+            unreviewed_code_lines(&unreviewed(UnreviewedPushMode::Block, only_exempt), "acme");
+        let entry = "check-unreviewed-code: [[review.exempt-paths]] entry `src/generated/` left 2 path(s) out of the code reported";
+        assert_eq!(lines, [entry]);
+        assert!(!entry.contains("was not examined:"));
+        assert!(!entry.starts_with("check-unreviewed-code:   "));
+        let reported = Checked {
+            unclaimed: Some(UnreviewedUnclaimed {
+                window_start: "c".repeat(40),
+                paths: vec!["src/u.rs".into()],
+                deleted: Vec::new(),
+                commits: 1,
+            }),
+            left_out,
+            ..Checked::default()
+        };
+        let lines = unreviewed_code_lines(&unreviewed(UnreviewedPushMode::Warn, reported), "acme");
+        assert_eq!(lines.last().map(String::as_str), Some(entry));
+        assert_eq!(
+            lines
+                .iter()
+                .filter(|line| line.contains("exempt-paths"))
+                .count(),
+            1
         );
     }
 

@@ -1558,12 +1558,17 @@ async fn compute_review_scope_returns_structured_scope_via_mcp() {
     );
 }
 
-/// The `[artifacts] read-size-bytes` both bounded tests set: small enough
-/// that twelve paths pass it inline, large enough for the file form. The
-/// largest file form here is `compute-review-scope`'s on a first review, 485
+/// The `[artifacts] read-size-bytes` the bounded tests set: small enough that
+/// [`PATHS`] paths pass it inline, large enough for the file form. The
+/// largest file form here is `compute-review-scope`'s on a first review, 533
 /// bytes since it carries its window's commit counts (spec 083), `ownership`
-/// (spec 086) and `owed-at` (spec 084).
-const SMALL_READ_SIZE: usize = 500;
+/// (spec 086), `owed-at` (spec 084), and `installed-path-count` and
+/// `exempt-paths-count` (spec 081).
+const SMALL_READ_SIZE: usize = 550;
+
+/// How many source files and sibling scenarios [`over_the_read_size`] writes
+/// for the two scope tests: enough that their lists pass [`SMALL_READ_SIZE`].
+const PATHS: usize = 16;
 
 /// A repository whose `001-x` went in progress and then gained `n` source
 /// files, and whose sibling `002-y` gained `n` scenarios, with `[artifacts]
@@ -1622,7 +1627,7 @@ fn lists_in_file(
 /// `scope-results-have-a-bounded-size`).
 #[tokio::test]
 async fn a_scope_past_the_read_size_reaches_the_host_through_its_list_file_via_mcp() {
-    let tmp = over_the_read_size(12);
+    let tmp = over_the_read_size(PATHS);
     let client = start_pair(tmp.path().to_path_buf()).await;
     let result = call_tool(&client, "compute-review-scope", json!({"feature": "001-x"})).await;
     let obj = structured_object(&result);
@@ -1641,7 +1646,7 @@ async fn a_scope_past_the_read_size_reaches_the_host_through_its_list_file_via_m
         obj["modified-since-count"],
         lists["modified-since"].as_array().unwrap().len()
     );
-    for i in 0..12 {
+    for i in 0..PATHS {
         let path = json!(format!("src/f{i}.rs"));
         assert!(scope.contains(&path), "{path} missing: {scope:?}");
     }
@@ -1652,13 +1657,13 @@ async fn a_scope_past_the_read_size_reaches_the_host_through_its_list_file_via_m
 /// sibling path (066 scenario `scope-results-have-a-bounded-size`).
 #[tokio::test]
 async fn a_cross_spec_surface_past_the_read_size_reaches_the_host_through_its_list_file_via_mcp() {
-    let tmp = over_the_read_size(12);
+    let tmp = over_the_read_size(PATHS);
     let client = start_pair(tmp.path().to_path_buf()).await;
     let result = call_tool(&client, "diff-cross-spec", json!({"feature": "001-x"})).await;
     let obj = structured_object(&result);
     let lists = lists_in_file(&tmp, obj, SMALL_READ_SIZE, &["cross-spec-paths"]);
     // `002-y/spec.md` is in 001-x's first commit, so it is not a change.
-    let mut expected: Vec<String> = (0..12)
+    let mut expected: Vec<String> = (0..PATHS)
         .map(|i| format!("specs/002-y/scenarios/s{i}.md"))
         .collect();
     expected.sort();

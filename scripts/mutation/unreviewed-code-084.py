@@ -69,8 +69,8 @@ MUTATIONS = [
     (
         "M8 a done spec's artifacts are reported as code",
         'src/primitives/check_unreviewed_code.rs',
-        '                .filter(|path| !is_project_artifact(path, self.specs_root))\n                .filter(|path| !in_hand.contains(path))',
-        '                .filter(|path| !in_hand.contains(path))',
+        '                .filter(|path| left_out.keeps(&rule, path, self.specs_root))',
+        '                .filter(|path| !left_out.leaves_out(&rule, path, self.specs_root))',
         'check_unreviewed_code::tests::a_done_specs_code_and_unclaimed_code_are_reported_and_an_open_specs_is_not',
     ),
     (
@@ -111,8 +111,8 @@ MUTATIONS = [
     (
         "M14 the project's code is read at HEAD, not at the commit asked",
         'src/primitives/check_unreviewed_code.rs',
-        '        project_scope_at(project, repo, specs_root, at, None)?',
-        '        project_scope_at(project, repo, specs_root, &project.repository.head()?.peel_to_commit()?, None)?',
+        '        project_scope_at(project, repo, specs_root, at, None, ends.rules)?',
+        '        project_scope_at(project, repo, specs_root, &project.repository.head()?.peel_to_commit()?, None, ends.rules)?',
         'check_unreviewed_code::tests::the_check_at_a_commit_reads_nothing_from_head_or_the_disk',
     ),
     (
