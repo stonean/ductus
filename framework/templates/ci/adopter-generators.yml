@@ -98,8 +98,8 @@ jobs:
       - name: Install the ductus runtime
         timeout-minutes: 10
         env:
-          DUCTUS_VERSION: 0.66.0
-          DUCTUS_SHA256: 31540d95f7ccf91a090c28fce1745781f7b815040c05e1a1f10a2a78f82c9f47
+          DUCTUS_VERSION: 0.67.0
+          DUCTUS_SHA256: 6c8900563d57ed98e742390db8f4ce83cf835d63024d42828365a8b12e12ee85
           DOWNLOAD_CONNECT_TIMEOUT_SECONDS: "30"
           DOWNLOAD_MAX_TIME_SECONDS: "300"
         run: |
