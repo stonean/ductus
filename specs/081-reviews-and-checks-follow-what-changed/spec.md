@@ -77,6 +77,7 @@ Specs reached `done` slowly because reviews and checks were owed for changes out
 - For a commit's paths, which tree are `[pinned] files`, `[host] project` and AC16's entries read from: that commit's own tree, as 083's AC19 reads plans, or the commit `at` the check runs at, so that a pin or entry added after a blocked push clears the commits before it?
 - What pattern syntax do AC16's entries take: the matcher `compute-review-scope` already applies to a plan's Affected Files patterns (084's AC23), or another?
 - Is an AC16 entry bounded, so that an over-broad pattern such as `src/**` cannot silently empty the check, as `framework/templates/ci/adopter-generators.yml` bounds its audit-record exemption against committed high-water marks, or does each entry's reported count suffice?
+- AC15 makes a pinned installer-written path code again: should it also require `docs/configuration.md`'s `[pinned]` entry and the installer's Project Configuration to say that pinning such a file makes its changes owe a review, since 019's tests hold both documents to the registry's key names and not to what they say a key does?
 
 ## Resolved Questions
 
