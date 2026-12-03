@@ -150,9 +150,9 @@ lists file under `.ductus/results/` past the read size.
 
 ### The migration must not reopen a `done` spec
 
-Moving a frontmatter block changes no criterion text and no body prose, so it is
-a correction under §spec-lifecycle and the `done → in-progress`
-back-edge does not fire. `criterion-label-backfill.md` step 3 states the same
+Moving a frontmatter block changes no criterion text and no body prose, and
+leaves no unchecked box and no unticked criterion, so under §spec-lifecycle a
+`done` spec stays `done`. `criterion-label-backfill.md` step 3 states the same
 rule for the same reason, down to its stopping condition: a run that finds
 itself changing body prose is not this migration and must halt.
 
