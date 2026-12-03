@@ -72,8 +72,8 @@ The acceptance sweep greps live artifacts (`framework/`, `scripts/`, `runtime/`,
 | `runtime/src/schema/paths.rs` | Modify | Doc-comment enumeration |
 | `runtime/src/primitives/enforce_manifest.rs` | Modify | Module doc-comment example |
 | `runtime/Cargo.toml`, `runtime/CHANGELOG.md` | Modify | 0.23.0 bump + entry |
-| `specs/010-agent-autonomy/spec.md` | Modify | States only what holds now (spec §Removal surface) |
-| `specs/019-config-decisions/spec.md` | Modify | States only what holds now (spec §Removal surface) |
+| `specs/010-agent-autonomy/spec.md` | Modify | States only what holds now (`spec.md` §Removal surface (framework side)) |
+| `specs/019-config-decisions/spec.md` | Modify | States only what holds now (`spec.md` §Removal surface (framework side)) |
 
 ## Trade-offs
 
