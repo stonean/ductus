@@ -168,7 +168,7 @@ The relationship ran the other way too: 048's remaining migration entry and this
 
 Spec bodies are swept, with one exception: an occurrence that names a **published artifact** — a released version, a release tag, or a release asset — survives.
 
-The exception is what makes this mechanical rather than a judgment call, and it is measurable: of 210 `gvrn` occurrences in spec bodies, 69 sit adjacent to a version or tag (`gvrn-v0.23.0`, `gvrn 0.24.0`, `introduced_in = "0.22.0"`). Those name things that exist under that name. Rewriting them would make the artifacts lie — `framework/migrations/govern-dir-consolidate.md` records *"Introduced in: gvrn 0.22.0"*, and no `ductus 0.22.0` was ever published, so an adopter reading it would be told they installed a release that does not exist.
+The exception is what makes this mechanical rather than a judgment call, and it is measurable: of 210 `gvrn` occurrences in spec bodies, 69 sit adjacent to a version or tag (`gvrn-v0.23.0`, `gvrn 0.24.0`, `introduced_in = "0.22.0"`). Those name things that exist under that name. Rewriting them would make the artifacts lie — `framework/migrations/govern-dir-consolidate.md` records *"Introduced in: gvrn 0.22.0"*, and no `ductus 0.22.0` was ever published (`git tag -l` holds `gvrn-v0.22.0`, and the first `ductus-v` tag is `ductus-v0.28.0`), so an adopter reading it would be told they installed a release that does not exist.
 
 Everything else in a spec body describes the project as it *is*, and specs are living documents representing current state. Leaving them would have 50 specs describing a project by a name it no longer has.
 
