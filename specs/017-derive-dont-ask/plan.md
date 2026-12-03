@@ -49,7 +49,7 @@ Alternatives considered. A scratch `git worktree add --detach --no-checkout`: re
 
 ### Adopter hook surface and `/ductus` integration
 
-Per spec Q7 expansion: `framework/bootstrap/hooks/pre-commit`, an adopter-owned stub, and `framework/bootstrap/hooks/ductus-pre-commit`, which the stub calls, ship with the framework. The shipped hook runs only adopter-relevant derivations — `ductus derive-dependencies` and `derive-references`. Slot is extensible.
+Per spec Q7 expansion: `framework/bootstrap/hooks/pre-commit`, an adopter-owned stub, and `framework/bootstrap/hooks/ductus-pre-commit`, which the stub calls, ship with the framework. The shipped hook calls only adopter-relevant primitives — `ductus derive-dependencies`, `derive-references`, `label-criteria`, `check-corpus-links` and `check-artifact-size` (AC21). Slot is extensible.
 
 `/ductus` has a "Hook installation" section after **Per-Agent Scaffolding**. On every run it detects state and acts as below. `.githooks/pre-commit` is an adopter-owned `create`-strategy stub that carries no sentinel; `.githooks/ductus-pre-commit` is ductus-owned, `update` strategy, and carries the sentinel (this spec's `data-model.md`, *Hook sentinel comment*).
 
