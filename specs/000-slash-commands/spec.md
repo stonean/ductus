@@ -1,9 +1,9 @@
 ---
 title: "000-slash-commands — spec"
-status: done
+status: in-progress
 dependencies: []
 tags: [commands, pipeline, templates]
-next-criterion: 16
+next-criterion: 17
 cross-spec-impact: [014-reclarify-backedge]
 ---
 
@@ -83,6 +83,7 @@ Pipeline commands reference spec templates from the project's `specs/templates/`
 - [x] AC10: The `specify` command determines the next feature number and creates the spec directory, which are `create-feature`'s job; `specify` and `create-feature` write no README.
 - [x] AC11: Commands reference `specs/templates/` for templates (not `ductus` templates)
 - [x] AC13: The `analyze` command runs `npx markdownlint-cli2` on the feature's files as part of its checks. It runs through the `lint-markdown` primitive, which invokes `markdownlint-cli2` and prefers the project's local install
+- [ ] AC16: `framework/commands/amend.md`'s criterion route asks whether the new criterion replaces an existing one, naming any it would contradict, and on the owner's answer deletes the replaced criterion in the same write that appends its replacement, never keeping it ticked, struck through or annotated as superseded, since `next-criterion` keeps its label from being reissued, and rewrites each reference to that label in the project's live artifacts to the replacement or to what now holds
 
 ## Resolved Questions
 
