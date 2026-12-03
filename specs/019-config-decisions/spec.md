@@ -15,10 +15,10 @@ This feature established `.ductus/config.toml` as that store; declining workflow
 
 ## Motivation
 
-Two things are true about `/ductus`:
+Two things were true about `/ductus` before this spec:
 
 - It is designed to be re-run frequently — every time the framework moves forward, every adopter is encouraged to re-run to pull the changes.
-- It surfaces interactive prompts for opt-in scaffolding (agent selection) that the adopter has already answered in a previous run.
+- It surfaced interactive prompts for opt-in scaffolding (agent selection) that the adopter had already answered in a previous run.
 
 Without persistence, the second contradicts the first: the more often a user re-runs `/ductus`, the more often they are asked the same question. The pragmatic outcome is that adopters either (a) silently accept defaults to make the noise stop, or (b) avoid running `/ductus` because the prompts are tedious. Both are bad — the first defeats the explicit-consent design of workflow scaffolding, the second strands adopters on stale framework versions.
 
@@ -54,4 +54,4 @@ Each decision domain gets its own top-level section keyed to the thing it govern
 
 - **Schema shape.** Top-level section per domain, with domain-specific keys. Mirrors the existing `[pinned] files = [...]` structure — top-level section keyed by the thing it governs, contents shaped to that thing's vocabulary. Each domain chooses its own keys (a future `[agents]` section might use `excluded` or `defaults` depending on what its decision actually is) rather than forcing a generic `declined = [...]` shape on every domain. Rejected: a `[decisions.*]` umbrella misclassifies `[pinned]` (which is configuration, not a decision), and a `[settings.*]` umbrella commits to expanding into non-decision config without a current need. Additive — future domains nest at the top level without disturbing existing sections.
 - **Existing `[pinned]` relationship.** `[pinned]` stays as a top-level section, unchanged. Resolved by the schema-shape answer above: there is no umbrella to migrate under. `[pinned]` and every other section are siblings, not nested. This avoids any breaking change to existing `.ductus/config.toml` files.
-- **TTL or permanence.** Permanent until manually edited. Matches the existing `[pinned]` model (no expiration in the same file). Time-based expiration ("re-ask after N runs/days") would re-introduce the prompt fatigue the feature exists to eliminate. Version-based expiration is impractical because `/ductus` runs continuously on `main` — there is no clean version boundary that wouldn't degenerate into "re-prompt on every framework commit." The genuine reasons to reconsider a recorded decision are user-driven (team adopts a tool, language changes), not calendar-driven; those cases are exactly when an adopter would naturally edit `.ductus/config.toml`. Tradeoff accepted: stale entries can rot in `.ductus/config.toml` indefinitely.
+- **TTL or permanence.** Permanent until manually edited. Matches the existing `[pinned]` model (no expiration in the same file). Time-based expiration ("re-ask after N runs/days") would re-introduce the prompt fatigue the feature exists to eliminate. Version-based expiration was impractical when this was decided because `/ductus` then ran continuously on `main` (061 later made the latest release tag the default) — there was no clean version boundary that wouldn't degenerate into "re-prompt on every framework commit." The genuine reasons to reconsider a recorded decision are user-driven (team adopts a tool, language changes), not calendar-driven; those cases are exactly when an adopter would naturally edit `.ductus/config.toml`. Tradeoff accepted: stale entries can rot in `.ductus/config.toml` indefinitely.
