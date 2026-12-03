@@ -1,31 +1,32 @@
 ---
 spec: 008-security-rules
-last-run: 2026-11-23T17:06:46Z
-analyzed-against: 2feb7206072ca99311c725af357cea9d587f9741
+last-run: 2026-12-03T12:58:41Z
+analyzed-against: 609e11bd23e94ef4c0b04474531b41aa9e5de304
 hard-fail: 0
 blocking-findings: 0
 advisory: 5
 unexamined: 10
 analyzed-digest:
   data-model.md: b3c50297287cbc973c443e03f8f40f62dd8921d274b613aabf22bc87cdbc7acc
-  plan.md: eb75fef897b83c5a57cee2e6cefbd36f09e98f48a6afc1d27e7fb5f7505266cf
+  plan.md: a2a5fd9eec7fac2ea465a0223b97f98ed4075b7ce6037f1ebccdce80f88167bb
   research.md: ed21f392dba2461ab97f92269f73dcaa38aaf924e16ce309427a316a797da9d4
-  review.md: d57459e17d9f2b042692ad45961c7bd1b44a55ce2c200c5f4348c1c7eedeaef8
+  review.md: 33ba3ad27dbca5953be957d282896e5e179ad47d001f82069581d4a9578422b2
   scenarios/a-cache-partition-is-purged-when-the-session-ends.md: 482b7e2099f5bae522f49820d1830f6cc99d5afeb41ff2ed2cfff756910ef535
   scenarios/a-custom-credential-header-does-not-follow-a-redirect.md: 2c25f447f5731eb05192956205e08b600cc355376fd35492fc47573d2ebe0b2f
-  scenarios/a-statement-carries-one-obligation-keyword.md: 25130f7eb66ca03216927ef7293bbb0a1e55d9e26697be629c143b176d687e11
+  scenarios/a-statement-carries-one-obligation-keyword.md: d4a0ce6b40a3aae1ae732295938b10eaf8cf798f60788ae0b9821941bcd455b7
   scenarios/a-throwaway-credential-owes-no-revocation-path.md: 255adbbe25663fa352e74fa91395fa8c8971c882ffddf52c0afe7c2703825a9d
   scenarios/an-absent-origin-on-a-cookie-connection-is-flagged.md: c8eaad9079d0165017055265c821745084c7c448be8e742132702422d5283499
   scenarios/an-operator-proxy-is-the-fetch-trust-boundary.md: db3d868a816c78dd41f62dd5bb08b44da41e0d694ea28097e8de53dcba753011
   scenarios/be-deps-005-flags-what-its-statement-requires.md: f8ac2b621a3cdfb580d1499f4739ad6ef9412f4fe4d74a8106a5ce0941dc7493
+  scenarios/be-err-001-flags-what-its-statement-requires.md: 7db4fa9b4907d59b39c5f7f6415fc5e02afd7b3e195dfe813d1e4f4f150a2566
   scenarios/independent-review-findings-await-the-owner.md: 356a0ea3225449ddeff7e75966ade95c35af36f83e3187baf9ca05db8eed5c30
-  scenarios/rules-are-as-short-as-their-required-content.md: f6afe0da29359d2c2ae5ef8f81930ddf7b82cb8fc02d53c7dcaaf237d1455705
+  scenarios/rules-are-as-short-as-their-required-content.md: a8035c71e16d8f49dea58385a6c99c1e0c569cc2a2d50faa65f0ba7dc0877677
   scenarios/security-rules-flag-what-their-sources-support.md: 06bd4aeb2c2ce217df0452da7d6310ed4247b6572296fbfcdbeddd99c427f6f8
   scenarios/single-host-appliance-rule-fit.md: 8f352bb3397cb2ccd81c841a72c74a19f6f125f8171485948969d337b1441a14
   scenarios/the-tag-check-reads-every-entry-above-the-newest-version.md: 9996dcc1c45968e29903cd2d1c85f9e5b8169d5a4581ef3a412543112ab65d0a
   scenarios/x-frame-options-carries-one-strength.md: 3f003bce779297c8d2af9d604d36f9d197534e28cfe7e835a2c4d5463ce5ee06
-  spec.md: c2f068f0b2e9fb521682f7d079e45081666f1b87fd39d4192bc6dd1317b3cbbd
-  tasks.md: 1614121f8a3decad6e4d4e31f129ea8fea3ca7d197b81269cf07be5b9d6177dc
+  spec.md: 0242358e7b7f4a6e1e2659c1a1d94625cf76cf21626a53dd7b8616dd367509e5
+  tasks.md: 6effcbfbed37f50111779b37bebd6d55f150d334e0a835fefaa3ff531bc22e8b
 unexamined-by-reason:
   not-a-live-claim: 4
   root-absent: 1
@@ -35,12 +36,12 @@ rule-digest:
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
@@ -57,12 +58,12 @@ section-digest:
   "data-model.md#Verification phrasing": 8dbba8ffc7ef85cf
   "plan.md": a3f480b7582171f5
   "plan.md#008 — Security Rules Plan": b742d983058c26dd
-  "plan.md#Affected Files": 0c11bc9787927abd
+  "plan.md#Affected Files": 2aee1710c1f66b16
   "plan.md#Block on malformed/duplicate/unknown vs. warn-and-skip": 32fc2797c2efebbd
-  "plan.md#Brownfield audit lives in ductus, not `/{project}:analyze`": 3f22a65ea84bddb4
+  "plan.md#Brownfield audit lives in ductus, not `/{project}:analyze`": af5c71ae831143e4
   "plan.md#Constitution gets a one-line append": f4fe361c12b8f0a4
   "plan.md#Coverage rationale for the additions": 166b80e4d8a28d5e
-  "plan.md#Data model formalizes rule entry schema": 00aa940ef63333c7
+  "plan.md#Data model formalizes rule entry schema": 7c9195ec89773082
   "plan.md#Edge case behaviors are encoded as a dedicated check section in `/{project}:analyze`": 94f316758cf411b2
   "plan.md#One-line constitution edit vs. expanded principle": 4e233e622c2f84b5
   "plan.md#Open Questions Resolved": 80688dc67a66c34a
@@ -93,11 +94,11 @@ section-digest:
   "scenarios/a-custom-credential-header-does-not-follow-a-redirect.md#Resolved Questions": 4307b06d1cdf7084
   "scenarios/a-statement-carries-one-obligation-keyword.md": f25619bd7430f2d4
   "scenarios/a-statement-carries-one-obligation-keyword.md#A-statement-carries-one-obligation-keyword": d36e45ba9a5e3c7e
-  "scenarios/a-statement-carries-one-obligation-keyword.md#Behavior": 93d13abb205dd00b
+  "scenarios/a-statement-carries-one-obligation-keyword.md#Behavior": 655042b9059b1592
   "scenarios/a-statement-carries-one-obligation-keyword.md#Context": 7d18655734cf83d8
-  "scenarios/a-statement-carries-one-obligation-keyword.md#Edge Cases": 542467e6593b1a98
+  "scenarios/a-statement-carries-one-obligation-keyword.md#Edge Cases": 79abc937bcd22e27
   "scenarios/a-statement-carries-one-obligation-keyword.md#Open Questions": 20edda8881516e4e
-  "scenarios/a-statement-carries-one-obligation-keyword.md#Resolved Questions": 40541b38ed9c219c
+  "scenarios/a-statement-carries-one-obligation-keyword.md#Resolved Questions": 82909349dcedb4f2
   "scenarios/a-throwaway-credential-owes-no-revocation-path.md": 4cdb53960f38cccc
   "scenarios/a-throwaway-credential-owes-no-revocation-path.md#A-throwaway-credential-owes-no-revocation-path": ad11d95fe120ea66
   "scenarios/a-throwaway-credential-owes-no-revocation-path.md#Behavior": a78d0b1a24e26f7e
@@ -126,6 +127,13 @@ section-digest:
   "scenarios/be-deps-005-flags-what-its-statement-requires.md#Edge Cases": 4a70a83a3363b8b6
   "scenarios/be-deps-005-flags-what-its-statement-requires.md#Open Questions": 9fc5979d590cdb97
   "scenarios/be-deps-005-flags-what-its-statement-requires.md#Resolved Questions": b5f7b98fb3491576
+  "scenarios/be-err-001-flags-what-its-statement-requires.md": 4cdb53960f38cccc
+  "scenarios/be-err-001-flags-what-its-statement-requires.md#Be-err-001-flags-what-its-statement-requires": 1aa5992b5da77ecb
+  "scenarios/be-err-001-flags-what-its-statement-requires.md#Behavior": 02eb7bbce2772051
+  "scenarios/be-err-001-flags-what-its-statement-requires.md#Context": f88b22578191dd93
+  "scenarios/be-err-001-flags-what-its-statement-requires.md#Edge Cases": d8bb4dbb128a693e
+  "scenarios/be-err-001-flags-what-its-statement-requires.md#Open Questions": 9fc5979d590cdb97
+  "scenarios/be-err-001-flags-what-its-statement-requires.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/independent-review-findings-await-the-owner.md": f4036d4aa3763d17
   "scenarios/independent-review-findings-await-the-owner.md#Behavior": e8999e59207720bf
   "scenarios/independent-review-findings-await-the-owner.md#Context": d908edbd7ea8370f
@@ -134,7 +142,7 @@ section-digest:
   "scenarios/independent-review-findings-await-the-owner.md#Open Questions": 20edda8881516e4e
   "scenarios/independent-review-findings-await-the-owner.md#Resolved Questions": a56c347231de944c
   "scenarios/rules-are-as-short-as-their-required-content.md": f25619bd7430f2d4
-  "scenarios/rules-are-as-short-as-their-required-content.md#Behavior": 6c80cd314b8607c3
+  "scenarios/rules-are-as-short-as-their-required-content.md#Behavior": f1ba789db6e864a8
   "scenarios/rules-are-as-short-as-their-required-content.md#Context": 3a9b4986775d1f93
   "scenarios/rules-are-as-short-as-their-required-content.md#Edge Cases": 85e7243968b685d1
   "scenarios/rules-are-as-short-as-their-required-content.md#Open Questions": 9fc5979d590cdb97
@@ -173,9 +181,9 @@ section-digest:
   "spec.md#Acceptance Criteria": 22162e6761ba81f1
   "spec.md#Analyze Integration": 4f17bfd8baed7d63
   "spec.md#Audit logic": 734de12f37075f45
-  "spec.md#Backend (`security-backend.md`)": 36ea0cd01f546e85
-  "spec.md#Brownfield Adoption": 8ea733739d5c4e81
-  "spec.md#Constitution Reference": b9ffa7a78fe46d0e
+  "spec.md#Backend (`security-backend.md`)": 8135ca7480912b37
+  "spec.md#Brownfield Adoption": daa608fdda21ca4e
+  "spec.md#Constitution Reference": 29bf66141433a75a
   "spec.md#Ductus Integration": edf0fe321af2833b
   "spec.md#Edge Cases": 5422b85065109d29
   "spec.md#Edge-case behavior": 1d3a3aa42bee1912
@@ -195,6 +203,8 @@ section-digest:
   "spec.md#Verification phrasing": 88336fbad5d271ca
   "spec.md#Versioning and Evolution": ec9c1c76b83c46a3
   "spec.md#Why not block the analyze gate instead?": 71ea7d8d154ba046
+rules-judged: 306
+rules-carried: 0
 blocking: false
 dispositions:
   fixed: 0
@@ -207,25 +217,25 @@ decisions:
     reason: the claim names its source, the OWASP Top 10's 2025 edition and its A01:2025 category, as constitution §grounding's citation rule asks of a citation; the coverage rationale records why the rule was written
     decided-at: 2026-11-22T12:50:35Z
     decided-by: rule
-  - key: "grounding — Resolved Questions 8: the claim that PEP 740 makes no recommendation that installing clients verify attestations, and that PyPI documents verification only through pypi-attestations, is stated as fact with no link or fetch date (unlike Q11, which records fetch dates)."
+  - key: "grounding — §Technical Decisions, Coverage rationale, BE-INPUT deserialization: states as fact that Java ObjectInputStream, Python Pickle and .NET BinaryFormatter deserialization of untrusted input enables RCE, with no citation."
     outcome: waived
-    reason: a Resolved Question dated 2026-10-19 that records the owner's decision and names the source it consulted, PEP 740, as constitution §grounding's citation rule asks of a citation
-    decided-at: 2026-11-22T12:50:35Z
+    reason: The rationale records why the category was written; the rule it introduced carries its fetched source in its Source line, so a citation here would copy that one, and adding it is no mechanical edit.
+    decided-at: 2026-12-03T12:58:41Z
     decided-by: rule
-  - key: "grounding — Resolved Questions 5: the claim about the current OWASP CSRF Prevention Cheat Sheet's server-side policy offering both treatments, with fail-safe blocking recommended, names the source but gives no link or fetch date."
+  - key: "grounding — §Technical Decisions, Coverage rationale, BE-AUTHZ mass assignment and BE-INPUT SSTI: states how frameworks bind request bodies and that Jinja/Twig RCE on user-controlled template strings, with no citation."
     outcome: waived
-    reason: a Resolved Question dated 2026-10-19 that records the owner's decision and names its source, the OWASP Cross-Site Request Forgery Prevention Cheat Sheet, as constitution §grounding's citation rule asks of a citation
-    decided-at: 2026-11-22T12:50:35Z
+    reason: The rationale records why the categories were written; the rules it introduced carry their fetched sources in their Source lines, so a citation here would copy them, and adding it is no mechanical edit.
+    decided-at: 2026-12-03T12:58:41Z
     decided-by: rule
-  - key: "grounding — Resolved Questions, question 6: asserts the OWASP Password Storage Cheat Sheet accepts bcrypt only where neither Argon2id nor scrypt is available and NIST SP 800-63B-4 points to SP 800-132 for PBKDF2, citing no link or fetch date."
+  - key: "grounding — §Trade-offs, Starter set vs. comprehensive coverage: states the shipped files include a GraphQL rule under BE-INPUT and leave gRPC and mobile surfaces uncovered, naming no rule ID or file-and-symbol reference."
     outcome: waived
-    reason: a Resolved Question dated 2026-10-19 that records the owner's decision and names the sources it consulted, the OWASP Password Storage Cheat Sheet and NIST SP 800-63B-4 pointing to SP 800-132, as constitution §grounding's citation rule asks of a citation
-    decided-at: 2026-11-23T17:06:46Z
+    reason: The trade-off records why the starter set's coverage was acceptable, and the rule files are the record of what is covered; that no rule is specific to gRPC or to mobile apps is a judgment of rule subjects a citation does not ground, so the edit is not mechanical.
+    decided-at: 2026-12-03T12:58:41Z
     decided-by: rule
-  - key: "grounding — Resolved Questions, question 10: asserts the OWASP WebSocket Security Cheat Sheet states the Origin, authentication and message-validation requirements without condition, with no link or fetch date (RFC 6455 section 10.2 is cited by section)."
+  - key: "scenario-consistency — specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md: behavior"
     outcome: waived
-    reason: a Resolved Question dated 2026-10-19 that records the owner's decision and names the sources it consulted, the OWASP WebSocket Security Cheat Sheet and RFC 6455 §10.2, as constitution §grounding's citation rule asks of a citation
-    decided-at: 2026-11-23T17:06:46Z
+    reason: The scenario records the owner-review procedure whose requirements its Resolved Questions moved into the rule files, where they are stated; rewriting its Behavior as a requirement is no mechanical edit, and the window did not touch it.
+    decided-at: 2026-12-03T12:58:41Z
     decided-by: rule
 ---
 
@@ -245,11 +255,11 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Resolved Questions, question 5: asserts the current OWASP CSRF Prevention Cheat Sheet's server-side policy offers both rejection and the Origin fallback, with fail-safe blocking recommended for sensitive endpoints, citing no link or fetch date. — `specs/008-security-rules/spec.md` — **waived**: a Resolved Question dated 2026-10-19 that records the owner's decision and names its source, the OWASP Cross-Site Request Forgery Prevention Cheat Sheet, as constitution §grounding's citation rule asks of a citation (decided by the rule)
-- grounding — Resolved Questions, question 6: asserts the OWASP Password Storage Cheat Sheet accepts bcrypt only where neither Argon2id nor scrypt is available and NIST SP 800-63B-4 points to SP 800-132 for PBKDF2, citing no link or fetch date. — `specs/008-security-rules/spec.md` — **waived**: a Resolved Question dated 2026-10-19 that records the owner's decision and names the sources it consulted, the OWASP Password Storage Cheat Sheet and NIST SP 800-63B-4 pointing to SP 800-132, as constitution §grounding's citation rule asks of a citation (decided by the rule)
-- grounding — Resolved Questions, question 8: asserts PEP 740 makes no recommendation that installing clients verify attestations and that PyPI documents verification only through the separate pypi-attestations tool, with no link or fetch date. — `specs/008-security-rules/spec.md` — **waived**: a Resolved Question dated 2026-10-19 that records the owner's decision and names the source it consulted, PEP 740, as constitution §grounding's citation rule asks of a citation (decided by the rule)
-- grounding — Resolved Questions, question 10: asserts the OWASP WebSocket Security Cheat Sheet states the Origin, authentication and message-validation requirements without condition, with no link or fetch date (RFC 6455 section 10.2 is cited by section). — `specs/008-security-rules/spec.md` — **waived**: a Resolved Question dated 2026-10-19 that records the owner's decision and names the sources it consulted, the OWASP WebSocket Security Cheat Sheet and RFC 6455 §10.2, as constitution §grounding's citation rule asks of a citation (decided by the rule)
-- grounding — Technical Decisions, Coverage rationale: asserts OWASP Top 10 2025 maps SSRF (CWE-918) into A01:2025 Broken Access Control and that SSRF is OWASP API7:2023 and A10:2021, with no link or fetch date. — `specs/008-security-rules/plan.md` — **waived**: the claim names its source, the OWASP Top 10's 2025 edition and its A01:2025 category, as constitution §grounding's citation rule asks of a citation; the coverage rationale records why the rule was written (decided by the rule)
+- grounding — §Technical Decisions, Coverage rationale, BE-INPUT SSRF: states as fact that OWASP's 2025 edition maps SSRF (CWE-918) into A01:2025 and that SSRF is OWASP API7:2023 / A10:2021, with no fetched source, link or assumption marker. — `specs/008-security-rules/plan.md` — **waived**: the claim names its source, the OWASP Top 10's 2025 edition and its A01:2025 category, as constitution §grounding's citation rule asks of a citation; the coverage rationale records why the rule was written (decided by the rule)
+- grounding — §Technical Decisions, Coverage rationale, BE-INPUT deserialization: states as fact that Java ObjectInputStream, Python Pickle and .NET BinaryFormatter deserialization of untrusted input enables RCE, with no citation. — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the category was written; the rule it introduced carries its fetched source in its Source line, so a citation here would copy that one, and adding it is no mechanical edit. (decided by the rule)
+- grounding — §Technical Decisions, Coverage rationale, BE-AUTHZ mass assignment and BE-INPUT SSTI: states how frameworks bind request bodies and that Jinja/Twig RCE on user-controlled template strings, with no citation. — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the categories were written; the rules it introduced carry their fetched sources in their Source lines, so a citation here would copy them, and adding it is no mechanical edit. (decided by the rule)
+- grounding — §Trade-offs, Starter set vs. comprehensive coverage: states the shipped files include a GraphQL rule under BE-INPUT and leave gRPC and mobile surfaces uncovered, naming no rule ID or file-and-symbol reference. — `specs/008-security-rules/plan.md` — **waived**: The trade-off records why the starter set's coverage was acceptable, and the rule files are the record of what is covered; that no rule is specific to gRPC or to mobile apps is a judgment of rule subjects a citation does not ground, so the edit is not mechanical. (decided by the rule)
+- scenario-consistency — scenarios/independent-review-findings-await-the-owner.md: Behavior states a process (owner answers, answer moves to Resolved Questions), not a system requirement; the requirements it produced live only in Resolved Questions. — `specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md` — **waived**: The scenario records the owner-review procedure whose requirements its Resolved Questions moved into the rule files, where they are stated; rewriting its Behavior as a requirement is no mechanical edit, and the window did not touch it. (decided by the rule)
 
 ## Deferred to other specs
 
