@@ -1,17 +1,18 @@
 ---
 spec: 050-constitution
-last-run: 2026-12-02T21:09:26Z
-analyzed-against: 115456f3f2b7d60ef28984ddb6068e3eaea22a0f
+last-run: 2026-12-03T13:28:45Z
+analyzed-against: 21a3444bb02cc5258ad26f616ccb201a4776a29f
 hard-fail: 0
 blocking-findings: 0
-advisory: 7
+advisory: 6
 unexamined: 10
 analyzed-digest:
-  plan.md: 0f0d8616afa442f1c5918aa3f56647be60f0abd023eb5b54c9d453a1e78bd851
-  review.md: fe1078a067a15bc5bb024b92e3289d5131d26153749751d162b41e81acf849ea
+  plan.md: c6e3e7059a704639f13dbf85b505467a61f981c24e58c87a2367ff37cd5845d3
+  review.md: b0b4c890137d1302d7902dd7477d6ee6fbffcdf78e25ddbac89dc753149c2464
   scenarios/a-canonical-source-is-pointed-at-not-copied.md: 45915ab8b9b9a37c7756eeea6245a625c0c9daeaadba8fcf9bf57cd2a622cf00
   scenarios/a-decision-is-attributed-to-whoever-made-it.md: c8b4b4d99838ee611f06a4a8f2ee73e84ed809c49476095e4614fe7b1c9c7466
   scenarios/a-declared-cross-spec-impact-gates-done.md: 97d8177a7ebc26e684deceae88a809e6aa26cf01417eab3b8a7ae58ea2854158
+  scenarios/a-hand-off-prompt-carries-the-closing-line.md: 00c5733973e81b61c0e4f6b96194d2f8f1d872ff287626267926f139ee9a16c9
   scenarios/a-measurement-states-its-method-and-units.md: 4c250a480c11e9788058f1012b647daa14aba2036d4a3baa9d0c1ba3c5965b2a
   scenarios/a-partial-read-is-not-a-read.md: 078952ab7a67edeb949dd30d5f1bc0e0ef91904c467980f1e5547aab145e82f0
   scenarios/a-primitive-is-probed-in-a-local-clone.md: 3fad963dd8bbbbaf45ba1b902cf21e2275859f76d14b8b11b144852d4fe5f8e9
@@ -31,11 +32,11 @@ analyzed-digest:
   scenarios/knowledge-routes-by-population-not-by-kind.md: e33aa0399d2dd3828f6510f5a346cc04d58f8672f582c1831d40cbfa95a3b9c6
   scenarios/memory-routing-lives-in-agents-md.md: c17eda6a37465999c1ceb21a224b1a5e85f3ea49a7112214f21178249783bd16
   scenarios/report-outcomes-not-edits.md: caf13342d7fe0a5af4108024cf424ab921030c896f0743307cf5111be2e163ab
-  scenarios/reports-end-with-the-remaining-work.md: 816e498bb2ba5bd9bfa42682cad814955af57b5af656669754cdcec5c7dbdc3d
+  scenarios/reports-end-with-the-remaining-work.md: 77d85a670134e3bbfd554b63fcb232108b019d9337f58619a02ed00fe16105bc
   scenarios/the-constitution-fits-one-read.md: 26c63cbf857a23a360fe4f887c62eccf2abcdf33763bce25fa973d4ae0605840
   scenarios/the-constitution-states-rules-not-stories.md: 691e5ea78b7012fd9f9a8114f20632d7852d5c319f54e3951b2ebaed65c013bc
-  spec.md: b9b3e155e7141273b931169b19a5df3de4e5675cf54120faa432dd1e48b0c4d2
-  tasks.md: 7a4b4a94b36aaa84387470e11cca435db34224bc5c0d247fb08c7e8e52415569
+  spec.md: b1b46940e656c6c654cada90fdcc490f0300121c03b676871990a8f9c6c1325d
+  tasks.md: e21cbf245cb4e19209e6db872f77709146cef342c9a2383fc7b575ee4b8a8045
 unexamined-by-reason:
   anchor-target-unjudgeable: 3
   not-a-live-claim: 1
@@ -51,7 +52,7 @@ rule-digest:
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
@@ -59,12 +60,13 @@ section-digest:
   "plan.md#050 — Constitution Plan": 4e311c0e063cf47e
   "plan.md#A citation names no line number": 09b83f2aec14b802
   "plan.md#A decision is attributed to whoever made it": 14c0bbdf8f3050b2
+  "plan.md#A hand-off prompt carries the closing line": cfd3dff74b0fcc70
   "plan.md#A primitive is probed in a local clone": ad30ed6b2f9a2649
   "plan.md#A reopen is a cost, not a reason": 53d66c2f430f93aa
   "plan.md#A superseded requirement is never kept": 9666f1c319ce6999
   "plan.md#A task uses what it needs, and no more": ff98e1f9fb85670f
   "plan.md#Adopter practices — classified 2026-11-12": 2b3eaae2bc8d58a9
-  "plan.md#Affected Files": 5e4e6e68ffefef3c
+  "plan.md#Affected Files": 1abd65a8da4e3200
   "plan.md#Already promoted": 39fe55c462f09a78
   "plan.md#An answer is applied as chosen": db880aca5e8abd11
   "plan.md#Artifacts are as short as their required content": 3d1faae294f11684
@@ -119,6 +121,13 @@ section-digest:
   "scenarios/a-declared-cross-spec-impact-gates-done.md#Edge Cases": d8aed5ae2ba41f1e
   "scenarios/a-declared-cross-spec-impact-gates-done.md#Open Questions": 9fc5979d590cdb97
   "scenarios/a-declared-cross-spec-impact-gates-done.md#Resolved Questions": b5f7b98fb3491576
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md": f4036d4aa3763d17
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md#A-hand-off-prompt-carries-the-closing-line": c8c00202aa4450a3
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md#Behavior": d0ec30ab4d688d56
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md#Context": a5260a58ceaaee59
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md#Edge Cases": 756a93923cb834d2
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md#Open Questions": 9fc5979d590cdb97
+  "scenarios/a-hand-off-prompt-carries-the-closing-line.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/a-measurement-states-its-method-and-units.md": f4036d4aa3763d17
   "scenarios/a-measurement-states-its-method-and-units.md#A-measurement-states-its-method-and-units": 93e2ed746d667da5
   "scenarios/a-measurement-states-its-method-and-units.md#Behavior": 4d3d51214a7b0078
@@ -255,9 +264,9 @@ section-digest:
   "scenarios/report-outcomes-not-edits.md#Report-outcomes-not-edits": a97493d6ef60d103
   "scenarios/report-outcomes-not-edits.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/reports-end-with-the-remaining-work.md": f4036d4aa3763d17
-  "scenarios/reports-end-with-the-remaining-work.md#Behavior": d021db6356a77934
+  "scenarios/reports-end-with-the-remaining-work.md#Behavior": 082d649760838f69
   "scenarios/reports-end-with-the-remaining-work.md#Context": bb9e88026ef4c8ef
-  "scenarios/reports-end-with-the-remaining-work.md#Edge Cases": 080c9edb2b0f4b01
+  "scenarios/reports-end-with-the-remaining-work.md#Edge Cases": 9a968ce233dafec3
   "scenarios/reports-end-with-the-remaining-work.md#Open Questions": 9fc5979d590cdb97
   "scenarios/reports-end-with-the-remaining-work.md#Reports End With the Remaining Work": e86dc85879d3e906
   "scenarios/reports-end-with-the-remaining-work.md#Resolved Questions": b5f7b98fb3491576
@@ -275,7 +284,7 @@ section-digest:
   "scenarios/the-constitution-states-rules-not-stories.md#Open Questions": 9fc5979d590cdb97
   "scenarios/the-constitution-states-rules-not-stories.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/the-constitution-states-rules-not-stories.md#The Constitution States Rules, Not Stories": 65cf7677a688d317
-  "spec.md": f04e1a99e43ad02b
+  "spec.md": b8e99225022ee096
   "spec.md#050 — Constitution": 8edf2d0aa482b32e
   "spec.md#Acceptance Criteria": 5663cb910714cd58
   "spec.md#Classification": 4ff595c8962e6d23
@@ -291,7 +300,7 @@ blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 7
+  waived: 6
   undispositioned: 0
 decisions:
   - key: plan-record — plan.md §Classification is outside the design record
@@ -303,11 +312,6 @@ decisions:
     outcome: waived
     reason: the figure is the approximate measurement the Resolved Question's decision rested on when it was taken; the constitution's per-section sizes as they stand are plan.md's table under The constitution fits one read, which states its method
     decided-at: 2026-11-22T04:57:51Z
-    decided-by: rule
-  - key: "grounding — Technical Decisions 'A reopen is a cost, not a reason' asserts a '2026-11-12 audit: six sessions where a reopen decided the recommendation' with no citation to the audit, its query or its population."
-    outcome: waived
-    reason: the count is the owner's 2026-11-12 finding that prompted the rule, recorded with its date; it was taken from session transcripts, which are no project artifact, and the decision rests on the failure being general to adopters, not on the count
-    decided-at: 2026-11-23T23:33:03Z
     decided-by: rule
   - key: grounding — Technical Decisions 'The constitution fits one read' states a first cut 'falsified about 30 passages quoted or relied on in 16 done specs' with no stated method, denominator or source for the count.
     outcome: waived
@@ -335,7 +339,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 7 advisory; not blocking. 10 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 7 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 6 advisory; not blocking. 10 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 6 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -347,13 +351,12 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Resolved Questions ("Do promoted rules join existing constitution sections or get their own?") states the constitution's largest sections "already run to roughly 69 lines" with no method, command or source for the count. — `specs/050-constitution/spec.md` — **waived**: the figure is the approximate measurement the Resolved Question's decision rested on when it was taken; the constitution's per-section sizes as they stand are plan.md's table under The constitution fits one read, which states its method (decided by the rule)
-- grounding — §The constitution fits one read reports an adopter on 0.59.11 "saw it reported as 115.1k", an adopter-side observation with no artifact, command or link that substantiates it. — `specs/050-constitution/plan.md` — **waived**: the figure is an adopter's report quoted as reported; this repository records an adopter's report without naming the project (AGENTS.md), so no link to it can be given (decided by the rule)
-- grounding — §The constitution fits one read states a first cut "falsified about 30 passages quoted or relied on in 16 done specs" without naming the method, query or list the figures were counted from. — `specs/050-constitution/plan.md` — **waived**: the figure records why the first cut was restored (2026-10-27), a cut never committed, so nothing on disk re-derives it; the design rests on the second cut's hunk-by-hunk sweep, which the same paragraph states with its outcomes (decided by the rule)
-- grounding — §A reopen is a cost, not a reason cites a "2026-11-12 audit: six sessions where a reopen decided the recommendation" with no artifact, command or query naming where that audit or its count can be re-derived. — `specs/050-constitution/plan.md` — **waived**: the count is the owner's 2026-11-12 finding that prompted the rule, recorded with its date; it was taken from session transcripts, which are no project artifact, and the decision rests on the failure being general to adopters, not on the count (decided by the rule)
-- grounding — §Memory routing lives in AGENTS.md states a fixture walk (17 cases, 2026-10-27) "found four readings that gave a wrong result" without naming the fixture, its location or the command that reproduces it. — `specs/050-constitution/plan.md` — **waived**: the walk was an agent's run of the migration's procedure against fixtures built outside the repository, as AGENTS.md has fixtures built, and never committed, so nothing on disk names or re-derives them, and its introducing commit 3b359742 records 18 cases walked twice; the design rests on the steps the walk tightened, which framework/migrations/memory-routing-leaves-claude-md.md states, not on the count (decided by the rule)
 - plan-record — plan.md §Classification is outside the design record — `specs/050-constitution/plan.md` — **waived**: the section is 050's AC1 verdict table, one promotion verdict per AGENTS.md rule-bearing entry, which the promotion-coverage audit reads; it is deliberately part of this plan's design, the case analyze.md names a Classification for
-- artifact-size — `specs/050-constitution/plan.md` is 67504 bytes, 2 read pages at the 50000-byte read size — `specs/050-constitution/plan.md` — **waived**: the excess is the §Classification table, AC1's verdict record that the promotion-coverage audit reads, and the per-section byte measurement the-constitution-fits-one-read requires
+- artifact-size — `specs/050-constitution/plan.md` is 69421 bytes, 2 read pages at the 50000-byte read size — `specs/050-constitution/plan.md` — **waived**: the excess is the §Classification table, AC1's verdict record that the promotion-coverage audit reads, and the per-section byte measurement the-constitution-fits-one-read requires
+- grounding — Resolved Questions, 'Do promoted rules join existing constitution sections or get their own?': 'the constitution's largest sections already run to roughly 69 lines' and 'about a dozen entries' state a measured size of the existing constitution with no command, date or method — `specs/050-constitution/spec.md` — **waived**: the figure is the approximate measurement the Resolved Question's decision rested on when it was taken; the constitution's per-section sizes as they stand are plan.md's table under The constitution fits one read, which states its method (decided by the rule)
+- grounding — Technical Decisions, 'The constitution fits one read': 'A first cut reached 49,851 bytes and falsified about 30 passages quoted or relied on in 16 done specs' states a count about existing specs with no query or method — `specs/050-constitution/plan.md` — **waived**: the figure records why the first cut was restored (2026-10-27), a cut never committed, so nothing on disk re-derives it; the design rests on the second cut's hunk-by-hunk sweep, which the same paragraph states with its outcomes (decided by the rule)
+- grounding — Technical Decisions, 'Memory routing lives in AGENTS.md': 'A fixture walk of its procedure (17 cases, 2026-10-27) found four readings that gave a wrong result' cites no fixture, test or file — `specs/050-constitution/plan.md` — **waived**: the walk was an agent's run of the migration's procedure against fixtures built outside the repository, as AGENTS.md has fixtures built, and never committed, so nothing on disk names or re-derives them, and its introducing commit 3b359742 records 18 cases walked twice; the design rests on the steps the walk tightened, which framework/migrations/memory-routing-leaves-claude-md.md states, not on the count (decided by the rule)
+- grounding — Technical Decisions, 'The constitution fits one read': an adopter on 0.59.11 'saw it reported as 115.1k' is an adopter's report of how Claude Code behaves, cited to no scenario or artifact — `specs/050-constitution/plan.md` — **waived**: the figure is an adopter's report quoted as reported; this repository records an adopter's report without naming the project (AGENTS.md), so no link to it can be given (decided by the rule)
 
 ## Deferred to other specs
 
