@@ -4,6 +4,18 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+## [0.67.1] — 2026-12-03
+
+A patch release with nothing breaking, in two entries, both from an adopting
+project's 0.67.0 report. `BE-ERR-001`'s Verification judges what its
+Statement requires, no internal detail in a production error response, and
+accepts error formatting that does not vary with the environment (spec 008).
+The constitution's §pipeline-boundaries lets a hand-off prompt carry a
+report's closing line, ahead of the lines that start the next session, and
+lets the operator set a reply's length (spec 050). The lockfile is unchanged
+since 0.67.0 but for the runtime's own entry, and so is the toolchain: Rust
+1.100.1, with the MSRV still 1.89.
+
 ### Changed
 
 - **`BE-ERR-001` flags what its Statement requires (spec 008 task 51, from
