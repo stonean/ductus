@@ -8,6 +8,8 @@ next-criterion: 12
 # 019 — Config-Persisted Decisions
 
 > **Note ([043-workflows-sunset](../043-workflows-sunset/spec.md)):** the `[workflows] declined_categories` section this spec first carried went with the workflows feature. The config-persistence *mechanism* this spec established (sections as persisted decisions, additive writes, the schema data-model) is what remains.
+>
+> **Signpost:** [081](../081-reviews-and-checks-follow-what-changed/spec.md) changed `docs/configuration.md`, which this spec owns: it documents `[[review.exempt-paths]]`, and says that pinning a file `/ductus` updates makes its changes code, owing a review.
 
 `.ductus/config.toml` is the project's persisted-decisions store, not only a pin file. Interactive choices `/ductus` makes that would otherwise be asked again on every run are recorded in it, so a decision made once is respected without re-prompting.
 

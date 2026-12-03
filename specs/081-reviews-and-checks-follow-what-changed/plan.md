@@ -126,7 +126,7 @@ By `BE-COMPAT-001`, the change is additive:
 
 ### The governing text for AC15 and AC16
 
-- **`framework/constitution.md`.** §grounding's blast-radius rule gives unpinned installer-written paths the artifacts' checks. The file is 49,000 bytes (`wc -c`) against 50,000, so the edit cuts what it adds.
+- **`framework/constitution.md`.** §grounding's blast-radius rule gives unpinned installer-written paths the artifacts' checks. The file is 49,000 bytes (`wc -c`), at the 49,000-byte ceiling `scripts/lint-governing-size.sh` holds it to, so the edit cuts what it adds.
 - **The installer and the docs.** `framework/bootstrap/ductus.md` §Project Configuration and `docs/configuration.md` say that pinning makes an installer-written file code. They also list `exempt-paths`, and the installer's example block gains a commented entry.
 - **The review reference and descriptions.** `framework/reference/review.md` §Window and coverage, and both primitives' descriptions in `runtime/src/schema/descriptions.rs`, state the rule. `check_unreviewed_code.rs`'s module doc names both working-tree inputs.
 - **The migration stays as written.** `framework/migrations/project-review-record.md` says the seeding update's hooks and command files owe no review, which stays true under AC15. No line of it calls them code. An edited migration also reaches no adopter who already ran it (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push).

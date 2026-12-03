@@ -65,12 +65,12 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [x] `framework/bootstrap/ductus.md` §Project Configuration and `docs/configuration.md` say pinning makes an installer-written file code, owing a review that under `unreviewed-push = "block"` stops a push, and list `exempt-paths`, with a commented example in the installer's block
 - [ ] `framework/reference/review.md` §Window and coverage states the rule
 
-- **Done when**: 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` pass, `framework/constitution.md` stays under 50,000 bytes, and a prose-claim sweep (`scripts/stale-literals.sh`, then a search for claims that every path outside the artifacts is code) finds no stale claim; after the push, a scratch-adopter bootstrap (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push, on a subject far enough behind to cross the whole migration chain) has `check-unreviewed-code --at` the update's commit report none of its installer-written files, and an edit to a pinned hook reported
+- **Done when**: 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` pass, `framework/constitution.md` stays within the 49,000-byte ceiling `scripts/lint-governing-size.sh` holds it to, and a prose-claim sweep (`scripts/stale-literals.sh`, then a search for claims that every path outside the artifacts is code) finds no stale claim; after the push, a scratch-adopter bootstrap (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push, on a subject far enough behind to cross the whole migration chain) has `check-unreviewed-code --at` the update's commit report none of its installer-written files, and an edit to a pinned hook reported
 
 ## 18. Cross-spec back-links
 
-- [ ] Correct 084's Edge Case "A later update's commit is unclaimed code like any other" and its Resolved Question "A seed's window starts after the commit that adds it", citing this spec
-- [ ] Add the new result fields and `exempt-paths` to 084's data model, and a pointer to them in 066's data model, keeping it under 50,000 bytes
-- [ ] Add a `> **Signpost:**` back-linking this spec to 019's and 022's `spec.md`
+- [x] Correct 084's Edge Case "A later update's commit is unclaimed code like any other" and its Resolved Question "A seed's window starts after the commit that adds it", citing this spec
+- [x] Add the new result fields and `exempt-paths` to 084's data model, and a pointer to them in 066's data model, keeping it under 50,000 bytes
+- [x] Add a `> **Signpost:**` back-linking this spec to 019's and 022's `spec.md`
 
 - **Done when**: `check-review-gate` on 081 reports no undischarged cross-spec impact, each edited spec lints clean, and no edit leaves 019, 022, 066 or 084 an unchecked box or unticked criterion

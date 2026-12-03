@@ -52,9 +52,12 @@ Past the read size each form's lists move to the file `lists-file` names, each w
 | `not-examined` | list of `{subject, reason}` | Each spec, or `project`, that could not be examined, with why (a shallow history, a record that does not parse, a `spec.md` missing or stating no status, a tree holding no project record) |
 | `done-specs-count`, `not-examined-count`, `unclaimed-path-count` | integer | The entries in `done-specs` and in `not-examined`, and the paths and deleted paths `unclaimed` holds, in both forms |
 | `examined-count`, `reported-path-count` | integer | How many subjects were read, and how many paths reported, `deleted` ones among them |
+| `installed-path-count` | integer | The paths left out of what is reported because `/ductus` writes them with `update` strategy and `[pinned] files` does not list them, each commit's judged by its own tree's configuration (081, AC15) |
+| `exempt-paths` | list of `{path, count}` | Each `[[review.exempt-paths]]` entry that left a path out, with how many, a path counted once by the first entry in file order that names it (081, AC16) |
+| `exempt-paths-count` | integer | The entries in `exempt-paths`, in both forms |
 | `commits-walked`, `commits-reporting`, `commits-not-examined` | integer, `since` only | First-parent commits from `at` back to `since`, which is left out; those at which the check's state is `found`; and those at which it is `not-examined`, which `commits-reporting` does not count |
 
-Past the read size `done-specs`, `unclaimed` and `not-examined` move to the file `lists-file` names.
+Past the read size `done-specs`, `unclaimed`, `not-examined` and `exempt-paths` move to the file `lists-file` names.
 
 Under `block` the CLI exits 1 when `state` is `found` or `not-examined`, and 0 otherwise; under `warn` it exits 0 and prints the same report.
 
@@ -67,6 +70,8 @@ Under `block` the CLI exits 1 when `state` is `found` or `not-examined`, and 0 o
 
 ## `compute-review-scope` addition
 
+`installed-path-count`, `exempt-paths` and `exempt-paths-count`, as `check-unreviewed-code`'s are, for the paths the scope left out (081), `exempt-paths` moving to the file `lists-file` names past the read size.
+
 `owed-at`: `before-done`, `next-reopening` or `now`, present exactly when `review-owed` is true, as the scenario `review-owed-on-a-done-spec` states; 066's data model (`specs/066-audit-records-and-the-completion-gate/data-model.md`) holds it beside the result's other fields.
 
 ## `dashboard` addition
@@ -74,5 +79,7 @@ Under `block` the CLI exits 1 when `state` is `found` or `not-examined`, and 0 o
 `unreviewed-code`: `{state, done-spec-count, path-count, unclaimed-path-count, reason}` from `check-unreviewed-code` at `HEAD`, rendered by `/{project}:status` on every run. `reason` is present on `not-examined` alone, naming each subject not examined with why, or the check's error when it failed, whose counts are then zero; the counts stand beside it, so code found where the check could read is not hidden by a subject it could not.
 
 ## Configuration
+
+`[[review.exempt-paths]]`: each entry a `path`, in a plan's Affected Files syntax, and a `reason` of at least 16 characters once trimmed; a malformed entry in the configuration a primitive ends at halts it, naming the entry and the file (081, AC16).
 
 `[review] unreviewed-push`: `"block"` or `"warn"`, optional, `block` when absent (`CFG-ENV-001`); listed in `framework/bootstrap/ductus.md` §Project Configuration (`CFG-ENV-002`); any other value, or a `[review]` that is not a table, fails naming the key and the file (`CFG-ENV-008`).
