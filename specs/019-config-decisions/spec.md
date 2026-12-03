@@ -39,12 +39,12 @@ The operator undoes a recorded decision by editing `.ductus/config.toml` and rem
 files = [".claude/commands/myapp/implement.md"]
 ```
 
-Each decision domain gets its own top-level section keyed to the thing it governs (e.g., `[agents]`), with internal keys chosen to fit that domain's vocabulary rather than forced into a generic shape. A section's keys are declared in the registry (`runtime/src/schema/config_keys.rs`) and documented in the installer's Project Configuration.
+Each decision domain gets its own top-level section keyed to the thing it governs (e.g., `[agents]`), with internal keys chosen to fit that domain's vocabulary rather than forced into a generic shape. A section's keys are declared in the registry (`runtime/src/schema/config_keys.rs`) and documented in the installer's Project Configuration and, for adopters, in `docs/configuration.md`.
 
 ## Acceptance Criteria
 
 - [x] AC9: If `.ductus/config.toml` is malformed (TOML parse error), `/ductus` aborts with a clear error message — same fail-loud posture as today.
-- [x] AC10: The README's Configuration section documents `.ductus/config.toml`, with the `[pinned]` example.
+- [x] AC10: The README's Configuration section points to `docs/configuration.md`, which carries the `[pinned]` example.
 - [ ] AC11: `docs/configuration.md` documents every section and key the runtime's registry (`runtime/src/schema/config_keys.rs`) recognizes and nothing it does not, each with what it does, its default and what writes it, pointing at `framework/bootstrap/ductus.md`'s Project Configuration for the schema; a test fails when the two disagree, as `the_installer_documents_the_registry` does for the installer, and is proven to fail with a key removed from the document.
 
 ## Open Questions

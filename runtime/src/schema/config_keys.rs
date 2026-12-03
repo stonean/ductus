@@ -13,9 +13,8 @@
 //! The check reads key names only. A value of the wrong type is its own
 //! reader's to report, so it never stops another section's report, and a
 //! document that does not parse reports nothing here. Whether a reader
-//! reports the parse error is its own contract: most halt or warn, while
-//! `check-orphaned-references` reads an unparseable file as an absent
-//! watermark. Sections `ductus` does
+//! reports the parse error is its own contract: most halt or warn, and
+//! `check-orphaned-references` halts naming the file. Sections `ductus` does
 //! not own are never examined, and neither is the session file, whose top
 //! level is the exec walker's open seed.
 
@@ -63,8 +62,10 @@ impl Section {
 }
 
 /// Every `ductus`-owned section, with the reader of each key. The installer's
-/// §Project Configuration (`framework/bootstrap/ductus.md`) documents the same
-/// set, and `the_installer_documents_the_registry` holds the two together.
+/// §Project Configuration (`framework/bootstrap/ductus.md`) and
+/// `docs/configuration.md` document the same set, and
+/// `the_installer_documents_the_registry` and
+/// `the_configuration_doc_documents_the_registry` hold each to it.
 const SECTIONS: &[Section] = &[
     // `project`: `Host::load` and `/ductus`. `cli-config-dir`: `Host::load`'s
     // fallback for a project predating its move to the session file.
@@ -689,5 +690,203 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// What one section of `docs/configuration.md`, or of the registry,
+    /// holds: whether it is a table of named entries, its keys (an entry
+    /// section's fields), and each array-of-tables key with its fields.
+    #[derive(Debug, Default, PartialEq, Eq)]
+    struct Documented {
+        entries: bool,
+        keys: BTreeSet<String>,
+        tables: std::collections::BTreeMap<String, BTreeSet<String>>,
+    }
+
+    /// The sections `docs/configuration.md` documents, read outside fenced
+    /// blocks: a `## ` heading whose first code span is `[name]`, or
+    /// `[name.<alias>]` for a section of named entries, opens a section; a
+    /// `### ` heading whose first code span is `[[name.table]]` opens one of
+    /// its arrays of tables; and each list item opening with a bold code span,
+    /// ``- **`key`**``, documents a key of whichever is open. Any other `## `
+    /// heading closes the section, so a list under it documents nothing.
+    fn documented_sections(doc: &str) -> std::collections::BTreeMap<String, Documented> {
+        let first_span = |text: &str| text.split('`').nth(1).map(str::to_owned);
+        let mut sections = std::collections::BTreeMap::<String, Documented>::new();
+        let mut section: Option<String> = None;
+        let mut table: Option<String> = None;
+        let mut fenced = false;
+        for line in doc.lines() {
+            if line.trim_start().starts_with("```") {
+                fenced = !fenced;
+                continue;
+            }
+            if fenced {
+                continue;
+            }
+            if let Some(heading) = line.strip_prefix("## ") {
+                table = None;
+                section = first_span(heading).and_then(|span| {
+                    let name = span.strip_prefix('[')?.strip_suffix(']')?;
+                    let (name, entries) = name
+                        .strip_suffix(".<alias>")
+                        .map_or((name, false), |name| (name, true));
+                    sections.entry(name.to_owned()).or_default().entries = entries;
+                    Some(name.to_owned())
+                });
+            } else if let Some(heading) = line.strip_prefix("### ") {
+                table = section.as_ref().and_then(|open| {
+                    let span = first_span(heading)?;
+                    let (name, key) = span
+                        .strip_prefix("[[")?
+                        .strip_suffix("]]")?
+                        .split_once('.')?;
+                    (name == open).then(|| key.to_owned())
+                });
+                if let (Some(open), Some(key)) = (&section, &table) {
+                    let body = sections.entry(open.clone()).or_default();
+                    body.tables.entry(key.clone()).or_default();
+                }
+            } else if let (Some(open), Some(rest)) = (&section, line.strip_prefix("- **`"))
+                && let Some((key, _)) = rest.split_once("`**")
+            {
+                let body = sections.entry(open.clone()).or_default();
+                match &table {
+                    Some(name) => body
+                        .tables
+                        .entry(name.clone())
+                        .or_default()
+                        .insert(key.to_owned()),
+                    None => body.keys.insert(key.to_owned()),
+                };
+            }
+        }
+        sections
+    }
+
+    /// Each way `doc` departs from the registry, in both directions: a
+    /// section, key, entry field or array-of-tables field the registry
+    /// recognizes and `doc` omits, retired `[workflows]` and `[host]`'s
+    /// legacy `cli-config-dir` included, and one `doc` names that the
+    /// registry does not.
+    fn configuration_doc_mismatches(doc: &str) -> Vec<String> {
+        let names = |set: &[&str]| set.iter().map(|s| (*s).to_owned()).collect::<BTreeSet<_>>();
+        let mut found = documented_sections(doc);
+        let mut out = Vec::new();
+        for section in SECTIONS {
+            let name = section.name;
+            let Some(have) = found.remove(name) else {
+                out.push(format!("omits [{name}]"));
+                continue;
+            };
+            if have.entries != section.entries {
+                out.push(format!(
+                    "writes [{name}] as a section of named entries: {}",
+                    have.entries
+                ));
+            }
+            let want = names(section.keys);
+            out.extend(
+                want.difference(&have.keys)
+                    .map(|key| format!("omits [{name}] {key}")),
+            );
+            out.extend(
+                have.keys
+                    .difference(&want)
+                    .map(|key| format!("names [{name}] {key}, which the registry does not read")),
+            );
+            let mut tables = have.tables;
+            for (table, fields) in section.tables {
+                let Some(got) = tables.remove(*table) else {
+                    out.push(format!("omits [[{name}.{table}]]"));
+                    continue;
+                };
+                let want = names(fields);
+                out.extend(
+                    want.difference(&got)
+                        .map(|field| format!("omits [[{name}.{table}]] {field}")),
+                );
+                out.extend(got.difference(&want).map(|field| {
+                    format!("names [[{name}.{table}]] {field}, which the registry does not read")
+                }));
+            }
+            out.extend(tables.into_keys().map(|table| {
+                format!("names [[{name}.{table}]], which the registry does not read")
+            }));
+        }
+        out.extend(
+            found
+                .into_keys()
+                .map(|name| format!("names [{name}], which the registry does not own")),
+        );
+        out
+    }
+
+    fn configuration_doc() -> String {
+        std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/configuration.md"),
+        )
+        .unwrap()
+    }
+
+    /// `docs/configuration.md` documents every section and key the registry
+    /// recognizes and nothing it does not (spec 019, AC11), so the
+    /// adopter-facing page cannot lose a key as the README's list once did.
+    #[test]
+    fn the_configuration_doc_documents_the_registry() {
+        assert_eq!(
+            configuration_doc_mismatches(&configuration_doc()),
+            [] as [String; 0]
+        );
+    }
+
+    /// The comparison reports each departure, so the test above fails when a
+    /// key leaves the document, when the document names a key the registry
+    /// lacks, and when it documents nothing at all.
+    #[test]
+    fn a_configuration_doc_that_departs_from_the_registry_is_reported() {
+        let doc = configuration_doc();
+        let without = |opening: &str| {
+            let kept: Vec<&str> = doc
+                .lines()
+                .filter(|line| !line.starts_with(opening))
+                .collect();
+            assert!(
+                kept.len() < doc.lines().count(),
+                "no line opens with {opening}"
+            );
+            kept.join("\n")
+        };
+        assert_eq!(
+            configuration_doc_mismatches(&without("- **`unreviewed-push`**")),
+            ["omits [review] unreviewed-push"]
+        );
+        assert_eq!(
+            configuration_doc_mismatches(&without("- **`reason`**")),
+            ["omits [[review.disabled-rule-files]] reason"]
+        );
+        assert_eq!(
+            configuration_doc_mismatches(&without("- **`cli-config-dir`**")),
+            ["omits [host] cli-config-dir"]
+        );
+        let typo = doc.replacen(
+            "- **`surfaces`**",
+            "- **`surface`** — a typo.\n- **`surfaces`**",
+            1,
+        );
+        assert_eq!(
+            configuration_doc_mismatches(&typo),
+            ["names [rules] surface, which the registry does not read"]
+        );
+        let foreign = format!("{doc}\n## `[agents]`\n\n- **`excluded`** — not a ductus section.\n");
+        assert_eq!(
+            configuration_doc_mismatches(&foreign),
+            ["names [agents], which the registry does not own"]
+        );
+        let nothing = configuration_doc_mismatches("# Configuration\n");
+        assert_eq!(nothing.len(), SECTIONS.len(), "{nothing:?}");
+        assert!(
+            nothing.iter().all(|line| line.starts_with("omits [")),
+            "{nothing:?}"
+        );
     }
 }

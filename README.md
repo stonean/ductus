@@ -176,32 +176,7 @@ The runtime is **required**: acquisition failure halts the run rather than degra
 
 ## Configuration
 
-`.ductus/config.toml` is the project's configuration and persisted-decisions store. `/ductus` creates and maintains it — it writes the `[host]` namespace block on every run and persists the inputs it collects on first run — so an adopted project always has one. What you may want to edit by hand:
-
-- **`[pinned]`** — list destination paths `ductus` should never overwrite, even files it normally updates (e.g. a customized `.ductus/constitution.md`).
-- **`[rules]`** — declare which rule surfaces your project needs: `surfaces = ["backend"]`, `["frontend"]`, or both. `/ductus` prompts for this on first run, then installs only the matching rule files (cross-cutting `-cross` rules always apply) and `/review` enforces only those. Leave it unset to let `ductus` derive the surface from your stack and install every rule file.
-- **`[paths]`** — rename the top-level directory that holds every `ductus` artifact: `specs-root = "governance"`. Defaults to `specs`; set it to avoid colliding with a sibling framework's directory (e.g. RSpec's `spec/`). `/ductus` prompts for it on first run; once set, every command and the runtime resolve it. A single directory name — no path separators, no `..`, no leading slash.
-- **`[runtime]`** — `path` to a binary you supply, instead of the one `/ductus` downloads (see [docs/runtime.md](docs/runtime.md#supplying-your-own-binary)).
-- **`[[review.disabled-rule-files]]`** — stand a rule file down from `/review` and from `/analyze`'s judging with a mandatory `reason` (see [Which rules load](docs/rules.md#which-rules-load)).
-- **`[review] re-reads-off`** — switch off `/review`'s re-reading of its own fixes, the value being the mandatory reason; each round it would have re-read is recorded as waived with it (see [§Fix-round loop](framework/reference/review.md#fix-round-loop)).
-- **`[artifacts]`** — `read-size-bytes`, the size in bytes above which `/clarify`, `/plan` and `/analyze` warn that a spec artifact may not be read in one call by an agent's file reader, naming the fixes for it. It also limits the four project files, `AGENTS.md` among them though it loads in every session rather than through a file read, and each part a project file moved into its directory under `.ductus/docs/`: `/analyze` warns on one over it, naming `/prune --project` or, for a part, splitting it, and the shipped pre-commit hook refuses a commit that grows an over-limit one or adds one over it, so a project already over can still commit its way down; `/target` also reports each loaded shared constitution's size against it, a primitive result that grows with the corpus moves its lists to a file past it, and `/status`'s view cuts each of its blocks past it, naming a file that holds the whole view on the model path. A whole number of bytes, `50000` when unset: raise it for a host with a larger read cap, lower it for a smaller one or for token-dense artifacts. Any other value, or an `artifacts` that is not a table, halts the command that reads it, naming the setting, the value and the file; only an unset key means the default. It cannot switch the warning off — waive one file's finding in `/analyze` instead.
-- **`[services]`** — register sibling services so cross-service reference links resolve to the linked spec's lifecycle status. Add entries with `/link`, not by hand.
-- **`[constitutions]`** — register a governance document your organization owns, so one house rule reaches every project instead of being retyped into each (see [Shared constitutions](#shared-constitutions)). Hand-edited; `repo` is never fetched, the local `path` is what is read.
-
-```toml
-[pinned]
-files = [".ductus/constitution.md"]
-
-[rules]
-surfaces = ["backend"]
-
-[paths]
-specs-root = "governance"
-```
-
-`/ductus` also maintains `[host]`, `[project]`, `[source]`, and `[migrations]`; those are written for you and are not meant to be hand-edited — `[source]` records the release a project updates from, and changes with `/ductus --ref` (see [Updating an adopted project](#updating-an-adopted-project)). The fully commented schema — every section, with the values each key accepts — is in [`framework/bootstrap/ductus.md` §Project Configuration](framework/bootstrap/ductus.md#project-configuration); the `[services]` schema is declared in [specs/030-cross-service-references/data-model.md](specs/030-cross-service-references/data-model.md).
-
-A key in one of these sections that `ductus` does not read — a typo such as `surface` for `surfaces`, or a key a newer `ductus` added — is reported by name and never dropped, and it is never an error. `/status` lists every one. `/review` and `/analyze` name those in `[rules]` and `[review]` as they run, and `/clarify`, `/plan` and `/analyze` those in `[artifacts]`; `/ductus` names those in the sections it reads in its summary; and the runtime writes any other to its stderr, which over MCP reaches the server's log rather than the agent. Sections of your own are left alone.
+`.ductus/config.toml` is the project's configuration and persisted-decisions store. `/ductus` creates and maintains it, so an adopted project always has one, and it is committed, so the whole team shares it. Every section and key — what each does, its default, what writes it, and which are yours to edit — is documented in **[docs/configuration.md](docs/configuration.md)**, which carries the `[pinned]` example; the fully commented schema is [`framework/bootstrap/ductus.md` §Project Configuration](framework/bootstrap/ductus.md#project-configuration).
 
 ## Cross-service references
 
@@ -277,7 +252,7 @@ This repo is the source for everything `ductus` ships, plus its own dogfooded sp
   - [reference/](framework/reference/) — each command's reference, installed at `.ductus/reference/`
   - [bootstrap/](framework/bootstrap/) — the `ductus.md` installer and per-agent configure files
 - **[install.sh](install.sh)** — the `curl … | sh` installer that places the `/ductus` bootstrap command for your agent
-- **[docs/](docs/)** — the reference manuals: [slash-commands.md](docs/slash-commands.md), [analyze.md](docs/analyze.md), [rules.md](docs/rules.md), [runtime.md](docs/runtime.md), [cross-service-references.md](docs/cross-service-references.md) and [shared-constitution.md](docs/shared-constitution.md); the procedures for changing `ductus` itself are in [`.ductus/docs/agents/developing-ductus.md`](.ductus/docs/agents/developing-ductus.md)
+- **[docs/](docs/)** — the reference manuals: [slash-commands.md](docs/slash-commands.md), [analyze.md](docs/analyze.md), [rules.md](docs/rules.md), [runtime.md](docs/runtime.md), [configuration.md](docs/configuration.md), [cross-service-references.md](docs/cross-service-references.md) and [shared-constitution.md](docs/shared-constitution.md); the procedures for changing `ductus` itself are in [`.ductus/docs/agents/developing-ductus.md`](.ductus/docs/agents/developing-ductus.md)
 - **[runtime/](runtime/)** — the `ductus` deterministic runtime (Rust)
 - **[specs/](specs/)** — `ductus`'s own feature specs; it develops itself with its own pipeline. See [specs/README.md](specs/README.md) for cross-cutting decisions and deferred work.
 - **[scripts/](scripts/)** — maintenance and generator scripts

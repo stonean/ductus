@@ -78,6 +78,9 @@ on:
       # ductus:memory-routing block through the check (spec 087, AC22), so an
       # edit to either is an edit to a test's subject.
       - 'framework/bootstrap/ductus.md'
+      # src/schema/config_keys.rs holds this page to the registry of config
+      # keys (spec 019, AC11), so an edit to it is an edit to a test's subject.
+      - 'docs/configuration.md'
       # src/primitives/merge_permissions.rs holds merge-permissions' ceiling
       # to the canonical allow set in this file's step 2 (spec 022 task 11),
       # and its canonical call's deny and retired sets to steps 3 and 4
@@ -126,6 +129,7 @@ on:
       - 'scripts/lint-frontmatter.sh'
       - 'framework/rules/**'
       - 'framework/bootstrap/ductus.md'
+      - 'docs/configuration.md'
       - 'framework/bootstrap/configure/claude.md'
       - 'framework/bootstrap/*.md'
       - 'framework/bootstrap/configure/*.md'

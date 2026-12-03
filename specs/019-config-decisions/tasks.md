@@ -1,5 +1,5 @@
 ---
-next-task: 3
+next-task: 5
 ---
 
 # 019 — Config-Persisted Decisions Tasks
@@ -43,3 +43,22 @@ Blocked on task 1: the store tests run against the migrated schema.
 - **Done when**: the README link resolves to the new path.
 
 -->
+
+## 3. `docs/configuration.md` documents every config key, held to the registry by a test (AC11)
+
+- [x] Write `docs/configuration.md`: one entry per section and key `runtime/src/schema/config_keys.rs` recognizes, each with what it does, its default and what writes it, pointing at `framework/bootstrap/ductus.md` §Project Configuration for the schema, carrying the `[pinned]` example and every point 063's AC17 and 075's AC16 state of `[artifacts] read-size-bytes`
+- [x] Replace `README.md`'s Configuration list with a pointer to `docs/configuration.md`, and correct AC10's text to: The README's Configuration section points to `docs/configuration.md`, which carries the `[pinned]` example.
+- [x] Add a test to `runtime/src/schema/config_keys.rs` holding `docs/configuration.md` to the registry in both directions, and a fixture test proving it reports a key removed from the document, a key the registry lacks, and a document it finds nothing in
+- [x] Add `docs/configuration.md` to every trigger of `.github/workflows/runtime.yml`, which runs the test
+- [x] Update 019's plan (Overview, the unknown-keys decision, Affected Files, Trade-offs) and the spec's Schema paragraph to name `docs/configuration.md`
+
+- **Done when**: the test passes, its fixture test reports a removed key, an unknown key and an empty document, and `README.md`'s Configuration section points to `docs/configuration.md`
+
+## 4. Disposition out-of-spec finding: other specs state that the README documents configuration
+
+- [ ] `specs/063-oversized-artifacts-warn-with-a-fix/spec.md` — AC17 says the threshold setting is documented in `README.md`'s Configuration section; it moves to `docs/configuration.md` (task 3)
+- [ ] `specs/075-agents-md-holds-what-every-session-needs/spec.md` — AC16 names the README's `[artifacts]` entry
+- [ ] `specs/033-rule-surface-setting/plan.md`, `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` and `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md` — prose says the README documents a key
+- [ ] `specs/030-cross-service-references/plan.md`, `specs/040-configurable-specs-dir/plan.md`, `specs/075-agents-md-holds-what-every-session-needs/plan.md` and `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — an Affected Files row says the README documents a key
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
