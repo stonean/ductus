@@ -1,15 +1,15 @@
 ---
 spec: 049-rename-govern-to-ductus
-last-run: 2026-12-02T18:56:31Z
-analyzed-against: d539fe089c0f7ed88dc08b6a2d80f989dd28be86
+last-run: 2026-12-03T22:32:45Z
+analyzed-against: 5a1e47374f8f422873e07bbe6bd0a4a5f3fb1861
 hard-fail: 0
 blocking-findings: 0
 advisory: 3
 unexamined: 7
 analyzed-digest:
-  plan.md: 5dd3bcbda7c79f08db01727181a350d7d2ce2cfa2692d687fb1276344b999ceb
+  plan.md: 65949c9bf9c3bf987277c359cfe519be7f7b7b297aa15ab615f0a49ac9fa10f6
   review.md: 97f35f139836009d43d444751234775a0285c454a2a12f6e27b667efe92f210d
-  spec.md: 0cd8760b09cc9acb039aade7a213f6fc5e4814e2a39c31aeefd47391c0916468
+  spec.md: 7e5cc585838d236bb39a30adad172019af3373f252a82121bb9a7b5321099a92
   tasks.md: d18bc6e982c9e9eba7c7476047460b2142cb95178cce4bdae7986b58d4aeb98d
 unexamined-by-reason:
   not-a-live-claim: 1
@@ -24,13 +24,13 @@ rule-digest:
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
   "plan.md": e3b0c44298fc1c14
   "plan.md#049 — Rename govern to ductus Plan": 1bc13e664bbc3220
-  "plan.md#Affected Files": 72155d47a7102dc0
+  "plan.md#Affected Files": fe53b5a0a540f5e8
   "plan.md#Goldens are re-blessed, never hand-edited": 55bb59a9f9afbbca
   "plan.md#No `data-model.md`": 03394d2b8b3f6612
   "plan.md#Overview": 3b8d9d1c27229927
@@ -51,14 +51,14 @@ section-digest:
   "spec.md#How the rename shipped": fd7dc8c9436c72f9
   "spec.md#Motivation": d3e6c656daceb9e8
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": 3768988aa2aaea87
+  "spec.md#Resolved Questions": 6658dd064bada21b
   "spec.md#Sequencing with 048": 9de94a9173d5fe8c
   "spec.md#What the name touches": 7fe5e1be3799a004
 rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 1
   deferred: 0
   waived: 3
   undispositioned: 0
@@ -84,7 +84,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 3 advisory; not blocking. 7 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 3 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 3 advisory; not blocking. 7 unexamined target(s). Dispositions: 1 fixed, 0 deferred, 3 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -96,8 +96,8 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Motivation states '934 gvrn references across 137 files', '794 .govern/ path references' and '1322 /gov: namespace references' as measured counts with no method or command naming the method (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **waived**: the counts motivated a decision that shipped in ductus-v0.28.0 and were taken by a method the spec never recorded: at their introducing commit's parent ecb1f173^ no occurrence or line count reproduces them (gvrn: 1,124 occurrences and 906 lines in 171 files; .govern/: 810 and 658; /gov:: 1,510 and 1,203), so they cannot be re-derived, and no gate or later reader acts on them (decided by the rule)
-- grounding — Resolved Question on done-spec bodies states 'of 210 gvrn occurrences in spec bodies, 69 sit adjacent to a version or tag' with no method or command (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **waived**: the figures supported the spec-body sweep rule, which shipped in ductus-v0.28.0, and were taken by a method the spec never recorded: at the sweep's parent 9da4a7ae^, specs/*/spec.md holds 159 lines naming gvrn, 14 specs naming gvrn and 48 naming gvrn or govern, so none re-derives, and no gate or later reader acts on them (decided by the rule)
+- grounding — §Motivation states 934 `gvrn` references across 137 files, 794 `.govern/` and 1322 `/gov:` references as a measured count, naming no command, pattern or file set that produced it. — `specs/049-rename-govern-to-ductus/spec.md` — **waived**: the counts motivated a decision that shipped in ductus-v0.28.0 and were taken by a method the spec never recorded: at their introducing commit's parent ecb1f173^ no occurrence or line count reproduces them (gvrn: 1,124 occurrences and 906 lines in 171 files; .govern/: 810 and 658; /gov:: 1,510 and 1,203), so they cannot be re-derived, and no gate or later reader acts on them (decided by the rule)
+- grounding — §Resolved Questions (are done spec bodies swept) states 210 `gvrn` occurrences in spec bodies, 69 adjacent to a version or tag, with no stated search or adjacency rule that produced the counts. — `specs/049-rename-govern-to-ductus/spec.md` — **waived**: the figures supported the spec-body sweep rule, which shipped in ductus-v0.28.0, and were taken by a method the spec never recorded: at the sweep's parent 9da4a7ae^, specs/*/spec.md holds 159 lines naming gvrn, 14 specs naming gvrn and 48 naming gvrn or govern, so none re-derives, and no gate or later reader acts on them (decided by the rule)
 - grounding — Resolved Question on done-spec bodies states 'Leaving them would have 50 specs describing a project by a name it no longer has' as a count with no method or command (§Grounding). — `specs/049-rename-govern-to-ductus/spec.md` — **waived**: the figures supported the spec-body sweep rule, which shipped in ductus-v0.28.0, and were taken by a method the spec never recorded: at the sweep's parent 9da4a7ae^, specs/*/spec.md holds 159 lines naming gvrn, 14 specs naming gvrn and 48 naming gvrn or govern, so none re-derives, and no gate or later reader acts on them (decided by the rule)
 
 ## Deferred to other specs
@@ -115,4 +115,4 @@ decisions:
 
 ## Fixed in this run
 
-*None.*
+- grounding — §Resolved Questions (are done spec bodies swept) asserts that no `ductus 0.22.0` was ever published, with no tag listing or registry query cited. — `specs/049-rename-govern-to-ductus/spec.md` — **fixed** (decided by the rule)
