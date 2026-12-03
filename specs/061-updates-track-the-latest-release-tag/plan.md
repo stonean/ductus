@@ -133,7 +133,7 @@ Each action the release jobs use, the checkout step and the new job's included, 
 
 - **README.** Both one-liners become `curl --proto '=https' --tlsv1.2 -sSfL https://github.com/stonean/ductus/releases/latest/download/install.sh | sh`. `-L` follows GitHub's redirect to its asset host, in the user's shell: two `302`s, to `releases/download/<tag>/<asset>` and then to `release-assets.githubusercontent.com` (probed 2026-09-28, spec, installer Resolved Question). *Installing (per agent)* describes the release default and `--ref`.
 - **`CLAUDE.md` and the `AGENTS.md` Workflow entry.** They keep *commit directly to `main`*, with the reason restated: releases are cut from `main` by tag.
-- **The `AGENTS.md` release entry (AC15).** It states that a framework-only change reaches default-source adopters at the next `ductus-v*` release and bumps like any other release. Its *the commit is what breaks them* paragraph is restated too. The pin is now read at the resolved ref, so a version bump on `main` ahead of its tag halts only projects on `--ref=main`. A default-source project reads a pin from a release that was created only after its asset set was complete.
+- **The `AGENTS.md` release entry (AC15), at `1e80e04d`.** It stated that a framework-only change reaches default-source adopters at the next `ductus-v*` release and bumps like any other release. Its *the commit is what breaks them* paragraph was restated too. The release procedure has since moved to `.ductus/docs/agents/developing-ductus.md` §Cutting a release, which AC15 is read against. The pin is now read at the resolved ref, so a version bump on `main` ahead of its tag halts only projects on `--ref=main`. A default-source project reads a pin from a release that was created only after its asset set was complete.
 - **Family 36** (`scripts/audit/self-url-resolution.sh`) derives the repository slug from a `github.com/<owner>/<repo>/archive/` URL in the bootstrap (its `repo_slug` derivation), and its comment restates *live-on-main*. The derivation moves to the `codeload.github.com/<owner>/<repo>/tar.gz/` form the bootstrap actually fetches, the comment is restated, and the family's line in `framework/commands/audit.md` follows.
 - **Family 21.** Old `/govern` installs still fetch `framework/bootstrap/govern.md` from `main`: that URL is compiled into bootstraps already installed, so it is out of this spec's reach. Since 049's AC14 that path holds a stub that has the user run the installer, whose `/ductus` defaults to the latest release (`scripts/audit/transitional-bootstrap-parity.sh` checks it).
 
@@ -144,7 +144,7 @@ Two things break if `framework/bootstrap/ductus.md` or the README one-liner reac
 - Every adopter's existing bootstrap fetches `main`'s bootstrap and self-updates to it. The new bootstrap then resolves `latest` to `ductus-v0.54.2`, below `{ref-floor}`, and halts.
 - The README one-liner 404s, because `ductus-v0.54.2` has no installer asset.
 
-So the implementation is committed locally, the spec closes, and `main` is pushed together with the release tag in one sitting. That extends `AGENTS.md`'s *bump and tag in the same sitting* to the whole change. The window a published tag still leaves, roughly eleven minutes until the release exists (`AGENTS.md`, *A pushed tag is not a published release*), halts on the floor. Its message therefore says the release carrying this bootstrap may still be publishing, and that re-running shortly or passing `--ref=main` proceeds.
+So the implementation is committed locally, the spec closes, and `main` is pushed together with the release tag in one sitting. That extends `AGENTS.md`'s *bump and tag in the same sitting* (at `1e80e04d`) to the whole change. The window a published tag still leaves, roughly eleven minutes until the release exists (`AGENTS.md` at `1e80e04d`, *A pushed tag is not a published release*), halts on the floor. Its message therefore says the release carrying this bootstrap may still be publishing, and that re-running shortly or passing `--ref=main` proceeds.
 
 ### Discharging nine declared impacts
 
@@ -173,7 +173,7 @@ The hits in these specs' `plan.md` and `tasks.md` are design records of how the 
 | File | Action | Purpose |
 | --- | --- | --- |
 | `framework/bootstrap/ductus.md` | Modify | §Inputs `--ref`. New Source resolution subsection. Derived paths. Pin read. `[source]` record. Self-update fetch and notice. Archive URL and `{framework-root}`. §Project Configuration `[source]`. `{ref-floor}`. |
-| `framework/bootstrap/govern.md` | Modify | Byte-identical mirror of the above (Family 21). |
+| `framework/bootstrap/govern.md` | Modify | Byte-identical mirror of the above (Family 21) when 061 shipped; since 049's AC14 (`95f3c58f`) the path holds a stub. |
 | `framework/bootstrap/ductus-procedure.md` | Modify | `{framework-root}` in place of `ductus-main/`. The source line in Post-Scaffolding Output. |
 | `install.sh` | Modify | Argument loop, `--ref`, latest resolution, `{ref-floor}`, next-command message, header comment. |
 | `scripts/tests/test-install.sh` | Create | Installer behavior against a stubbed `curl`. |
@@ -202,4 +202,4 @@ The hits in these specs' `plan.md` and `tasks.md` are design records of how the 
   - Those paths share their URL construction with the `main` path and with the installer test, and differ only in the ref substituted. AC12 is machine-checked by the release run's new installer job. The success paths are observed on the release run's first adopter-side `/ductus`, in the same sitting.
   - This is a known limitation, not a deferral. Its evidence is recorded in the review.
 - **The `main` source moving within one run.** Accepted, as the spec's Edge Cases state. Resolving `main` to a commit would need a GitHub API call, whose unauthenticated limit the spec's resolution answer rejected.
-- **The rollout window.** For roughly eleven minutes after the tag is pushed, adopters whose bootstrap self-updates from `main` halt on the floor with a message saying so. That is bounded, visible, and the same class of window `AGENTS.md` already documents for a version bump.
+- **The rollout window.** For roughly eleven minutes after the tag is pushed, adopters whose bootstrap self-updates from `main` halt on the floor with a message saying so. That is bounded, visible, and the same class of window `AGENTS.md` documented for a version bump at `1e80e04d`.
