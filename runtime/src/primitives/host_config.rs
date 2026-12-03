@@ -47,20 +47,11 @@
 use std::path::{Component, Path, PathBuf};
 
 use super::{PrimitiveError, Result, resolve_symlinks};
+use crate::host::Layout;
 
-/// How a host lays out the files `/ductus` writes in its config directory
-/// (the `layout` column of the Agent Registry).
-#[derive(Clone, Copy)]
-enum Layout {
-    /// `commands/<project>/<name>.md` and `commands/ductus.md`.
-    ClaudeStyle,
-    /// `prompts/<project>-<name>.md`, `prompts/ductus.md`, and the bridge
-    /// `extensions/ductus.ts`.
-    Pi,
-}
-
-/// Every agent's `config_dir` and its layout.
-const CONFIG_DIRS: &[(&str, Layout)] = &[(".claude", Layout::ClaudeStyle), (".pi", Layout::Pi)];
+/// Every agent's `config_dir` and its layout, the registry's table
+/// ([`crate::host::AGENT_LAYOUTS`]).
+const CONFIG_DIRS: &[(&str, Layout)] = crate::host::AGENT_LAYOUTS;
 
 /// Other tools' configuration directories, which grant an agent tools. No
 /// agent in the registry uses one and no `/ductus` row is written under one,

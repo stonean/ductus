@@ -131,4 +131,12 @@ MUTATIONS = [
         '.filter(|_| false)',
         'check_review_gate::tests::a_contract_change_since_the_review_holds_done_only_on_the_analysis',
     ),
+    # -- AC15: the agents' layouts ----------------------------------------
+    (
+        "M17 an agent's layout differs from the registry's",
+        'src/host.rs',
+        '    &[(".claude", Layout::ClaudeStyle), (".pi", Layout::Pi)];',
+        '    &[(".claude", Layout::ClaudeStyle), (".pi", Layout::ClaudeStyle)];',
+        'host::tests::agent_config_dirs_match_the_registry',
+    ),
 ]

@@ -639,6 +639,20 @@ const REASON: &str = "reason";
 /// failed and the offending value, rendered as TOML on one line
 /// ([`rendered`]).
 fn validate_disabled_entry(entry: &toml::Value) -> std::result::Result<DisabledEntry<'_>, String> {
+    let (file, reason) = reasoned_entry(entry, FILE)?;
+    Ok(DisabledEntry { file, reason })
+}
+
+/// The entry checks a configuration list of reasoned entries shares
+/// (`[[review.disabled-rule-files]]`, `[[review.exempt-paths]]`): `entry` is a
+/// table whose `key` and `reason` are strings, the reason at least
+/// [`MIN_REASON_LEN`] characters once trimmed. Returns the two values, or the
+/// problem naming the field that failed and the offending value, rendered as
+/// TOML on one line ([`rendered`]).
+pub(crate) fn reasoned_entry<'a>(
+    entry: &'a toml::Value,
+    key: &str,
+) -> std::result::Result<(&'a str, &'a str), String> {
     let toml::Value::Table(table) = entry else {
         return Err(format!(
             "the entry is {} ({}), not a table",
@@ -655,7 +669,7 @@ fn validate_disabled_entry(entry: &toml::Value) -> std::result::Result<DisabledE
             rendered(other)
         )),
     };
-    let file = string_field(FILE)?;
+    let value = string_field(key)?;
     let reason = string_field(REASON)?;
     let length = reason.trim().chars().count();
     if length < MIN_REASON_LEN {
@@ -664,7 +678,7 @@ fn validate_disabled_entry(entry: &toml::Value) -> std::result::Result<DisabledE
             rendered(&toml::Value::String(reason.to_owned()))
         ));
     }
-    Ok(DisabledEntry { file, reason })
+    Ok((value, reason))
 }
 
 /// A config value as TOML renders it, flattened to one line: committed

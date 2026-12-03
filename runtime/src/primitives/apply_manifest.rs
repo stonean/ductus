@@ -309,7 +309,7 @@ fn normalize_dest_path(p: &str) -> String {
     p.replace('\\', "/")
 }
 
-fn pinned_match(pinned: &[String], dest: &str) -> bool {
+pub(crate) fn pinned_match(pinned: &[String], dest: &str) -> bool {
     let normalized = normalize_dest_path(dest);
     if cfg!(windows) {
         pinned.iter().any(|p| p.eq_ignore_ascii_case(&normalized))

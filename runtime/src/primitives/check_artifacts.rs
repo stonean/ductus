@@ -2249,7 +2249,7 @@ fn agent_scaffold_destinations(text: &str) -> BTreeSet<String> {
 /// inside a fenced block or an HTML comment is never read as the registry.
 /// A table ends at the first line that is not one of its rows. A heading that
 /// does not occur yields none.
-fn tables_under<'a>(text: &'a str, heading: &str) -> Vec<Vec<Vec<&'a str>>> {
+pub(crate) fn tables_under<'a>(text: &'a str, heading: &str) -> Vec<Vec<Vec<&'a str>>> {
     let lines: Vec<&'a str> = text.lines().collect();
     let mut tables: Vec<Vec<Vec<&'a str>>> = Vec::new();
     let mut last_row: Option<usize> = None;
@@ -2285,7 +2285,7 @@ fn column(header: &[&str], name: &str) -> Option<usize> {
 }
 
 /// The content of the first inline-code span in `cell`, when it has one.
-fn first_span(cell: &str) -> Option<&str> {
+pub(crate) fn first_span(cell: &str) -> Option<&str> {
     let range = inline_code_spans(cell).into_iter().next()?;
     Some(cell[range].trim()).filter(|span| !span.is_empty())
 }

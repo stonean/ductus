@@ -58,6 +58,32 @@ const FALLBACK_PROJECT: &str = "ductus";
 /// to the registry.
 pub const AGENT_CONFIG_DIRS: &[&str] = &[".claude", ".pi"];
 
+/// How an agent lays out the files `/ductus` writes in its config directory
+/// (the `layout` column of the Agent Registry).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layout {
+    /// `commands/<project>/<name>.md` and `commands/ductus.md`.
+    ClaudeStyle,
+    /// `prompts/<project>-<name>.md`, `prompts/ductus.md`, and the bridge
+    /// `extensions/ductus.ts`.
+    Pi,
+}
+
+/// The `config_dir` and `layout` of every agent in the Agent Registry, in its
+/// order. `agent_config_dirs_match_the_registry` holds both columns, and
+/// [`AGENT_CONFIG_DIRS`], to the registry.
+pub const AGENT_LAYOUTS: &[(&str, Layout)] =
+    &[(".claude", Layout::ClaudeStyle), (".pi", Layout::Pi)];
+
+/// The `{project}` of a tree whose configuration holds no `[host] project`:
+/// the checkout directory's name, or [`FALLBACK_PROJECT`] when that name is
+/// absent or not UTF-8. [`Host::load`] takes it through [`Host::defaults`].
+pub(crate) fn default_project(repo: &Path) -> String {
+    repo.file_name()
+        .and_then(|s| s.to_str())
+        .map_or_else(|| FALLBACK_PROJECT.to_owned(), str::to_owned)
+}
+
 /// Resolved host config — the values the command-resolution callsites
 /// need at lookup time. `cli_config_dir` is the host's per-user
 /// config-dir name (e.g., `.claude` for Claude Code, `.pi` for
@@ -204,13 +230,9 @@ impl Host {
     }
 
     fn defaults(repo: &Path) -> Self {
-        let project = repo
-            .file_name()
-            .and_then(|s| s.to_str())
-            .map_or_else(|| FALLBACK_PROJECT.to_owned(), str::to_owned);
         Self {
             cli_config_dir: DEFAULT_CLI_CONFIG_DIR.to_owned(),
-            project,
+            project: default_project(repo),
         }
     }
 }
@@ -297,15 +319,38 @@ mod tests {
         // The section's first table is the registry (its later subsections
         // carry tables of their own). Data rows only: the header row starts
         // `| `key``, and the delimiter row `| ---`.
-        let dirs: Vec<&str> = registry
+        let rows: Vec<(&str, &str)> = registry
             .lines()
             .skip_while(|line| !line.starts_with('|'))
             .take_while(|line| line.starts_with('|'))
             .filter(|line| line.starts_with("| `") && !line.starts_with("| `key`"))
-            .filter_map(|line| line.split('|').nth(3))
-            .map(|cell| cell.trim().trim_matches('`'))
+            .filter_map(|line| {
+                let mut cells = line.split('|').skip(3);
+                Some((cells.next()?, cells.next()?))
+            })
+            .map(|(dir, layout)| {
+                (
+                    dir.trim().trim_matches('`'),
+                    layout.trim().trim_matches('`'),
+                )
+            })
             .collect();
+        let dirs: Vec<&str> = rows.iter().map(|(dir, _)| *dir).collect();
         assert_eq!(dirs, AGENT_CONFIG_DIRS, "§Agent Registry config_dir column");
+        let layouts: Vec<(&str, &str)> = AGENT_LAYOUTS
+            .iter()
+            .map(|&(dir, layout)| {
+                let name = match layout {
+                    Layout::ClaudeStyle => "claude-style",
+                    Layout::Pi => "pi",
+                };
+                (dir, name)
+            })
+            .collect();
+        assert_eq!(
+            rows, layouts,
+            "§Agent Registry config_dir and layout columns"
+        );
     }
 
     #[test]

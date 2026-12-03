@@ -1123,9 +1123,9 @@ MUTATIONS = [
     ),
     (
         "M183 a registered agent's config directory left out of CONFIG_DIRS (000's review, QUAL-GROUND-001)",
-        'src/primitives/host_config.rs',
-        'const CONFIG_DIRS: &[(&str, Layout)] = &[(".claude", Layout::ClaudeStyle), (".pi", Layout::Pi)];',
-        'const CONFIG_DIRS: &[(&str, Layout)] = &[(".claude", Layout::ClaudeStyle)];',
+        'src/host.rs',
+        '    &[(".claude", Layout::ClaudeStyle), (".pi", Layout::Pi)];',
+        '    &[(".claude", Layout::ClaudeStyle)];',
         'config_dirs_name_every_registered_agent_and_no_other',
     ),
     (
