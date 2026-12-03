@@ -11,7 +11,7 @@ section: "Acceptance Criteria"
 ## Behavior
 
 - A key in a `ductus`-owned section of `.ductus/config.toml` that no reader of that section recognizes is reported by name, with the section and the file. The run continues: a key a newer `ductus` added is not an error for an older one.
-- It is reported on the run that reads it wherever that run has a channel. `discover-rule-files` names the unknown keys in `[rules]` and `[review]` among its notices, so `/{project}:review` reports them. `check-artifact-size` names those in `[artifacts]` among its notices, so `/{project}:clarify`, `/{project}:plan` and `/{project}:analyze` report them. Every other runtime reader warns on stderr. `/ductus` names the unknown keys in the sections it reads in its summary.
+- It is reported on the run that reads it wherever that run has a channel. `discover-rule-files` names the unknown keys in `[rules]` and `[review]` among its notices, so `/{project}:review` reports them, and since 025's AC10 `/{project}:analyze` does too. `check-artifact-size` names those in `[artifacts]` among its notices, so `/{project}:clarify`, `/{project}:plan` and `/{project}:analyze` report them. Every other runtime reader warns on stderr. `/ductus` names the unknown keys in the sections it reads in its summary.
 - `dashboard` names every unknown key in the file in one callout, so `/{project}:status` lists them all whichever command reads them.
 - Sections `ductus` does not own are not examined.
 - The set of recognized keys comes from one place, so adding a key to a reader cannot leave it reported as unknown.
