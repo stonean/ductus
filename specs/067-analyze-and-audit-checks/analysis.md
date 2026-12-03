@@ -1,14 +1,14 @@
 ---
 spec: 067-analyze-and-audit-checks
-last-run: 2026-12-03T23:04:11Z
-analyzed-against: 73daf201cee7c92906712e54302559de525f70ff
+last-run: 2026-12-03T23:25:27Z
+analyzed-against: 3105b616c9216c22f6dd820b047bbf763b84eb8e
 hard-fail: 0
 blocking-findings: 0
 advisory: 11
 unexamined: 62
 analyzed-digest:
   data-model.md: 522012e52e58c6978d295325fde86bb834180c1be7bfe364741218dd4836a008
-  plan.md: bf34c00d712694bcf91cfe142dc635cf34ae804d0a492d09dd82e3d3d4c950f0
+  plan.md: b0e8366dbb5b41ba0db739e165513936a08eeb5eb0aaa862c256fd22513bc707
   review.md: f73503576c687eb6d9f983712037df8f831865890ebfb611d0276faa72ef0982
   scenarios/a-bare-port-span-names-its-remedy.md: 063077e093ba121795cc3ebeca465d1865c2062bc04c46e16092ab96abbf3493
   scenarios/a-none-list-item-is-no-open-question.md: e7d545f6a198511d37c510bee96140f1a4025ccfd8b72cff186ab6562a74476c
@@ -98,7 +98,7 @@ section-digest:
   "plan.md#Data Model": 7532f8ad38c0c9c1
   "plan.md#One subject per spec, and the dependency runs one way": 06236d05bf62ac02
   "plan.md#Overview": 3f9e3d397365a347
-  "plan.md#Primitive interface changes, classified under `BE-COMPAT-001`": fb4fcf2c7073367f
+  "plan.md#Primitive interface changes, classified under `BE-COMPAT-001`": 7acfa51853a54f98
   "plan.md#Scenarios move with `git mv`": 3eedbe65b7a685d9
   "plan.md#Step 15 judges the reasons behind recorded decisions, advisory, with its own exec reason": cbbe5b3378c4ab9f
   "plan.md#Technical Decisions": ad85a1d406c0b799
@@ -448,7 +448,7 @@ rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 3
+  fixed: 4
   deferred: 0
   waived: 11
   undispositioned: 0
@@ -514,7 +514,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 11 advisory; not blocking. 62 unexamined target(s). Dispositions: 3 fixed, 0 deferred, 11 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 11 advisory; not blocking. 62 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 11 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -559,3 +559,4 @@ decisions:
 - stale-claim — Technical Decisions, '`check-promotion-coverage` refuses an empty `sections`': 'it ships with the pending 0.60.0 minor bump, the pre-1.0 boundary' states 0.60.0 as pending; runtime/Cargo.toml is 0.67.1 and runtime/CHANGELOG.md lists 0.67.1, 0.67.0, 0.66.0 as released, and the spec's own Resolved Question cites an adopter on 0.60.0. — `specs/067-analyze-and-audit-checks/plan.md` — **fixed** (decided by the rule)
 - stale-claim — Primitive interface changes, first paragraph: 'the unreleased ones ship with 0.60.0' presents those changes as unreleased; 0.60.0 shipped long before 0.67.1. — `specs/067-analyze-and-audit-checks/plan.md` — **fixed** (decided by the rule)
 - scenario-consistency — scenarios/sibling-symlink-trust-boundary.md: Behavior says 'Two gates use it' then lists three numbered items (the third is the feature-directory outward-link walk, not a traverses_symlink gate). — `specs/067-analyze-and-audit-checks/scenarios/sibling-symlink-trust-boundary.md` — **fixed** (decided by the rule)
+- stale-claim — Primitive interface changes: 'the ones unreleased when this plan was written shipped with 0.60.0' over-claimed, since runtime/CHANGELOG.md's 0.61.0 section carries tasks 44 and 45's changes — `specs/067-analyze-and-audit-checks/plan.md` — **fixed** (decided by the rule)
