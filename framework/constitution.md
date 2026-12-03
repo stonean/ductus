@@ -239,7 +239,7 @@ A scenario with more than three edge cases, a behavior section longer than its p
 
 ### Rules
 
-A rule is an enforceable requirement for a **cross-cutting** concern (security, performance, concurrency, observability, accessibility, audit/compliance, data handling, etc.), kept in `specs/rules/{rule-set}.md`, cited from specs by ID (`BE-AUTHN-001`), and verified by `/{project}:analyze` against feature artifacts.
+A rule is an enforceable requirement for a **cross-cutting** concern, kept in `specs/rules/{rule-set}.md`, cited from specs by ID, and verified by `/{project}:analyze` against feature artifacts.
 
 #### Rule format (summary)
 
@@ -456,7 +456,7 @@ Knowledge that would help another contributor belongs in git, never in an agent'
 - Don't backtrack silently: name the back-edge a backward move takes (§spec-lifecycle)
 - Never say a finding will be "recorded" without naming the artifact and section, since each destination gates differently
 - **Report outcomes, not edits.** A chat reply reports which files changed, what checks returned, what was committed, and what the operator must decide — not the diff unless asked, which buries the outcome; commits and records describe changes fully.
-- **End a report with the remaining work, or say there is none.** A reply on finished work is short, and its last line is *No further work identified* or the outstanding items, tagged **Must** (wrong or incomplete until done), **Should** (expected before finishing unless a recorded reason waives it) or **Advisory** (nothing holds on it), each saying where it is recorded or that the decision is the operator's, so the reader need not infer what is left. Listing an item does not dispose of it: each still takes a disposition §design-principles names.
+- **End a report with the remaining work, or say there is none.** A reply on finished work is short unless the operator sets its length, and it closes with *No further work identified* or the outstanding items, tagged **Must** (wrong or incomplete until done), **Should** (expected before finishing unless a recorded reason waives it) or **Advisory** (nothing holds on it), each saying where it is recorded or that the decision is the operator's, so nothing is left to infer; a hand-off prompt the reply ends with carries the closing last but for the lines that start the next session. Listing an item disposes of nothing: each still takes a disposition §design-principles names.
 
 <!-- §concurrent-features -->
 

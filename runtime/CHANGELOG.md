@@ -21,6 +21,16 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   `CFG-ENV-006` hand-off are unchanged; a spec committing to
   environment-conditional formatting meets the new commitment as it met the
   old, so no finding is added.
+- **A hand-off prompt carries a report's closing line (spec 050 task 59,
+  from an adopting project's 0.67.0 report).** The constitution's
+  §pipeline-boundaries required a reply's last line to be *No further work
+  identified* or the outstanding items, which a reply ending with a prompt to
+  paste into the next session, whose last lines start that session, could
+  not meet. The reply now closes with them, and a hand-off prompt it ends
+  with carries them last but for the lines that start the next session. A
+  reply is short unless the operator sets its length, and a decision it asks
+  for is the closing's last item. §rules no longer repeats the
+  governance-recognized category list *When to write a rule* states.
 
 ## [0.67.0] — 2026-12-02
 

@@ -10,7 +10,7 @@ Introduce `framework/rules/concurrency-backend.md`, an enforceable rule set cove
 
 ## Motivation
 
-The constitution names **concurrency** a governance-recognized cross-cutting category (§rules) — and names it twice. When this spec was written, the backend surface had **zero** coverage of it. Concurrency defects — shared-state races, lost updates under the wrong isolation level, deadlocks from inconsistent lock ordering, double-applied non-idempotent retries, distributed locks without fencing tokens — are among the costliest to diagnose because they are non-deterministic and often invisible until production load. There was nowhere to promote these recurring hazards to the rules tier, so each was re-litigated per feature or caught only after a corruption incident.
+The constitution names **concurrency** a governance-recognized cross-cutting category (§rules). When this spec was written, the backend surface had **zero** coverage of it. Concurrency defects — shared-state races, lost updates under the wrong isolation level, deadlocks from inconsistent lock ordering, double-applied non-idempotent retries, distributed locks without fencing tokens — are among the costliest to diagnose because they are non-deterministic and often invisible until production load. There was nowhere to promote these recurring hazards to the rules tier, so each was re-litigated per feature or caught only after a corruption incident.
 
 This spec closes that gap: a backend concurrency rule set citable by ID (`BE-{CATEGORY}-{NNN}`) that `/ductus:analyze` checks against specs and plans (design-time concurrency commitments).
 

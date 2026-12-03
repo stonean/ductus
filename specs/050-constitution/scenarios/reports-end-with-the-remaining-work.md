@@ -16,7 +16,7 @@ The rule is universal rather than this repository's, because every project runni
 
 ## Behavior
 
-[§pipeline-boundaries](../../../framework/constitution.md#pipeline-boundaries) carries a bullet, beside *Report outcomes, not edits*, stating that a reply reporting on finished work is short and ends with exactly one of two things: the line *No further work identified*, or a list of the work still outstanding with each item tagged **must**, **should** or **advisory**.
+[§pipeline-boundaries](../../../framework/constitution.md#pipeline-boundaries) carries a bullet, beside *Report outcomes, not edits*, stating that a reply reporting on finished work is short, unless the operator sets its length, and closes with exactly one of two things: the line *No further work identified*, or a list of the work still outstanding with each item tagged **must**, **should** or **advisory**. A hand-off prompt the reply ends with carries that closing last, but for the lines that start the next session (scenario `a-hand-off-prompt-carries-the-closing-line`).
 
 - **Must**: the work is wrong or incomplete until the item is done — a blocking finding, a failing check, a broken contract.
 - **Should**: the item is expected before the work counts as finished, as an outstanding SHOULD is at the review gate, unless a recorded reason waives it.
@@ -26,9 +26,9 @@ The bullet states its reason, the reader, and its boundary: the list reports wor
 
 ## Edge Cases
 
-- **Nothing remains.** The last line is *No further work identified*. It means no item exists in any of the three tiers, not that nothing could be improved.
+- **Nothing remains.** The closing is *No further work identified*. It means no item exists in any of the three tiers, not that nothing could be improved.
 - **A remaining item is a caveat on a completion claim.** Not permitted, and this rule does not license it. Work that is not complete is fixed, recorded where the pipeline surfaces it, or decided out of scope ([§design-principles](../../../framework/constitution.md#design-principles)). The list names the record. It never stands in for one.
-- **An item only the operator can decide** — cutting a release, a scope call, a status transition. It is listed with its tier and marked as the operator's decision, and the reply asks for that decision.
+- **An item only the operator can decide** — cutting a release, a scope call, a status transition. It is listed with its tier and marked as the operator's decision, and that item, listed last in the closing, asks for the decision, so the reply still ends with the closing.
 - **A reply mid-work**, such as a progress note or a question. The rule governs replies that report on finished work. A question asked mid-task is not a report.
 - **Durable artifacts.** Commit messages, `review.md`, `analysis.md`, and spec and plan prose keep their own shapes. The rule covers chat replies, as *Report outcomes, not edits* does.
 
