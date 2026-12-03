@@ -43,12 +43,12 @@ Two gates use it:
    symlinked sibling is reported as `target-unparseable` rather than read
    through.
 
-3. The feature-directory walk `validate_feature_argument` runs for every other
-   feature-argument primitive (spec 022, scenario
-   `a-path-argument-resolves-inside-its-base`) runs here too, but a link that
-   resolves outside the project is a skip, not a refusal of the call:
-   `OutwardLinks::find` returns each one, and `check-artifacts` opens nothing
-   at or beneath it.
+The feature-directory walk `validate_feature_argument` runs for every other
+feature-argument primitive (spec 022, scenario
+`a-path-argument-resolves-inside-its-base`) runs here too, but a link that
+resolves outside the project is a skip, not a refusal of the call:
+`OutwardLinks::find` returns each one, and `check-artifacts` opens nothing at
+or beneath it.
 
 `target-unparseable` is an existing member of the closed skip-reason set, so no
 result shape changes. The honesty contract holds: the target lands in `skipped`
