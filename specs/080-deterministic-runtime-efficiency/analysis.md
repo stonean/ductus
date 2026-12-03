@@ -1,14 +1,14 @@
 ---
 spec: 080-deterministic-runtime-efficiency
-last-run: 2026-12-01T22:46:12Z
-analyzed-against: ab7cad383403168194056094dd7c35dafc15508b
+last-run: 2026-12-03T23:17:14Z
+analyzed-against: b8042aa01382af329c7fd0a677c8d08595cbfbd6
 hard-fail: 0
 blocking-findings: 0
-advisory: 10
+advisory: 16
 unexamined: 8
 analyzed-digest:
-  data-model.md: e3acb6f5f486c0ce215e0302facfe5d4b7679860df4f54678c4e304c0a6b8b35
-  plan.md: c1ed374acfa4b3b6af0d232adecb275fe8da677fdff837f25f3755556a65fcc2
+  data-model.md: cab755958196e066d1613402f5447922717ebe555e468fde624a92f5e574cb30
+  plan.md: 5063d870c87176858f855d3b9f85c0e70ab461ad83d6198e5f8bb6e2f6b7ccff
   research.md: 16385f3f5b68b134a7cd5736b88cb11856b2e9159e17010fb0f87290fc9cd2c0
   review.md: d5ea8cf3f4746cd8a4d8d00a89c5170e104247ed3578bf759488d8e167b56d6c
   scenarios/a-step-gates-on-a-bounded-list-by-its-count.md: bdf77659a5e3c0b7dac784691889a9a0160fbe5859a072adb33f7a4134217e83
@@ -36,7 +36,7 @@ rule-digest:
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
@@ -47,7 +47,7 @@ section-digest:
   "data-model.md#The pipeline view": e5399a910b4c6106
   "data-model.md#`ManifestEntry.tool-search-line`": 48fff4f84c72cff0
   "data-model.md#`_meta` on `tools/list`": de505ec03f02fbef
-  "data-model.md#`discover-rule-files`' rules": 7aafca770e5ebb75
+  "data-model.md#`discover-rule-files`' rules": 0dc69f427416a499
   "data-model.md#`ductus hook help`": 17046739e94612f6
   "data-model.md#`ductus hook status`": add4ad566fd25876
   "data-model.md#`merge-permissions`' canonical call": ebee29fb76c3dfe3
@@ -59,11 +59,11 @@ section-digest:
   "plan.md#080 — Deterministic runtime efficiency Plan": 2bde2027a7b75184
   "plan.md#A `claude -p` harness records each command's cost": 5b9eb7e591ed8c4e
   "plan.md#A generated corpus and a size script measure before anything is bounded": 22909a5e8f246e02
-  "plan.md#Affected Files": aebe03db5d3d13bd
+  "plan.md#Affected Files": 3d0d76127bea1f2d
   "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive": 828eae7c4407fa04
   "plan.md#Configure's canonical sets come from the runtime": 4aa3d4e60b1cb38a
   "plan.md#Corpus-growing results are bounded through `bounded_lists`": 2ee0e96ef86b5ade
-  "plan.md#Cross-spec impact": 151108c84840d634
+  "plan.md#Cross-spec impact": 7fee0769710d7d81
   "plan.md#Data Model": 2758f2864e4a3ab9
   "plan.md#Help answers through the status surfaces": 35be8db3ead2b1da
   "plan.md#One view model, two renderings, one bound": 3428665bbd12b966
@@ -71,7 +71,7 @@ section-digest:
   "plan.md#Overview": fa4d590cc53ee1a4
   "plan.md#Pi registers the command in the bridge": 1a6f6faf407702b5
   "plan.md#Reference sections are read through `read-section`": 7bb145a4bd2036e2
-  "plan.md#Rules reach the model through `discover-rule-files`": 89d814525276d25a
+  "plan.md#Rules reach the model through `discover-rule-files`": d33e2d1a5ef8d867
   "plan.md#Technical Decisions": ad85a1d406c0b799
   "plan.md#Tool loading derives from each command's parsed steps": e691dcb124612229
   "plan.md#Trade-offs": 7cff0c7a0ceaabce
@@ -149,13 +149,14 @@ section-digest:
   "spec.md#`/{project}:status` without a model turn": fe1050dd9d692ea9
 rule-verdicts:
   BE-COMPAT-001: {verdict: addressed, cite: "plan.md#`render-status` serves the view, and `dashboard` stops carrying it"}
-  BE-INPUT-001: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
+  BE-INPUT-001: {verdict: addressed, cite: "plan.md#Rules reach the model through `discover-rule-files`"}
   BE-INPUT-002: {verdict: addressed, cite: "data-model.md#Bounded results"}
   BE-INPUT-003: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
+  BE-INPUT-004: {verdict: addressed, cite: "plan.md#Rules reach the model through `discover-rule-files`"}
   BE-INPUT-008: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
   BE-INPUT-011: {verdict: addressed, cite: "plan.md#One view model, two renderings, one bound"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "spec.md#Bounded tool results"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#Rules reach the model through `discover-rule-files`"}
+  BE-PAYLOAD-002: {verdict: addressed, cite: "plan.md#Rules reach the model through `discover-rule-files`"}
   BE-TIMEOUT-001: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
   BE-TXN-002: {verdict: waived, reason: "concurrent `/{project}:configure` runs read-modify-write the per-contributor `settings.local.json` through `merge-status-hook` with no version check or lock, so one run's hook entry can be lost; both merges are idempotent, so the next run restores it, and a lock would serialize a file two runs rarely share (Edge Cases; owner, 2026-11-14)", decided-by: "andy@stone.dev", decided-at: "2026-11-14T17:31:43Z"}
   CFG-CONST-001: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
@@ -163,7 +164,6 @@ rule-verdicts:
   CFG-CONST-003: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
   CFG-CONST-004: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
   CFG-ENV-001: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
-  CFG-ENV-002: {verdict: addressed, cite: "plan.md#Affected Files"}
   CFG-ENV-004: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
   CFG-ENV-005: {verdict: addressed, cite: "plan.md#Tool loading derives from each command's parsed steps"}
   CFG-ENV-007: {verdict: addressed, cite: "plan.md#Claude Code's hook runs `ductus hook status`, a host surface, not a primitive"}
@@ -172,9 +172,9 @@ rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 4
   deferred: 0
-  waived: 10
+  waived: 16
   undispositioned: 0
 decisions:
   - key: artifact-size — `specs/080-deterministic-runtime-efficiency/plan.md` is 65585 bytes, 2 read pages at the 50000-byte read size
@@ -227,13 +227,43 @@ decisions:
     reason: "advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it"
     decided-at: 2026-12-01T22:46:12Z
     decided-by: rule
+  - key: "grounding — Behavior, Loading tools: 'Claude Code defers each MCP tool's schema until the agent searches for it' cites no source."
+    outcome: waived
+    reason: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it
+    decided-at: 2026-12-03T23:17:14Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions (What bound do primitive results keep?): 'A text result over 50,000 characters is saved to a file unless the tool declares _meta[\"anthropic/maxResultSizeChars\"], which allows up to 500,000' cites 'its MCP docs' by name only, with no URL or page."
+    outcome: waived
+    reason: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it
+    decided-at: 2026-12-03T23:17:14Z
+    decided-by: rule
+  - key: "grounding — Tool loading derives from each command's parsed steps: 'The parser ends the section at its first sub-heading, so a command whose steps all sit under sub-headings, as amend's do, parses as legacy prose' states how the parser behaves without a file-and-symbol citation."
+    outcome: waived
+    reason: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it
+    decided-at: 2026-12-03T23:17:14Z
+    decided-by: rule
+  - key: "grounding — Trade-offs, 'Making the canonical sets the default when no entry is passed': 'Over MCP an omitted list and an empty one arrive alike' is a claim about the MCP transport with no citation."
+    outcome: waived
+    reason: a claim about how MCP delivers an omitted and an empty list, the protocol's behavior rather than this system's; citing it is a fetch outside analyze's scope, and the Trade-off it supports gates nothing
+    decided-at: 2026-12-03T23:17:14Z
+    decided-by: rule
+  - key: "grounding — One view model, two renderings, one bound (What the agent gets past the bound): the 279,572-byte and 791,817-byte file sizes and 'lacks the references readout' are stated with no method, command or research.md citation."
+    outcome: waived
+    reason: a measurement recorded where the decision it sized was made; re-deriving it at its own commit is research, not a mechanical fix, and no behavior rests on the figure
+    decided-at: 2026-12-03T23:17:14Z
+    decided-by: rule
+  - key: "grounding — One view model, two renderings, one bound: 'Without that exception the view would pass the read size at about 660 unresolved questions on this repository's slugs' is a computed figure with no stated derivation."
+    outcome: waived
+    reason: a measurement recorded where the decision it sized was made; re-deriving it at its own commit is research, not a mechanical fix, and no behavior rests on the figure
+    decided-at: 2026-12-03T23:17:14Z
+    decided-by: rule
 ---
 
 # Analysis — 080-deterministic-runtime-efficiency
 
 ## Summary
 
-0 hard-fail, 0 blocking, 10 advisory; not blocking. 8 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 10 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 16 advisory; not blocking. 8 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 16 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -245,11 +275,17 @@ decisions:
 
 ## Advisory findings
 
-- artifact-size — `specs/080-deterministic-runtime-efficiency/plan.md` is 65627 bytes, 2 read pages at the 50000-byte read size — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: plan.md is 080's design record, over one read before this reopening (it was 64,683 bytes at 0.59.11's review); its finished Affected Files rows are trimmed with /ductus:prune once 080 is done
-- grounding — Motivation: 'Claude Code saves a result over 50,000 characters to a file and replaces one over its token cap with an error' is stated as fact with no source in that section (the MCP docs are cited only later, under Resolved Questions). — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
-- grounding — Resolved Questions (alwaysLoad entry), Constraint: 'Claude Code cuts the description of a tool loaded upfront at 4,096 characters, against 16,384 through tool search' carries no citation or hedge; the plan's Always loaded (AC21) test relies on it. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- artifact-size — `specs/080-deterministic-runtime-efficiency/plan.md` is 65823 bytes, 2 read pages at the 50000-byte read size — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: plan.md is 080's design record, over one read before this reopening (it was 64,683 bytes at 0.59.11's review); its finished Affected Files rows are trimmed with /ductus:prune once 080 is done
+- grounding — Motivation: 'Claude Code saves a result over 50,000 characters to a file and replaces one over its token cap with an error' is stated as fact with no citation in that section (the later Resolved Question cites only 'its MCP docs', with no link or file). — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Behavior, Loading tools: 'Claude Code defers each MCP tool's schema until the agent searches for it' cites no source. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions (What bound do primitive results keep?): 'A text result over 50,000 characters is saved to a file unless the tool declares _meta["anthropic/maxResultSizeChars"], which allows up to 500,000' cites 'its MCP docs' by name only, with no URL or page. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions (Which tools set anthropic/alwaysLoad?): 'Claude Code cuts the description of a tool loaded upfront at 4,096 characters, against 16,384 through tool search' carries no citation or measurement. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Resolved Questions (Does Claude Code's block presentation read acceptably?): 'MessageDisplay transforms only assistant text, and a systemMessage without a block lets the prompt reach the model' cites no source. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Tool loading derives from each command's parsed steps: 'The parser ends the section at its first sub-heading, so a command whose steps all sit under sub-headings, as amend's do, parses as legacy prose' states how the parser behaves without a file-and-symbol citation. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
+- grounding — Trade-offs, 'Making the canonical sets the default when no entry is passed': 'Over MCP an omitted list and an empty one arrive alike' is a claim about the MCP transport with no citation. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: a claim about how MCP delivers an omitted and an empty list, the protocol's behavior rather than this system's; citing it is a fetch outside analyze's scope, and the Trade-off it supports gates nothing (decided by the rule)
+- grounding — One view model, two renderings, one bound (What the agent gets past the bound): the 279,572-byte and 791,817-byte file sizes and 'lacks the references readout' are stated with no method, command or research.md citation. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: a measurement recorded where the decision it sized was made; re-deriving it at its own commit is research, not a mechanical fix, and no behavior rests on the figure (decided by the rule)
+- grounding — One view model, two renderings, one bound: 'Without that exception the view would pass the read size at about 660 unresolved questions on this repository's slugs' is a computed figure with no stated derivation. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: a measurement recorded where the decision it sized was made; re-deriving it at its own commit is research, not a mechanical fix, and no behavior rests on the figure (decided by the rule)
 - grounding — Resolved Questions (older Claude Code release entry), Rejected alternatives: 'Claude Code reads only user, project and local settings, and the project file is the team's' is stated as fact with no source. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
-- grounding — Resolved Questions (block presentation entry), No alternative: 'MessageDisplay transforms only assistant text, and a systemMessage without a block lets the prompt reach the model' carries no citation, test or hedge. — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
 - grounding — Behavior, Loading tools: 'Each search costs an extra model step, while the search itself returns in about 0.01 s' is uncited at that point (figures sit later in Resolved Questions without a method pointer to research.md). — `specs/080-deterministic-runtime-efficiency/spec.md` — **waived**: advisory and no chore: a measurement recorded where the decision was made; no behavior rests on it (decided by the rule)
 - grounding — Claude Code's hook entry, Failure: 'The reference makes exit 2 block the expansion, and any other non-zero exit a non-blocking error' names no source; 'the reference' is not tied to the hooks document cited in the preceding bullets. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
 - grounding — Always loaded (AC21): 'rmcp 3.9.0's Tool.meta serializes as _meta' is a claim about an external crate's behavior with no file, symbol or test cited. — `specs/080-deterministic-runtime-efficiency/plan.md` — **waived**: advisory and no chore: a claim about an external tool's documented behavior whose re-sourcing needs a fetch outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
@@ -277,4 +313,7 @@ decisions:
 
 ## Fixed in this run
 
-*None.*
+- stale-claim — Cross-spec impact: '022 — deterministic runtime, `in-progress`, owner of the runtime core.' stated a linked spec's status as current; specs/022-deterministic-runtime/spec.md is now `done`; the status is asserted as current with no commit pin. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
+- stale-claim — Cross-spec impact: '063 — oversized artifacts warn with a fix, `in-progress`.' stated a linked spec's status as current; 063 is now `done`; stated as current, unpinned. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
+- stale-claim — Cross-spec impact: '066 — audit records and the completion gate, `in-progress`.' stated a linked spec's status as current; 066 is now `done`; stated as current, unpinned. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
+- stale-claim — Cross-spec impact: '064 — Pi host support, `in-progress`, reopened for its AC12 by the owner's decision (4b6c5fe4).' stated a linked spec's status as current; The reopening is pinned to a commit, but the bare status `in-progress` is current-tense and 064 is now `done`. — `specs/080-deterministic-runtime-efficiency/plan.md` — **fixed** (decided by the rule)
