@@ -8,6 +8,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 10. Share the helpers AC15 and AC16 reuse
 
+- [ ] Pin `.markdownlint-cli2.jsonc` in `.ductus/config.toml`, the shipped source here, so it stays code; this lands first, since each commit is judged by its own tree's pins and a commit before the pin would leave the file no code
 - [ ] Make `pinned_match` (`runtime/src/primitives/apply_manifest.rs`), `tables_under` and `first_span` (`runtime/src/primitives/check_artifacts.rs`) and the entry checks of `validate_disabled_entry` (`runtime/src/primitives/discover_rule_files.rs`) `pub(crate)`, with no change to what any caller does
 - [ ] Give `runtime/src/host.rs` one function for the default `{project}` that `Host::defaults` uses, and a `(config_dir, layout)` table beside `AGENT_CONFIG_DIRS`
 - [ ] Extend `host.rs`'s registry test to hold the `layout` column to `framework/bootstrap/ductus.md` §Agent Registry
@@ -34,7 +35,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] Create `runtime/src/primitives/code_rule.rs`: a rule built from one configuration and the spec root, classifying a path as an artifact, installer-written (AC15), exempt by the first matching entry in file order (AC16), or code
 - [ ] A strict build, from the working tree or a named commit, halts on a configuration that does not parse or a malformed entry; a lenient build, from a walked commit's blob found by `paths::resolve_config`'s tiers, exempts nothing on either, and is memoized by blob id
 
-- **Done when**: unit tests prove the classification order, first-match counting across two overlapping entries, a pinned path an entry matches left out, a tree with no configuration applying AC15 with no pins, a lenient malformed configuration exempting nothing, and a strict one halting; each test fails with its behavior removed
+- **Done when**: unit tests prove the classification order, first-match counting across two overlapping entries, a pinned path an entry matches left out, a tree with no configuration applying AC15 with no pins, a lenient malformed configuration exempting nothing, and a strict one halting; a `git_fixture::subdirectory_project` fixture and a configured-`specs-root` one each read a commit's configuration through `ProjectRepository::to_git`; each test fails with its behavior removed
 
 ## 14. `check-unreviewed-code` classifies by each commit's rule
 
@@ -42,14 +43,14 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] Add `installed-path-count`, `exempt-paths` and `exempt-paths-count` to `CheckUnreviewedCodeResult`, with `exempt-paths` moving to `lists-file` past the read size, and a CLI report line per entry that left a path out, in `runtime/src/main.rs`
 - [ ] Rewrite the module doc of `runtime/src/primitives/check_unreviewed_code.rs` to name `[paths] specs-root` and `[review] unreviewed-push` as its working-tree inputs
 
-- **Done when**: fixtures prove an unpinned hook or command-file change unreported and a pinned hook's or a `create` destination's reported, a pin added after a commit leaving that commit's path no code, an entry's match left out and a non-match kept, an entry added after a commit leaving that commit's path code, a malformed entry at `at` halting and one in an earlier commit exempting nothing, and a `pi` prompt's deletion left out; `runtime/tests/result_sizes.rs` covers `exempt-paths`
+- **Done when**: fixtures prove an unpinned hook or command-file change unreported and a pinned hook's or a `create` destination's reported, a pin added after a commit leaving that commit's path no code, an entry's match left out and a non-match kept, an entry added after a commit leaving that commit's path code, a malformed entry at `at` halting and one in an earlier commit exempting nothing, and a `pi` prompt's deletion left out; `runtime/tests/result_sizes.rs` covers `exempt-paths`; the new CLI line starts with `check-unreviewed-code:` and a single space, never a path line's three-space indent, and holds no `was not examined:`, so neither `sed` pattern in `framework/templates/ci/adopter-generators.yml`'s unreviewed-code step reads it as a path or a subject, and the hooks, which pass stderr through, need no change
 
 ## 15. `compute-review-scope` classifies by each commit's rule
 
 - [ ] In `attribute_window`, classify each commit's paths for this spec by that commit's lenient rule; a path every giving commit left out, and not uncommitted code, leaves `scope` for `excluded`
 - [ ] Classify uncommitted paths and a first review's plan entries by the working tree's strict rule, keep a path the record leaves open or unread in scope, and add `installed-path-count`, `exempt-paths` and `exempt-paths-count` to the result
 
-- **Done when**: fixtures prove AC15 both ways (an unpinned installer path owes no review and leaves scope, a pinned one owes one), AC16's match, non-match and halt, a path one commit exempts and a later commit's tree does not still owed, and an open finding on an exempt path held in scope; `runtime/tests/result_sizes.rs` covers `exempt-paths`
+- **Done when**: fixtures prove AC15 both ways (an unpinned installer path owes no review and leaves scope, a pinned one owes one), AC16's match, non-match and halt, a path one commit exempts and a later commit's tree does not still owed, an open finding on an exempt path held in scope, and a first review's held files (`first_review_reads`' `hold_in_scope`) classified by the working tree's rule, so an installer-written or exempt path is not re-added; `runtime/tests/result_sizes.rs` covers `exempt-paths`
 
 ## 16. Descriptions and the changelog
 
@@ -62,10 +63,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 - [ ] `framework/constitution.md` §grounding's blast-radius rule gives unpinned installer-written paths the artifacts' checks, cutting what it adds
 - [ ] `framework/bootstrap/ductus.md` §Project Configuration and `docs/configuration.md` say pinning makes an installer-written file code, owing a review that under `unreviewed-push = "block"` stops a push, and list `exempt-paths`, with a commented example in the installer's block
-- [ ] `framework/reference/review.md` §Window and coverage states the rule, and `framework/migrations/project-review-record.md` says a later update owes no review either unless pinned
-- [ ] `.ductus/config.toml` pins `.markdownlint-cli2.jsonc`
+- [ ] `framework/reference/review.md` §Window and coverage states the rule
 
-- **Done when**: 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` pass, `framework/constitution.md` stays under 50,000 bytes, and a prose-claim sweep (`scripts/stale-literals.sh`, then a search for claims that every path outside the artifacts is code) finds no stale claim
+- **Done when**: 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` pass, `framework/constitution.md` stays under 50,000 bytes, and a prose-claim sweep (`scripts/stale-literals.sh`, then a search for claims that every path outside the artifacts is code) finds no stale claim; after the push, a scratch-adopter bootstrap (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change, on a subject far enough behind to cross the whole migration chain) has `check-unreviewed-code --at` the update's commit report none of its installer-written files, and an edit to a pinned hook reported
 
 ## 18. Cross-spec back-links
 
