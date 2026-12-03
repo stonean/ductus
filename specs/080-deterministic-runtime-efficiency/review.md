@@ -132,11 +132,6 @@ decisions:
     reason: The plan's bounded-results decision covers those files, which rows to add is a judgment, and check-artifact-size's advisory on this plan asks for finished rows to be trimmed rather than added.
     decided-at: 2026-11-10T20:37:33Z
     decided-by: rule
-  - key: "doc: 023's AC36 and AC38 count nine retired entries where there are 13, and AC37 says the revoke conflict is raised before any filesystem read — `specs/023-govern-refinement/spec.md`"
-    outcome: waived
-    reason: The counts were false at 150b4dc1 too, and AC37 was never strictly true; correcting a done spec's criteria reopens it, a reopen that is 023's to spend.
-    decided-at: 2026-11-10T20:37:33Z
-    decided-by: rule
   - key: "other: no 080 artifact records that the next release must be a minor version, since 080 changes tool results — `specs/022-deterministic-runtime/data-model.md`"
     outcome: waived
     reason: The release step reads 022's versioning section when it chooses the version, so nothing of 080's holds it.
@@ -197,11 +192,6 @@ decisions:
     reason: the real bootstrap is walked by the host, as step 8's per-directory loop already is
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
-  - key: "other: the greenfield rule's newest-entry id is undefined when the active registry is empty — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: "contrived: the registry is never empty while migrations exist, and 027's AC22 already writes nothing then"
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
   - key: "convention: the corpus scope matches `.md` case-sensitively where the repository scope does not — `runtime/src/primitives/check_corpus_links.rs`"
     outcome: waived
     reason: Predates 059; which files each scope examines is `check-corpus-links`' own contract, and changing either direction changes what the check reports.
@@ -232,19 +222,9 @@ decisions:
     reason: each read is a small local file the OS caches, beside an LLM round trip per request; reading it once would thread a second value through the walker context for a gain nobody has measured
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
-  - key: "reuse: runtime_binary, ensure_binary_built and the envelope loop are copied across test files — `runtime/tests/exec_subprocess.rs:18`"
-    outcome: waived
-    reason: predates the window; consolidating test helpers is a refactor outside 048
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
   - key: "efficiency: the prune-plan walk runs inline on the async worker and reads HEAD per done spec, even for specs it then drops — `runtime/src/mcp/server.rs:710`"
     outcome: waived
     reason: one HEAD read per done spec is not the unbounded revwalk the blocking pool is scoped to, and a spec it drops still needs the answer to know it can be dropped
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "tests: the macOS integration test leaks its mktemp directory if building the archive or spawning the binary panics — `runtime/tests/exec_subprocess.rs`"
-    outcome: waived
-    reason: it leaks only on a panic before its assertions, one empty directory under the per-user temp directory, which macOS clears
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
   - key: "perf: dashboard and the --all prune walks now walk every feature directory — `runtime/src/primitives/dashboard.rs`"
@@ -302,41 +282,6 @@ decisions:
     reason: configure needs only the ref to fetch the bridge at; the halts guard /ductus's own writes, a bad ref fails the bridge fetch with curl's error, and the bounds are named rather than copied
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
-  - key: "convention: the Closing restart gives no single form for Pi wired in the run beside Claude already registered — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: the per-agent forms compose into an accurate notice, as the subject's run shows, so no host reads it wrong
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "convention: the Frontmatter Migration's specs/**/spec.md walk reports specs/templates/spec.md as already frontmatter on every run — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: the template has frontmatter, so the walk skips it with a report line and writes nothing
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "other: the pre-run status's claim that nothing earlier in the run writes under specs/ holds only if Pre-run Migrations run before walker step 4's Shared Files apply-manifest, which ductus.md §Instructions does not state — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: already recorded as 056's scenario the-walker-places-every-archive-half-section, whose task gates 056's done; the old fresh status refused the same way, so this is no regression
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "edge: Pre-run Migrations step 1's abort does not say whether the section or the run stops — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: "contrived: it needs a malformed archive, and the pre-run status is taken before step 1, so either reading is safe"
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "edge: a file the adopter had dirtied that a migration also rewrote is named only by the refusal, not as changed by a migration — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: "decided in the plan and in the scenario's first edge case: the file is the adopter's to commit, and the refusal names it"
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "other: the repeated refusal ends with The rest of this run continues after the run has finished — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: wording only; the sentence is still true of the run it describes
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "convention: step 2's parenthetical in `.ductus/reference/analyze.md` §Rules (blocking and advisory) can read as describing the checks rather than naming the heading — `framework/bootstrap/ductus-procedure.md:198`"
-    outcome: waived
-    reason: "Style only: the checks applied are the same either way, and Family 39 needs the full heading (owner, 2026-11-03, option a)."
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
   - key: "other: a Windows absolute document path already holds backslashes, and the space escaping may misread them — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: resolve-constitutions writes the document path through rel_path, which replaces every backslash with a forward slash, so the block line holds no backslash but the spaces the bootstrap escapes
@@ -377,11 +322,6 @@ decisions:
     reason: the owner dropped the three hosts as a breaking change; the CHANGELOG's Removed entry tells such an adopter to remove the tree by hand, the runtime refuses writes there by the owner's exception, and detecting a dropped host's tree would be new bootstrap behavior rather than a fix to this change
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
-  - key: "other: the swept migrations narrow three procedures to Claude, so a dropped-host adopter far enough behind loses their rewrites silently — `framework/migrations/runtime-store-path.md`"
-    outcome: waived
-    reason: no entry was removed or renumbered, so no last_applied names a missing id; claude and pi adopters run the same steps as before, and the hosts were dropped
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
   - key: "other: with surface-instruction gone, the MCP registration table's mechanism column holds one value — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: the column is the extension point the Adding a new agent steps cite; dropping it is a design change, not removal residue
@@ -402,44 +342,14 @@ decisions:
     reason: both targets, §brownfield-inbox and §drift-prevention, carry markers (checked by hand), and citing a subsection's marked section is the constitution's own anchor rule
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
-  - key: "convention: docs/shared-constitution.md's authoring guideline 'Anything that loosens a framework rule' leaves out the exception (fix round 1's NOTE) — `docs/shared-constitution.md`"
-    outcome: waived
-    reason: An authoring guideline for shared sources; the exception is a framework rule's own opt-in, which a shared author meets in that rule's text.
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
   - key: "security: `audit.md` step 1 and `analyze.md`'s drift check send the agent to `.ductus/bin/ductus run-generator`, which the seeded `Bash(.ductus/bin/ductus *)` allow runs with no prompt until 022 task 18 narrows it — `framework/commands/audit.md:31`"
     outcome: deferred
     target: specs/022-deterministic-runtime/tasks.md
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
-  - key: "reuse: Family 2's generated-block extraction repeats the marker literals that `scripts/tests/test-gen-configure-mcp.sh` and the generator use — `scripts/audit/manifest-parity.sh`"
-    outcome: waived
-    reason: scripts/tests has no lib.sh to share a helper through, and check-zero's gen-configure-mcp.sh --dry-run already fails when the markers drift
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "note: a ceiling over 19 digits passes the digit guard and makes `[ -gt ]` error — `scripts/lint-governing-size.sh`"
-    outcome: waived
-    reason: "contrived: a ceiling that large admits any file, so the silent pass it allows cannot hide an oversized one"
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
-  - key: "reuse: Family 15 adds another hand-rolled scan of the §Agent Registry table beside those of installer-registry-parity.sh, host-namespace-parity.sh, placeholder-roundtrip.sh and permission-entry-shape.sh, while lib.sh's agent_config_dirs reads one column of it — `scripts/audit/runtime-probe-parity.sh`"
-    outcome: waived
-    reason: Each family reads a different part of the table and lib.sh's helper returns one column, so a shared row reader is a refactor of four other families' code, not a mechanical fix.
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
   - key: "perf: install.sh validates the agent key only after the latest-release lookup and the bootstrap download — `install.sh`"
     outcome: waived
     reason: the order predates the removal, the arm still halts before writing anything, and moving the check is a behavior change with its own test
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
-  - key: "test: ductus exec resolution of a claude-style commands/{project}/ copy lost its only subprocess fixture with exec-auggie, so both exec fixtures are Pi-shaped — `runtime/tests/exec_subprocess.rs`"
-    outcome: waived
-    reason: the exec call site shares Host::command_file_candidates with the unit-covered callers, the reviewer drove ductus exec on a claude-shaped fixture to completion, and a third fixture is new test design, not a chore
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
-  - key: "dead: ductus-procedure's edge case for a first run with only one supported agent cannot arise while the registry holds two — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: a conditional that holds again whenever the registry has one agent, and 012's spec states the same edge case, so removing it would sweep 012's contract for no behavior change
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
   - key: "claim: Per-file resolution and the markdown-only fallback never mention tool-search-line, so a claude command copy made by that fallback lacks the ToolSearch line every claude entry carries — `framework/bootstrap/ductus.md`"
@@ -452,11 +362,6 @@ decisions:
     reason: pre-existing, and cosmetic since git records only the exec bit and the file holds no secret; changing the installer's write path is an acquisition change, not a chore
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
-  - key: "test: Family 17's pi branch, the flat prompts/<ns>-<name>.md scan, has no case in test-host-namespace-parity.sh, which drives only the claude layout — `scripts/audit/host-namespace-parity.sh`"
-    outcome: waived
-    reason: a new test case, not a chore; the branch was proven by hand on a renamed pi prompt set, and the family fails its other mutations
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
   - key: "reuse: main.rs and the interpreter keep separate hand-maintained per-primitive lists — `runtime/src/main.rs`"
     outcome: waived
     reason: flat registries pinned by set-equality tests, a design .ductus/docs/agents/developing-ductus.md records
@@ -467,11 +372,6 @@ decisions:
     reason: rmcp refuses a tool output schema that is not an object, and an untagged enum's root is anyOf; .ductus/docs/agents/developing-ductus.md records the flattened-halves design
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
-  - key: "convention: Adding or removing a runtime primitive names seven sites but neither /configure step 4 retired list, and no check catches a removed tool missing from them — `.ductus/docs/agents/developing-ductus.md`"
-    outcome: waived
-    reason: "the pipeline's own maintainer procedure: a doc line would rest the next removal on the remover's memory, and a check deriving the retired entries is new design, not a chore"
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
   - key: "contract: whether the per-agent configure commands carry the host-integration pointer is undecided — `framework/bootstrap/configure/claude.md`"
     outcome: waived
     reason: a design question the configure files leave open; no rule or 071 contract requires the pointer there, and lint-tool-coverage examines framework/commands/ alone
@@ -480,11 +380,6 @@ decisions:
   - key: "concurrency: this repository's pre-commit hook stages generator outputs regenerated from the working tree, sweeping another session's in-flight files into a commit — `.githooks/pre-commit`"
     outcome: waived
     reason: 017's task 45 and its scenario a-commit-stages-only-its-own-generated-files hold this as pending work, as AGENTS.md's gotcha says, and this window did not change the staging
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
-  - key: "other: v0.28.0 cannot be walked at its tag, and AGENTS.md placeholders an old release left literal are never repaired — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: observations about the bootstrap's own machinery, none caused by this window and none blocking it
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
   - key: "other: the bootstrap's archive-fetch curl carries no timeout and no --proto or --tlsv1.2, where its other curls now carry all three — `framework/bootstrap/ductus.md`"
