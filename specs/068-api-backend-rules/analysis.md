@@ -1,34 +1,34 @@
 ---
 spec: 068-api-backend-rules
-last-run: 2026-11-22T02:12:18Z
-analyzed-against: bde4370c4d83bfa95cb1831869aac7c74c149cc9
+last-run: 2026-12-03T00:58:42Z
+analyzed-against: 2cc3643b832cf1ab410b09637ba2f167ae9f1624
 hard-fail: 0
 blocking-findings: 0
-advisory: 2
+advisory: 0
 unexamined: 5
 analyzed-digest:
   plan.md: 1075cb80482ee84d79e33948077ad7d4c00d8be59bd2deadb34912825a3e97af
-  review.md: ec1e89c33ed84923ef4e9a42ceca0a2f3c9eb2f10ef28384c3016db5583a5f8f
+  review.md: cb240b59595fe216a4a2b027ef8a8876cd955342d0bcb26efa7ad680159324b5
   scenarios/repr-003-bounded-numbers-and-patch-001-format-home.md: 10b60b309ac55e654cd8dbc0d973a585445fef6dc1109797c278b503e9ee988f
-  spec.md: 1dfb272eb46d1973fbad5877c0fd5d7facf886cb7290d4b1a5cc3c8daf10ef58
-  tasks.md: f248632eea3b9f9fcbabf6137dc49f8be615cf8319050c845ebda3bf02ab4271
+  spec.md: 85e1fc3f110a3d67bc00db4f1235cd0b2cebcda61ba732738eb6f41a2392f004
+  tasks.md: cb924cdaee464e9d838ad84867e25c4574ce78330f5b021cb229231ebc8924de
 unexamined-by-reason:
   anchor-target-unjudgeable: 1
   root-absent: 3
   ships-to-adopter: 1
 rule-digest:
-  accessibility-frontend.md: 4d7f5ac09d457c99774f5fc341222a464d2b461cb0467cd58a13dc31c928359b
+  accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
   performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: 511a68b25ceb148f8292cda2a829aaff03a38bc3453732e33a70bd5d6acf5df5
+  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
-  security-frontend.md: 5fddb21530faa805cb00f23c929e9402548ed0d6a0ed3e8e9a910561b74a45a3
+  security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
   "plan.md": e3b0c44298fc1c14
   "plan.md#068 — Backend API contract rules Plan": 16f84ca6bb5b0d9d
@@ -51,41 +51,32 @@ section-digest:
   "scenarios/repr-003-bounded-numbers-and-patch-001-format-home.md#Open Questions": 9fc5979d590cdb97
   "scenarios/repr-003-bounded-numbers-and-patch-001-format-home.md#Repr-003-bounded-numbers-and-patch-001-format-home": b1f8a78a3c14a30e
   "scenarios/repr-003-bounded-numbers-and-patch-001-format-home.md#Resolved Questions": b5f7b98fb3491576
-  "spec.md": 05bc2270332874a0
+  "spec.md": afc19d074ccefc29
   "spec.md#068 — Backend API contract rules": 2e24827e7c70cb39
-  "spec.md#Acceptance Criteria": c0c8f99c8197f8de
+  "spec.md#Acceptance Criteria": 2d9fe2714ce23f2a
   "spec.md#Boundaries (cross-reference, do not duplicate)": d5c0516bf8855faa
-  "spec.md#Enforcement": 8dd92df289429aa0
+  "spec.md#Enforcement": 74968ea8c4d7b6ab
   "spec.md#Motivation": 438379f0835ee045
   "spec.md#Open Questions": 20edda8881516e4e
   "spec.md#Resolved Questions": 48c0b3e5813fe3ca
   "spec.md#Rule ID format": 7cf130c9268f7b65
   "spec.md#Rule set scope": c2bb4eca3ad32d01
   "spec.md#Severity posture": 269d8269476829fb
+rules-judged: 306
+rules-carried: 0
 blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 2
+  waived: 0
   undispositioned: 0
-decisions:
-  - key: grounding — Motivation states the constitution recorded the three backfilled files as a backfill exception, with no citation to the constitution section or commit (the Signpost cites only its removal).
-    outcome: waived
-    reason: "advisory and no chore: history whose removal the spec's own Signpost records; the earlier constitution text is in the git history of `framework/constitution.md`, and no requirement rests on it"
-    decided-at: 2026-11-22T02:12:18Z
-    decided-by: rule
-  - key: grounding — Rule ID format states the precedent specs 034, 037, 038 and 039 carry no data-model, uncited and not hedged.
-    outcome: waived
-    reason: "advisory and no chore: true of the tree, since none of 034, 037, 038 and 039 holds a `data-model.md` (checked 2026-11-22); a premise for following their precedent, which a citation would only repeat"
-    decided-at: 2026-11-22T02:12:18Z
-    decided-by: rule
 ---
 
 # Analysis — 068-api-backend-rules
 
 ## Summary
 
-0 hard-fail, 0 blocking, 2 advisory; not blocking. 5 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 2 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 0 advisory; not blocking. 5 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 0 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -97,8 +88,7 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Motivation states the constitution recorded the three backfilled files as a backfill exception, with no citation to the constitution section or commit (the Signpost cites only its removal). — `specs/068-api-backend-rules/spec.md` — **waived**: advisory and no chore: history whose removal the spec's own Signpost records; the earlier constitution text is in the git history of `framework/constitution.md`, and no requirement rests on it (decided by the rule)
-- grounding — Rule ID format states the precedent specs 034, 037, 038 and 039 carry no data-model, uncited and not hedged. — `specs/068-api-backend-rules/spec.md` — **waived**: advisory and no chore: true of the tree, since none of 034, 037, 038 and 039 holds a `data-model.md` (checked 2026-11-22); a premise for following their precedent, which a citation would only repeat (decided by the rule)
+*None.*
 
 ## Deferred to other specs
 
