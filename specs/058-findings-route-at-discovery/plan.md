@@ -241,14 +241,14 @@ Rationale: with no pass able to append to the inbox, these windows have nothing 
 `DashboardResult` (`primitives.rs`) gains `inbox-standing`.
 The view gains an `Inbox:` line, rendered at this spec by `render_callouts`
 (`runtime/src/primitives/dashboard.rs`) and since spec 080 by the
-pipeline view's `inbox_line`. Today the four state strings exist only in command prose
+pipeline view's `inbox_line`. Before this change the four state strings existed only in command prose
 (`framework/commands/implement.md`'s "The standing backlog" paragraph and `framework/commands/review.md`'s "The `inbox` row" section, both at `5a1d410b`),
-and `dashboard` never reads the inbox (`review.md`'s "does not read the inbox", at `5a1d410b`). Rendering them in
+and `dashboard` never read the inbox (`review.md`'s "does not read the inbox", at `5a1d410b`). Rendering them in
 `dashboard` makes the row deterministic and covers it with `status.md`'s
 strict-stdout parity golden. The row is rendered on every run: outstanding with
 the oldest item's date, outstanding with age undeterminable, clean, or no file.
-The `InboxStanding.state` doc still says "three states"
-(`primitives.rs`); it is corrected in passing.
+The `InboxStanding.state` doc said "three states"
+(`primitives.rs`), and it was corrected in passing.
 
 ### The gate gains two blocks per record, predates before count
 
@@ -311,7 +311,7 @@ doc on `CheckArtifactsResult.findings` is corrected in passing.
 
 ### `append-task` gains an opt-in title dedup, so disposition tasks stay idempotent
 
-`append-task` dedups only on a scenario slug (`append_task.rs`'s "Dedup guard" comment in `run`). A
+Before this change `append-task` deduplicated only on a scenario slug (`append_task.rs`'s "Dedup guard" comment in `run`). A
 slug-less body appends every time, by design (`a_slugless_body_still_appends_every_time`).
 A disposition task has no scenario to point at, so a re-run of an interrupted
 `/{project}:implement` would append the same finding twice. That would break the
@@ -412,8 +412,8 @@ Rationale: §design-principles itself listed an inbox item as a disposition the 
 
 `specs/inbox.md` is installed with strategy `create`
 (`framework/bootstrap/ductus.md`'s "Project-specific shared files (strategy: create)" table; `runtime/src/primitives/apply_manifest.rs`'s module-doc entry "**create**: substitute placeholders, write only when the destination is absent"),
-and no migration targets it. So an adopter keeps whatever header it first
-received.
+and before this change no migration targeted it, so an adopter kept whatever
+header it first received.
 
 - **The template.** `framework/templates/project/inbox.md` is its heading and
   an introduction naming `/log` and `/groom` and pointing at
