@@ -4,7 +4,7 @@ Implements [081 — Reviews and checks follow what changed](spec.md).
 
 ## Overview
 
-A review is owed for code alone, where code is every path outside the project's artifacts. A commit naming a spec has its code reviewed by the specs it names. The runtime change is in `compute-review-scope`'s owed rule and window attribution, and in `check-review-gate`, which stops blocking on a stale review digest. `check-review-freshness` and the self-audit's Family 19 asked only that staleness question, so both retire. In this repository the two workflows that run on a spec-only push reuse a cached runtime build instead of compiling one. The constitution, the review and implement references, the descriptions and `AGENTS.md` say the new rule, and 079, 066, 026, 047 and 050 are corrected to match.
+A review is owed for code alone, where code is every path outside the project's artifacts. A commit naming a spec has its code reviewed by the specs it names. The runtime change is in `compute-review-scope`'s owed rule and window attribution, and in `check-review-gate`, which stops blocking on a stale review digest. `check-review-freshness` and the self-audit's Family 19 asked only that staleness question, so both retire. In this repository the two workflows that run on a spec-only push reuse a cached runtime build instead of compiling one. The constitution, the review and implement references, the descriptions and `AGENTS.md` say the new rule, and 079, 066, 026, 047 and 050 are corrected to match. AC15 and AC16 narrow code further. An unpinned path the installer writes with `update` strategy is no code, and a path a `[[review.exempt-paths]]` entry matches owes no review. Both are judged by the configuration each commit's own tree holds.
 
 ## Technical Decisions
 
@@ -77,13 +77,77 @@ The tools' input and output schemas are generated from their `Args` and `Result`
 - **`docs/analyze.md`.** Its review-freshness paragraph is corrected.
 - **Descriptions.** `compute-review-scope`'s and `check-review-gate`'s compiled descriptions state the rule, since the binary is a primitive's canonical source.
 
+### What the installer writes is a compiled set (AC15)
+
+A new module, `runtime/src/primitives/installed_paths.rs`, holds the `update` destinations outside the project's artifacts:
+
+- **Shared files:** `.githooks/ductus-pre-commit`, `.githooks/ductus-pre-push` and `.markdownlint-cli2.jsonc`.
+- **`claude-style` agents:** every path under `{config_dir}/commands/{project}/`, and `{config_dir}/commands/ductus.md`.
+- **`pi` agents:** every path matching `{config_dir}/prompts/{project}-*.md`, plus `{config_dir}/prompts/ductus.md` and `{config_dir}/extensions/ductus.ts`.
+
+A directory or glob covers a deletion as it covers a change. The set is compiled in because an adopter's tree holds no `framework/bootstrap/ductus.md`, and the runtime ships in lockstep with the framework (§runtime-boundary), so a release's set is its own manifest's.
+
+- **Agents and layouts.** Each agent's `config_dir` and `layout` come from a table beside `AGENT_CONFIG_DIRS` in `runtime/src/host.rs`. That file's test already holds the `config_dir` column to §Agent Registry, and now holds the `layout` column too.
+- **`{project}`.** It is the tree's `[host] project`. Failing that, it is the checkout directory's name, as `Host::defaults` gives it, through one shared function.
+- **Pins.** A listed path is matched as `apply-manifest` matches it (`pinned_match` in `runtime/src/primitives/apply_manifest.rs`, made `pub(crate)`), so the installer and the check agree on what a pin names (`QUAL-DELEG-001`).
+- **The parity test** reads `framework/bootstrap/ductus.md` from `CARGO_MANIFEST_DIR`. It takes every destination under a heading or bold label containing `(strategy: update`: the shared-files table, the Slash commands table, and the Prompt templates, Bridge and `ductus` self-installation paragraphs. Each destination that is not an artifact must fall in the set, and each set entry must be named by one. It reads the tables with `tables_under` and `first_span` (`runtime/src/primitives/check_artifacts.rs`), as `adopter_destinations` does. It is proven to fail with an entry removed from either side (`QUAL-TEST-001`). `runtime.yml` already runs on `framework/bootstrap/ductus.md`, so no workflow changes.
+- **This repository.** `.markdownlint-cli2.jsonc` is the shipped source, so `.ductus/config.toml` pins it and it stays code. The other `update` paths tracked here, under `.claude/commands/ductus/` and `.pi/`, are copies `scripts/gen-claude-commands.sh` writes from `framework/`, whose sources stay code.
+
+### Declared paths: `[[review.exempt-paths]]` (AC16)
+
+- **Validation.** An entry is checked as `validate_disabled_entry` (`runtime/src/primitives/discover_rule_files.rs`) checks a disabled rule file. It must be a table with string `path` and `reason`, and the reason must be at least `MIN_REASON_LEN` characters once trimmed. Each failure names the entry's index, the field and the file, rendered through `toml_type_name` and `rendered` (`CFG-ENV-008`). The error is a new `PrimitiveError::InvalidExemptPath`, shaped as `InvalidDisabledRuleFile` is.
+- **Patterns.** `entry_pattern` (`runtime/src/primitives/compute_review_scope.rs`) returns `None` both for a literal path and for a pattern that fails to compile. A checked variant tells the two apart, so an entry whose pattern fails halts while a plan's pattern stays lenient.
+- **Registry.** The `review` section in `runtime/src/schema/config_keys.rs` gains the table `exempt-paths` with fields `path` and `reason`. So `warn_unknown_keys` reports a stray field, and 019's `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` fail until both documents list it.
+
+### One rule per tree decides what is code
+
+A `CodeRule`, in a new `runtime/src/primitives/code_rule.rs`, is built from one configuration and the spec root. It holds `[host] project`, `[pinned] files` and the exempt entries, and classifies a path in this order:
+
+1. one of the project's artifacts (`is_project_artifact`);
+2. installer-written (AC15), when not pinned;
+3. exempt by the first entry in file order that matches it (AC16);
+4. otherwise code.
+
+The order counts each path left out once (spec, Edge Cases).
+
+- **Strict and lenient builds.** A strict rule reads the configuration a primitive ends at: `at`'s tree for `check-unreviewed-code`, and the working tree for `compute-review-scope`. There, a file that does not parse, or a malformed entry, halts. A lenient rule reads a walked commit's configuration, found by `paths::resolve_config`'s tiers applied to that commit's tree. There, either fault exempts nothing, so every path outside the artifacts is code. A tree with no configuration has no pins and no entries. Lenient rules are memoized by blob id, as `Attributor` keeps each commit's plans (`runtime/src/primitives/commit_attribution.rs`).
+- **Unchanged inputs.** `[paths] specs-root` and `[review] unreviewed-push` stay read from the working tree.
+- **`check-unreviewed-code`.** It classifies each walked commit's paths by that commit's rule, in `unclaimed_code` and in the `done` spec share. A staging spec's brought paths, which `FoldTest::brought` gives with no commit, are classified by `at`'s rule. Under `--since`, only `at`'s rule is strict.
+- **`compute-review-scope`.** `attribute_window` classifies each commit's paths for this spec by that commit's rule. A path that every commit giving it left out, and that is not uncommitted code, leaves `scope` for `excluded`, as a path the spec does not review (spec, Behavior). Uncommitted paths, and a first review's plan entries, are classified by the working tree's rule. A path the record leaves open or unread stays in scope, since only a review clears it.
+- **`write-review`.** Its project scope reads `unclaimed_code`, so a project review's scope agrees with the check.
+- **Results.** Both results gain `installed-path-count`, the paths AC15 left out, and `exempt-paths`, one `{path, count}` per entry with a count above zero, in file order. `exempt-paths-count` stays inline, and past the read size `exempt-paths` moves to `lists-file` (`BE-PAYLOAD-001`). `check-unreviewed-code`'s CLI report adds one line per such entry, naming the entry's `path` and its count.
+
+### AC15 and AC16 are additive
+
+By `BE-COMPAT-001`, the change is additive:
+
+- Two result fields are added, one configuration key, and one error that only a project writing the key can meet.
+- Narrowing what is code is a behavior change. A pre-1.0 release carries it as a minor bump, recorded in `runtime/CHANGELOG.md`.
+
+### The governing text for AC15 and AC16
+
+- **`framework/constitution.md`.** §grounding's blast-radius rule gives unpinned installer-written paths the artifacts' checks. The file is 49,000 bytes (`wc -c`) against 50,000, so the edit cuts what it adds.
+- **The installer and the docs.** `framework/bootstrap/ductus.md` §Project Configuration and `docs/configuration.md` say that pinning makes an installer-written file code. They also list `exempt-paths`, and the installer's example block gains a commented entry.
+- **The review reference and descriptions.** `framework/reference/review.md` §Window and coverage, and both primitives' descriptions in `runtime/src/schema/descriptions.rs`, state the rule. `check_unreviewed_code.rs`'s module doc names both working-tree inputs.
+- **The migration.** `framework/migrations/project-review-record.md` says a later update's hooks and command files owe no review either, unless pinned.
+- **084.** Its update-commit Edge Case and its seed-window Resolved Question, which rejected counting installed files as artifacts, are corrected and link here. Its data model gains the result fields and the key.
+- **066.** Its data model, at 49,772 bytes, gets only a pointer to 084's for `compute-review-scope`'s two fields.
+
 ## Affected Files
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `runtime/src/primitives/mod.rs` | Modify | `is_project_artifact` |
+| `runtime/src/primitives/mod.rs` | Modify | `is_project_artifact`; `InvalidExemptPath` |
 | `runtime/src/primitives/commit_attribution.rs` | Modify | `CommitClaims::named` |
-| `runtime/src/primitives/compute_review_scope.rs` | Modify | Owed rule, attribution, tests |
+| `runtime/src/primitives/compute_review_scope.rs` | Modify | Owed rule, attribution, tests; per-commit classification, a checked `entry_pattern` |
+| `runtime/src/primitives/installed_paths.rs` | Create | AC15's set and its parity test |
+| `runtime/src/primitives/code_rule.rs` | Create | One tree's rule, strict and lenient, with tests |
+| `runtime/src/primitives/check_unreviewed_code.rs` | Modify | Per-commit classification, counts, module doc, tests |
+| `runtime/src/host.rs` | Modify | The `layout` column; the shared default `{project}` |
+| `runtime/src/primitives/apply_manifest.rs` | Modify | `pinned_match` shared |
+| `runtime/src/primitives/discover_rule_files.rs` | Modify | Entry validation shared |
+| `runtime/src/primitives/check_artifacts.rs` | Modify | `tables_under` and `first_span` shared |
+| `runtime/src/schema/config_keys.rs` | Modify | The `exempt-paths` table |
 | `runtime/src/primitives/write_review.rs` | Modify | `unread`: resolve, refuse, render, tests |
 | `runtime/src/primitives/check_review_gate.rs` | Modify | Remove check 6 and its notice, tests |
 | `runtime/src/primitives/check_review_freshness.rs` | Delete | Retired primitive |
@@ -108,6 +172,12 @@ The tools' input and output schemas are generated from their `Args` and `Result`
 | `specs/026-framework-self-audit/` | Modify | Family 19 retired |
 | `specs/047-analyze-findings-durability/scenarios/analyze-record-freshness.md`, `specs/047-analyze-findings-durability/spec.md` | Modify | The review staleness check stated as retired, and the back-link |
 | `specs/050-constitution/` | Modify | Back-link for the constitution change |
+| `framework/bootstrap/ductus.md`, `docs/configuration.md` | Modify | What a pin does; `exempt-paths` |
+| `framework/migrations/project-review-record.md` | Modify | A later update owes no review either |
+| `.ductus/config.toml` | Modify | Pin `.markdownlint-cli2.jsonc` |
+| `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`, `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md` | Modify | Edge Case and Resolved Question corrected; result fields and key |
+| `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | Pointer to 084's fields |
+| `specs/019-config-decisions/spec.md`, `specs/022-deterministic-runtime/spec.md` | Modify | Signposts back-linking here |
 
 ## Trade-offs
 
@@ -117,6 +187,10 @@ The tools' input and output schemas are generated from their `Args` and `Result`
 - **A released binary in CI instead of a cached build.** Rejected. A release lags `main`'s schemas, 1,083 commits at `6158d7df` (`git rev-list --count ductus-v0.59.11..6158d7df`).
 - **Caching only the release binary.** Rejected. Two scripts the workflows run call `cargo build` themselves, so with no `runtime/target` restored they would compile from scratch; caching the target directory under the source hash, with the mtimes dated back on an exact hit, makes every build a no-op.
 - **Known limitation: a cache miss still compiles.** On eviction or a first push after a runtime change, a spec-only push compiles once, and the run says so.
+- **Reading `framework/bootstrap/ductus.md` at run time.** Rejected. An adopter's tree does not hold it, and the compiled set with its parity test keeps one source.
+- **Keeping AC15's and AC16's paths in scope, as artifacts are kept.** Rejected. Artifacts stay because a review reads changed contracts beside code. An installer-written or exempt path is no contract, so keeping it would have a review run for other code read it anyway.
+- **Classifying by `at`'s rule alone.** Rejected by the spec's tree answer. A later pin, unpin or entry would reclassify history.
+- **Known limitation: a staging spec's brought paths are classified by `at`'s rule**, since `FoldTest::brought` gives them with no commit.
 
 ## Cross-spec impact
 
@@ -126,5 +200,8 @@ The tools' input and output schemas are generated from their `Args` and `Result`
 - **047.** Scenario `analyze-record-freshness` stated the review staleness check in the present tense; scenario `analyze-run-durability`'s Family 19 row is a past-tense record and stays.
 - **050.** It owns the constitution's content and gains the back-link.
 - **020.** Its data model's record table gains the `unread` row, back-linking here.
+- **084.** Its update-commit Edge Case and seed-window answer are corrected, and its data model gains the result fields and `exempt-paths`.
+- **022.** It owns the runtime's configuration keys, and gains a signpost.
+- **019.** It owns `docs/configuration.md`, and gains a signpost.
 
 Each affected spec links back here, which discharges 081's `cross-spec-impact:`, and 047 joins that list.
