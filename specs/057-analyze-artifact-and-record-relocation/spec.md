@@ -140,10 +140,11 @@ enumerates records independently of the spec they belong to. The orphaned
 record is inert, exactly as an orphaned `review.md` is today — the relocation
 gives the orphan more content, not a new failure mode, and adds no check for it.
 
-**The CI gate is rewritten, not re-pointed.** The shipped template skips any
-spec with no `review:` block, on the reasoning that such a spec predates the
-feature. After this relocation that predicate is true of every spec, so the step
-would pass for the whole corpus while checking nothing. Its replacement reads
+**The CI gate is rewritten, not re-pointed.** The shipped template
+(`framework/templates/ci/adopter-generators.yml`) skipped any spec with no
+`review:` block, on the reasoning that such a spec predated the feature. After
+this relocation that predicate is true of every spec, so the step would have
+passed for the whole corpus while checking nothing. Its replacement reads
 the record from its new home and bounds the exempt set with a committed
 high-water mark — 047's mechanism, which fails when the exempt set *grows* — so
 no predicate in the step can become universally true.
@@ -158,8 +159,8 @@ consumers." A gate-bearing record has no business being undeclared, and
 runtime updates to match. This change declares the relocated record in the
 constitution rather than moving an undeclared block to a new address.
 
-**Documentation moves with the record.** Twelve documents describe the blocks
-today — the constitution, five command files, `docs/analyze.md` (whose stated
+**Documentation moves with the record.** Twelve documents described the blocks
+before this change — the constitution, five command files, `docs/analyze.md` (whose stated
 job is "the meaning of every field in the record"), `docs/slash-commands.md`,
 `docs/shared-constitution.md`, `AGENTS.md`, `README.md`, and the CI template.
 A relocation that updates the readers but not the documents leaves the corpus
