@@ -207,34 +207,34 @@ Its mutants and its other mentions go. Not comments: `descriptions::PRUNE_PLAN`'
 | `runtime/src/primitives/commit_attribution.rs` | Modify | The per-path claim rule, shared |
 | `runtime/src/primitives/write_review.rs`, `runtime/src/primitives/write_review/` | Modify | The project record and its seed |
 | `runtime/src/primitives/review_subject.rs` | Create | The review subject: a feature or the project |
-| `runtime/src/primitives/fix_rounds.rs`, `start_fix_rounds.rs`, `brief_re_read.rs`, `read_re_read.rs`, `check_prescriptions.rs`, `process_waivers.rs`, `process_decisions.rs`, `decisions.rs`, `write_analysis.rs` | Modify | A project subject (AC14); the shared claim rule in fix rounds |
+| `runtime/src/primitives/fix_rounds.rs`, `runtime/src/primitives/start_fix_rounds.rs`, `runtime/src/primitives/brief_re_read.rs`, `runtime/src/primitives/read_re_read.rs`, `runtime/src/primitives/check_prescriptions.rs`, `runtime/src/primitives/process_waivers.rs`, `runtime/src/primitives/process_decisions.rs`, `runtime/src/primitives/decisions.rs`, `runtime/src/primitives/write_analysis.rs` | Modify | A project subject (AC14); the shared claim rule in fix rounds |
 | `runtime/src/primitives/measure_reopenings.rs` | Modify | `held-owed-work`, `never-owed-count` (AC16) |
-| `runtime/src/primitives/dashboard.rs`, `pipeline_view.rs`, `render_status.rs` | Modify | The status count (AC9) |
-| `runtime/src/primitives/check_artifacts.rs`, `check_review_gate.rs`, `read_tasks.rs`, `read_spec.rs` | Modify | Read the shared helper |
+| `runtime/src/primitives/dashboard.rs`, `runtime/src/primitives/pipeline_view.rs`, `runtime/src/primitives/render_status.rs` | Modify | The status count (AC9) |
+| `runtime/src/primitives/check_artifacts.rs`, `runtime/src/primitives/check_review_gate.rs`, `runtime/src/primitives/read_tasks.rs`, `runtime/src/primitives/read_spec.rs` | Modify | Read the shared helper |
 | `runtime/src/primitives/check_artifact_size.rs` | Modify | No per-fix reopen (AC18) |
 | `runtime/src/primitives/merge_permissions.rs` | Modify | `RETIRED_ALLOW` |
-| `runtime/src/primitives/mod.rs`, `mechanical_sweep.rs`, `analyze_subjects.rs`, `line_citations.rs`, `criterion_verdicts.rs`, `prune_plan.rs`, `relocate_audit_records.rs` | Modify | Module list and stale comments |
-| `runtime/src/schema/primitives.rs`, `descriptions.rs`, `registry.rs`, `config_keys.rs` | Modify | Args, results, descriptions, registry, the config key |
+| `runtime/src/primitives/mod.rs`, `runtime/src/primitives/mechanical_sweep.rs`, `runtime/src/primitives/analyze_subjects.rs`, `runtime/src/primitives/line_citations.rs`, `runtime/src/primitives/criterion_verdicts.rs`, `runtime/src/primitives/prune_plan.rs`, `runtime/src/primitives/relocate_audit_records.rs` | Modify | Module list and stale comments |
+| `runtime/src/schema/primitives.rs`, `runtime/src/schema/descriptions.rs`, `runtime/src/schema/registry.rs`, `runtime/src/schema/config_keys.rs` | Modify | Args, results, descriptions, registry, the config key |
 | `runtime/src/main.rs`, `runtime/src/mcp/server.rs`, `runtime/src/interpreter/mod.rs` | Modify | Registration |
 | `runtime/tests/` | Modify | `result_sizes.rs`, `mcp.rs`, `mechanical_sweep_parity.rs`, `golden/*-basic.jsonl`, new fixtures |
 | `runtime/CHANGELOG.md` | Modify | `[Unreleased]` entries (AC13) |
 | `framework/runtime-tools.txt` | Modify | Two primitives added, one retired |
 | `framework/constitution.md` | Modify | §spec-lifecycle, §implement-phase, §drift-prevention, §cross-spec-impact, §bug-handling (AC1, AC10) |
-| `framework/commands/amend.md`, `groom.md`, `analyze.md`, `review.md`, `status.md`, `prune.md`, `consolidate.md`, `help.md`, `fold.md` | Modify | The rule (amend, groom, fold, prune and each deferral decide from `check-owed-work`; `/analyze --fix` reverts for owed work alone), the review changes, the sweep |
-| `framework/reference/groom.md`, `review.md`, `implement.md`, `fold.md`, `analyze.md`, `audit.md` | Modify | The same |
+| `framework/commands/amend.md`, `framework/commands/groom.md`, `framework/commands/analyze.md`, `framework/commands/review.md`, `framework/commands/status.md`, `framework/commands/prune.md`, `framework/commands/consolidate.md`, `framework/commands/help.md`, `framework/commands/fold.md` | Modify | The rule (amend, groom, fold, prune and each deferral decide from `check-owed-work`; `/analyze --fix` reverts for owed work alone), the review changes, the sweep |
+| `framework/reference/groom.md`, `framework/reference/review.md`, `framework/reference/implement.md`, `framework/reference/fold.md`, `framework/reference/analyze.md`, `framework/reference/audit.md` | Modify | The same |
 | `framework/bootstrap/hooks/ductus-pre-push`, `framework/bootstrap/hooks/pre-push` | Create | The shipped hook (AC8) |
 | `framework/bootstrap/ductus.md`, `framework/bootstrap/govern.md`, `framework/bootstrap/ductus-procedure.md`, `framework/bootstrap/configure/claude.md`, `install.sh` | Modify | Manifest rows, installation, the config inventory, seeds, retired tools |
 | `framework/migrations/project-review-record.md`, `framework/migrations.toml` | Create, Modify | The seed for existing adopters, and the backlog report |
 | `framework/templates/ci/adopter-generators.yml` | Modify | Full history, two steps (AC9, AC15) |
-| `scripts/audit/done-spec-criteria.sh`, `cross-doc-consistency.sh`, `ssot-invariants.sh`, `rename-sweep-residue.sh`, `adopter-shell-behavior.sh`, `run-all.sh`, `README.md` | Modify | Family 27, family 1c, the sweep, the hook fixture |
+| `scripts/audit/done-spec-criteria.sh`, `scripts/audit/cross-doc-consistency.sh`, `scripts/audit/ssot-invariants.sh`, `scripts/audit/rename-sweep-residue.sh`, `scripts/audit/adopter-shell-behavior.sh`, `scripts/audit/run-all.sh`, `scripts/audit/README.md` | Modify | Family 27, family 1c, the sweep, the hook fixture |
 | `scripts/tests/test-done-spec-owed-work.sh` | Create | AC15's test |
-| `scripts/mutation/reopen-measure.py`, `review-022-task-46.py`, `line-citation-strip-066.py`, `review-read-credit.py`, `reviews-follow-what-changed.py`, `commit-counts.py`, `scope-attribution.py`, `plan-edit-takes-no-back-edge.py`, `loop-inputs-screened.py`, `process-decisions-results-bounded.py`, `waiver-notices-flatten.py`, `waivers-bounded.py`, `project-record-084.py`, `unreviewed-code-084.py`, `owed-at-084.py` | Modify, Create | Retired and re-anchored mutants; the project record's |
-| `framework/migrations/audit-record-relocate.md`, `criterion-label-backfill.md` | Modify | The sweep: each calls its edit a correction under §spec-lifecycle |
+| `scripts/mutation/reopen-measure.py`, `scripts/mutation/review-022-task-46.py`, `scripts/mutation/line-citation-strip-066.py`, `scripts/mutation/review-read-credit.py`, `scripts/mutation/reviews-follow-what-changed.py`, `scripts/mutation/commit-counts.py`, `scripts/mutation/scope-attribution.py`, `scripts/mutation/plan-edit-takes-no-back-edge.py`, `scripts/mutation/loop-inputs-screened.py`, `scripts/mutation/process-decisions-results-bounded.py`, `scripts/mutation/waiver-notices-flatten.py`, `scripts/mutation/waivers-bounded.py`, `scripts/mutation/project-record-084.py`, `scripts/mutation/unreviewed-code-084.py`, `scripts/mutation/owed-at-084.py` | Modify, Create | Retired and re-anchored mutants; the project record's |
+| `framework/migrations/audit-record-relocate.md`, `framework/migrations/criterion-label-backfill.md` | Modify | The sweep: each calls its edit a correction under §spec-lifecycle |
 | `.github/workflows/framework-checks.yml` | Modify | The new test |
 | `.githooks/pre-push`, `.ductus/config.toml`, `specs/review.md` | Create, Modify, Create | This repository's hook, its `warn`, its seed |
 | `AGENTS.md`, `README.md`, `specs/README.md`, `docs/slash-commands.md`, `docs/analyze.md`, `.ductus/docs/agents/developing-ductus.md` | Modify | The sweep |
-| `specs/008-*`, `011-*`, `013-*`, `014-*`, `016-*`, `022-*`, `023-*`, `026-*`, `030-*`, `035-*`, `041-*`, `047-*`, `049-*`, `050-*`, `051-*`, `054-*`, `063-*`, `066-*`, `067-*`, `073-*`, `079-*`, `080-*`, `081-*` | Modify | The sweep and AC11's notes |
-| `specs/018-*`, `020-*`, `022-*`, `046-*`, `050-*`, `051-*`, `057-*`, `066-*`, `067-*`, `079-*`, `080-*`, `081-*`, `083-*` | Modify | Back-links discharging `cross-spec-impact:` |
+| `specs/008-*`, `specs/011-*`, `specs/013-*`, `specs/014-*`, `specs/016-*`, `specs/022-*`, `specs/023-*`, `specs/026-*`, `specs/030-*`, `specs/035-*`, `specs/041-*`, `specs/047-*`, `specs/049-*`, `specs/050-*`, `specs/051-*`, `specs/054-*`, `specs/063-*`, `specs/066-*`, `specs/067-*`, `specs/073-*`, `specs/079-*`, `specs/080-*`, `specs/081-*` | Modify | The sweep and AC11's notes |
+| `specs/018-*`, `specs/020-*`, `specs/022-*`, `specs/046-*`, `specs/050-*`, `specs/051-*`, `specs/057-*`, `specs/066-*`, `specs/067-*`, `specs/079-*`, `specs/080-*`, `specs/081-*`, `specs/083-*` | Modify | Back-links discharging `cross-spec-impact:` |
 
 ## Data Model
 

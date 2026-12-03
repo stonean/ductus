@@ -3793,7 +3793,7 @@ mod tests {
         }
     }
 
-    /// 001-x `done`, so a fold reopens it and its window starts at the fold.
+    /// 001-x `done`: a fold that reopens it starts its window at the fold.
     fn done_upstream() -> (tempfile::TempDir, Repository) {
         let (tmp, repo, _) = two_specs(&[], &[]);
         write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
