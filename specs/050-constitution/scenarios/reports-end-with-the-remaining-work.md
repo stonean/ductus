@@ -28,7 +28,7 @@ The bullet states its reason, the reader, and its boundary: the list reports wor
 
 - **Nothing remains.** The closing is *No further work identified*. It means no item exists in any of the three tiers, not that nothing could be improved.
 - **A remaining item is a caveat on a completion claim.** Not permitted, and this rule does not license it. Work that is not complete is fixed, recorded where the pipeline surfaces it, or decided out of scope ([§design-principles](../../../framework/constitution.md#design-principles)). The list names the record. It never stands in for one.
-- **An item only the operator can decide** — cutting a release, a scope call, a status transition. It is listed with its tier and marked as the operator's decision, and that item, listed last in the closing, asks for the decision, so the reply still ends with the closing.
+- **An item only the operator can decide** — cutting a release, a scope call, a status transition. It is listed with its tier and marked as the operator's decision, and that item, listed last in the closing, asks for the decision, so the reply still closes with it.
 - **A reply mid-work**, such as a progress note or a question. The rule governs replies that report on finished work. A question asked mid-task is not a report.
 - **Durable artifacts.** Commit messages, `review.md`, `analysis.md`, and spec and plan prose keep their own shapes. The rule covers chat replies, as *Report outcomes, not edits* does.
 

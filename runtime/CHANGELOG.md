@@ -28,9 +28,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   paste into the next session, whose last lines start that session, could
   not meet. The reply now closes with them, and a hand-off prompt it ends
   with carries them last but for the lines that start the next session. A
-  reply is short unless the operator sets its length, and a decision it asks
-  for is the closing's last item. §rules no longer repeats the
-  governance-recognized category list *When to write a rule* states.
+  reply is short unless the operator sets its length. §rules states the
+  governance-recognized categories once, in *When to write a rule*, which
+  keeps the list open with its "etc.".
 
 ## [0.67.0] — 2026-12-02
 

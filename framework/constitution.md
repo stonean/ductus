@@ -247,7 +247,7 @@ Each rule has an **ID** (permanent), a **Statement** (a block quote with RFC 211
 
 #### When to write a rule
 
-**A new rule on an existing rule surface is added to that surface's owning spec through the back-edge**; only a new rule file or surface gets a new spec. A rule is justified when **all four** hold: **cross-cutting**, **citable**, in a **governance-recognized category** (security, performance, concurrency, observability, accessibility, audit/compliance, data handling), and **generalizably** worded. A situational concern is a scenario, a feature-wide one an acceptance criterion, and a covered one a citation.
+**A new rule on an existing rule surface is added to that surface's owning spec through the back-edge**; only a new rule file or surface gets a new spec. A rule is justified when **all four** hold: **cross-cutting**, **citable**, in a **governance-recognized category** (security, performance, concurrency, observability, accessibility, audit/compliance, data handling, etc.), and **generalizably** worded. A situational concern is a scenario, a feature-wide one an acceptance criterion, and a covered one a citation.
 
 #### Filename suffix
 

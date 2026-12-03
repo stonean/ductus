@@ -14,8 +14,11 @@ The bullet states, and every project receives:
 
 - **A hand-off prompt holds the closing.** When a reply ends with a hand-off prompt, the closing (*No further work identified*, or the tagged outstanding items) is the prompt's last content, followed only by the lines that start the next session, wherever those lines sit. So the rule holds for a prompt that starts with its commands and for one that ends with them, and no project writes a replacement.
 - **The operator sets the length.** A reply on finished work is short unless the operator sets its length, and it still closes with the remaining work.
-- **A decision the reply asks for is an item.** An item only the operator can decide is listed last in the closing as the operator's decision and asks for that decision there, so the reply still ends with the closing and the bullet gains nothing for it.
 - **The reason and the boundary stay.** Nothing is left to infer, and listing an item disposes of nothing.
+
+Beside it:
+
+- **A decision the reply asks for is an item**, as `reports-end-with-the-remaining-work`'s edge case says. An item only the operator can decide is listed last in the closing as the operator's decision and asks for that decision there, so the reply still closes with it, and the bullet, whose items already say a decision is the operator's, gains nothing for it.
 - **The earlier scenario agrees.** `reports-end-with-the-remaining-work` says what the reply closes with, not what its last line is, wherever a hand-off prompt holds the closing.
 
 Each of the three decisions is the agent's recommendation, adopted by the operator, 2026-12-03.
