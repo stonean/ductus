@@ -4,6 +4,24 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+## [0.67.0] — 2026-12-02
+
+A minor release with a breaking change: 1 of the 8 entries below is marked
+BREAKING, under Changed. An analysis honors `[[review.disabled-rule-files]]`,
+judging none of a listed file's rules, and the readers that select rule files
+for it halt on a malformed entry (spec 025, AC10). A pre-rename `/govern`
+install's self-update installs a stub that has the user run the installer, and
+`check-step-references` reads the one bootstrap procedure left (spec 049,
+AC14). The migration chain writes its marker to the file each directory
+migration makes active and honours a pin on either side of the rename (spec
+049, AC11). The constitution's succinctness bullet leads with its four words
+(spec 050), and its §Filename suffix names both commands a disabled rule file
+leaves (spec 025). The lockfile moves 9 dependencies, `pin-project-lite` off a
+yanked 0.2.18 among them, and adds 2, and the toolchain stays Rust 1.100.1,
+with the MSRV still 1.89. The spec 025 and `check-step-references` entries
+were written as their changes landed; the others were added with this
+release.
+
 ### Changed
 
 - **BREAKING: an analysis honors `[[review.disabled-rule-files]]` (spec 025,
@@ -22,12 +40,78 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
   halts on a malformed entry, a walk naming no feature included. An entry
   added or removed changes the judged set, so each spec's next analysis
   judges every rule once (`rule-files-changed`).
+- **A pre-rename `/govern` install's self-update installs a stub that has the
+  user run the installer (spec 049, AC14; the agent's recommendation, adopted
+  by the operator, 2026-12-02).** `framework/bootstrap/govern.md`, the path
+  such an install fetches from `main`, was a hand-kept, byte-identical copy of
+  `framework/bootstrap/ductus.md`, 167,462 bytes. It is now a 450-byte stub:
+  frontmatter, a `# govern` heading for the old bootstrap's post-write check,
+  and the `install.sh` line `README.md` gives, with an instruction to change
+  no file. The installer's `/ductus` reads `.govern/config.toml` as a config
+  tier, so its first run applies `ductus-rename`. Audit Family 21 fails a stub
+  of 1,024 bytes or more, or one without the heading or the installer line.
+  The fetch reads `main`, so pre-rename installs have had the stub since it
+  landed.
 - **`check-step-references` reads `framework/bootstrap/ductus.md` alone
   (spec 049, AC14).** The retired `framework/bootstrap/govern.md` is a stub
   naming the installer rather than a copy of the bootstrap, so it holds no
   procedure to check, and the primitive no longer reads it. Its `examined`
   count is one file lower than in a tree where `govern.md` was a copy. No
   field is added, removed or retyped.
+- **The constitution leads its succinctness rule with four words, and a rule
+  file a project excludes leaves both commands' judging (specs 050 and 025).**
+  §text-first-artifacts' bullet now opens "Complete, correct, clear,
+  succinct:", and §pipeline-boundaries no longer repeats §spec-requirements'
+  rule that open questions are resolved before the plan phase. §Filename
+  suffix lets a project exclude a whole rule file from both commands' judging,
+  with a mandatory reason, never from citation checks, as the
+  `[[review.disabled-rule-files]]` entry above describes; it said a file could
+  be excluded from review, never from `/{project}:analyze`. Adopters receive
+  the text on their next `/ductus` run.
+- **Lockfile, net from 0.66.0 to the release head: 9 dependencies change
+  version, 2 package entries are added and none is removed, and no advisory
+  is open.** Counted as the `[[package]]` name and version pairs of
+  `runtime/Cargo.lock` at `ductus-v0.66.0` against the release head (`git diff
+  ductus-v0.66.0 HEAD -- runtime/Cargo.lock`), the crate's own version aside;
+  the lockfile's 262 package entries become 264. `pin-project-lite` moves to
+  0.2.19, since 0.2.18 was yanked; `rmcp` and `rmcp-macros` to 3.12.1; and
+  `anstream`, `anstyle`, `anstyle-parse`, `anstyle-query`, `anstyle-wincon`
+  and `colorchoice` each to its next patch release, each the highest
+  compatible with Rust 1.89. `anstyle-query` and `anstyle-wincon` now take
+  `windows-sys` 0.101.0, which brings `windows-link` 0.101.0, both added
+  beside the versions already locked. The manifest is unchanged. `cargo
+  audit` reports no advisory over the 264 crates, a warning such as an
+  unmaintained crate's included.
+
+### Fixed
+
+- **Pre-run Migrations writes `govern-dir-consolidate`'s marker to
+  `.govern/config.toml` (spec 049, AC11).** Steps 2 and 7.3 of
+  `framework/bootstrap/ductus-procedure.md` said that migration makes
+  `.ductus/config.toml` the active config file. It moves a pre-042
+  `.govern.toml` to `.govern/config.toml`, so a host following them wrote
+  `[migrations].last_applied` into a new, partial `.ductus/config.toml`, which
+  wins on read, before `ductus-rename` moved the real file. Both steps now
+  name the file each directory migration makes active: `.govern/config.toml`
+  after `govern-dir-consolidate`, `.ductus/config.toml` after
+  `ductus-rename`.
+- **`criterion-label-backfill` skips a spec pinned in the active config file
+  (spec 049, AC11; the agent's recommendation, adopted by the operator,
+  2026-12-02).** It read `[pinned] files` from `.ductus/config.toml`, but it
+  sorts before `ductus-rename`, so an adopter on 0.22 to 0.27 still holds the
+  pins in `.govern/config.toml`, and a pinned spec was labelled. It now reads
+  the newest existing of `.ductus/config.toml`, `.govern/config.toml` and
+  `.govern.toml`.
+- **`ductus-rename` carries a pin on the old pre-commit hook to its new name
+  (spec 049, AC11; the agent's recommendation, adopted by the operator,
+  2026-12-02).** Step 8 rewrites a `[pinned] files` entry for
+  `.githooks/govern-pre-commit` to `.githooks/ductus-pre-commit` before it
+  moves the hook, as step 4 does for `.govern/` paths, so a pinned hook keeps
+  the adopter's body, and the stale generator paths in it are warned of as in
+  any other pinned file. The registry entry's consent summary now names the
+  constitution references the procedure re-points in `CLAUDE.md`, `AGENTS.md`
+  and `README.md`, and its `target_paths` lists `.githooks/pre-commit`, which
+  step 8 edits.
 
 ## [0.66.0] — 2026-12-02
 
