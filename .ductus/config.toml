@@ -8,6 +8,15 @@
 # (host-namespace-parity) enforces the agreement.
 project = "ductus"
 
+[pinned]
+# `.markdownlint-cli2.jsonc` here is the source the installer ships to every
+# adopter (`framework/bootstrap/ductus.md` §`ductus`-owned shared files), not
+# an installed copy. An unpinned path the installer writes with `update`
+# strategy is no code (spec 081, AC15), so the pin keeps a change to the lint
+# rules adopters receive owing a review. Each commit is judged by its own
+# tree's pins, so this pin landed before the runtime read them.
+files = [".markdownlint-cli2.jsonc"]
+
 [review]
 tech-stack-verified = true
 

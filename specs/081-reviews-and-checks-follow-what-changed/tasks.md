@@ -8,7 +8,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 10. Share the helpers AC15 and AC16 reuse
 
-- [ ] Pin `.markdownlint-cli2.jsonc` in `.ductus/config.toml`, the shipped source here, so it stays code; this lands first, since each commit is judged by its own tree's pins and a commit before the pin would leave the file no code
+- [x] Pin `.markdownlint-cli2.jsonc` in `.ductus/config.toml`, the shipped source here, so it stays code; this lands first, since each commit is judged by its own tree's pins and a commit before the pin would leave the file no code
 - [ ] Make `pinned_match` (`runtime/src/primitives/apply_manifest.rs`), `tables_under` and `first_span` (`runtime/src/primitives/check_artifacts.rs`) and the entry checks of `validate_disabled_entry` (`runtime/src/primitives/discover_rule_files.rs`) `pub(crate)`, with no change to what any caller does
 - [ ] Give `runtime/src/host.rs` one function for the default `{project}` that `Host::defaults` uses, and a `(config_dir, layout)` table beside `AGENT_CONFIG_DIRS`
 - [ ] Extend `host.rs`'s registry test to hold the `layout` column to `framework/bootstrap/ductus.md` §Agent Registry
