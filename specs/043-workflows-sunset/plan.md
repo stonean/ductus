@@ -4,22 +4,9 @@ Implements [043 — Workflows sunset](spec.md).
 
 ## Overview
 
-Delete the workflows feature in one coordinated pass: remove `framework/workflows/` and every procedural surface that drives it (the `/ductus` Workflow recommendation flow, the Shared Files registry row, the `[workflows]` config schema), register a `workflows-sunset` migration that cleans adopter projects (subsuming the two dormant 005-era migrations, which are archived per 027's sunset flow), sweep the remaining references by meaning across live artifacts, annotate the affected done specs, and ship as gvrn 0.23.0 with the `gvrn-v0.23.0` tag as the completion gate.
+Delete the workflows feature in one coordinated pass: remove `framework/workflows/` and every procedural surface that drives it (the `/ductus` Workflow recommendation flow, the Shared Files registry row, the `[workflows]` config schema), archive the two dormant 005-era migrations per 027's sunset flow (the `workflows-sunset` migration that cleaned adopter projects is archived too, its recipe under `CHANGELOG.md` § Archived migrations), sweep the remaining references by meaning across live artifacts, annotate the affected done specs, and ship as gvrn 0.23.0 with the `gvrn-v0.23.0` tag as the completion gate.
 
 ## Technical Decisions
-
-### Migration entry: one `workflows-sunset` entry, exact-set deletion
-
-`framework/migrations.toml` gains one entry with `introduced_in = "0.23.0"` (next minor over the current `runtime/Cargo.toml` `version = "0.22.0"`) and `sunset_after = "0.25.0"` (the uniform +2-minors window, 027's back-fill convention). Its procedure file `framework/migrations/workflows-sunset.md` follows the shape of the subsumed procedures (idempotency check → per-file pinned check → delete → summary line, as the archived `workflow-filename-rename` entry in `CHANGELOG.md` shows):
-
-1. Exact-set deletion in `{config_dir}/commands/{project}/workflows/` of the 22 known names — 13 current (`black.md`, `eslint.md`, `gofmt.md`, `golangci-lint.md`, `gotest.md`, `prettier.md`, `pytest.md`, `rails-migrate.md`, `rspec.md`, `rubocop.md`, `ruff.md`, `rufo.md`, `vitest.md`) + 9 legacy `{category}-{language}-{tool}.md` names (the set enumerated in `workflow-filename-rename`); remove the directory only when empty afterward.
-2. Recursive deletion of a remaining `{config_dir}/commands/{project}/skills/` directory (subsumed from `skills-to-workflows`, including its pinned-directory check).
-3. Deletion of the synced `workflows/registry.json` (pinned-checked); remove `workflows/` when empty.
-4. Removal of the `[workflows]` section (header, keys, attached comment lines) from the **active config file** (write policy per spec 042), all other tables preserved byte-for-byte.
-
-Every path the procedure deletes is built from values screened before it runs (`BE-INPUT-004`). `{config_dir}` is the agent registry's own `config_dir`. `{project}` passed the project-name check, lowercase letters, digits and hyphens only (`framework/bootstrap/ductus.md`, Collect Project Inputs), so it holds no separator or `..`. The leaf names in `workflows/` are the exact set above. So no target names a directory outside the agent's command directory.
-
-`target_paths` lists the adopter-relative paths (driving the bootstrap loop) plus `framework/workflows/` (driving `/audit` Family 10's no-stale-target-paths check). The explanatory comment about that dual role sits on the `workflows-sunset` entry, moved there from the archived `skills-to-workflows` entry.
 
 ### Archive per 027's sunset flow
 
@@ -61,10 +48,6 @@ There is no root `constitution.md` to sync (verified absent; the AGENTS.md proje
 - `runtime/src/primitives/enforce_manifest.rs`: the module doc's "legacy workflow filenames" example becomes a generic "historical conventions" pointer. Test identifiers (`legacy-workflow.md`, the `workflows` temp dir) are arbitrary test data with no feature coupling — left as-is, as is the `ductus-basic` fixture's `framework/skills/old-skill.md` (an adopter legacy-state fixture).
 - `runtime/Cargo.toml` `0.22.0` → `0.23.0` + a `runtime/CHANGELOG.md` 0.23.0 section. Parity goldens store the version as `{{runtime-version}}` — no re-bless for the bump (AGENTS.md rule; refresh `runtime/target/release/ductus` instead). If a parity golden embeds changed `groom.md` step text, that specific golden is re-blessed intentionally as a content change — never to absorb a version delta.
 
-### Sibling done-spec annotations (mechanical-class, no back-edge)
-
-Per clarify Q4: `010-agent-autonomy` and `019-config-decisions` get one-line notes marking their workflow-surface material historical.
-
 ### Sweep verification
 
 The acceptance sweep greps live artifacts (`framework/`, `scripts/`, `runtime/`, `.github/`, `README.md`, `AGENTS.md`, `.claude/commands/`, spec bodies) for feature tokens — `framework/workflows`, `workflows/registry.json`, `declined_categories`, `[workflows]`, `Workflow recommendation`, `workflow-filename-rename`, `skills-to-workflows`, `:workflows:` — and classifies each remaining hit as (a) archived-recipe text in `CHANGELOG.md`, (b) sunset annotation, (c) GitHub Actions path, (d) generic prose, or (e) 043's own artifacts; anything else fails the sweep. The prose-claim pass then greps by meaning ("scaffold", "recommend", "declined") for behavioral claims token greps miss.
@@ -75,8 +58,7 @@ The acceptance sweep greps live artifacts (`framework/`, `scripts/`, `runtime/`,
 | --- | --- | --- |
 | `framework/workflows/` (14 files) | Delete | The feature's templates + `registry.json` |
 | `framework/bootstrap/ductus.md` | Modify | Remove recommendation flow, manifest row, config schema, preamble/write-policy/layout mentions |
-| `framework/migrations.toml` | Modify | Add `workflows-sunset`; remove two subsumed entries; relocate audit comment |
-| `framework/migrations/workflows-sunset.md` | Create | Migration procedure |
+| `framework/migrations.toml` | Modify | Remove two subsumed entries; relocate audit comment |
 | `framework/migrations/skills-to-workflows.md` | Delete | Archived to `CHANGELOG.md` |
 | `framework/migrations/workflow-filename-rename.md` | Delete | Archived to `CHANGELOG.md` |
 | `CHANGELOG.md` | Modify | § Archived migrations gains both recipes |
@@ -90,8 +72,8 @@ The acceptance sweep greps live artifacts (`framework/`, `scripts/`, `runtime/`,
 | `runtime/src/schema/paths.rs` | Modify | Doc-comment enumeration |
 | `runtime/src/primitives/enforce_manifest.rs` | Modify | Module doc-comment example |
 | `runtime/Cargo.toml`, `runtime/CHANGELOG.md` | Modify | 0.23.0 bump + entry |
-| `specs/010-agent-autonomy/spec.md` | Modify | Historical-surface note |
-| `specs/019-config-decisions/spec.md` | Modify | Historical-surface note |
+| `specs/010-agent-autonomy/spec.md` | Modify | States only what holds now (spec §Removal surface) |
+| `specs/019-config-decisions/spec.md` | Modify | States only what holds now (spec §Removal surface) |
 
 ## Trade-offs
 
