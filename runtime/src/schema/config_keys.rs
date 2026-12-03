@@ -444,11 +444,11 @@ mod tests {
              [rules]\nsurfaces = []\n[paths]\nspecs-root = \"specs\"\n\
              [pinned]\nfiles = []\n[migrations]\nlast_applied = \"x\"\n\
              [artifacts]\nread-size-bytes = 1\n\
-             [review]\ntech-stack-verified = true\n\
+             [review]\ntech-stack-verified = true\nre-reads-off = \"r\"\nunreviewed-push = \"warn\"\n\
              [[review.disabled-rule-files]]\nfile = \"a.md\"\nreason = \"r\"\n\
              [runtime]\npath = \"bin\"\n\
              [constitutions.acme]\nrepo = \"https://x/y\"\npath = \"../g\"\ndescription = \"d\"\n\
-             [services.api]\nrepo = \"https://x/z\"\npath = \"../api\"\n",
+             [services.api]\nrepo = \"https://x/z\"\npath = \"../api\"\ndescription = \"d\"\n",
         );
         assert_eq!(unknown_keys(&config), []);
     }
