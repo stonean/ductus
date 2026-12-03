@@ -82,7 +82,7 @@ AC1's test and homes go in §drift-prevention *Shared knowledge stays in git*, a
 | `framework/bootstrap/configure/claude.md` | Regenerate | `prune-project` permission, via `scripts/gen-configure-mcp.sh` |
 | `scripts/audit/adopter-shell-behavior.sh` | Modify | Family 22 hook cases |
 | `scripts/gen-help-tables.sh` | Modify | `/prune --project` help entry |
-| `README.md` | Modify | `[artifacts]` entry (AC16) |
+| `docs/configuration.md` | Modify | `[artifacts]` entry (AC16) |
 | `AGENTS.md` | Modify | Header pointer (this repository) |
 | `specs/063-oversized-artifacts-warn-with-a-fix/data-model.md` | Modify | Project half of the result |
 | `specs/041-task-pruning/data-model.md` | Modify | Entry grammar; `prune-project` schema |

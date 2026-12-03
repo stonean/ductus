@@ -49,7 +49,7 @@ surfaces = ["backend"]   # list; members ∈ {"backend", "frontend"}; full-stack
 
 ### Documentation
 
-`README.md` (and any `.ductus/config.toml` reference) documents `[rules] surfaces`: accepted values, the derive-when-unset fallback, and its precedence over stack detection.
+`docs/configuration.md` documents `[rules] surfaces`: accepted values, the derive-when-unset fallback, and its precedence over stack detection.
 
 ## Affected Files
 
@@ -61,7 +61,7 @@ surfaces = ["backend"]   # list; members ∈ {"backend", "frontend"}; full-stack
 | `runtime/src/primitives/check_rule_ids.rs` | Modify | The not-installed state, read from the compiled index |
 | `runtime/src/primitives/shipped_rule_ids.txt` | Create | The index of the shipped rule IDs |
 | `runtime/src/interpreter/analyze_tally.rs` | Modify | Record `rule-not-installed` unexamined |
-| `README.md` | Modify | Document the `[rules] surfaces` setting and its precedence |
+| `docs/configuration.md` | Modify | Document the `[rules] surfaces` setting and its precedence |
 
 `.claude/commands/ductus/*.md` regenerate from the `framework/commands/*` sources via the pre-commit hook — not edited by hand.
 

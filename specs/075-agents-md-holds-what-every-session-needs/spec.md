@@ -122,7 +122,7 @@ An `AGENTS.md` entry true for every adopter is checked against the framework the
 - [x] AC13: The constitution's §spec-phase directory tree gives `system.md`, `events.md` and `errors.md` each a one-line definition matching *What the other project files hold* in this spec.
 - [x] AC14: The shipped pre-commit hook refuses a commit whose staged copy of one of the four files is over its limit and larger than its `HEAD` copy or has none, naming the file, its size, the limit and `/prune --project`; a fixture commit that shrinks an over-limit file, or leaves it unchanged, passes.
 - [x] AC15: `/target`'s report of loaded shared constitutions gives each one's bytes on disk; a fixture shared constitution one byte over `read-size-bytes` is named as over its limit with its owning repository as the fix, and the run continues.
-- [x] AC16: The README's `[artifacts]` entry and the commented schema in `framework/bootstrap/ductus.md` §Project Configuration state that `read-size-bytes` also limits the four project files, `AGENTS.md` among them though it loads in every session rather than through a file read.
+- [x] AC16: The `[artifacts]` entry in `docs/configuration.md` and the commented schema in `framework/bootstrap/ductus.md` §Project Configuration state that `read-size-bytes` also limits the four project files, `AGENTS.md` among them though it loads in every session rather than through a file read.
 
 ## Applicable Rules
 

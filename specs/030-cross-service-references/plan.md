@@ -108,7 +108,8 @@ The command adds surface: a source under `framework/commands/`, wiring through t
 | `docs/cross-service-references.md` | Modify | The guide to authoring and resolving a reference |
 | `scripts/mutation/cross-service-references.py` | Create | The mutation list proving the harvest's and resolution's tests fail without their behavior |
 | `runtime/CHANGELOG.md` | Modify | Each change's entry |
-| `README.md` | Modify | Document `[services]`, the `/{project}:link` command (Orient section), and cross-service references |
+| `README.md` | Modify | Document the `/{project}:link` command (Orient section) and cross-service references |
+| `docs/configuration.md` | Modify | Document `[services]` |
 | `AGENTS.md` | Modify | Contributor-side notes (generator) |
 
 ## Trade-offs

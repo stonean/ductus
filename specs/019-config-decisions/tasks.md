@@ -56,9 +56,9 @@ Blocked on task 1: the store tests run against the migrated schema.
 
 ## 4. Disposition out-of-spec finding: other specs state that the README documents configuration
 
-- [ ] `specs/063-oversized-artifacts-warn-with-a-fix/spec.md` — AC17 says the threshold setting is documented in `README.md`'s Configuration section; it moves to `docs/configuration.md` (task 3)
-- [ ] `specs/075-agents-md-holds-what-every-session-needs/spec.md` — AC16 names the README's `[artifacts]` entry
-- [ ] `specs/033-rule-surface-setting/plan.md`, `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` and `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md` — prose says the README documents a key
-- [ ] `specs/030-cross-service-references/plan.md`, `specs/040-configurable-specs-dir/plan.md`, `specs/075-agents-md-holds-what-every-session-needs/plan.md` and `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — an Affected Files row says the README documents a key
+- [x] `specs/063-oversized-artifacts-warn-with-a-fix/spec.md` — AC17 says the threshold setting is documented in `README.md`'s Configuration section; it moves to `docs/configuration.md` (task 3) — fixed: AC17's text names `docs/configuration.md`, which states all three points; it stays ticked and 063 stays `done`, the owner's approval of 2026-12-03
+- [x] `specs/075-agents-md-holds-what-every-session-needs/spec.md` — AC16 names the README's `[artifacts]` entry — fixed: AC16's text names the entry in `docs/configuration.md`; it stays ticked and 075 stays `done`, the owner's approval of 2026-12-03
+- [x] `specs/033-rule-surface-setting/plan.md`, `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` and `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md` — prose says the README documents a key — fixed: each names `docs/configuration.md`, and 087's Affected Files gains its row while its README row keeps the moved file's path
+- [x] `specs/030-cross-service-references/plan.md`, `specs/040-configurable-specs-dir/plan.md`, `specs/075-agents-md-holds-what-every-session-needs/plan.md` and `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — an Affected Files row says the README documents a key — fixed: each row names `docs/configuration.md`, and 030's README row keeps what the README still documents
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

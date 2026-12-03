@@ -126,7 +126,7 @@ With `project-files`:
 
   The drafted additions measure 240 bytes (`wc -c` of the drafted strings, 2026-11-24). The headroom is 481 bytes: `framework/constitution.md` is 49,519 bytes at `b9d75c27` (`wc -c`) against the 50,000-byte ceiling in `scripts/lint-governing-size.sh`. The task re-measures, and cuts a restatement in the same commit if another change has taken the headroom.
 - **Routing.** 075's routing-table row *A procedure for one kind of task* names `.ductus/docs/agents/` in place of `docs/`, and so does `framework/bootstrap/ductus.md`'s `ductus:memory-routing` line. The line was copied to `framework/bootstrap/govern.md` while audit Family 21 held it byte-identical; since 049's AC14 it is a stub. Every adopter receives it on its next `/ductus`.
-- **Configuration text.** `README.md`'s `[artifacts]` entry and the commented schema in `framework/bootstrap/ductus.md` §Project Configuration say `read-size-bytes` limits parts too. This keeps 075's AC16 claim true.
+- **Configuration text.** The `[artifacts]` entry in `docs/configuration.md` and the commented schema in `framework/bootstrap/ductus.md` §Project Configuration say `read-size-bytes` limits parts too. This keeps 075's AC16 claim true.
 
 ### This repository's procedure file moves
 
@@ -197,7 +197,8 @@ Each test is proven to fail with its behavior removed (`QUAL-TEST-001`; **§Prov
 | `install.sh` | Modify | Its copy of the `claude` seed |
 | `framework/migrations.toml` | Modify | Register the entry |
 | `framework/migrations/report-project-file-links-into-docs.md` | Create | Report project-file links into `docs/` |
-| `README.md` | Modify | `[artifacts]` limits parts; the moved file's path |
+| `README.md` | Modify | The moved file's path |
+| `docs/configuration.md` | Modify | `[artifacts]` limits parts |
 | `.ductus/docs/agents/developing-ductus.md` | Create | This repository's procedure part: `docs/developing-ductus.md` → `.ductus/docs/agents/developing-ductus.md` |
 | `AGENTS.md` | Modify | Pointer to the part; sweep targets |
 | `.github/workflows/framework-checks.yml` | Modify | The moved file's path |

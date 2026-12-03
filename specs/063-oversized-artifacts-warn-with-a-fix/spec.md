@@ -107,7 +107,7 @@ These gaps remain after a warning, and each is its own change:
 - [x] AC14: A warning says its file *may* not be read in one call and never claims the file *will* be truncated.
 - [x] AC15: A subject artifact that does not exist is neither reported nor counted as not examined.
 - [x] AC16: A subject's size is its byte count on disk, and a file exactly at the threshold is not reported.
-- [x] AC17: The threshold setting is documented in `README.md`'s Configuration section and in `framework/bootstrap/ductus.md` §Project Configuration, each stating its default of 50,000 bytes, that its value is a whole number of bytes, and that it cannot switch the check off.
+- [x] AC17: The threshold setting is documented in `docs/configuration.md` and in `framework/bootstrap/ductus.md` §Project Configuration, each stating its default of 50,000 bytes, that its value is a whole number of bytes, and that it cannot switch the check off.
 
 ## Applicable Rules
 

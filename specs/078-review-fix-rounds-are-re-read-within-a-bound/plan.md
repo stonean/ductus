@@ -98,7 +98,7 @@ The loop step says what to do when the host can start an independent agent and w
 | `runtime/src/primitives/check_review_gate.rs` | Modify | Through 066's scenario task: the gate's fix-round check |
 | `framework/constitution.md` | Modify | Through 066's scenario task: the audit-record table |
 | `AGENTS.md` | Modify | The re-read rule points at the framework (AC9) |
-| `README.md` | Modify | Documents `[review] re-reads-off` |
+| `docs/configuration.md` | Modify | Documents `[review] re-reads-off` |
 | `docs/slash-commands.md` | Modify | The review command's entry describes the loop |
 
 ## Data Model
