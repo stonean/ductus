@@ -4,7 +4,7 @@ Implements [043 — Workflows sunset](spec.md).
 
 ## Overview
 
-Delete the workflows feature in one coordinated pass: remove `framework/workflows/` and every procedural surface that drives it (the `/ductus` Workflow recommendation flow, the Shared Files registry row, the `[workflows]` config schema), archive the two dormant 005-era migrations per 027's sunset flow (the `workflows-sunset` migration that cleaned adopter projects is archived too, its recipe under `CHANGELOG.md` § Archived migrations), sweep the remaining references by meaning across live artifacts, annotate the affected done specs, and ship as gvrn 0.23.0 with the `gvrn-v0.23.0` tag as the completion gate.
+Delete the workflows feature in one coordinated pass: remove `framework/workflows/` and every procedural surface that drives it (the `/ductus` Workflow recommendation flow, the Shared Files registry row, the `[workflows]` config schema), archive the two dormant 005-era migrations per 027's sunset flow (the `workflows-sunset` migration that cleaned adopter projects is archived too, its recipe under `CHANGELOG.md` § Archived migrations), sweep the remaining references by meaning across live artifacts, done spec bodies included, which state only what holds now, and ship as gvrn 0.23.0 with the `gvrn-v0.23.0` tag as the completion gate.
 
 ## Technical Decisions
 
@@ -50,7 +50,7 @@ There is no root `constitution.md` to sync (verified absent; the AGENTS.md proje
 
 ### Sweep verification
 
-The acceptance sweep greps live artifacts (`framework/`, `scripts/`, `runtime/`, `.github/`, `README.md`, `AGENTS.md`, `.claude/commands/`, spec bodies) for feature tokens — `framework/workflows`, `workflows/registry.json`, `declined_categories`, `[workflows]`, `Workflow recommendation`, `workflow-filename-rename`, `skills-to-workflows`, `:workflows:` — and classifies each remaining hit as (a) archived-recipe text in `CHANGELOG.md`, (b) sunset annotation, (c) GitHub Actions path, (d) generic prose, or (e) 043's own artifacts; anything else fails the sweep. The prose-claim pass then greps by meaning ("scaffold", "recommend", "declined") for behavioral claims token greps miss.
+The acceptance sweep greps AC1's live artifacts (`framework/`, `scripts/`, `runtime/`, `.github/`, `docs/`, `README.md`, `AGENTS.md`, spec bodies) for feature tokens — `framework/workflows`, `workflows/registry.json`, `declined_categories`, `[workflows]`, `Workflow recommendation`, `workflow-filename-rename`, `skills-to-workflows`, `:workflows:` — and classifies each remaining hit as one of AC1's exclusions: (a) a GitHub Actions path, (b) generic prose, or (c) a record of the removal, such as the unknown-key report's retired `[workflows]` section (`framework/bootstrap/ductus.md`, Unknown keys; `runtime/src/schema/config_keys.rs`) or 043's own artifacts; anything else fails the sweep. The prose-claim pass then greps by meaning ("scaffold", "recommend", "declined") for behavioral claims token greps miss. A hit in no class fails the sweep so that it is a check that can fail, not a list read by eye, and the meaning pass is the Removal surface's prose-claim discipline: a stale claim that `/ductus` recommends workflows carries none of the removed tokens.
 
 ## Affected Files
 
