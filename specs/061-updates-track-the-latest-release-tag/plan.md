@@ -186,7 +186,7 @@ The hits in these specs' `plan.md` and `tasks.md` are design records of how the 
 | `runtime/src/primitives/fetch_archive.rs` | Modify | Doc comment only. |
 | `README.md`, `CLAUDE.md`, `AGENTS.md` | Modify | The prose-claim sweep. The AC15 release-procedure statement. |
 | `specs/061-updates-track-the-latest-release-tag/spec.md` | Modify | The plan-pass corrections: floors on any resolved tag, AC17, the installer's reduced checks. |
-| `specs/{003,007,015,023,026,029,048,050,056}-*/…` | Modify | Signposts and corrected claims, each in its own reopen. |
+| `specs/{003,007,015,023,026,029,048,050,056}-*/` | Modify | Signposts and corrected claims, each in its own reopen. |
 
 ## Trade-offs
 

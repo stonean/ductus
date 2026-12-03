@@ -78,9 +78,9 @@ Default-`specs` means every existing test, fixture, and golden file keeps passin
 | `scripts/tests/` | Create/Modify | Renamed-root generator coverage |
 | `framework/bootstrap/ductus.md` | Modify | Init prompt, validation, collision/half-rename notices, scaffold under root |
 | `framework/commands/*.md` | Modify | Resolve configured root in executable path refs; session `path` uses resolved root |
-| `framework/constitution.md` (`§spec-phase`) | Modify | One-line configurability note |
+| `framework/constitution.md` (§spec-phase) | Modify | One-line configurability note |
 | `docs/configuration.md` | Modify | Adopter-facing mention of `[paths] specs-root` |
-| `specs/002-…`, `specs/003-…`, `specs/022-…/spec.md` | Modify (conditional) | Back-linked signpost AC only where an absolute `specs/` claim is falsified |
+| `specs/002-*/`, `specs/003-*/`, `specs/022-*/spec.md` | Modify (conditional) | Back-linked signpost AC only where an absolute `specs/` claim is falsified |
 
 ## Trade-offs
 

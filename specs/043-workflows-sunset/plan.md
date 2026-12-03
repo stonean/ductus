@@ -86,7 +86,7 @@ The acceptance sweep greps live artifacts (`framework/`, `scripts/`, `runtime/`,
 | `framework/templates/project/agents.md` | Modify | Drop workflows disambiguation from Skills comment |
 | `README.md` | Modify | Drop `[workflows]` docs, example TOML section, repo-layout row; prose-claim pass |
 | `AGENTS.md` | Modify | Drop project-structure bullet, gotcha, procedural-fidelity mention |
-| `.claude/commands/ductus/groom.md`, `link.md` | Regenerate | Via `scripts/gen-claude-commands.sh` |
+| `.claude/commands/ductus/groom.md`, `.claude/commands/ductus/link.md` | Regenerate | Via `scripts/gen-claude-commands.sh` |
 | `runtime/src/schema/paths.rs` | Modify | Doc-comment enumeration |
 | `runtime/src/primitives/enforce_manifest.rs` | Modify | Module doc-comment example |
 | `runtime/Cargo.toml`, `runtime/CHANGELOG.md` | Modify | 0.23.0 bump + entry |

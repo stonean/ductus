@@ -193,7 +193,7 @@ Planning aid; the write boundary is derived from git history at implement time.
 | `scripts/gen-*.sh` | Modify | `PROJECT`, permission-string emitters |
 | `.github/workflows/runtime-release.yml` | Modify | Tag trigger `gvrn-v*` → `ductus-v*`; asset names |
 | `README.md`, `AGENTS.md`, `CLAUDE.md` | Modify | Name, install route, contributor-local checklist |
-| `specs/NNN-*/**` | Modify | Sweep minus the published-artifact exception |
+| `specs/{0,1,2,3,4,5,6,7,8,9}*-*/**` | Modify | Sweep minus the published-artifact exception |
 | `specs/022-deterministic-runtime/` | Modify | Back-edge scenario + `data-model.md` |
 | `.govern/` → `.ductus/` | Rename | Dogfooding |
 | `.mcp.json` | Modify | Server key and command |

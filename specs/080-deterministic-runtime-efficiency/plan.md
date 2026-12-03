@@ -251,7 +251,7 @@ It runs one round after the view, the hook and tool loading land. That round rec
 | `framework/commands/implement.md` | Modify | Steps 1 and 9 read `tasks` from the file `lists-file` names in file form |
 | `framework/commands/review.md` | Modify | Its `--all` enumeration reads `specs` from the file in file form |
 | `framework/commands/target.md` | Modify | Its not-found enumeration and `read-tasks` paragraph read their lists from the file in file form |
-| `framework/commands/analyze.md`, `clarify.md`, `consolidate.md`, `fold.md` | Modify | Emptiness gates read the inline `-count`; content readers read the list from the file in file form |
+| `framework/commands/analyze.md`, `framework/commands/clarify.md`, `framework/commands/consolidate.md`, `framework/commands/fold.md` | Modify | Emptiness gates read the inline `-count`; content readers read the list from the file in file form |
 | `runtime/tests/bounded_list_gates.rs` | Create | A step, and a primitive's description, never states a bounded list's emptiness by the list |
 | `framework/bootstrap/configure/claude.md` | Modify | Calls `merge-status-hook`; step 1 passes `canonical`, step 5's host write goes |
 | `runtime/src/primitives/merge_permissions.rs` | Modify | `canonical`: the deny and retired sets, `additionalDirectories` |

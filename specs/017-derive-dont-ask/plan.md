@@ -197,7 +197,7 @@ Both workflows reference their actions by full commit SHA with the release tag i
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `specs/000-016/spec.md` | Modify | Add inline links in body for any declared frontmatter dependency not already linked (so the first derivation does not strip them) |
+| `specs/{000,001,002,003,004,005,006,007,008,009,010,011,012,013,014,015,016}-*/spec.md` | Modify | Add inline links in body for any declared frontmatter dependency not already linked (so the first derivation does not strip them) |
 
 (No frontmatter migration on done specs — see the trade-off below.)
 

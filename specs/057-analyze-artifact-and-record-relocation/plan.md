@@ -225,15 +225,15 @@ derive to accept. Waivers change file in task 5 and stay open-schema.
 | `runtime/src/primitives/validate_frontmatter.rs` | Edit | Validate each record at its owner; residual `spec.md` block is a violation (AC6) |
 | `runtime/src/primitives/relocate_audit_records.rs` | Create | The idempotent per-spec sweep (AC10, AC20) |
 | `runtime/src/primitives/check_review_agreement.rs` | Delete | No intersection left to compare (AC15) |
-| `runtime/src/primitives/check_artifacts.rs`, `dashboard.rs`, `read_spec.rs` | Edit | Follow the records to their new homes (AC8) |
+| `runtime/src/primitives/check_artifacts.rs`, `runtime/src/primitives/dashboard.rs`, `runtime/src/primitives/read_spec.rs` | Edit | Follow the records to their new homes (AC8) |
 | `framework/migrations.toml` | Edit | One entry, `procedure_file` pointing at the new procedure (AC16) |
 | `framework/migrations/audit-record-relocate.md` | Create | The per-entry procedure, including the adopter CI-file detection (AC16, AC18) |
-| `runtime/src/schema/registry.rs`, `framework/runtime-tools.txt`, `main.rs`, `mcp/server.rs`, `interpreter/mod.rs` | Edit | Primitive registration — three separate parity tests enforce all of them |
-| `runtime/Cargo.toml`, `Cargo.lock`, `runtime/CHANGELOG.md` | Edit | 0.49.8 → 0.50.0; `introduced_in` must name the release that first carries the primitive |
+| `runtime/src/schema/registry.rs`, `framework/runtime-tools.txt`, `runtime/src/main.rs`, `runtime/src/mcp/server.rs`, `runtime/src/interpreter/mod.rs` | Edit | Primitive registration — three separate parity tests enforce all of them |
+| `runtime/Cargo.toml`, `runtime/Cargo.lock`, `runtime/CHANGELOG.md` | Edit | 0.49.8 → 0.50.0; `introduced_in` must name the release that first carries the primitive |
 | `framework/templates/ci/adopter-generators.yml` | Edit | Replace the vacuous grandfather with a baseline bound (AC17) |
 | `framework/templates/spec/spec.md` | Edit | Template ships without the two blocks (AC2, AC25) |
 | `scripts/audit/review-block-agreement.sh` | Delete | Family 31's shell entry point goes with its primitive (AC15) |
-| `scripts/audit/analyze-record-backlog.sh`, `analyze-record-baseline.txt` | Edit | Count the exempt population from the relocated record (AC9) |
+| `scripts/audit/analyze-record-backlog.sh`, `scripts/audit/analyze-record-baseline.txt` | Edit | Count the exempt population from the relocated record (AC9) |
 | `framework/commands/{review,analyze,implement,audit,consolidate}.md` | Edit | Both runtime steps and markdown-only references (AC23) |
 | `docs/analyze.md`, `docs/slash-commands.md`, `docs/shared-constitution.md`, `README.md`, `AGENTS.md` | Edit | The documentation sweep (AC22, AC25) |
 | `specs/*/spec.md`, `specs/*/review.md`, `specs/*/analysis.md` | Edit | The 54-spec corpus sweep, performed by the primitive (AC10, AC11) |

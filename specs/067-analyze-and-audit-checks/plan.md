@@ -176,7 +176,7 @@ The rule counts a new value in a response set the schema documents as closed as 
 | `scripts/mutation/quoted-heading-forms-067.py` | Create | One mutant per form of a quoted heading `resolve-anchor` reports (AC9) |
 | `specs/022-deterministic-runtime/spec.md` | Modify | A blockquote signpost back to this spec for the walker's step 4 |
 | `specs/058-findings-route-at-discovery/spec.md` | Modify | The deferred disposition's routing list excepts a gating finding at a design subject of the spec in hand, with a signpost back (task 44) |
-| `specs/066-audit-records-and-the-completion-gate/spec.md` and `data-model.md` | Modify | A signpost for `write-analysis`' two refusals, and the data model's statement of them (task 44) |
+| `specs/066-audit-records-and-the-completion-gate/spec.md` and `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | A signpost for `write-analysis`' two refusals, and the data model's statement of them (task 44) |
 | `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` | Modify | The fix-round loop's scope names analyze's in-run design edit, with a signpost back (task 44) |
 | `specs/079-review-and-analysis-work-converges/spec.md` | Modify | AC17 admits an analysis's confirmed design edit, with a signpost back and a Resolved Question |
 | `framework/constitution.md` | Modify | The Fixed and operator-contact bullets of Finding dispositions (§brownfield-inbox) admit the same edit |

@@ -542,7 +542,7 @@ gains it too (`framework/bootstrap/configure/claude.md`'s allow list, beside its
 | `framework/constitution.md` | Modify | The rule, stated once |
 | `framework/templates/project/inbox.md`, `specs/inbox.md` | Modify | Manual-capture guidance |
 | `framework/migrations.toml`, `framework/migrations/inbox-guidance-refresh.md` | Create/Modify | Carry the guidance to adopter inboxes, or remove it once the template carries none |
-| `framework/migrations.toml`, `framework/migrations/{id}.md` for the later entry | Create | Remove the comment and placeholder from inboxes that kept them |
+| `framework/migrations.toml`, `framework/migrations/strip-inbox-guidance.md` for the later entry | Create | Remove the comment and placeholder from inboxes that kept them |
 | `framework/bootstrap/ductus-procedure.md` | Modify | The audit reports instead of capturing |
 | `docs/analyze.md`, `docs/slash-commands.md`, `README.md` | Modify | User-facing descriptions |
 | `AGENTS.md` | Modify | Retire or rewrite the capture-era entries |
