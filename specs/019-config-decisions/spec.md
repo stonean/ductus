@@ -47,6 +47,11 @@ Each decision domain gets its own top-level section keyed to the thing it govern
 - [x] AC10: The README's Configuration section points to `docs/configuration.md`, which carries the `[pinned]` example.
 - [x] AC11: `docs/configuration.md` documents every section and key the runtime's registry (`runtime/src/schema/config_keys.rs`) recognizes and nothing it does not, each with what it does, its default and what writes it, pointing at `framework/bootstrap/ductus.md`'s Project Configuration for the schema; a test fails when the two disagree, as `the_installer_documents_the_registry` does for the installer, and is proven to fail with a key removed from the document.
 
+## Applicable Rules
+
+- departs: `CFG-ENV-002`
+  - reason: `docs/configuration.md` is the adopter's reference to `.ductus/config.toml`, read in the repository and installed by no row of the installer's Shared Files, beside the inventory the host reads, the installer's Project Configuration; `the_installer_documents_the_registry` and `the_configuration_doc_documents_the_registry` hold both to the registry's key set, so neither can omit or invent a key, while their descriptions of a key can drift (the plan's Trade-offs; the agent's recommendation, adopted by the operator, 2026-12-03)
+
 ## Open Questions
 
 *None — all resolved.*
