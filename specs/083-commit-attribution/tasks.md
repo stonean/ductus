@@ -8,7 +8,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 19. A commit's tag, read by the `[review] commit-tag` template (AC24, AC25, AC29)
 
-The rename moved this directory's first commit to `7b088057e`, so `derive-boundary` now holds only 083's and 084's spec directories. A run under `ductus exec` seeds the session's `write-boundary` with the plan's Affected Files before its first runtime edit, or that edit halts.
+The rename moved this directory's first commit to the rename's own, `sweep(083): 083 is renamed Commit attribution, …`, so `derive-boundary` now holds only 083's and 084's spec directories. A run under `ductus exec` seeds the session's `write-boundary` with the plan's Affected Files before its first runtime edit, or that edit halts.
 
 - [ ] `runtime/src/primitives/commit_tag.rs`: `Template::parse`, refusing the three malformed forms with the setting, the value, the file and the accepted form, the default `{kind}({spec}){message}`, and `Template::tag`, per the plan's "Reading the tag"
 - [ ] `commit-tag` in `RuleReview` and among `runtime/src/schema/config_keys.rs`'s `[review]` keys, validated by `CodeRule::strict` and `Attributor::new` and not by `Attributor::at_tree`, and read leniently for each walked commit by `Attributor`'s memo keyed by configuration blob id, with `code_rule::config_in` shared
