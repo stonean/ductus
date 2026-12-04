@@ -2132,6 +2132,60 @@ mod tests {
         assert!(claims.is_unclaimed());
     }
 
+    /// A merge touching no spec directory gives a path it changed itself that no
+    /// plan alone lists to the spec its tag names, as any commit no spec claims does,
+    /// so the merge is not unclaimed and the project record's review leaves the path
+    /// to that spec's (spec 083, AC27; Edge Cases, *A squash merge on the host*).
+    #[test]
+    fn a_merges_own_path_no_plan_lists_goes_to_the_spec_its_tag_names() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let branch = diverged_branch(tmp.path(), &repository);
+        write(&tmp.path().join("src/evil.rs"), "only in the merge\n");
+        let merge = merge_commit(&repository, branch, "fix(012): merge the branch");
+
+        let claims = attribute(tmp.path(), merge);
+        assert_eq!(claims.claimants, Vec::<FeatureForm>::new());
+        assert_eq!(claims.paths, vec!["src/evil.rs".to_string()]);
+        assert_eq!(claims.planned, BTreeMap::new());
+        assert_eq!(claims.tagged, Some(seq(12)));
+        assert!(!claims.is_unclaimed());
+        assert!(claims.gives_path(&seq(12), "src/evil.rs", "specs"));
+        assert_eq!(
+            project_share(claims),
+            (Vec::new(), vec!["src/evil.rs".to_string()])
+        );
+    }
+
+    /// A merge that changed a spec directory itself reads no tag, as no plan may give
+    /// its own paths, so they are the project record's to review even when its
+    /// subject names the spec whose directory it changed (spec 083, AC27; Edge
+    /// Cases, *A squash merge on the host*).
+    #[test]
+    fn a_merge_touching_a_spec_directory_reads_no_tag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let branch = diverged_branch(tmp.path(), &repository);
+        write(&tmp.path().join("src/evil.rs"), "only in the merge\n");
+        write(
+            &tmp.path().join("specs/012-a/notes.md"),
+            "only in the merge\n",
+        );
+        let merge = merge_commit(&repository, branch, "fix(012): merge the branch");
+
+        let claims = attribute(tmp.path(), merge);
+        assert_eq!(claims.claimants, Vec::<FeatureForm>::new());
+        assert_eq!(
+            claims.paths,
+            vec![
+                "specs/012-a/notes.md".to_string(),
+                "src/evil.rs".to_string()
+            ]
+        );
+        assert_eq!(claims.tagged, None);
+        assert!(claims.is_unclaimed());
+    }
+
     #[test]
     fn a_root_commit_diffs_against_nothing() {
         let tmp = tempfile::tempdir().unwrap();

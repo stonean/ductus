@@ -2386,4 +2386,25 @@ MUTATIONS = [
         '        _ => return Ok(()),',
         'commit_tag::tests::the_end_trees_template_is_read_strictly',
     ),
+    (
+        "M420 a merge's own path no plan lists reads no tag (083, AC27)",
+        'src/primitives/commit_attribution.rs',
+        '            let tagged = if unplanned {\n',
+        '            let tagged = if false {\n',
+        'commit_attribution::tests::a_merges_own_path_no_plan_lists_goes_to_the_spec_its_tag_names',
+    ),
+    (
+        'M421 a merge touching a spec directory reads its tag (083, AC27)',
+        'src/primitives/commit_attribution.rs',
+        '            let tagged = if unplanned {\n',
+        '            let tagged = if true {\n',
+        'commit_attribution::tests::a_merge_touching_a_spec_directory_reads_no_tag',
+    ),
+    (
+        'M422 a tag gives its spec no path of a commit no directory claims (083, AC27)',
+        'src/primitives/commit_attribution.rs',
+        '        self.tagged.as_ref() == Some(form)\n            && !spec_feature_slug(path, specs_root)\n',
+        '        false\n            && !spec_feature_slug(path, specs_root)\n',
+        'compute_review_scope::tests::a_tag_gives_its_spec_a_path_no_plan_lists',
+    ),
 ]
