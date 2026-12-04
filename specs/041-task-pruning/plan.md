@@ -283,8 +283,8 @@ single feature's `sections`, a walk's `features` and `skipped`) are held to
 not held each echo the caller's own input and so are bounded by it: `prune-plan`'s
 `stale-sections`, and `prune-project`'s `stale-entries`, `created` and `kept`
 (the `remove`, `replace` and `create` lists the caller sent). `prune-project`'s
-`entries` and the search's `outside-project` move to a `lists-file` as its data
-model states, and its `written` and `refused` name at most the four project
+`entries` and the search's `outside-project` and `unreadable` move to a
+`lists-file` as its data model states, and its `written` and `refused` name at most the four project
 files.
 `prune-tasks` with `all` and `apply` writes every feature's
 reduction under one confirmation; `prune-plan` with `all` is preview-only and
@@ -470,7 +470,7 @@ the host re-runs the command against the file as it now is.
 - **The literal search runs in the runtime.** Without it, whether a catalog entry is still true would rest on the operator's memory. It reads each tracked file once, outside the spec-root, and reports hits per identifier. A repository that cannot be opened is `unavailable`, never zero hits.
 - **Homes are created from compiled-in templates.** An adopter's tree holds no copy of the project templates, since `/ductus` installs each as the file itself: `framework/bootstrap/ductus.md` §Project-specific shared files (strategy: create) maps `framework/templates/project/system.md`, `errors.md` and `events.md` to `specs/system.md`, `errors.md` and `events.md`, and only the spec templates land under `specs/templates/`. So the bodies are constants pinned to `framework/templates/project/*.md` by unit tests, as the `--reset` body is pinned to the tasks template. A template edit and its constant change in one commit.
 - **Seams.** An apply collapses blank lines only at the seams it changed, so the rest of an adopter's `AGENTS.md` is never reformatted.
-- **Every open is contained** (BE-INPUT-004; 075's analysis deferred it here). Each open goes through `validate_contained` against the project root: a project file that is, or lies under, a symbolic link leaving the project reads `outside-project` and is neither read nor written; a tracked file the search would read through one is left unread and named in the search's `outside-project`; every `create` home is checked before an apply writes anything and a refused one fails the whole call, so no half an apply is left; a rewrite re-checks its path under the write guard's re-read (*An apply refuses a file that changed since it read it*).
+- **Every open is contained** (BE-INPUT-004; 075's analysis deferred it here). Each open goes through `validate_contained` against the project root: a project file that is, or lies under, a symbolic link leaving the project reads `outside-project` and is neither read nor written; a tracked file the search would read through one is left unread and named in the search's `outside-project`, and one whose read fails is named in its `unreadable`, so neither reads as searched (`QUAL-CLAIM-001`); every `create` home is checked before an apply writes anything and a refused one fails the whole call, so no half an apply is left; a rewrite re-checks its path under the write guard's re-read (*An apply refuses a file that changed since it read it*).
 - **Host judgment** follows the scenario. A procedure goes to a part under `.ductus/docs/agents/` or a README (spec 087), and a skill is named but never written. A one-feature decision goes to a spec's Resolved Questions or an existing scenario, and an edit that leaves a `done` spec owed work, as `check-owed-work` reads it, is named first. An every-adopter entry is checked against the installed framework. Step 9 routes plan-section knowledge the same way.
 
 ### Title and slug

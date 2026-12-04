@@ -10,7 +10,8 @@ ties the tree leaves (spec 083), so for the same history an open spec's
 `scope`, `excluded`, `review-owed` and `commits-unclaimed`, and
 `check-unreviewed-code`'s report, change, though no field is added, removed
 or retyped. Otherwise additive: three result fields on each of two
-primitives, three optional fields on `writeSpecBody`'s request, two
+primitives, two on each of `prune-project`'s searches, three optional
+fields on `writeSpecBody`'s request, two
 configuration keys, and two errors that only a project writing one of those
 keys can meet. Narrowing what is code is a behavior change, which a pre-1.0
 release carries as a minor bump.
@@ -54,6 +55,16 @@ release carries as a minor bump.
   `}` after it, in the configuration a primitive ends at halts it with
   `InvalidCommitTag`, naming the setting, the value and the file; in a
   walked commit's tree it reads no tag.
+- **`prune-project`'s searches name each tracked file they could not read
+  (specs 041 and 087).** The catalog search and a move's referrer search
+  skipped a tracked file whose read failed (a permission denied, a directory
+  where the index holds a file, as a submodule's is, a file deleted from the
+  working tree) and named it nowhere, so a removal proposal with no hit, or a
+  move with no referrer there, read the same over a file nobody read
+  (`QUAL-CLAIM-001`). Each search now lists such files in `unreadable`, with
+  `unreadable-count`, none of them counted in `files-searched`; past the read
+  size the list moves to `lists-file`, under `unreadable`, or
+  `move-unreadable` for a move's search, its count inline.
 
 ### Changed
 

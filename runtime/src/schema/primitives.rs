@@ -6189,6 +6189,20 @@ pub struct ProjectSearch {
     /// Files in `outside-project`, in either form. Present when it ran.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outside_project_count: Option<usize>,
+    /// Tracked files the search could not read: a permission denied, a
+    /// directory where the index has a file (a submodule's), a file deleted
+    /// from the working tree. Project-relative paths in search order, so a
+    /// search that skipped one never reads like one that searched it
+    /// (`QUAL-CLAIM-001`). Present when it ran, inline while the result fits
+    /// the read size; in the file form it is absent and the file
+    /// `lists-file` names holds it under the key `unreadable`, or
+    /// `move-unreadable` for a move's search. A file listed here is not in
+    /// `files-searched`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<Vec<String>>,
+    /// Files in `unreadable`, in either form. Present when it ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unreadable_count: Option<usize>,
 }
 
 /// Result for `prune-project`. Compact; no entry's text is ever included.
@@ -6250,9 +6264,9 @@ pub struct PruneProjectResult {
     /// In the file form, the file holding `entries` whole, from the project
     /// root: a JSON object with the keys `entries`, `part-files`,
     /// `part-findings`, `parts-unlisted` and `move-candidates`, each present
-    /// even when empty, the key `outside-project` when the search ran, and on
-    /// a preview with `move` whose search ran, the keys `move-referrers` and
-    /// `move-outside-project`.
+    /// even when empty, the keys `outside-project` and `unreadable` when the
+    /// search ran, and on a preview with `move` whose search ran, the keys
+    /// `move-referrers`, `move-outside-project` and `move-unreadable`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
     /// The literal search for the catalog identifiers. Present on a preview,
@@ -6261,8 +6275,9 @@ pub struct PruneProjectResult {
     pub search: Option<ProjectSearch>,
     /// The literal search for `move`'s `from` over every tracked file but
     /// `from`, the spec root included (spec 087). Present on a preview with
-    /// `move`; in the file form its `outside-project` is under the lists
-    /// file's key `move-outside-project`.
+    /// `move`; in the file form its `outside-project` and `unreadable` are
+    /// under the lists file's keys `move-outside-project` and
+    /// `move-unreadable`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub move_search: Option<ProjectSearch>,
     /// Each tracked file `move-search` found holding `from`'s path, in path
@@ -10878,6 +10893,8 @@ mod tests {
                 reason: None,
                 outside_project: Some(vec!["docs/linked.md".into()]),
                 outside_project_count: Some(1),
+                unreadable: Some(Vec::new()),
+                unreadable_count: Some(0),
             }),
             move_search: None,
             move_referrers: None,

@@ -119,9 +119,10 @@ pub(super) fn check(repo: &Path, mv: &FileMove, candidates: &[MoveCandidate]) ->
 /// Run the literal search for `from` over every tracked file but `from`, the
 /// spec root included, and list each file holding it with its occurrences,
 /// in path order. A file that is, or lies under, a symbolic link resolving
-/// outside the project is not read and is named in `outside-project`; with
-/// no repository the search is `unavailable` and lists no referrer, never
-/// zero of them.
+/// outside the project is not read and is named in `outside-project`, and
+/// one whose read fails is named in `unreadable`, so a referrer it might be
+/// is never read as absent; with no repository the search is `unavailable`
+/// and lists no referrer, never zero of them.
 pub(super) fn search(
     repo: &Path,
     from: &str,
@@ -136,12 +137,15 @@ pub(super) fn search(
                 ),
                 outside_project: None,
                 outside_project_count: None,
+                unreadable: None,
+                unreadable_count: None,
             },
             None,
         ));
     };
     let mut referrers = Vec::new();
     let mut outside_project = Vec::new();
+    let mut unreadable = Vec::new();
     let mut files_searched = 0;
     for path in tracked.iter().filter(|path| *path != from) {
         match validate_contained(repo, path) {
@@ -153,6 +157,7 @@ pub(super) fn search(
             Err(err) => return Err(err),
         }
         let Ok(bytes) = std::fs::read(repo.join(path)) else {
+            unreadable.push(path.clone());
             continue;
         };
         files_searched += 1;
@@ -171,6 +176,8 @@ pub(super) fn search(
             reason: None,
             outside_project_count: Some(outside_project.len()),
             outside_project: Some(outside_project),
+            unreadable_count: Some(unreadable.len()),
+            unreadable: Some(unreadable),
         },
         Some(referrers),
     ))

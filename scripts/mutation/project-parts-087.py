@@ -824,4 +824,18 @@ MUTATIONS = [
         '                if super::project_parts::KINDS.iter().any(|kind| probed.starts_with(super::project_parts::parts_dir(*kind))) {\n',
         'primitives::check_orphaned_references::tests::a_missing_file_under_a_parts_directory_is_still_an_orphan',
     ),
+    (
+        'M114 the moves search names no file it could not read',
+        'src/primitives/prune_project/moves.rs',
+        '        let Ok(bytes) = std::fs::read(repo.join(path)) else {\n            unreadable.push(path.clone());\n',
+        '        let Ok(bytes) = std::fs::read(repo.join(path)) else {\n',
+        'primitives::prune_project::tests::the_moves_search_names_a_tracked_file_it_could_not_read',
+    ),
+    (
+        'M115 the lists file omits the moves search\'s unreadable list',
+        'src/primitives/prune_project.rs',
+        '            lists["move-unreadable"] = serde_json::json!(unreadable);\n',
+        '',
+        'primitives::prune_project::tests::past_the_read_size_the_moves_lists_are_in_the_file_with_their_counts_inline',
+    ),
 ]

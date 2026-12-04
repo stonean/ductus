@@ -169,4 +169,25 @@ MUTATIONS = [
         '            let _ = tail;',
         'prune_project::tests::a_file_with_an_open_region_reads_present_and_carries_its_tail',
     ),
+    (
+        'M23 the catalog search names no file it could not read',
+        'src/primitives/prune_project.rs',
+        '            let Ok(bytes) = std::fs::read(repo.join(path)) else {\n                unreadable.push(path.clone());\n',
+        '            let Ok(bytes) = std::fs::read(repo.join(path)) else {\n',
+        'prune_project::tests::the_search_names_a_tracked_file_it_could_not_read',
+    ),
+    (
+        'M24 the unreadable list stays in the result past the read size',
+        'src/primitives/prune_project.rs',
+        '            search.unreadable = None;\n',
+        '',
+        'prune_project::tests::unreadable_moves_to_the_lists_file_with_its_count_inline',
+    ),
+    (
+        'M25 the lists file omits the catalog search\'s unreadable list',
+        'src/primitives/prune_project.rs',
+        '            lists["unreadable"] = serde_json::json!(unreadable);\n',
+        '',
+        'prune_project::tests::unreadable_moves_to_the_lists_file_with_its_count_inline',
+    ),
 ]

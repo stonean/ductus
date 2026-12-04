@@ -333,11 +333,11 @@ fn read_subjects(
 /// `hits` ride inside their entries, so the one list moves whole: a hit
 /// list is read only beside its entry, and `entries` alone grows past the
 /// read size, since each entry is a record whether or not it has hits.
-/// The search's `outside-project` grows with the tracked files, so it
-/// moves with them, and the parts' three lists grow with the project's
-/// parts (spec 087), so they move too, as do the move's candidates, which
-/// grow with the project files' links, and its referrers and the files its
-/// search left unread, which grow with the tracked files.
+/// The search's `outside-project` and `unreadable` grow with the tracked
+/// files, so they move with them, and the parts' three lists grow with the
+/// project's parts (spec 087), so they move too, as do the move's
+/// candidates, which grow with the project files' links, and its referrers
+/// and the files its search left unread, which grow with the tracked files.
 fn bound(repo: &Path, result: &mut PruneProjectResult) -> Result<()> {
     let mut lists = serde_json::json!({
         "entries": result.entries,
@@ -346,22 +346,24 @@ fn bound(repo: &Path, result: &mut PruneProjectResult) -> Result<()> {
         "parts-unlisted": result.parts_unlisted,
         "move-candidates": result.move_candidates,
     });
-    if let Some(outside) = result
-        .search
-        .as_ref()
-        .and_then(|s| s.outside_project.as_ref())
-    {
-        lists["outside-project"] = serde_json::json!(outside);
+    if let Some(search) = result.search.as_ref() {
+        if let Some(outside) = search.outside_project.as_ref() {
+            lists["outside-project"] = serde_json::json!(outside);
+        }
+        if let Some(unreadable) = search.unreadable.as_ref() {
+            lists["unreadable"] = serde_json::json!(unreadable);
+        }
     }
     if let Some(referrers) = &result.move_referrers {
         lists["move-referrers"] = serde_json::json!(referrers);
     }
-    if let Some(outside) = result
-        .move_search
-        .as_ref()
-        .and_then(|s| s.outside_project.as_ref())
-    {
-        lists["move-outside-project"] = serde_json::json!(outside);
+    if let Some(search) = result.move_search.as_ref() {
+        if let Some(outside) = search.outside_project.as_ref() {
+            lists["move-outside-project"] = serde_json::json!(outside);
+        }
+        if let Some(unreadable) = search.unreadable.as_ref() {
+            lists["move-unreadable"] = serde_json::json!(unreadable);
+        }
     }
     if let Some(file) = bounded_lists::place(repo, PRIMITIVE, PROJECT_FILES_KEY, &result, &lists)? {
         result.form = ListsForm::File;
@@ -376,6 +378,7 @@ fn bound(repo: &Path, result: &mut PruneProjectResult) -> Result<()> {
             .flatten()
         {
             search.outside_project = None;
+            search.unreadable = None;
         }
         result.lists_file = Some(file);
     }
@@ -792,8 +795,9 @@ fn next_line_is_indented(lines: &[&str], i: usize) -> bool {
 /// each part, so a catalog entry is never a hit on its own file or its
 /// index — setting each such entry's `hits`. Each file is read once, unless
 /// it is, or lies under, a symbolic link resolving outside the project: that
-/// one is not read and is named in `outside-project`. With no identifier to
-/// look for, nothing is read.
+/// one is not read and is named in `outside-project`. A file whose read
+/// fails is named in `unreadable`, so a hit it might hold is never read as
+/// absent. With no identifier to look for, nothing is read.
 fn search(
     repo: &Path,
     root: &str,
@@ -809,6 +813,8 @@ fn search(
             ),
             outside_project: None,
             outside_project_count: None,
+            unreadable: None,
+            unreadable_count: None,
         });
     };
     let prefix = format!("{root}/");
@@ -826,6 +832,7 @@ fn search(
     }
     let mut files_searched = 0;
     let mut outside_project = Vec::new();
+    let mut unreadable = Vec::new();
     if !wanted.is_empty() {
         for path in &candidates {
             match validate_contained(repo, path) {
@@ -837,6 +844,7 @@ fn search(
                 Err(err) => return Err(err),
             }
             let Ok(bytes) = std::fs::read(repo.join(path)) else {
+                unreadable.push(path.clone());
                 continue;
             };
             files_searched += 1;
@@ -860,6 +868,8 @@ fn search(
         reason: None,
         outside_project_count: Some(outside_project.len()),
         outside_project: Some(outside_project),
+        unreadable_count: Some(unreadable.len()),
+        unreadable: Some(unreadable),
     })
 }
 
@@ -1774,6 +1784,67 @@ Codes use `snake_case`.
         assert_eq!(hits("user.deleted"), Some(Vec::new()));
     }
 
+    /// Make a tracked file unreadable whoever runs the test: a directory
+    /// where the index holds a file, as a submodule's checkout is, fails
+    /// every read, root's included.
+    fn unreadable_at(path: &Path) {
+        fs::remove_file(path).unwrap();
+        fs::create_dir(path).unwrap();
+    }
+
+    /// A tracked file the search could not read is named in `unreadable`
+    /// and counted, never searched as though it held no hit, and is not in
+    /// `files-searched` (`QUAL-CLAIM-001`; 041 task 30).
+    #[test]
+    fn the_search_names_a_tracked_file_it_could_not_read() {
+        let dir = project();
+        let repository = git2::Repository::init(dir.path()).unwrap();
+        write(
+            &dir.path().join("src/orders.rs"),
+            "emit(\"order.created\");\n",
+        );
+        write(&dir.path().join("src/locked.rs"), "order.created\n");
+        commit_all(&repository, "fixture");
+        unreadable_at(&dir.path().join("src/locked.rs"));
+
+        let result = preview(dir.path());
+        let search = result.search.as_ref().unwrap();
+        assert_eq!(search.state, SearchState::Ran);
+        assert_eq!(search.unreadable, Some(vec!["src/locked.rs".to_string()]));
+        assert_eq!(search.unreadable_count, Some(1));
+        assert_eq!(search.files_searched, Some(1));
+        let hits = entries_of(&result, "specs/events.md")
+            .into_iter()
+            .find(|e| e.identifier.as_deref() == Some("order.created"))
+            .and_then(|e| e.hits.clone());
+        assert_eq!(hits, Some(vec!["src/orders.rs".to_string()]));
+    }
+
+    /// Past the read size the files the search could not read are in the
+    /// lists file under `unreadable`, their count inline (`BE-PAYLOAD-001`).
+    #[test]
+    fn unreadable_moves_to_the_lists_file_with_its_count_inline() {
+        let dir = project();
+        let repository = git2::Repository::init(dir.path()).unwrap();
+        write(&dir.path().join("src/locked.rs"), "order.created\n");
+        commit_all(&repository, "fixture");
+        unreadable_at(&dir.path().join("src/locked.rs"));
+        read_size(dir.path(), 9_999);
+        let whole = preview(dir.path());
+        assert_eq!(whole.form, ListsForm::Inline);
+        let size = serde_json::to_vec(&whole).unwrap().len();
+        read_size(dir.path(), size - 1);
+        let bounded = preview(dir.path());
+        assert_eq!(bounded.form, ListsForm::File);
+        let search = bounded.search.as_ref().unwrap();
+        assert_eq!(search.unreadable, None);
+        assert_eq!(search.unreadable_count, Some(1));
+        let file = bounded.lists_file.clone().unwrap();
+        let lists: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(dir.path().join(file)).unwrap()).unwrap();
+        assert_eq!(lists["unreadable"], serde_json::json!(["src/locked.rs"]));
+    }
+
     #[cfg(unix)]
     #[test]
     fn outside_project_moves_to_the_lists_file_with_its_count_inline() {
@@ -2403,6 +2474,33 @@ No component writes a file of its own.
         );
     }
 
+    /// The move's search names a tracked file it could not read in
+    /// `unreadable` and counts it, so a referrer it might be is never read
+    /// as absent, and it is not in `files-searched` (087 task 18).
+    #[test]
+    fn the_moves_search_names_a_tracked_file_it_could_not_read() {
+        let (dir, repository) = movable();
+        write(&dir.path().join("src/c.rs"), "// see docs/procedure.md\n");
+        commit_all(&repository, "a referrer");
+        let readable = run(&moving(&[], false), dir.path()).unwrap();
+        let searched = readable.move_search.as_ref().unwrap().files_searched;
+        unreadable_at(&dir.path().join("src/c.rs"));
+
+        let result = run(&moving(&[], false), dir.path()).unwrap();
+        let search = result.move_search.as_ref().unwrap();
+        assert_eq!(search.unreadable, Some(vec!["src/c.rs".to_string()]));
+        assert_eq!(search.unreadable_count, Some(1));
+        assert_eq!(search.files_searched, searched.map(|n| n - 1));
+        let referrers: Vec<&str> = result
+            .move_referrers
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|r| r.path.as_str())
+            .collect();
+        assert!(!referrers.contains(&"src/c.rs"), "{referrers:?}");
+    }
+
     /// A found referrer the operator left out is kept as it is, so a record
     /// keeps the old name.
     #[test]
@@ -2535,6 +2633,7 @@ No component writes a file of its own.
         assert_eq!(bounded.move_candidates_count, 1);
         assert_eq!(bounded.move_referrers_count, Some(3));
         assert_eq!(bounded.move_search.as_ref().unwrap().outside_project, None);
+        assert_eq!(bounded.move_search.as_ref().unwrap().unreadable, None);
         let file = bounded.lists_file.clone().unwrap();
         let lists: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(dir.path().join(&file)).unwrap()).unwrap();
@@ -2547,6 +2646,7 @@ No component writes a file of its own.
             serde_json::to_value(whole.move_referrers.unwrap()).unwrap()
         );
         assert_eq!(lists["move-outside-project"], serde_json::json!([]));
+        assert_eq!(lists["move-unreadable"], serde_json::json!([]));
         bounded_lists::assert_counts_name_the_file(
             PRIMITIVE,
             &serde_json::to_value(&bounded).unwrap(),
