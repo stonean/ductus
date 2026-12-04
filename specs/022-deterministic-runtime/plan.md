@@ -366,6 +366,16 @@ The procedure convention makes every backticked primitive name in a step a call,
 
 **`BE-COMPAT-001`:** additive: no message, field, error code or argument of the `ductus exec` protocol changes, since only the procedures' text did; a `log` walk dispatches `append-inbox` once, where its step 4 would have dispatched it again, a `fold` walk that halted at step 2 now runs, and neither `fold`'s step 14 nor `configure`'s step 4 dispatches `rewrite-spec-links` or `merge-permissions`, which `runtime/CHANGELOG.md` records under Fixed.
 
+### `ductus exec fold`'s body edit carries the upstream spec (task 73)
+
+Step 6's `writeSpecBody` request carried neither the upstream spec nor its target section, though `framework/commands/fold.md` step 6 says the host receives both (022's review of 2026-12-04): the builder read a section only for `/{project}:plan` and `/{project}:specify`, from a name in the step's prose, which fold's step does not give. `build_write_spec_body_request` in `runtime/src/interpreter/payload.rs` now carries both for `/{project}:fold`, as the data model's **`writeSpecBody`** states.
+
+- **The upstream spec is the one the branch-scoped spec's own `folds-into` names**, read by `fold_upstream`, the contained read `routeFold`'s builder uses too, never from a context key, so a walk folds a spec only where it claimed to go and a `folds-into` leaving the project reads nothing (`BE-INPUT-004`). It rides whole as `target-content`, under `routeFold`'s names `fold-target` and `target-path`, bounded as the request's other bodies are. Rejected: sending only the section's body, which carries nothing of the upstream spec when the routed section is empty or missing.
+- **The section is the one step 4's `routeFold` answer named on the body-edit route**, read from `llm:routeFold`, and empty on the scenario route or with no answer; its current body is `existing-content`, taken from that one read of the upstream spec, so the two never disagree, never from the branch-scoped spec the session's `path` names, and not at all for a spec naming no upstream.
+- **Cost.** Two more file reads per fold request, the branch-scoped spec and the upstream spec, whose one read gives both `target-content` and the section, and up to two more reads of the project config, each resolving the spec root. The request grows by the upstream spec, 19,967 bytes at the median and 106,606 at most over this repository's 83 `spec.md` files (2026-12-04), and past the read size by its path alone. No check is added, so none is retired.
+
+**`BE-COMPAT-001`:** additive: `fold-target`, `target-content` and `target-path` are new optional fields, absent from a `/plan` or `/specify` request, which is unchanged; a fold request's `section` and `existing-content`, empty and absent before, carry the routed section.
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:

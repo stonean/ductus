@@ -7729,4 +7729,77 @@ mod tests {
         let inbox = std::fs::read_to_string(tmp.path().join("specs/inbox.md")).unwrap();
         assert_eq!(inbox.matches("A logged item.").count(), 1, "{inbox}");
     }
+
+    // --- 022 task 73: exec fold's writeSpecBody carries the upstream spec ---
+
+    /// The upstream spec the fold walks write at `specs/050-alpha/spec.md`.
+    const FOLD_UPSTREAM: &str = "---\nstatus: done\ndependencies: []\n---\n\n# alpha\n\n\
+        ## Motivation\n\nwhy\n\n## Behavior\n\nupstream behavior\n";
+
+    /// A branch-scoped spec folding into `FOLD_UPSTREAM`, and the session that
+    /// targets it, beside the real `fold.md`'s steps through step 6, its body
+    /// edit: a walk past it halts at step 7, which binds no `feature-path`
+    /// (task 75).
+    fn stage_real_fold(repo: &Path) -> (Vec<Step>, Map<String, Value>) {
+        for (rel, text) in [
+            (
+                "specs/1234.1-staged/spec.md",
+                "---\nstatus: done\ndependencies: []\nfolds-into: 050-alpha\n---\n\n\
+                 # staged\n\n## Behavior\n\nstaged behavior\n",
+            ),
+            ("specs/050-alpha/spec.md", FOLD_UPSTREAM),
+        ] {
+            let file = repo.join(rel);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/fold.md");
+        let source = std::fs::read_to_string(&path).unwrap();
+        let steps = crate::parser::parse(&source, "fold")
+            .unwrap()
+            .steps
+            .into_iter()
+            .filter(|step| {
+                let (Step::Primitive { number, .. }
+                | Step::Extension { number, .. }
+                | Step::Prose { number, .. }) = step;
+                number.0[0] <= 6
+            })
+            .collect();
+        let mut context = Map::new();
+        context.insert("feature".into(), Value::String("1234.1-staged".into()));
+        context.insert("path".into(), Value::String("specs/1234.1-staged".into()));
+        (steps, context)
+    }
+
+    /// A walk of the real `fold.md` sends step 6's `writeSpecBody` the
+    /// upstream spec its `folds-into` names and the section step 4's
+    /// `routeFold` answer chose, whose current body is the upstream spec's
+    /// (022 task 73).
+    #[test]
+    fn a_walk_of_the_real_fold_md_sends_its_body_edit_the_upstream_spec_and_section() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (steps, context) = stage_real_fold(tmp.path());
+        let responses = [
+            llm_response(1, r#"{"route":"body-edit","section":"Behavior"}"#),
+            gate_response(2, true),
+            llm_response(3, r#"{"content":"folded behavior","section":"Behavior"}"#),
+        ]
+        .concat();
+        let (outcome, envelopes, _) = walk_command("fold", steps, tmp.path(), context, &responses);
+        assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
+        let sent = requests(&envelopes);
+        assert_eq!(
+            sent.iter()
+                .map(|r| r["extension-point"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["routeFold", "writeSpecBody"],
+            "{envelopes:?}"
+        );
+        let body_edit = &sent[1]["request"];
+        assert_eq!(body_edit["section"], "Behavior", "{body_edit}");
+        assert_eq!(body_edit["fold-target"], "050-alpha");
+        assert_eq!(body_edit["target-content"], FOLD_UPSTREAM);
+        assert_eq!(body_edit["existing-content"], "upstream behavior");
+    }
 }

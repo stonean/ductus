@@ -258,7 +258,10 @@ pub struct WriteCodeResponse {
 
 // -- writeSpecBody -----------------------------------------------------------
 
-/// Request payload for `writeSpecBody`.
+/// Request payload for `writeSpecBody`, sent by `/{project}:specify` and
+/// `/{project}:plan` at their template fills and by `/{project}:fold`'s
+/// body-edit step, which alone carries the upstream spec in `fold-target`,
+/// `target-content` and `target-path`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct WriteSpecBodyRequest {
@@ -281,9 +284,23 @@ pub struct WriteSpecBodyRequest {
     /// `path` form only; absent when the content is inline or there is none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub existing_path: Option<String>,
+    /// `/{project}:fold` only: the upstream feature the branch-scoped spec's
+    /// own `folds-into` names, empty when it names none; absent for every
+    /// other command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fold_target: Option<String>,
+    /// `/{project}:fold` only: the upstream spec's `spec.md`, whole, the
+    /// document the section belongs to; `""` when it could not be read, and
+    /// absent when `content-form` is `path` or for any other command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_content: Option<String>,
+    /// The upstream spec's `spec.md` path, for the host to read; present only
+    /// when `content-form` is `path` and the runtime read that file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_path: Option<String>,
     /// `path` when the request is past the read size and the host reads
-    /// `template-path`, and `existing-path`, itself; absent when the bodies
-    /// are inline.
+    /// `template-path`, `existing-path` and `target-path` itself; absent when
+    /// the bodies are inline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_form: Option<ContentForm>,
 }
@@ -1528,6 +1545,9 @@ mod tests {
             feature_description: "Deterministic runtime".into(),
             existing_content: None,
             existing_path: None,
+            fold_target: None,
+            target_content: None,
+            target_path: None,
             content_form: None,
         };
         let value: serde_json::Value = serde_json::to_value(&request).unwrap();

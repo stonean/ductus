@@ -164,7 +164,7 @@ The extension point inventory across the initial release and follow-on scenarios
 
 - `assessSpecQuality` — `/ductus:analyze`'s per-rule Verification reads. Request: spec content, a rule's Verification phrase, and the rule files the run loaded. Response: pass/fail + finding text.
 - `writeCode` — `/ductus:implement` walk-through-tasks step 4. Request: task description, plan-relevant files, write boundary. Response: list of file edits.
-- `writeSpecBody` — `/ductus:specify` and `/ductus:plan` template-fill moments. Request: template + feature description + section name. Response: filled-in section content.
+- `writeSpecBody` — `/ductus:specify` and `/ductus:plan` template-fill moments, and `/ductus:fold`'s body edit. Request: template + feature description + section name; a fold's carries the upstream spec and the section its routing chose in place of a template. Response: filled-in section content.
 
 > **Signpost:** under `ductus exec`, `/ductus:analyze` asks `assessSpecQuality` about each loaded rule once, one request per rule, in the tier the rule's own Statement carries, and the host judges whether each rule's trigger fires. That walk, and the `rule-file-unreadable` reason it records beside `rule-assessments-not-checked`, is [060 — Exec analyze assesses each loaded rule](../060-exec-analyze-assesses-each-loaded-rule/spec.md)'s; this spec's data model states the request contract.
 

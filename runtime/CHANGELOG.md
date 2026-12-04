@@ -4,9 +4,9 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
-Additive by `BE-COMPAT-001`: three result fields on each of two primitives, one
-configuration key, and one error that only a project writing that key can
-meet. Narrowing what is code is a behavior change, which a pre-1.0 release
+Additive by `BE-COMPAT-001`: three result fields on each of two primitives,
+three optional fields on `writeSpecBody`'s request, one configuration key, and
+one error that only a project writing that key can meet. Narrowing what is code is a behavior change, which a pre-1.0 release
 carries as a minor bump.
 
 ### Added
@@ -80,6 +80,16 @@ carries as a minor bump.
   project file grew past the read size to run `/prune --project`, a command no
   agent layout installs. It now names `/{project}:prune --project` in the
   project's namespace, `[host] project`, shown escaped (`BE-INPUT-011`).
+- **`ductus exec fold`'s body edit carries the upstream spec and its section
+  (spec 022 task 73).** Step 6's `writeSpecBody` request carried neither,
+  though `framework/commands/fold.md` step 6 says the host receives both: its
+  `section` was empty and it read no section. It now carries the upstream spec
+  the branch-scoped spec's own `folds-into` names as `fold-target` and, whole,
+  `target-content` (`target-path` past the read size), the section step 4's
+  `routeFold` answer named on the body-edit route as `section`, and that
+  section's current body from the upstream spec as `existing-content`. The
+  three fields are new, optional and absent from `/plan` and `/specify`
+  requests, so by `BE-COMPAT-001` the change is additive.
 
 ## [0.67.1] — 2026-12-03
 

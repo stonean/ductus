@@ -18,8 +18,8 @@ MUTATIONS = [
     (
         'M1 writeSpecBody past the read size still carries its bodies',
         'src/interpreter/payload.rs',
-        '    if !fits(repo, &value)? && (template_read || existing_path.is_some()) {',
-        '    if false && (template_read || existing_path.is_some()) {',
+        '    if !fits(repo, &value)? && (template_read || existing_path.is_some() || target_read) {',
+        '    if false && (template_read || existing_path.is_some() || target_read) {',
         'interpreter::payload::tests::write_spec_body_',
     ),
     (
@@ -46,7 +46,7 @@ MUTATIONS = [
     (
         'M5 writeSpecBody bounds a body it did not read',
         'src/interpreter/payload.rs',
-        '    if !fits(repo, &value)? && (template_read || existing_path.is_some()) {',
+        '    if !fits(repo, &value)? && (template_read || existing_path.is_some() || target_read) {',
         '    if !fits(repo, &value)? {',
         'interpreter::payload::tests::write_spec_body_',
     ),
@@ -61,11 +61,11 @@ MUTATIONS = [
         'M7 writeSpecBody swallows a malformed read size',
         'src/interpreter/payload.rs',
         [
-            '    if !fits(repo, &value)? && (template_read || existing_path.is_some()) {',
+            '    if !fits(repo, &value)? && (template_read || existing_path.is_some() || target_read) {',
             '    bound_lists(repo, "writeSpecBody", value, &[], Some(typed_keys(&typed)))',
         ],
         [
-            '    if !fits(repo, &value).unwrap_or(true) && (template_read || existing_path.is_some()) {',
+            '    if !fits(repo, &value).unwrap_or(true) && (template_read || existing_path.is_some() || target_read) {',
             '    Ok(value)',
         ],
         'interpreter::payload::tests::a_malformed_read_size_halts_a_write_spec_body_request',

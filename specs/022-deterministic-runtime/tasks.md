@@ -1,5 +1,5 @@
 ---
-next-task: 75
+next-task: 76
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -70,9 +70,9 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 73. Exec fold's writeSpecBody request carries the upstream spec and its target section
 
-- [ ] Give `build_write_spec_body_request` (`runtime/src/interpreter/payload.rs`) a fold branch that sends the upstream spec `folds-into` names and the section `routeFold` chose, as `framework/commands/fold.md` step 6 says the host receives them
-- [ ] A walker test drives `ductus exec fold` and asserts the request's upstream content and section, shown to fail without the branch
-- [ ] `read_existing_section`'s doc names fold beside plan and specify
+- [x] Give `build_write_spec_body_request` (`runtime/src/interpreter/payload.rs`) a fold branch that sends the upstream spec `folds-into` names and the section `routeFold` chose, as `framework/commands/fold.md` step 6 says the host receives them
+- [x] A walker test drives `ductus exec fold` and asserts the request's upstream content and section, shown to fail without the branch
+- [x] `read_existing_section`'s doc names fold beside plan and specify
 
 - **Done when**: `ductus exec fold`'s writeSpecBody request carries the upstream spec's content and the target section, a test proves it, and no doc says only plan and specify carry the marker. Found by 022's review of 2026-12-04, deferred here by the operator.
 
@@ -83,3 +83,11 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [ ] `.ductus/docs/agents/developing-ductus.md`'s worktree steps say to run `npm ci` or link `node_modules` before a mutation run
 
 - **Done when**: a mutation run over a filter whose tests fail on the unmutated tree reports an error rather than a kill, tested both ways; deferred here by the operator from 063's review, 2026-12-04, as 022's review had waived it
+
+## 75. `ductus exec fold` sends step 6 only on the body-edit route and walks past steps 7 and 8
+
+- [ ] `runtime/src/interpreter/mod.rs`: a `ductus exec fold` walk of the real `framework/commands/fold.md` halts at step 7's `create-scenario` with `primitive-args-mismatch` (`missing field feature-path`) on either route, so no exec walk reaches step 11's `rewrite-spec-links` or step 12's `retire-feature`, and step 8's `append-task` binds no `feature-path` either. Steps 9, 10 and 13 say the walker cannot bind the upstream spec and dispatch nothing there; steps 7 and 8 say no such thing. Found while implementing task 73, probed by a walker test on a scratch fixture, 2026-12-04: each step binds what it names from the upstream spec `folds-into` names, or states the reduction as steps 9, 10 and 13 do
+- [ ] Step 6's `writeSpecBody` is sent on the scenario route too, since the walker reads no route, though `framework/commands/fold.md` step 6 says to skip it there: a scenario-route walk sends no `writeSpecBody` request
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a scenario-route walk of the real `fold.md` sends no `writeSpecBody`; a walk of each route passes steps 7 and 8 without a binding error
+
+- **Done when**: a `ductus exec fold` walk of the real `fold.md` sends step 6 only on the body-edit route and passes steps 7 and 8, binding what each names or dispatching nothing where the step says so, and the tests above pass and fail with their behavior removed

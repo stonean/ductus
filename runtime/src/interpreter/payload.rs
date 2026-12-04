@@ -182,7 +182,9 @@ impl PayloadError {
 ///   → the spec template), the section named by the step prose, the
 ///   `feature-description` context key, and `existing-content` when the
 ///   named section already has body content in the file the running
-///   command owns. Filtered legacy context fields follow the typed prefix.
+///   command owns. `/ductus:fold` fills no template: it carries the upstream
+///   spec its `folds-into` names and the section its `routeFold` answer
+///   chose. Filtered legacy context fields follow the typed prefix.
 /// - `performReview` — builds [`PerformReviewRequest`] (see
 ///   [`build_perform_review_request`]); filtered legacy context fields
 ///   follow the typed prefix, preserving the primitive results the pass
@@ -865,32 +867,58 @@ fn build_write_code_request(
 ///   host seeds from the slash command's `$ARGUMENTS`; empty when unset.
 /// - `existing-content` — the section's current body in the file the
 ///   running command owns (plan.md for `/ductus:plan`, spec.md for
-///   `/ductus:specify`); omitted when absent or empty.
+///   `/ductus:specify`, the upstream spec.md for `/ductus:fold`); omitted
+///   when absent or empty.
+/// - `fold-target` / `target-content` — `/ductus:fold` alone: the upstream
+///   spec the branch-scoped spec's own `folds-into` names, whole
+///   ([`fold_upstream`]), and `section` is the one its `routeFold` answer
+///   chose ([`routed_fold_section`]), since step 6's prose names none.
 ///
 /// Filtered legacy context fields follow the typed prefix for hosts that
-/// already parse them. Past the read size `template-content` and
-/// `existing-content` are absent, `existing-path` names the file the section
-/// is read from, `content-form` is `path`, and the legacy tail moves to a
-/// file ([`bound_lists`]); a body not read stays as it is inline.
+/// already parse them. Past the read size `template-content`,
+/// `existing-content` and `target-content` are absent, `existing-path` names
+/// the file the section is read from and `target-path` the upstream spec,
+/// `content-form` is `path`, and the legacy tail moves to a file
+/// ([`bound_lists`]); a body not read stays as it is inline.
 fn build_write_spec_body_request(
     context: &Map<String, Value>,
     repo: &Path,
     command_name: &str,
     step_prose: &str,
 ) -> Result<Value, PayloadError> {
-    let section = extract_section_name(step_prose).unwrap_or_default();
+    let fold = if command_name == "fold" {
+        let spec_path = resolve_spec_path(context, repo)?;
+        let spec_content = read_repo_file(repo, &spec_path).unwrap_or_default();
+        let specs_root = crate::schema::paths::Paths::load(repo)?.specs_root;
+        Some(fold_upstream(repo, &specs_root, &spec_content))
+    } else {
+        None
+    };
+    let section = match fold {
+        Some(_) => routed_fold_section(context),
+        None => extract_section_name(step_prose).unwrap_or_default(),
+    };
     let (template_path, template_content) = load_template(command_name, repo)?;
     let feature_description = context
         .get("feature-description")
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    let existing = if section.is_empty() {
-        None
-    } else {
-        let feature = context.get("feature").and_then(Value::as_str);
-        let path_hint = context.get("path").and_then(Value::as_str);
-        read_existing_section(&section, feature, path_hint, repo, command_name)?
+    let existing = match &fold {
+        _ if section.is_empty() => None,
+        // The section is the upstream spec's, taken from the one read that
+        // `target-content` carries, so the two never disagree, and never from
+        // the branch-scoped spec the session's `path` names.
+        Some(upstream) => upstream
+            .body
+            .as_deref()
+            .and_then(|body| section_with_content(body, &section))
+            .map(|body| (body, Some(upstream.rel.clone()))),
+        None => {
+            let feature = context.get("feature").and_then(Value::as_str);
+            let path_hint = context.get("path").and_then(Value::as_str);
+            read_existing_section(&section, feature, path_hint, repo, command_name)?
+        }
     };
     let (existing_content, existing_path) = match existing {
         Some((body, file)) => (Some(body), file),
@@ -904,19 +932,32 @@ fn build_write_spec_body_request(
         existing_content,
         // The inline form names no file for the section: the host has it.
         existing_path: None,
+        fold_target: fold.as_ref().map(|upstream| upstream.target.clone()),
+        target_content: fold
+            .as_ref()
+            .map(|upstream| upstream.body.clone().unwrap_or_default()),
+        target_path: None,
         content_form: None,
     };
     let mut value = typed_with_legacy_context(&typed, context);
-    // A template that was not found is `""` with no path, and a section that
-    // was not read is no `existing-content`: neither is a body to bound.
+    // A template that was not found is `""` with no path, a section that
+    // was not read is no `existing-content`, and an upstream spec that was not
+    // read is `""` with no path: none is a body to bound.
     let template_read = !typed.template_path.is_empty();
-    if !fits(repo, &value)? && (template_read || existing_path.is_some()) {
+    let target_read = fold
+        .as_ref()
+        .is_some_and(|upstream| upstream.body.is_some());
+    if !fits(repo, &value)? && (template_read || existing_path.is_some() || target_read) {
         if template_read {
             typed.template_content = None;
         }
         if existing_path.is_some() {
             typed.existing_content = None;
             typed.existing_path = existing_path;
+        }
+        if let Some(upstream) = fold.filter(|_| target_read) {
+            typed.target_content = None;
+            typed.target_path = Some(upstream.rel);
         }
         typed.content_form = Some(ContentForm::Path);
         value = typed_with_legacy_context(&typed, context);
@@ -1304,21 +1345,11 @@ fn build_route_fold_request(
 
     let scenarios = load_fold_source_scenarios(repo, &specs_root, &feature)?;
 
-    let fold_target = folds_into(&spec_content).unwrap_or_default();
-    let target_rel = format!("{specs_root}/{fold_target}/spec.md");
-    // Read through the contained helper, not `fs::read_to_string`.
-    // `folds-into` is hand-authored frontmatter, so it is an artifact-supplied
-    // value flowing into a filesystem path — the case BE-INPUT-004 governs and
-    // the case `read_repo_file`'s canonicalize-and-contain check exists for.
-    // Nothing guarantees `validate-frontmatter` ran first, and the content
-    // read here is shipped to the host, so a `folds-into` carrying `../`
-    // would exfiltrate a `spec.md` from outside the repo. The source spec two
-    // lines above already goes through this helper; this is the same read.
-    let target_body = if fold_target.is_empty() {
-        None
-    } else {
-        read_repo_file(repo, &target_rel)
-    };
+    let FoldUpstream {
+        target: fold_target,
+        rel: target_rel,
+        body: target_body,
+    } = fold_upstream(repo, &specs_root, &spec_content);
     let target_content = target_body.clone().unwrap_or_default();
     let target_status =
         crate::primitives::frontmatter_status(&target_content, Path::new(&target_rel))
@@ -1442,6 +1473,58 @@ fn load_fold_source_scenarios(
             }
         })
         .collect())
+}
+
+/// The upstream spec a branch-scoped spec folds into, as `/{project}:fold`'s
+/// `routeFold` and `writeSpecBody` requests both carry it.
+struct FoldUpstream {
+    /// The feature the spec's own `folds-into` names; empty when it names
+    /// none.
+    target: String,
+    /// Its `spec.md`, from the project root.
+    rel: String,
+    /// That file's text, `None` when it was not read: no target, a target
+    /// leaving the project, or a file that is missing or unreadable.
+    body: Option<String>,
+}
+
+/// Read the upstream spec `spec_content`'s `folds-into` names. The target is
+/// taken from the spec itself, never from a context key, so a walk can fold a
+/// spec only where it claimed to go.
+fn fold_upstream(repo: &Path, specs_root: &str, spec_content: &str) -> FoldUpstream {
+    let target = folds_into(spec_content).unwrap_or_default();
+    let rel = format!("{specs_root}/{target}/spec.md");
+    // Read through the contained helper, not `fs::read_to_string`.
+    // `folds-into` is hand-authored frontmatter, so it is an artifact-supplied
+    // value flowing into a filesystem path — the case BE-INPUT-004 governs and
+    // the case `read_repo_file`'s canonicalize-and-contain check exists for.
+    // Nothing guarantees `validate-frontmatter` ran first, and the content
+    // read here is shipped to the host, so a `folds-into` carrying `../`
+    // would exfiltrate a `spec.md` from outside the repo. The source spec
+    // each caller read goes through this helper too; this is the same read.
+    let body = if target.is_empty() {
+        None
+    } else {
+        read_repo_file(repo, &rel)
+    };
+    FoldUpstream { target, rel, body }
+}
+
+/// The section `/{project}:fold`'s `routeFold` answer named for a body edit:
+/// `llm:routeFold`'s `section` when its `route` is `body-edit`, and empty on
+/// the scenario route or with no answer, since only that route names one.
+fn routed_fold_section(context: &Map<String, Value>) -> String {
+    let Some(route) = context.get("llm:routeFold") else {
+        return String::new();
+    };
+    if route.get("route").and_then(Value::as_str) != Some("body-edit") {
+        return String::new();
+    }
+    route
+        .get("section")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// A spec's declared `folds-into` target, read from its frontmatter block.
@@ -2194,12 +2277,13 @@ pub fn extract_anchor_body(content: &str, anchor: &str) -> Option<String> {
 /// - `plan` (`/ductus:plan`) → `specs/{feature}/plan.md`
 /// - `specify` (`/ductus:specify`) → `specs/{feature}/spec.md`
 ///
-/// Any other command yields `None`: only `/ductus:plan` and `/ductus:specify`
-/// are served, and `/ductus:fold`'s request carries no upstream section (a
-/// deferred task of spec 022). Returns `None` too when the file does
-/// not exist or the section is absent or empty. Whitespace-only bodies count
-/// as empty. The body comes with the project-relative path of the file it was
-/// read from, or `None` for that path when the name is not UTF-8.
+/// Any other command yields `None`. `/ductus:fold`, the third whose step
+/// carries the `writeSpecBody` marker, is not served here: its section is the
+/// upstream spec's, taken from the read of that spec its request already
+/// carries ([`fold_upstream`]). Returns `None` too when the file does not
+/// exist or the section is absent or empty ([`section_with_content`]). The
+/// body comes with the project-relative path of the file it was read from, or
+/// `None` for that path when the name is not UTF-8.
 fn read_existing_section(
     section: &str,
     feature: Option<&str>,
@@ -2230,21 +2314,22 @@ fn read_existing_section(
         let Ok(content) = std::fs::read_to_string(&abs) else {
             continue;
         };
-        if let Some(body) = extract_section_body(&content, section) {
-            let trimmed = body.trim();
-            if trimmed.is_empty() {
-                return Ok(None);
-            }
+        if let Some(body) = section_with_content(&content, section) {
             // Named by the file that was read, from the project root, as the
             // plan files are: the path form sends it for the host to read. A
             // name that is not UTF-8 cannot be sent, so that body stays inline.
-            return Ok(Some((
-                trimmed.to_string(),
-                project_relative(&canon_repo, &abs),
-            )));
+            return Ok(Some((body, project_relative(&canon_repo, &abs))));
         }
     }
     Ok(None)
+}
+
+/// `section`'s body in `content`, trimmed, or `None` when the section is
+/// absent or holds only whitespace.
+fn section_with_content(content: &str, section: &str) -> Option<String> {
+    let body = extract_section_body(content, section)?;
+    let trimmed = body.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
 /// Pull a level-2 (`## …`) section body from a markdown file. The body runs
@@ -4352,6 +4437,183 @@ mod tests {
         let value = build_route_fold_request(&ctx, tmp.path()).unwrap();
         assert_eq!(value["fold-target"], "");
         assert_eq!(value["target-content"], "");
+    }
+
+    // -- 022 task 73: exec fold's writeSpecBody carries the upstream spec ------
+
+    /// The upstream spec `stage_fold` writes at `FOLD_TARGET`.
+    const UPSTREAM_SPEC: &str = "---\nstatus: done\ndependencies: []\n---\n\n# alpha\n\n\
+        ## Motivation\n\nwhy\n\n## Behavior\n\nupstream behavior\n";
+
+    /// A branch-scoped spec at `FOLD_SPEC` whose frontmatter carries
+    /// `folds_into` (a whole line, or nothing), beside the upstream
+    /// `UPSTREAM_SPEC`. The branch-scoped spec has a `Behavior` section of its
+    /// own, so a read of the wrong file shows. The context is the session's.
+    fn stage_fold(repo: &Path, folds_into: &str) -> Map<String, Value> {
+        for (rel, text) in [
+            (
+                FOLD_SPEC,
+                format!(
+                    "---\nstatus: done\ndependencies: []\n{folds_into}---\n\n# staged\n\n\
+                     ## Behavior\n\nstaged behavior\n"
+                ),
+            ),
+            (FOLD_TARGET, UPSTREAM_SPEC.to_string()),
+        ] {
+            let file = repo.join(rel);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
+        let mut ctx = Map::new();
+        ctx.insert("feature".into(), Value::String("1234.1-staged".into()));
+        ctx.insert("path".into(), Value::String("specs/1234.1-staged".into()));
+        ctx
+    }
+
+    /// `ctx` as it stands once step 4's `routeFold` answered `answer`.
+    fn routed(mut ctx: Map<String, Value>, answer: Value) -> Map<String, Value> {
+        ctx.insert("llm:routeFold".into(), answer);
+        ctx
+    }
+
+    /// `/fold` step 6's request, built from the step's own prose.
+    fn fold_write_spec_body(repo: &Path, ctx: &Map<String, Value>) -> Value {
+        build_extension_request(
+            "writeSpecBody",
+            ctx,
+            repo,
+            "fold",
+            "**Body-edit route only** — fold the content into the named section of the upstream spec.",
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_fold_write_spec_body_carries_the_upstream_spec_and_its_routed_section() {
+        let tmp = tempdir().unwrap();
+        let ctx = routed(
+            stage_fold(tmp.path(), "folds-into: 050-alpha\n"),
+            serde_json::json!({ "route": "body-edit", "section": "Behavior" }),
+        );
+        let value = fold_write_spec_body(tmp.path(), &ctx);
+        assert_eq!(value["section"], "Behavior", "{value}");
+        assert_eq!(value["fold-target"], "050-alpha");
+        assert_eq!(value["target-content"], UPSTREAM_SPEC);
+        // The section's current body is the upstream spec's, not the staged one's.
+        assert_eq!(value["existing-content"], "upstream behavior");
+        assert!(value.get("content-form").is_none(), "{value}");
+        assert!(value.get("target-path").is_none(), "{value}");
+        assert!(value.get("existing-path").is_none(), "{value}");
+        // A fold fills no template, and the answer is not echoed back.
+        assert_eq!(value["template-path"], "");
+        assert!(value.get("llm:routeFold").is_none(), "{value}");
+
+        // `/plan` and `/specify` carry no upstream spec.
+        for command in ["plan", "specify"] {
+            let other = build_extension_request(
+                "writeSpecBody",
+                &ctx,
+                tmp.path(),
+                command,
+                "Fill the Behavior section of the file.",
+            )
+            .unwrap();
+            for key in ["fold-target", "target-content", "target-path"] {
+                assert!(other.get(key).is_none(), "{command}: {other}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_fold_write_spec_body_past_the_read_size_names_the_upstream_spec() {
+        let tmp = tempdir().unwrap();
+        let ctx = routed(
+            stage_fold(tmp.path(), "folds-into: 050-alpha\n"),
+            serde_json::json!({ "route": "body-edit", "section": "Behavior" }),
+        );
+        fs::write(
+            tmp.path().join(FOLD_TARGET),
+            format!("{UPSTREAM_SPEC}{}", "a line of spec text\n".repeat(200)),
+        )
+        .unwrap();
+        set_read_size(tmp.path(), "1000");
+        let value = fold_write_spec_body(tmp.path(), &ctx);
+        assert_eq!(value["content-form"], "path", "{value}");
+        assert!(value.get("target-content").is_none(), "{value}");
+        assert!(value.get("existing-content").is_none(), "{value}");
+        assert_eq!(value["target-path"], FOLD_TARGET);
+        assert_eq!(value["existing-path"], FOLD_TARGET);
+        // What the host decides with stays inline.
+        assert_eq!(value["section"], "Behavior");
+        assert_eq!(value["fold-target"], "050-alpha");
+        assert!(serde_json::to_vec(&value).unwrap().len() <= 1000, "{value}");
+
+        // The upstream spec is a body of its own: bounded though the section
+        // it was routed to is not there to read.
+        let ctx = routed(
+            ctx,
+            serde_json::json!({ "route": "body-edit", "section": "Missing" }),
+        );
+        let value = fold_write_spec_body(tmp.path(), &ctx);
+        assert_eq!(value["content-form"], "path", "{value}");
+        assert!(value.get("target-content").is_none(), "{value}");
+        assert_eq!(value["target-path"], FOLD_TARGET);
+        assert!(value.get("existing-path").is_none(), "{value}");
+    }
+
+    /// Step 6 is for the body-edit route alone, so a scenario answer, or no
+    /// answer, names no section and reads none.
+    #[test]
+    fn a_fold_write_spec_body_names_no_section_off_the_body_edit_route() {
+        let tmp = tempdir().unwrap();
+        let staged = stage_fold(tmp.path(), "folds-into: 050-alpha\n");
+        for ctx in [
+            routed(
+                staged.clone(),
+                serde_json::json!({ "route": "scenario", "scenario": "eviction", "section": "Behavior" }),
+            ),
+            staged,
+        ] {
+            let value = fold_write_spec_body(tmp.path(), &ctx);
+            assert_eq!(value["section"], "", "{value}");
+            assert!(value.get("existing-content").is_none(), "{value}");
+            assert_eq!(value["fold-target"], "050-alpha");
+        }
+    }
+
+    /// A branch-scoped spec that names no upstream, or one leaving the
+    /// project, sends no section at all: never its own, which the session's
+    /// `path` names, nor one from a `spec.md` directly under the spec root,
+    /// which an empty target would name, and never a file outside the project
+    /// (BE-INPUT-004).
+    #[test]
+    fn a_fold_write_spec_body_reads_no_section_but_the_upstream_specs() {
+        let tmp = tempdir().unwrap();
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(
+            outside.join("spec.md"),
+            "## Behavior\n\nSECRET-OUTSIDE-THE-REPO\n",
+        )
+        .unwrap();
+        let repo = tmp.path().join("repo");
+        fs::create_dir_all(repo.join("specs")).unwrap();
+        fs::write(
+            repo.join("specs/spec.md"),
+            "## Behavior\n\nspec-root behavior\n",
+        )
+        .unwrap();
+        for (declared, target) in [("", ""), ("folds-into: ../../outside\n", "../../outside")] {
+            let ctx = routed(
+                stage_fold(&repo, declared),
+                serde_json::json!({ "route": "body-edit", "section": "Behavior" }),
+            );
+            let value = fold_write_spec_body(&repo, &ctx);
+            assert_eq!(value["fold-target"], target, "{value}");
+            assert_eq!(value["target-content"], "", "{value}");
+            assert!(value.get("existing-content").is_none(), "{value}");
+            assert_eq!(value["section"], "Behavior");
+        }
     }
 
     /// The fields the walk's arguments supplied ride inline, the rest are

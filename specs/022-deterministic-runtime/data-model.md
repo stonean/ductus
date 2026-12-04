@@ -653,7 +653,7 @@ The marker names are `content-form` and `request-lists-file`, never `form` or `l
 | Extension point | Bodies | Lists moved past the bound |
 | --- | --- | --- |
 | `writeCode` | `plan-relevant-files[].content` | `constitution-excerpts`, `plan-relevant-files`, `write-boundary`, the tail |
-| `writeSpecBody` | `template-content`, `existing-content` (`existing-path` names the file the section is read from) | the tail |
+| `writeSpecBody` | `template-content`, `existing-content` (`existing-path` names the file the section is read from), and a fold's `target-content` (`target-path`) | the tail |
 | `performReview` | `scope-files[].content`, `rule-files[].content` (each `rule-files` entry names its `path` in this form) | `scope-files`, `rule-files`, `loaded-rule-files`, `passes-run`, `unexaminable`, the tail |
 | `assessSpecQuality` | `spec-content` | `loaded-rule-files` |
 | `askClarifyQuestion` | `spec-content` | none |
@@ -766,7 +766,7 @@ Every edit path must fall within the `write-boundary`; the runtime rejects out-o
 
 ### `writeSpecBody`
 
-Used by `/ductus:specify` and `/ductus:plan` at template-fill moments.
+Used by `/ductus:specify` and `/ductus:plan` at template-fill moments, and by `/ductus:fold`'s body-edit step (its step 6).
 
 Request payload:
 
@@ -779,7 +779,7 @@ Request payload:
 }
 ```
 
-`template-content` and `existing-content` are bounded (§Request bodies past the read size). In the path form `template-content` and `existing-content` are absent, `content-form` is `"path"`, `template-path` names the template the host reads, and `existing-path` the file, from the project root, whose `section` the host reads; `existing-path` appears only in that form and only for a section that was read, and a template that was not found stays `template-content: ""` with no path.
+`template-content`, `existing-content` and a fold's `target-content` are bounded (§Request bodies past the read size). In the path form those three are absent, `content-form` is `"path"`, `template-path` names the template the host reads, `existing-path` the file, from the project root, whose `section` the host reads, and `target-path` the upstream spec; `existing-path` appears only in that form and only for a section that was read, `target-path` only for an upstream spec that was read, and a template or upstream spec that was not read stays `""` with no path.
 
 Response payload:
 
@@ -794,10 +794,11 @@ When invoked from `/ductus:plan` to fill in plan sections, `template-path` point
 
 Field sourcing (extension-request-hygiene):
 
-- `template-path` / `template-content` — resolved from the running command (`/ductus:plan` → the plan template, `/ductus:specify` → the spec template), trying `{specs-root}/templates/<file>` (the installed adopter layout) then `framework/templates/spec/<file>` (the framework source layout). Both are empty strings when no template exists on disk.
-- `section` — the section heading named by the step prose ("Fill the `<name>` section …"); empty when the step fills a whole body rather than one section (`/ductus:specify`).
+- `template-path` / `template-content` — resolved from the running command (`/ductus:plan` → the plan template, `/ductus:specify` → the spec template), trying `{specs-root}/templates/<file>` (the installed adopter layout) then `framework/templates/spec/<file>` (the framework source layout). Both are empty strings when no template exists on disk, or for `/ductus:fold`, which fills none.
+- `section` — the section heading named by the step prose ("Fill the `<name>` section …"); empty when the step fills a whole body rather than one section (`/ductus:specify`). A fold's step names none: its `section` is the one step 4's `routeFold` answer named on the `body-edit` route, read from `llm:routeFold`, and empty on the `scenario` route or with no answer.
 - `feature-description` — the `feature-description` walker-context key, seeded by the host from the slash command's `$ARGUMENTS` (session file or `key=value` exec argument); empty when the host seeds none.
-- `existing-content` — the named section's current body from the file the running command owns (`/ductus:plan` reads `plan.md`, `/ductus:specify` reads `spec.md` — selected by command, never by fallback order); omitted when the file or section is absent or empty.
+- `existing-content` — the named section's current body from the file the running command owns (`/ductus:plan` reads `plan.md`, `/ductus:specify` reads `spec.md`, `/ductus:fold` the upstream spec's `spec.md` — selected by command, never by fallback order); omitted when the file or section is absent or empty, and on a fold whose spec names no upstream or one leaving the project.
+- `fold-target` / `target-content` — `/ductus:fold` alone, absent for every other command: the upstream feature the branch-scoped spec's own `folds-into` names, never a context key, and that spec's `spec.md`, whole, read contained as `routeFold`'s `target-content` is (`BE-INPUT-004`); `""` for a target the spec does not name or a file that was not read.
 
 ### `performReview`
 
