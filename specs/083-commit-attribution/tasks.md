@@ -51,8 +51,8 @@ Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code path
 
 Compares the tag rule's release build with the build of the parent of task 11's commit, the released rule's, each sha substituted from git when it runs; the emulation in `spec.md`'s Motivation gives the expected figures. Take each figure at a pushed commit (`.ductus/docs/agents/developing-ductus.md` §Measuring a run's cost), so this runs after task 17's push.
 
-- [ ] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
-- [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
+- [x] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
+- [x] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
 
 - **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
 
