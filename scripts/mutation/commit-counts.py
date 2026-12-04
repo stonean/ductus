@@ -28,8 +28,8 @@ MUTATIONS = [
     (
         'M1 a clean merge counts as unclaimed',
         'src/primitives/commit_attribution.rs',
-        'self.claimants.is_empty()\n            && self\n                .paths\n                .iter()\n                .any(|path| !self.planned.contains_key(path))',
-        'self.claimants.is_empty()',
+        'self.claimants.is_empty()\n            && self.tagged.is_none()\n            && self\n                .paths\n                .iter()\n                .any(|path| !self.planned.contains_key(path))',
+        'self.claimants.is_empty()\n            && self.tagged.is_none()',
         'compute_review_scope::tests::a_clean_merge_is_examined_and_never_unclaimed',
     ),
     (
@@ -154,22 +154,22 @@ MUTATIONS = [
     (
         "M21 a spec's share takes no path its plan gives",
         'src/primitives/commit_attribution.rs',
-        '                .partition(|path| planned.get(path) == Some(form)));',
+        '                .partition(|path| claims.gives_path(form, path, specs_root)));',
         '                .partition(|_: &String| false));',
         'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
     ),
     (
-        'M22 a commit gives a spec code only by claiming it',
+        'M22 a plan gives a spec no path of a commit no spec claims',
         'src/primitives/commit_attribution.rs',
-        '        self.is_claimed_by(form) || self.planned.values().any(|planned| planned == form)',
-        '        self.is_claimed_by(form)',
+        '            || self.tagged.as_ref() == Some(form)\n            || self.planned.values().any(|planned| planned == form)',
+        '            || self.tagged.as_ref() == Some(form)',
         'primitives::spec_ownership::tests::a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit',
     ),
     (
         'M23 a walk skips the diff of a commit naming no spec on disk',
         'src/primitives/commit_attribution.rs',
-        '        may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())',
-        '        may_claim.contains(form)',
+        '        if may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())\n        {',
+        '        if may_claim.contains(form) {',
         'primitives::spec_ownership::tests::a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit',
     ),
     (
@@ -210,8 +210,8 @@ MUTATIONS = [
     (
         'M30 may_give passes only a commit naming the spec',
         'src/primitives/commit_attribution.rs',
-        '        may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())',
-        '        may_claim.contains(form)',
+        '        if may_claim.contains(form)\n            || !may_claim\n                .iter()\n                .any(|claimant| self.directory_of(claimant).is_some())\n        {',
+        '        if may_claim.contains(form) {',
         'commit_attribution::tests::may_give_reads_a_commit_naming_no_spec_on_disk',
     ),
     (
@@ -231,7 +231,7 @@ MUTATIONS = [
     (
         'M33 the done spec walk skips the diff of a commit naming no spec on disk',
         'src/primitives/check_unreviewed_code.rs',
-        '                && !self\n                    .attributor\n                    .may_give(&memo.may_claim(self.attributor, &commit)?, &spec.form)\n',
+        '                && !self.attributor.may_give(\n                    &commit,\n                    &memo.may_claim(self.attributor, &commit)?,\n                    &spec.form,\n                )?\n',
         '                && !memo\n                    .may_claim(self.attributor, &commit)?\n                    .contains(&spec.form)\n',
         'check_unreviewed_code::tests::a_path_a_plan_gave_a_spec_done_since_is_reported_under_it',
     ),

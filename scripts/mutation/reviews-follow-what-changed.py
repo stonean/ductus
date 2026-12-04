@@ -199,8 +199,8 @@ MUTATIONS = [
     (
         "M31 a walked commit's malformed configuration still exempts installer paths",
         'src/primitives/code_rule.rs',
-        '        Self::strict(text, file, repo).unwrap_or_else(|_| Self::exempting_nothing())',
-        '        Self::strict(text, file, repo).unwrap_or_else(|_| Self::strict(None, file, repo).unwrap())',
+        '        Self::read(text, file, repo).map_or_else(|_| Self::exempting_nothing(), |(rule, _)| rule)',
+        '        Self::read(text, file, repo).map_or_else(|_| Self::strict(None, file, repo).unwrap(), |(rule, _)| rule)',
         'code_rule::tests::a_malformed_configuration_halts_strictly_and_exempts_nothing_leniently',
     ),
     (

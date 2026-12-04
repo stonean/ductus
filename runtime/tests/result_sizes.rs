@@ -702,7 +702,7 @@ fn write_exempt(root: &Path) {
         }
         if file == "subject.rs" {
             // A box checked in the subject's `tasks.md` makes the commit the
-            // subject's, as its message does not (spec 083, AC20).
+            // subject's whatever its message names (spec 083, AC20).
             let tasks = root.join(format!("specs/{SUBJECT}/tasks.md"));
             let held = std::fs::read_to_string(&tasks).unwrap();
             std::fs::write(&tasks, format!("{held}- [x] generated code\n")).unwrap();

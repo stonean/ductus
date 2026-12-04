@@ -1,5 +1,5 @@
 ---
-next-task: 22
+next-task: 23
 ---
 
 # 083 — Commit attribution Tasks
@@ -12,29 +12,29 @@ The rename moved this directory's first commit to the rename's own, `sweep(083):
 
 Tasks 19, 20 and 21 land as one commit carrying all three tasks' ticks: task 19's reader has no caller until task 20, and `cargo clippy --all-targets -- -D warnings` refuses dead code, while one landing takes about 8 minutes (`.ductus/docs/agents/developing-ductus.md` §Landing a runtime change).
 
-- [ ] `runtime/src/primitives/commit_tag.rs`: `Template::parse`, refusing the three malformed forms with the setting, the value, the file and the accepted form, the default `{kind}({spec}){message}`, and `Template::tag`, per the plan's "Reading the tag"
-- [ ] `commit-tag` in `RuleReview` and among `runtime/src/schema/config_keys.rs`'s `[review]` keys, validated by `CodeRule::strict` and `Attributor::new` and not by `Attributor::at_tree`, and read leniently for each walked commit by `Attributor`'s memo keyed by configuration blob id, with `code_rule::config_in` shared
-- [ ] AC24's cases and AC25's fixture (a template set after a commit leaves it read by the default; a malformed one halts at the tree a primitive ends at and reads no tag in a walked commit's, a `--since` walk included), each proven to fail without its rule (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
-- [ ] AC29: `docs/configuration.md`'s `## [review]`, `framework/bootstrap/ductus.md` §Project Configuration and `framework/commands/review.md`'s Inputs name `commit-tag`, `runtime/tests/config_unknown_keys.rs` reads it as known, the registry tests fail when either document omits it, and a new test in `runtime/src/schema/config_keys.rs` fails when `framework/commands/review.md`'s Inputs omits a `[review]` key the registry holds (the agent's recommendation, adopted by the operator, 2026-12-04); the bootstrap edit's Layout-derived rows of `framework/bootstrap/ductus.md` §Derived values are walked and a scratch-adopter run made per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push
+- [x] `runtime/src/primitives/commit_tag.rs`: `Template::parse`, refusing the three malformed forms with the setting, the value, the file and the accepted form, the default `{kind}({spec}){message}`, and `Template::tag`, per the plan's "Reading the tag"
+- [x] `commit-tag` in `RuleReview` and among `runtime/src/schema/config_keys.rs`'s `[review]` keys, validated by `CodeRule::strict` and `Attributor::new` and not by `Attributor::at_tree`, and read leniently for each walked commit by `Attributor`'s memo keyed by configuration blob id, with `code_rule::config_in` shared
+- [x] AC24's cases and AC25's fixture (a template set after a commit leaves it read by the default; a malformed one halts at the tree a primitive ends at and reads no tag in a walked commit's, a `--since` walk included), each proven to fail without its rule (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
+- [x] AC29: `docs/configuration.md`'s `## [review]`, `framework/bootstrap/ductus.md` §Project Configuration and `framework/commands/review.md`'s Inputs name `commit-tag`, `runtime/tests/config_unknown_keys.rs` reads it as known, the registry tests fail when either document omits it, and a new test in `runtime/src/schema/config_keys.rs` fails when `framework/commands/review.md`'s Inputs omits a `[review]` key the registry holds (the agent's recommendation, adopted by the operator, 2026-12-04); the bootstrap edit's Layout-derived rows of `framework/bootstrap/ductus.md` §Derived values are walked and a scratch-adopter run made per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push
 
 - **Done when**: AC24, AC25 and AC29's tests pass and fail without their rules, landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change with every new mutant killed, and the scratch adopter's run is reported in the commit.
 
 ## 20. The tag breaks the tree's ties (AC26, AC27)
 
-- [ ] `CommitClaims::tagged`, set by `Attributor::claims` only for a commit with two or more claimants that checks no box, or with no claimant, a merge's own paths included where a plan may give them; `SpecShare::split`, `gives_to`, `is_unclaimed` and `project_share` read it; `may_give` takes the commit and admits the spec its tag names when the commit's tree holds it, `may_claim` and `belongs_to` staying directory tests, per the plan's "A commit several directories claim and none marks" and "A plan, then a tag, gives a path of a commit no directory claims"
-- [ ] Rewrite each test the tag flips to assert it, keeping each test a tree decides as it is: in `runtime/src/primitives/commit_attribution.rs` `a_message_naming_a_spec_claims_nothing`, `a_branch_scoped_spec_claims_by_directory_and_not_by_a_message`, `may_claim_names_every_claimant_without_a_diff`, the `fix(034)` arms of `a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec` and `a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing`; in `compute_review_scope.rs` `a_message_naming_a_spec_gives_it_no_path_its_plan_does_not_list` and the `feat(002)` arm of `a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects`; in `check_unreviewed_code.rs` the `fix(002)` arm of `a_path_an_open_specs_plan_alone_lists_is_not_unclaimed`, the `feat(001)` arm of `a_later_plan_edit_moves_no_path_of_an_earlier_commit` and `a_commit_naming_a_folded_staging_spec_but_not_its_directory_is_the_projects_to_review`; in `spec_ownership.rs` `a_file_a_commit_attributed_to_the_spec_changed_belongs`; and whatever else the whole `cargo test --no-fail-fast` shows the tag moves, each named in the commit
-- [ ] AC26's and AC27's fixtures, each proven to fail without its rule, with mutants in `scripts/mutation/scope-attribution.py` and `scripts/mutation/unreviewed-code-084.py` taking the subject reader's place (`may_give` admitting the tag's spec, a tag read over a checked box, a single directory or a single open plan, a tag read from the working tree's template), new ids only
-- [ ] `runtime/tests/fix_rounds.rs`'s `a_fix_committed_mid_round_naming_the_spec_leaves_its_round_for_the_projects` becomes a fix tagged to the spec staying in its round, with mutant M394 re-anchored
-- [ ] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` state the tag's two ties, and `runtime/tests/mcp.rs` pins it, its list of retired phrases dropped
-- [ ] Each comment under `runtime/` the plan's "The sweep" names, reworded to the tag rule
-- [ ] `runtime/CHANGELOG.md` Unreleased: tasks 11 to 13's entries become one change against 0.67.1, breaking within 0.x, with the key additive
+- [x] `CommitClaims::tagged`, set by `Attributor::claims` only for a commit with two or more claimants that checks no box, or with no claimant, a merge's own paths included where a plan may give them; `SpecShare::split`, `gives_to`, `is_unclaimed` and `project_share` read it; `may_give` takes the commit and admits the spec its tag names when the commit's tree holds it, `may_claim` and `belongs_to` staying directory tests, per the plan's "A commit several directories claim and none marks" and "A plan, then a tag, gives a path of a commit no directory claims"
+- [x] Rewrite each test the tag flips to assert it, keeping each test a tree decides as it is: in `runtime/src/primitives/commit_attribution.rs` `a_message_naming_a_spec_claims_nothing`, `a_branch_scoped_spec_claims_by_directory_and_not_by_a_message`, `may_claim_names_every_claimant_without_a_diff`, the `fix(034)` arms of `a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec` and `a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing`; in `compute_review_scope.rs` `a_message_naming_a_spec_gives_it_no_path_its_plan_does_not_list` and the `feat(002)` arm of `a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects`; in `check_unreviewed_code.rs` the `fix(002)` arm of `a_path_an_open_specs_plan_alone_lists_is_not_unclaimed`, the `feat(001)` arm of `a_later_plan_edit_moves_no_path_of_an_earlier_commit` and `a_commit_naming_a_folded_staging_spec_but_not_its_directory_is_the_projects_to_review`; in `spec_ownership.rs` `a_file_a_commit_attributed_to_the_spec_changed_belongs`; and whatever else the whole `cargo test --no-fail-fast` shows the tag moves, each named in the commit
+- [x] AC26's and AC27's fixtures, each proven to fail without its rule, with mutants in `scripts/mutation/scope-attribution.py` and `scripts/mutation/unreviewed-code-084.py` taking the subject reader's place (`may_give` admitting the tag's spec, a tag read over a checked box, a single directory or a single open plan, a tag read from the working tree's template), new ids only
+- [x] `runtime/tests/fix_rounds.rs`'s `a_fix_committed_mid_round_naming_the_spec_leaves_its_round_for_the_projects` becomes a fix tagged to the spec staying in its round, with mutant M394 re-anchored
+- [x] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` state the tag's two ties, and `runtime/tests/mcp.rs` pins it, its list of retired phrases dropped
+- [x] Each comment under `runtime/` the plan's "The sweep" names, reworded to the tag rule
+- [x] `runtime/CHANGELOG.md` Unreleased: tasks 11 to 13's entries become one change against 0.67.1, breaking within 0.x, with the key additive
 
 - **Done when**: AC26 and AC27's fixtures pass and fail without their rules, the whole `cargo test --no-fail-fast` passes, every new or re-anchored mutant is killed and `run.py --check` passes on every list, and the descriptions and the CLI report state the tag.
 
 ## 21. A fold brings the paths a tag gave its staging spec (AC28)
 
-- [ ] `FoldTest::brought` reads the share a commit's own tree gives the staging spec through `tagged`, beside `planned`
-- [ ] AC28's fixture, with a project review between the tagged commit and the fold, proven to fail without the rule, with a mutant in `scripts/mutation/scope-attribution.py`
+- [x] `FoldTest::brought` reads the share a commit's own tree gives the staging spec through `tagged`, beside `planned`
+- [x] AC28's fixture, with a project review between the tagged commit and the fold, proven to fail without the rule, with a mutant in `scripts/mutation/scope-attribution.py`
 
 - **Done when**: AC28's fixture passes and fails without its rule, and `COMPUTE_REVIEW_SCOPE` says a fold brings a tag's paths.
 
@@ -79,5 +79,11 @@ The session working 079 agreed, 2026-12-04, that this sweep's 079 passages (AC6,
 ## 18. Disposition out-of-spec finding: 081's mutant M62 survives at `origin/main`
 
 - [ ] `scripts/mutation/reviews-follow-what-changed.py` — M62, "neither noting nor a join keeps a path to one entry" (`runtime/src/primitives/code_rule.rs`), survives at `f7d736ec7` before any 083 change (`run.py` in a worktree of `origin/main`, 2026-12-03), so its two `a_path_two_trees_exempt_under_different_entries_is_counted_once` tests do not fail without the behaviour it removes (`QUAL-TEST-001`)
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 22. Disposition out-of-spec finding: `derive-boundary` loses a renamed spec's history
+
+- [ ] `runtime/src/primitives/derive_boundary.rs` — the boundary starts at `first_commit_for_prefix` of the directory's current name, so after 083's rename in `84cc33749` it holds only `specs/063-oversized-artifacts-warn-with-a-fix/**`, `specs/083-commit-attribution/**` and `specs/084-reopen-for-owed-code-review-every-code-change/**`, none of the `runtime/`, `docs/` or `framework/` zones tasks 11 to 13 changed under the old slug, where `check-stuck` and `compute-review-scope` find a spec through history by its number (found by `/ductus:implement`'s setup, 2026-12-04)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

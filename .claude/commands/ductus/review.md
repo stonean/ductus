@@ -85,6 +85,12 @@ Report an unrecognized `--flag` and stop. Never absorb it into the feature ident
   - `[review] unreviewed-push` (`"block"` or `"warn"`, default `"block"`):
     read by `check-unreviewed-code` before anything else, so any other value
     halts a project review at step 1, naming the key and the file.
+  - `[review] commit-tag` (string, default `"{kind}({spec}){message}"`): the
+    template locating the spec a commit's subject names, read by
+    `compute-review-scope` and `check-unreviewed-code` to break only the ties a
+    commit's directories, checked box and plans leave (spec 083); a template
+    with no `{spec}`, two, or a brace left open halts the scope, naming the
+    key and the file.
   - `[artifacts] read-size-bytes` (integer, default 50,000): the size past
     which a step's result moves its lists to the file `lists-file` names, as
     each primitive's description states. A malformed value halts the call

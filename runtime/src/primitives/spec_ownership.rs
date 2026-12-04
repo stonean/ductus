@@ -9,7 +9,8 @@
 //! One walk of `HEAD`'s history answers for any number of specs. A commit is
 //! diffed only when [`Attributor::may_give`] passes it for a spec asked about:
 //! [`Attributor::may_claim`] names the spec, or names no spec on disk, as a commit
-//! with no claimant, which may give a path by a plan (spec 083, AC17), does.
+//! with no claimant, which may give a path by a plan (spec 083, AC17), does, or the
+//! commit's tag names the spec (AC26 and AC27).
 //! `may_claim` names every spec [`Attributor::claims`] would, without a diff, so a
 //! walk over one spec gives it what a walk over every spec does. [`Attributor::belongs_to`]
 //! would not: it compares the spec directory's tree id, which a commit that only
@@ -379,10 +380,11 @@ fn walk(
     for &oid in commits.as_slice() {
         let commit = repository.find_commit(oid)?;
         let may = attributor.may_claim(&commit)?;
-        if !asked
-            .iter()
-            .any(|(_, form, _)| attributor.may_give(&may, form))
-        {
+        let mut gives = false;
+        for (_, form, _) in asked {
+            gives = gives || attributor.may_give(&commit, &may, form)?;
+        }
+        if !gives {
             continue;
         }
         let claims = attributor.claims(&commit)?;
@@ -498,9 +500,10 @@ mod tests {
         assert!(owned.changed().is_empty());
     }
 
-    /// A file a commit attributed to the spec changed belongs, and only by the
-    /// commit touching the spec's directory: a subject naming the spec on a commit
-    /// that touches none of its files gives it nothing (spec 083, AC20).
+    /// A file a commit attributed to the spec changed belongs: by the commit
+    /// touching the spec's directory, or by a commit touching no spec directory
+    /// whose tag names the spec, for a path no plan alone lists (spec 083, AC27); a
+    /// commit tagged another spec, or carrying no tag, gives it nothing.
     #[test]
     fn a_file_a_commit_attributed_to_the_spec_changed_belongs() {
         let tmp = tempfile::tempdir().unwrap();
@@ -518,6 +521,18 @@ mod tests {
             "src/message_only.rs",
             "fix(012): names the spec only",
         );
+        change(
+            tmp.path(),
+            &repository,
+            "src/another.rs",
+            "fix(034): names another spec",
+        );
+        change(
+            tmp.path(),
+            &repository,
+            "src/untagged.rs",
+            "chore: names none",
+        );
         write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
         change(
             tmp.path(),
@@ -530,10 +545,12 @@ mod tests {
         assert!(owned.belongs("src/touched.rs"), "{:?}", owned.changed());
         assert!(owned.belongs("specs/012-a/notes.md"));
         assert!(
-            !owned.belongs("src/message_only.rs"),
-            "a subject names no spec: {:?}",
+            owned.belongs("src/message_only.rs"),
+            "its tag names the spec: {:?}",
             owned.changed()
         );
+        assert!(!owned.belongs("src/another.rs"), "{:?}", owned.changed());
+        assert!(!owned.belongs("src/untagged.rs"), "{:?}", owned.changed());
     }
 
     /// A file only an unclaimed commit changed does not belong, nor one only
@@ -552,7 +569,7 @@ mod tests {
         assert!(!owned.belongs("src/tidy.rs"), "an unclaimed commit's");
         assert!(
             !owned.belongs("src/other.rs"),
-            "a commit whose subject names 034 and touches no spec directory"
+            "a commit tagged 034 touching no spec directory, 034's"
         );
         assert!(!owned.belongs("src/theirs.rs"), "034's plan's share");
         assert!(

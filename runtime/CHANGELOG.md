@@ -5,14 +5,15 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 ## [Unreleased]
 
 Breaking within major version zero by `BE-COMPAT-001`: commit attribution
-reads no commit message (spec 083), so for the same history an open spec's
+reads a commit's tree first and its message only for a tag that breaks the
+ties the tree leaves (spec 083), so for the same history an open spec's
 `scope`, `excluded`, `review-owed` and `commits-unclaimed`, and
 `check-unreviewed-code`'s report, change, though no field is added, removed
 or retyped. Otherwise additive: three result fields on each of two
-primitives, three optional fields on `writeSpecBody`'s request, one
-configuration key, and one error that only a project writing that key can
-meet. Narrowing what is code is a behavior change, which a pre-1.0 release
-carries as a minor bump.
+primitives, three optional fields on `writeSpecBody`'s request, two
+configuration keys, and two errors that only a project writing one of those
+keys can meet. Narrowing what is code is a behavior change, which a pre-1.0
+release carries as a minor bump.
 
 ### Added
 
@@ -43,30 +44,52 @@ carries as a minor bump.
   `check-unreviewed-code` runs at, the working tree for
   `compute-review-scope`), halts it with `InvalidExemptPath`, naming the
   entry and the file.
+- **`[review] commit-tag` (spec 083, AC24, AC25 and AC29).** A template of a
+  commit's subject: literal text matches itself, `{spec}` appears once, and
+  each other `{name}` is a label matching one word, the last one the rest of
+  the subject, so `"{work item id} - {spec}: {message}"` tags
+  `123 - 022: x` with 022. Absent, it is `{kind}({spec}){message}`. Each
+  commit is read with the template its own tree holds. A value that is not a
+  string, or a template with no `{spec}`, more than one, or a `{` with no
+  `}` after it, in the configuration a primitive ends at halts it with
+  `InvalidCommitTag`, naming the setting, the value and the file; in a
+  walked commit's tree it reads no tag.
 
 ### Changed
 
-- **Attribution reads no commit message, and a `done` spec a commit only
-  swept keeps its directory (spec 083, AC20 and AC21).** A commit belongs
-  to each spec whose directory it touches, whoever made it and whatever its
-  message says: a subject's leading `kind(scope)`, `fix(022): x` among them,
-  names no spec. Of a commit several specs' directories claim, each spec in
-  whose `tasks.md` it checks a box, a `- [ ]` line becoming `- [x]`, takes
-  every path outside the other claimants' directories, and each other
-  claimant only its own directory's paths (AC20). A commit checking none
-  gives a claimant `done` in its parent, a commit only swept, only its own
-  directory's paths while a claimant below `done` shares the commit, a spec
-  the commit creates or whose status cannot be read being below `done`, and
-  each claimant below `done` the paths its plan lists, as the commit's own
-  tree holds it, and every path no such plan lists outside the other
-  claimants' directories (AC21); with every claimant `done` the division by
-  plans stands. A commit touching no spec directory is attributed by
-  the plans alone (AC17), else left to the project record's review (spec
-  084), so code a message alone gave a spec now goes to the spec whose plan
-  lists it or to the project record, whenever the commit was made.
-  `compute-review-scope`, `check-unreviewed-code`, a fix round's re-read,
-  `diff-cross-spec` and a first review's ownership all read the one rule,
-  and `check-unreviewed-code`'s report of code no spec claims states it.
+- **A commit's tree attributes it first, its tag breaks only the ties the
+  tree leaves, and a `done` spec a commit only swept keeps its directory
+  (spec 083, AC20, AC21 and AC24 to AC28).** 0.67.1 read the spec a
+  subject's leading `kind(scope)` named before the tree. Now a commit
+  belongs to each spec whose directory it touches, whoever made it and
+  whatever its message says. Of a commit several specs' directories claim,
+  each spec in whose `tasks.md` it checks a box, a `- [ ]` line becoming
+  `- [x]`, takes every path outside the other claimants' directories, and
+  each other claimant only its own directory's paths (AC20). A commit
+  checking none gives the spec its tag names every path outside each other
+  claimant's directory, whether or not its own directory claims the commit
+  and whatever its status (AC26); with no tag, a claimant `done` in its
+  parent, a commit only swept, takes only its own directory's paths while a
+  claimant below `done` shares the commit, a spec the commit creates or
+  whose status cannot be read being below `done`, and each claimant below
+  `done` the paths its plan lists, as the commit's own tree holds it, and
+  every path no such plan lists outside the other claimants' directories
+  (AC21); with every claimant `done` the division by plans stands. A commit
+  touching no spec directory gives each path one open plan alone lists to
+  that plan's spec (AC17), each other path to the spec its tag names,
+  whatever its status (AC27), and with no tag leaves it to the project
+  record's review (spec 084). The tag is the spec the first comma-separated
+  piece of the text `{spec}` matches in a commit's summary names, by the
+  `[review] commit-tag` template the commit's own tree holds,
+  `{kind}({spec}){message}` when absent, which reads what 0.67.1 read first,
+  and none when that tree holds no directory of the spec (AC24 and AC25). A
+  fold below `done` brings its upstream the paths a tag naming the staging
+  spec gave it (AC28). So code a subject gave a spec its tree decides
+  otherwise now goes by its directory, box or plan, whenever the commit was
+  made. `compute-review-scope`, `check-unreviewed-code`, a fix round's
+  re-read, `diff-cross-spec` and a first review's ownership all read the one
+  rule, and `check-unreviewed-code`'s report of code no spec claims states
+  it.
 - **Each commit is judged by its own tree's configuration (spec 081).**
   `[host] project`, `[pinned] files` and the exempt entries are read from each
   walked commit's own tree, and from the working tree for an uncommitted path,

@@ -92,9 +92,16 @@ const SECTIONS: &[Section] = &[
     // `unreviewed-push`: `check-unreviewed-code` (spec 084).
     // `exempt-paths`: `compute-review-scope` and `check-unreviewed-code`
     // (spec 081, AC16).
+    // `commit-tag`: `CodeRule` and `commit_attribution`, read from each commit's
+    // own tree (spec 083, AC24 and AC25).
     Section {
         name: "review",
-        keys: &["tech-stack-verified", "re-reads-off", "unreviewed-push"],
+        keys: &[
+            "tech-stack-verified",
+            "re-reads-off",
+            "unreviewed-push",
+            "commit-tag",
+        ],
         entries: false,
         tables: &[
             ("disabled-rule-files", &["file", "reason"]),
@@ -450,6 +457,7 @@ mod tests {
              [pinned]\nfiles = []\n[migrations]\nlast_applied = \"x\"\n\
              [artifacts]\nread-size-bytes = 1\n\
              [review]\ntech-stack-verified = true\nre-reads-off = \"r\"\nunreviewed-push = \"warn\"\n\
+             commit-tag = \"{kind}({spec}){message}\"\n\
              [[review.disabled-rule-files]]\nfile = \"a.md\"\nreason = \"r\"\n\
              [runtime]\npath = \"bin\"\n\
              [constitutions.acme]\nrepo = \"https://x/y\"\npath = \"../g\"\ndescription = \"d\"\n\
@@ -831,6 +839,49 @@ mod tests {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/configuration.md"),
         )
         .unwrap()
+    }
+
+    /// The `[review]` keys of the registry that `/{project}:review`'s Inputs, the
+    /// `## Inputs` section of `command`, does not name as `` `[review] {key}` ``.
+    fn review_inputs_missing(command: &str) -> Vec<String> {
+        let inputs = command
+            .split("\n## Inputs\n")
+            .nth(1)
+            .and_then(|rest| rest.split("\n## ").next())
+            .unwrap_or_default();
+        let review = SECTIONS
+            .iter()
+            .find(|section| section.name == "review")
+            .expect("the registry owns [review]");
+        review
+            .keys
+            .iter()
+            .filter(|key| !inputs.contains(&format!("`[review] {key}`")))
+            .map(|key| (*key).to_owned())
+            .collect()
+    }
+
+    /// `framework/commands/review.md`'s Inputs names every `[review]` key the
+    /// registry holds, so the command's own account of what it reads cannot
+    /// lose one (spec 083, AC29); dropping a key's bullet is reported.
+    #[test]
+    fn the_review_commands_inputs_name_every_review_key() {
+        let command = std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/review.md"),
+        )
+        .unwrap();
+        assert_eq!(review_inputs_missing(&command), [] as [String; 0]);
+        let without = command.replace("`[review] commit-tag`", "`[review] gone`");
+        assert_eq!(review_inputs_missing(&without), ["commit-tag"]);
+        assert_eq!(
+            review_inputs_missing("# Review\n"),
+            [
+                "tech-stack-verified",
+                "re-reads-off",
+                "unreviewed-push",
+                "commit-tag"
+            ]
+        );
     }
 
     /// `docs/configuration.md` documents every section and key the registry

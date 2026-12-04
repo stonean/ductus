@@ -23,6 +23,7 @@ use git2::{Oid, Tree};
 use regex::Regex;
 use serde::Deserialize;
 
+use super::commit_tag;
 use super::compute_review_scope::checked_entry_pattern;
 use super::discover_rule_files::{reasoned_entry, rendered};
 use super::installed_paths::is_installer_written;
@@ -161,6 +162,10 @@ struct RulePinned {
 struct RuleReview {
     #[serde(default, rename = "exempt-paths")]
     exempt_paths: Vec<toml::Value>,
+    /// `[review] commit-tag`, checked where the configuration a primitive ends at
+    /// is read (spec 083, AC25); `commit_attribution` reads each walked commit's.
+    #[serde(default, rename = "commit-tag")]
+    commit_tag: Option<toml::Value>,
 }
 
 impl CodeRule {
@@ -172,9 +177,25 @@ impl CodeRule {
     /// # Errors
     ///
     /// [`PrimitiveError::Toml`] naming `file` when `text` does not parse into
-    /// the keys a rule reads, and [`PrimitiveError::InvalidExemptPath`] for a
-    /// malformed entry.
+    /// the keys a rule reads, [`PrimitiveError::InvalidExemptPath`] for a
+    /// malformed entry, and [`PrimitiveError::InvalidCommitTag`] for a malformed
+    /// `[review] commit-tag` (spec 083, AC25).
     pub(crate) fn strict(text: Option<&str>, file: &Path, repo: &Path) -> Result<Self> {
+        let (rule, tag) = Self::read(text, file, repo)?;
+        commit_tag::strict(tag.as_ref(), file)?;
+        Ok(rule)
+    }
+
+    /// As [`Self::strict`], for a walked commit: a configuration that does not
+    /// parse, or holds a malformed entry, exempts nothing. Its `[review]
+    /// commit-tag` is no part of what is code, so a malformed one exempts as
+    /// before; `commit_attribution` reads it apart.
+    pub(crate) fn lenient(text: Option<&str>, file: &Path, repo: &Path) -> Self {
+        Self::read(text, file, repo).map_or_else(|_| Self::exempting_nothing(), |(rule, _)| rule)
+    }
+
+    /// The rule `text` states, with its `[review] commit-tag` value unchecked.
+    fn read(text: Option<&str>, file: &Path, repo: &Path) -> Result<(Self, Option<toml::Value>)> {
         let config: RuleConfig = match text {
             None => RuleConfig::default(),
             Some(text) => toml::from_str(text).map_err(|source| PrimitiveError::Toml {
@@ -186,16 +207,13 @@ impl CodeRule {
             .host
             .project
             .unwrap_or_else(|| host::default_project(repo));
-        Ok(Self {
-            exempt: exempt_entries(&config.review.exempt_paths, file)?,
-            installer: Some((project, config.pinned.files)),
-        })
-    }
-
-    /// As [`Self::strict`], for a walked commit: a configuration that does not
-    /// parse, or holds a malformed entry, exempts nothing.
-    pub(crate) fn lenient(text: Option<&str>, file: &Path, repo: &Path) -> Self {
-        Self::strict(text, file, repo).unwrap_or_else(|_| Self::exempting_nothing())
+        Ok((
+            Self {
+                exempt: exempt_entries(&config.review.exempt_paths, file)?,
+                installer: Some((project, config.pinned.files)),
+            },
+            config.review.commit_tag,
+        ))
     }
 
     /// The rule under which every path outside the artifacts is code.
@@ -426,7 +444,10 @@ impl LeftOut {
 ///
 /// [`PrimitiveError::Git`] when the lookup fails for any reason other than an
 /// absent entry.
-fn config_in(project: &ProjectRepository, tree: &Tree<'_>) -> Result<Option<(&'static str, Oid)>> {
+pub(crate) fn config_in(
+    project: &ProjectRepository,
+    tree: &Tree<'_>,
+) -> Result<Option<(&'static str, Oid)>> {
     for name in CONFIG_CHAIN {
         match tree.get_path(Path::new(&project.to_git(name))) {
             Ok(entry) if entry.kind() == Some(git2::ObjectType::Blob) => {

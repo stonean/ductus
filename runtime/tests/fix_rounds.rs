@@ -364,56 +364,68 @@ fn another_specs_commit_between_rounds_leaves_the_round() {
     assert_eq!(checked.verdict, PrescriptionVerdict::Matched, "{checked:?}");
 }
 
-/// Spec 083's limitation: a review's fix committed mid-round under a message naming
-/// the spec, touching no spec directory and listed by no plan, is no spec's, since no
-/// message attributes a commit (AC20). So it leaves the spec's round, which keeps a
-/// commit no spec claims only for a path the spec's plan lists, and the project
-/// record's round holds it, so no path goes unread.
+/// A review's fix committed mid-round, touching no spec directory and listed by no
+/// plan, stays in the spec's round when its tag names the spec, and the project
+/// record's round leaves it out (spec 083, AC27); untagged, it is no spec's, so it
+/// leaves the spec's round, which keeps a commit no spec claims only for a path the
+/// spec's plan lists or its tag gives, and the project record's round holds it, so
+/// no path goes unread either way.
 #[test]
-fn a_fix_committed_mid_round_naming_the_spec_leaves_its_round_for_the_projects() {
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path();
-    let repository = fixture(dir);
-    commit(&repository, "chore: the tree the reviews start from");
-    let start_of = |feature: Option<&str>| {
-        start_fix_rounds::run(
-            &StartFixRoundsArgs {
-                feature: feature.map(str::to_string),
+fn a_fix_committed_mid_round_tagged_the_spec_stays_in_its_round() {
+    for (subject, tagged) in [
+        ("fix(001): the review's fix, committed mid-round", true),
+        ("fix: the review's fix, committed mid-round", false),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let repository = fixture(dir);
+        commit(&repository, "chore: the tree the reviews start from");
+        let start_of = |feature: Option<&str>| {
+            start_fix_rounds::run(
+                &StartFixRoundsArgs {
+                    feature: feature.map(str::to_string),
+                },
+                dir,
+            )
+            .unwrap()
+            .base
+        };
+        let feature_start = start_of(Some(FEATURE));
+        let project_start = start_of(None);
+
+        write(&dir.join("src/a.rs"), "fn a() -> u8 { 11 }\n");
+        commit(&repository, subject);
+
+        let (spec_reads, project_reads): (&[&str], &[&str]) = if tagged {
+            (&["src/a.rs"], &[])
+        } else {
+            (&[], &["src/a.rs"])
+        };
+        let round = brief(dir, &feature_start);
+        assert_eq!(
+            round.paths.as_deref().unwrap(),
+            spec_reads,
+            "{subject}: {round:?}"
+        );
+        assert_eq!(
+            round.excluded.as_deref().unwrap(),
+            project_reads,
+            "{subject}"
+        );
+        let project = brief_re_read::run(
+            &BriefReReadArgs {
+                feature: None,
+                base: project_start,
             },
             dir,
         )
-        .unwrap()
-        .base
-    };
-    let feature_start = start_of(Some(FEATURE));
-    let project_start = start_of(None);
-
-    write(&dir.join("src/a.rs"), "fn a() -> u8 { 11 }\n");
-    commit(
-        &repository,
-        "fix(001): the review's fix, committed mid-round",
-    );
-
-    let round = brief(dir, &feature_start);
-    assert_eq!(
-        round.paths.as_deref().unwrap(),
-        [] as [&str; 0],
-        "{round:?}"
-    );
-    assert_eq!(round.excluded.as_deref().unwrap(), ["src/a.rs"]);
-    let project = brief_re_read::run(
-        &BriefReReadArgs {
-            feature: None,
-            base: project_start,
-        },
-        dir,
-    )
-    .unwrap();
-    assert_eq!(
-        project.paths.as_deref().unwrap(),
-        ["src/a.rs"],
-        "{project:?}"
-    );
+        .unwrap();
+        assert_eq!(
+            project.paths.as_deref().unwrap(),
+            project_reads,
+            "{subject}: {project:?}"
+        );
+    }
 }
 
 /// Spec 079, AC14: a review's first write leaves the mark and its last clears it, and

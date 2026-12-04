@@ -530,7 +530,7 @@ mod tests {
 
     /// A commit touching this spec's directory stays in the round, as does one touching
     /// both directories that checks a box in this spec's `tasks.md` alone (spec 083, AC20):
-    /// the subject names nothing.
+    /// the box decides, whatever the subject's tag names.
     #[test]
     fn a_commit_this_spec_claims_stays_in_the_round() {
         let tmp = fixture_with_a_sibling();

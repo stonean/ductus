@@ -37,6 +37,7 @@ pub mod check_unfolded_specs;
 pub mod check_unreviewed_code;
 pub mod code_rule;
 pub(crate) mod commit_attribution;
+pub(crate) mod commit_tag;
 pub mod compute_review_scope;
 pub mod create_feature;
 pub mod create_plan_artifacts;
@@ -740,6 +741,28 @@ pub enum PrimitiveError {
         setting: String,
         /// The value as TOML renders it, flattened to one line.
         value: String,
+    },
+    /// `[review] commit-tag` is present in the configuration a primitive ends at
+    /// and is not a string, or is a template with no `{spec}`, more than one, or
+    /// a `{` no `}` follows (spec 083, AC25).
+    ///
+    /// Raised rather than read as no tag, because a present value that does not
+    /// parse must halt the command instead of letting the default stand in for
+    /// what the project set (`CFG-ENV-008`). A walked commit's template is read
+    /// leniently instead, so one committed once never halts a later walk. The
+    /// value is flattened to one line, for the reason [`Self::InvalidReadSize`]
+    /// gives (`BE-INPUT-011`).
+    #[error(
+        "invalid `[review] commit-tag` in {path}: {value} — {reason}; the template is literal text and `{{name}}` placeholders, `{{spec}}` once, as the default `{{kind}}({{spec}}){{message}}` is; remove the key to use that default",
+        path = .path.display()
+    )]
+    InvalidCommitTag {
+        /// Path of the config file carrying the value.
+        path: PathBuf,
+        /// The value as TOML renders it, flattened to one line.
+        value: String,
+        /// Why the template was refused.
+        reason: String,
     },
     /// `[paths] specs-root` holds a value [`crate::schema::paths::validate_specs_root`]
     /// rejects, so every primitive that resolves the spec root halts rather

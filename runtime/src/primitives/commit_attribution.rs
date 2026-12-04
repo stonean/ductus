@@ -1,18 +1,21 @@
 //! Whose change a commit is: the one answer the review window and scope, a fix
 //! round's paths and `diff-cross-spec` share (spec 079, AC6).
 //!
-//! A commit belongs to each spec whose directory it touches, and its message
-//! attributes nothing (spec 083, AC20). Of a commit several specs' directories
-//! claim, each spec in whose `tasks.md` it checks a box,
-//! [`CommitClaims::marked`], takes its code. With none checked, a claimant `done`
-//! in the commit's parent, [`CommitClaims::done_before`], takes only its own
-//! directory while one below `done` shares the commit, and each claimant below
-//! `done` takes its own plan's paths and the unplanned ones (AC21); when every
-//! claimant was `done`, each takes its own plan's paths and the unplanned ones. A
-//! commit no directory claims gives each path the plan of exactly one spec below
-//! `done` names to that spec, path by path, and leaves the rest to no spec (AC17),
-//! the specs, their statuses and their plans read as the commit's own tree holds
-//! them, so a later edit to a plan moves none of its paths (AC19).
+//! A commit belongs to each spec whose directory it touches, whatever its message
+//! says (spec 083, AC20). Of a commit several specs' directories claim, each spec
+//! in whose `tasks.md` it checks a box, [`CommitClaims::marked`], takes its code.
+//! With none checked, the spec its tag names, [`CommitClaims::tagged`], takes it
+//! (AC26); with no tag, a claimant `done` in the commit's parent,
+//! [`CommitClaims::done_before`], takes only its own directory while one below
+//! `done` shares the commit, and each claimant below `done` takes its own plan's
+//! paths and the unplanned ones (AC21); when every claimant was `done`, each takes
+//! its own plan's paths and the unplanned ones. A commit no directory claims gives
+//! each path the plan of exactly one spec below `done` names to that spec, path by
+//! path (AC17), and the rest to the spec its tag names, else to no spec (AC27), the
+//! specs, their statuses, their plans and the `[review] commit-tag` template the
+//! tag is read by as the commit's own tree holds them, so a later edit to any moves
+//! none of its paths (AC19 and AC25). The tag is read nowhere else: a commit its
+//! tree decides is attributed whatever its tag names (`commit_tag`).
 //!
 //! A merge commit claims nothing, since its branch's commits are in the walk,
 //! and its [`CommitClaims::paths`] are only what it changed itself: the paths
@@ -37,6 +40,8 @@ use std::rc::Rc;
 use git2::{Commit, Oid, Tree};
 
 use crate::primitives::check_stuck::spec_root_listing;
+use crate::primitives::code_rule::config_in;
+use crate::primitives::commit_tag::{self, Template};
 use crate::primitives::compute_review_scope::{
     PlanEntries, project_diff_options, project_paths, read_plan_affected,
 };
@@ -77,6 +82,13 @@ pub(crate) struct CommitClaims {
     /// path (spec 083, AC17 and AC19). A path no such plan or several name is not
     /// here. Empty for a commit with a claimant.
     pub(crate) planned: BTreeMap<String, FeatureForm>,
+    /// Of a commit the tree leaves open, the spec its tag names, when the commit's
+    /// own tree holds that spec's directory (spec 083, AC24 to AC27): a commit with
+    /// two or more claimants that checks no box, or one touching no spec directory
+    /// that changed a path no plan alone names, a merge's own paths among them. The
+    /// tag acts as a checked box for the first and gives the second each such path.
+    /// `None` for every other commit, whose tree decides it whatever its tag.
+    pub(crate) tagged: Option<FeatureForm>,
 }
 
 impl CommitClaims {
@@ -87,18 +99,37 @@ impl CommitClaims {
     }
 
     /// Whether the commit gives the spec `form` a path: it belongs to the spec,
-    /// or the spec's plan is the one naming a path of a commit with no claimant.
+    /// the spec's plan is the one naming a path of a commit with no claimant, or
+    /// the commit's tag names the spec where its tree leaves it open.
     pub(crate) fn gives_to(&self, form: &FeatureForm) -> bool {
-        self.is_claimed_by(form) || self.planned.values().any(|planned| planned == form)
+        self.is_claimed_by(form)
+            || self.tagged.as_ref() == Some(form)
+            || self.planned.values().any(|planned| planned == form)
+    }
+
+    /// Whether the commit gives the spec `form`, whose directory it does not
+    /// touch, the path `path`: the spec's plan is the one naming the path of a
+    /// commit with no claimant (spec 083, AC17), or the commit's tag names the spec
+    /// and no plan alone names the path, which lies outside every claimant's
+    /// directory (AC26 and AC27).
+    pub(crate) fn gives_path(&self, form: &FeatureForm, path: &str, specs_root: &str) -> bool {
+        if let Some(planned) = self.planned.get(path) {
+            return planned == form;
+        }
+        self.tagged.as_ref() == Some(form)
+            && !spec_feature_slug(path, specs_root)
+                .and_then(|slug| parse_feature_dir(&slug))
+                .is_some_and(|claimant| self.claimants.contains(&claimant))
     }
 
     /// Whether the commit leaves a path it changed to no spec: it has no
-    /// claimant, and changed a path no plan alone names. A clean merge changed
-    /// none itself, so it is never unclaimed. That path is the project record's
-    /// to review (spec 084, AC6), and the count of such commits measures
+    /// claimant and no tag, and changed a path no plan alone names. A clean merge
+    /// changed none itself, so it is never unclaimed. That path is the project
+    /// record's to review (spec 084, AC6), and the count of such commits measures
     /// attribution path by path (spec 083).
     pub(crate) fn is_unclaimed(&self) -> bool {
         self.claimants.is_empty()
+            && self.tagged.is_none()
             && self
                 .paths
                 .iter()
@@ -107,12 +138,12 @@ impl CommitClaims {
 }
 
 /// The project record's share of a commit: [`SpecShare`]'s rule inverted (spec
-/// 084, AC6). Of a commit no spec claims, every path no plan alone names is the
-/// project's, and one any spec claims gives the project nothing, since that
-/// spec's review reads it. Returns the paths the project's review reads, and
-/// those it leaves to a spec's.
+/// 084, AC6). Of a commit no spec claims and no tag names a spec, every path no
+/// plan alone names is the project's, and one any spec claims or a tag gives
+/// gives the project nothing, since that spec's review reads it. Returns the paths
+/// the project's review reads, and those it leaves to a spec's.
 pub(crate) fn project_share(claims: CommitClaims) -> (Vec<String>, Vec<String>) {
-    if !claims.claimants.is_empty() {
+    if !claims.claimants.is_empty() || claims.tagged.is_some() {
         return (Vec::new(), claims.paths);
     }
     let planned = claims.planned;
@@ -140,6 +171,19 @@ pub(crate) struct Attributor<'a> {
     /// below `done`, by the directory's tree id: read once per version, when a
     /// commit with no claimant first needs them (spec 083, AC19).
     plans: RefCell<OpenPlans>,
+    /// The templates commits held and the tags they read (spec 083, AC25).
+    tags: RefCell<TagReads>,
+}
+
+/// [`Attributor`]'s reads of commits' tags: each template by the blob id of the
+/// configuration it was read from, `None` for a tree holding none, as
+/// `CommitRules` keys its rules, and each commit's tag by its id.
+#[derive(Default)]
+struct TagReads {
+    /// `None` for a configuration that reads no tag: one that does not parse, is
+    /// no UTF-8 text, or holds a malformed `[review] commit-tag`.
+    templates: HashMap<Option<Oid>, Option<Rc<Template>>>,
+    commits: HashMap<Oid, Option<FeatureForm>>,
 }
 
 /// Of a commit several specs claim that checks no box, the claimants `done` in its
@@ -162,17 +206,22 @@ struct OpenPlans {
 
 impl<'a> Attributor<'a> {
     /// An attributor for the project at `repo`, whose spec root is `specs_root`.
+    /// The working tree's `[review] commit-tag` is read strictly, since a caller
+    /// building one ends at the working tree (spec 083, AC25); each walked commit's
+    /// is read leniently by [`Self::tag_of`].
     ///
     /// # Errors
     ///
     /// [`crate::primitives::PrimitiveError::InvalidPath`] when the spec root is
     /// or runs through a symbolic link leaving the project: the listing is
-    /// refused, never followed (`BE-INPUT-004`).
+    /// refused, never followed (`BE-INPUT-004`); and as [`commit_tag::working_tree`]
+    /// for the working tree's configuration.
     pub(crate) fn new(
         project: &'a ProjectRepository,
         repo: &'a Path,
         specs_root: &'a str,
     ) -> Result<Self> {
+        commit_tag::working_tree(repo)?;
         let known = list_feature_dirs(repo, specs_root)?
             .into_iter()
             .filter_map(|name| parse_feature_dir(&name).map(|form| (form, name)))
@@ -184,6 +233,7 @@ impl<'a> Attributor<'a> {
             known,
             tree: None,
             plans: RefCell::default(),
+            tags: RefCell::default(),
         })
     }
 
@@ -223,6 +273,7 @@ impl<'a> Attributor<'a> {
             known,
             tree: Some(tree.clone()),
             plans: RefCell::default(),
+            tags: RefCell::default(),
         })
     }
 
@@ -362,8 +413,10 @@ impl<'a> Attributor<'a> {
     /// `tasks.md` it checks a box when it touches two or more (spec 083, AC20),
     /// and, for a commit touching none, each path one plan alone names, as the
     /// commit's own tree holds the plans, which is that plan's spec's (AC17 and
-    /// AC19). A merge claims nothing, and gives a path by a plan only when it
-    /// touches no spec directory.
+    /// AC19). Where the tree leaves the commit open, two or more claimants and no
+    /// box checked, or a path of a commit touching none that no plan alone names,
+    /// its tag is read ([`Self::tag_of`]; AC26 and AC27). A merge claims nothing,
+    /// and gives a path by a plan or its tag only when it touches no spec directory.
     ///
     /// # Errors
     ///
@@ -387,10 +440,19 @@ impl<'a> Attributor<'a> {
         } else {
             BTreeMap::new()
         };
+        // A path of a commit touching no spec directory that no plan alone names is
+        // left open by the tree.
+        let unplanned = touched.is_empty() && paths.iter().any(|path| !planned.contains_key(path));
         if commit.parent_count() > 1 {
+            let tagged = if unplanned {
+                self.tag_of(commit)?
+            } else {
+                None
+            };
             return Ok(CommitClaims {
                 paths,
                 planned,
+                tagged,
                 ..CommitClaims::default()
             });
         }
@@ -400,7 +462,13 @@ impl<'a> Attributor<'a> {
         } else {
             Vec::new()
         };
-        let (done_before, listed) = if touched.len() > 1 && marked.is_empty() {
+        let tied = touched.len() > 1 && marked.is_empty();
+        let tagged = if tied || unplanned {
+            self.tag_of(commit)?
+        } else {
+            None
+        };
+        let (done_before, listed) = if tied && tagged.is_none() {
             self.unmarked_division(commit, &touched, &paths)?
         } else {
             (Vec::new(), BTreeMap::new())
@@ -412,7 +480,87 @@ impl<'a> Attributor<'a> {
             listed,
             paths,
             planned,
+            tagged,
         })
+    }
+
+    /// The spec `commit`'s tag names, read once per commit: the spec the first
+    /// comma-separated piece of the text `{spec}` matches in the commit's summary
+    /// names, by the `[review] commit-tag` template the commit's own tree holds, the
+    /// default when it holds none, so a change to the key after the commit moves
+    /// none of its paths (spec 083, AC24 and AC25). `None` when the summary is no
+    /// UTF-8 text, the template does not match it, its configuration reads no tag,
+    /// or the commit's tree holds no directory of that spec, so a tag never names a
+    /// spec through the disk.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::primitives::PrimitiveError::Git`] when a tree or a blob cannot be
+    /// read, so an unread configuration never reads as one carrying no tag.
+    pub(crate) fn tag_of(&self, commit: &Commit<'_>) -> Result<Option<FeatureForm>> {
+        if let Some(tag) = self.tags.borrow().commits.get(&commit.id()) {
+            return Ok(tag.clone());
+        }
+        let tag = self.read_tag(commit)?;
+        self.tags
+            .borrow_mut()
+            .commits
+            .insert(commit.id(), tag.clone());
+        Ok(tag)
+    }
+
+    /// [`Self::tag_of`], unremembered.
+    fn read_tag(&self, commit: &Commit<'_>) -> Result<Option<FeatureForm>> {
+        let Some(summary) = commit
+            .summary_bytes()
+            .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        else {
+            return Ok(None);
+        };
+        let tree = commit.tree()?;
+        let Some(form) = self
+            .template_in(&tree)?
+            .and_then(|template| template.tag(summary))
+        else {
+            return Ok(None);
+        };
+        let repository = &self.project.repository;
+        let root = self.project.to_git(self.specs_root);
+        let held = spec_root_listing(repository, &tree, &root).is_some_and(|listing| {
+            listing
+                .features
+                .iter()
+                .any(|(held, _, id)| *held == form && repository.find_tree(*id).is_ok())
+        });
+        Ok(held.then_some(form))
+    }
+
+    /// The template the configuration `tree` holds states, read leniently once per
+    /// configuration blob: the default for a tree holding none or one with no key,
+    /// and `None`, reading no tag, for one that does not parse, is no UTF-8 text or
+    /// holds a malformed template, as a walked commit's pins exempt nothing then.
+    fn template_in(&self, tree: &Tree<'_>) -> Result<Option<Rc<Template>>> {
+        let found = config_in(self.project, tree)?;
+        let key = found.map(|(_, id)| id);
+        if let Some(template) = self.tags.borrow().templates.get(&key) {
+            return Ok(template.clone());
+        }
+        let template = match found {
+            None => Template::default_template(),
+            Some((_, id)) => {
+                let blob = self.project.repository.find_blob(id)?;
+                std::str::from_utf8(blob.content())
+                    .ok()
+                    .and_then(|text| toml::from_str::<toml::Table>(text).ok())
+                    .and_then(|table| commit_tag::lenient(&table))
+            }
+        }
+        .map(Rc::new);
+        self.tags
+            .borrow_mut()
+            .templates
+            .insert(key, template.clone());
+        Ok(template)
     }
 
     /// For a commit `claimants` claim that checks no box: those `done` in the
@@ -565,16 +713,31 @@ impl<'a> Attributor<'a> {
             .collect())
     }
 
-    /// Whether a commit, for which [`Self::may_claim`] gave `may_claim`, may give
-    /// the spec `form` a path: it may claim the spec, or it may claim no spec the
+    /// Whether `commit`, for which [`Self::may_claim`] gave `may_claim`, may give
+    /// the spec `form` a path: it may claim the spec, it may claim no spec the
     /// source holds, as a commit with no claimant, which may give a path by a plan
-    /// (spec 083, AC17), does. A walk skips the diff of a commit this answers
-    /// `false` for.
-    pub(crate) fn may_give(&self, may_claim: &[FeatureForm], form: &FeatureForm) -> bool {
-        may_claim.contains(form)
+    /// (spec 083, AC17), does, or its tag names the spec (AC26 and AC27), whether
+    /// or not its tree turns out to leave it open. A walk skips the diff of a commit
+    /// this answers `false` for. The tag is read only when neither directory test
+    /// admits the commit.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::tag_of`].
+    pub(crate) fn may_give(
+        &self,
+        commit: &Commit<'_>,
+        may_claim: &[FeatureForm],
+        form: &FeatureForm,
+    ) -> Result<bool> {
+        if may_claim.contains(form)
             || !may_claim
                 .iter()
                 .any(|claimant| self.directory_of(claimant).is_some())
+        {
+            return Ok(true);
+        }
+        Ok(self.tag_of(commit)?.as_ref() == Some(form))
     }
 
     /// Every spec [`Self::claims`] could name a claimant of `commit`, found without
@@ -679,11 +842,15 @@ impl<'a> Attributor<'a> {
 /// Alone, every other path is this spec's. With other claimants, a commit checking
 /// a box in some of their `tasks.md` gives its code to each spec it checks one of,
 /// and a claimant it checks none of takes its directory's files and nothing else
-/// (spec 083, AC20). A commit checking none gives a claimant `done` in its parent
-/// only its own directory's files while one below `done` there exists, and each
-/// claimant below `done` the paths its plan lists as the commit's own tree holds it
-/// and the paths no such plan lists (AC21); when every claimant was `done`, it keeps
-/// 079's rule, each taking its own plan's paths and the unplanned ones.
+/// (spec 083, AC20). A commit checking none gives the spec its tag names every
+/// path outside the other claimants' directories, whether or not it is a claimant,
+/// and each other claimant its directory's files (AC26). With no tag it gives a
+/// claimant `done` in its parent only its own directory's files while one below
+/// `done` there exists, and each claimant below `done` the paths its plan lists as
+/// the commit's own tree holds it and the paths no such plan lists (AC21); when
+/// every claimant was `done`, it keeps 079's rule, each taking its own plan's paths
+/// and the unplanned ones. A commit no spec claims gives the spec its tag names
+/// each path no plan alone names (AC27).
 pub(crate) struct SpecShare<'a> {
     attributor: &'a Attributor<'a>,
     form: &'a FeatureForm,
@@ -719,12 +886,12 @@ impl<'a> SpecShare<'a> {
     /// As [`Attributor::plan_of`], for another claimant's plan.
     pub(crate) fn split(&mut self, claims: CommitClaims) -> Result<(Vec<String>, Vec<String>)> {
         if !claims.is_claimed_by(self.form) {
-            let planned = claims.planned;
-            let form = self.form;
+            let (form, specs_root) = (self.form, self.attributor.specs_root);
             return Ok(claims
                 .paths
-                .into_iter()
-                .partition(|path| planned.get(path) == Some(form)));
+                .iter()
+                .cloned()
+                .partition(|path| claims.gives_path(form, path, specs_root)));
         }
         let specs_root = self.attributor.specs_root;
         let others_directories: Vec<String> = claims
@@ -735,7 +902,7 @@ impl<'a> SpecShare<'a> {
             .map(|directory| format!("{specs_root}/{directory}/"))
             .collect();
         let marked_here = claims.marked.contains(self.form);
-        if claims.marked.is_empty() {
+        if claims.marked.is_empty() && claims.tagged.is_none() {
             for claimant in &claims.claimants {
                 if let Some(directory) = self.attributor.directory_of(claimant)
                     && !self.plans.contains_key(directory)
@@ -754,6 +921,8 @@ impl<'a> SpecShare<'a> {
                 claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();
             let by_share = if !claims.marked.is_empty() {
                 marked_here && !anothers
+            } else if let Some(tagged) = &claims.tagged {
+                tagged == self.form && !anothers
             } else if below_done {
                 !claims.done_before.contains(self.form)
                     && claims
@@ -864,11 +1033,12 @@ mod tests {
         );
     }
 
-    /// A code-only commit no spec claims, its subject naming a spec only in prose,
-    /// gives a path the plan of one spec below `done` alone lists to that spec, and
-    /// leaves to the project a path no plan lists, one two open plans list, and one
-    /// only a `done` spec's plan lists, so it is unclaimed; a commit a spec claims
-    /// gives nothing by a plan (spec 083, AC17).
+    /// A code-only commit no spec claims gives a path the plan of one spec below
+    /// `done` alone lists to that spec whatever its tag, and leaves a path no plan
+    /// lists, one two open plans list, and one only a `done` spec's plan lists to
+    /// the project, so it is unclaimed, untagged, or to the spec its tag names,
+    /// `fix(034)` giving them to 034 (spec 083, AC17 and AC27); a commit a spec
+    /// claims gives nothing by a plan.
     #[test]
     fn a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec() {
         for message in ["chore: a change", "fix(034): a change"] {
@@ -908,29 +1078,40 @@ mod tests {
         let oid = commit_all(&repository, message);
 
         let claims = attribute(tmp.path(), oid);
+        let tagged = message.starts_with("fix(034)");
         assert_eq!(claims.claimants, []);
         assert_eq!(
             claims.planned,
             BTreeMap::from([("src/one.rs".to_string(), seq(12))])
         );
-        assert!(claims.is_unclaimed());
+        assert_eq!(claims.tagged, tagged.then(|| seq(34)));
+        assert_eq!(claims.is_unclaimed(), !tagged);
         assert!(claims.gives_to(&seq(12)));
-        assert!(!claims.gives_to(&seq(34)));
+        assert_eq!(claims.gives_to(&seq(34)), tagged);
+        let unplanned = strings(&["src/both.rs", "src/none.rs", "src/unread.rs"]);
         assert_eq!(
-            project_share(claims),
-            (
-                vec![
-                    "src/both.rs".to_string(),
-                    "src/none.rs".to_string(),
-                    "src/unread.rs".to_string()
-                ],
-                vec!["src/one.rs".to_string()]
-            )
+            shares(tmp.path(), oid, &[(12, "012-a"), (34, "034-b")]),
+            [
+                strings(&["src/one.rs"]),
+                if tagged {
+                    unplanned.clone()
+                } else {
+                    Vec::new()
+                }
+            ]
         );
+        let project = project_share(claims);
+        if tagged {
+            assert_eq!(project.0, Vec::<String>::new());
+        } else {
+            assert_eq!(project, (unplanned, strings(&["src/one.rs"])));
+        }
 
-        // Every path one plan alone lists: the commit leaves none to no spec.
+        // Every path one plan alone lists: the commit leaves none to no spec, and
+        // its tag none to its spec.
         let only_planned = claims_for(tmp.path(), &repository, "src/one.rs", message);
         assert!(!only_planned.is_unclaimed());
+        assert_eq!(only_planned.tagged, None);
         assert_eq!(project_share(only_planned).0, Vec::<String>::new());
 
         write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
@@ -1012,29 +1193,53 @@ mod tests {
             claims.planned,
             BTreeMap::from([("src/p.rs".to_string(), seq(12))])
         );
-        assert!(claims.is_unclaimed());
+        // `src/q.rs` is the project's, or under `fix(034)` its tag's spec's, whose
+        // plan is no text (spec 083, AC27).
+        let tagged = message.starts_with("fix(034)");
+        assert_eq!(claims.tagged, tagged.then(|| seq(34)));
+        assert_eq!(claims.is_unclaimed(), !tagged);
     }
 
     /// A walk reads the diff of a commit `may_claim` names no spec on disk for,
-    /// since it may give a path by a plan, and skips one naming only another spec
-    /// (spec 083, AC17).
+    /// since it may give a path by a plan, and of one whose tag names the spec,
+    /// since it may give a path its tree leaves open, and skips one naming only
+    /// another spec, its tag naming none the commit's tree holds (spec 083, AC17,
+    /// AC26 and AC27).
     #[test]
     fn may_give_reads_a_commit_naming_no_spec_on_disk() {
         let tmp = tempfile::tempdir().unwrap();
-        project_with_two_specs(tmp.path());
+        let repository = project_with_two_specs(tmp.path());
+        let mut commits = Vec::new();
+        for subject in [
+            "chore: untagged",
+            "fix(012): tagged",
+            "fix(056): held by no tree",
+        ] {
+            write(&tmp.path().join("src/lib.rs"), subject);
+            commits.push(commit_all(&repository, subject));
+        }
         let project = ProjectRepository::discover(tmp.path()).unwrap();
         let attributor = Attributor::new(&project, tmp.path(), "specs").unwrap();
-        assert!(attributor.may_give(&[], &seq(12)));
-        assert!(attributor.may_give(&[seq(999)], &seq(12)));
-        assert!(attributor.may_give(&[seq(12)], &seq(12)));
-        assert!(!attributor.may_give(&[seq(34)], &seq(12)));
+        let gives = |index: usize, may_claim: &[FeatureForm], form: u32| {
+            let commit = project.repository.find_commit(commits[index]).unwrap();
+            attributor.may_give(&commit, may_claim, &seq(form)).unwrap()
+        };
+        assert!(gives(0, &[], 12));
+        assert!(gives(0, &[seq(999)], 12));
+        assert!(gives(0, &[seq(12)], 12));
+        assert!(!gives(0, &[seq(34)], 12));
+        assert!(gives(1, &[seq(34)], 12), "the tag names 012");
+        assert!(!gives(1, &[seq(34)], 56));
+        assert!(!gives(2, &[seq(34)], 56), "the tree holds no 056");
     }
 
     /// `may_claim` names every claimant `claims` does, so a walk that skips the
     /// diff of a commit it leaves a spec out of loses none of that spec's: by a
     /// directory touched, added or removed, and for a root commit, whatever the
-    /// message names; a merge and a commit touching no spec directory name none, a
-    /// message naming a spec among them.
+    /// message names; a merge and a commit touching no spec directory name none,
+    /// one whose tag names a spec among them, since `may_give` admits a tag's spec
+    /// and a named spec here would make a walk skip a path another spec's plan
+    /// alone lists (spec 083, AC27).
     #[test]
     fn may_claim_names_every_claimant_without_a_diff() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1067,10 +1272,10 @@ mod tests {
         }
         assert_eq!(named[0], [seq(12), seq(34)], "the root commit adds both");
         assert!(named[1].is_empty(), "no spec directory");
-        assert!(named[2].is_empty(), "a message names no spec");
+        assert!(named[2].is_empty(), "a tag names no claimant");
         assert_eq!(named[3], [seq(34)]);
         assert_eq!(named[4], [seq(56)], "only the directory it adds");
-        assert!(named[5].is_empty(), "a message names no spec");
+        assert!(named[5].is_empty(), "a tag names no claimant");
         assert_eq!(named[6], [seq(56)]);
     }
 
@@ -1130,23 +1335,109 @@ mod tests {
         assert_eq!(claims.paths, vec!["specs/012-a/plan.md".to_string()]);
     }
 
-    /// No message names a spec, a leading `kind(scope)` or a work-item form, for a
-    /// spec on disk or none, so a commit touching no spec directory has no claimant
-    /// whatever it says, and its every path counts (spec 083, AC20).
+    /// A message claims nothing: a commit touching no spec directory has no
+    /// claimant whatever it says (spec 083, AC20). Its tag, read by the default
+    /// template, a leading `kind(scope)`'s first spec, names a spec the commit's
+    /// tree holds, which takes its path, so the commit is not unclaimed (AC24 and
+    /// AC27); a work-item form the default does not read, and a tag naming a spec
+    /// the tree does not hold, with no reading on to a later one, name none.
     #[test]
     fn a_message_naming_a_spec_claims_nothing() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
-        for subject in [
-            "fix(012): a bug",
-            "fix(034, 012): both",
-            "123 - 012: x",
-            "fix(999): a bug",
+        for (subject, tag) in [
+            ("fix(012): a bug", Some(seq(12))),
+            ("fix(034, 012): both", Some(seq(34))),
+            ("docs(agents, 012): x", Some(seq(12))),
+            ("123 - 012: x", None),
+            ("fix(999): a bug", None),
+            ("fix(999, 012): x", None),
         ] {
             let claims = claims_for(tmp.path(), &repository, "src/lib.rs", subject);
             assert_eq!(claims.claimants, Vec::<FeatureForm>::new(), "{subject}");
             assert_eq!(claims.paths, vec!["src/lib.rs".to_string()], "{subject}");
-            assert!(claims.is_unclaimed(), "{subject}");
+            assert_eq!(claims.tagged, tag, "{subject}");
+            assert_eq!(claims.is_unclaimed(), tag.is_none(), "{subject}");
+        }
+    }
+
+    /// Each commit's tag is read by the template its own tree holds, so a template
+    /// set after a commit leaves it read by the default, and one a commit's tree
+    /// holds malformed reads no tag there; the working tree's malformed template
+    /// halts an attributor built on the disk, naming the setting and the file, and
+    /// none built on a commit's tree (spec 083, AC25).
+    #[test]
+    fn a_commits_tag_is_read_by_the_template_its_own_tree_holds() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let config = |body: &str| write(&tmp.path().join(".ductus/config.toml"), body);
+        let commit = |subject: &str| {
+            write(&tmp.path().join("src/lib.rs"), subject);
+            commit_all(&repository, subject)
+        };
+        let before = commit("fix(012): before the template");
+        config("[review]\ncommit-tag = \"{id} - {spec}: {m}\"\n");
+        let after = commit("123 - 034: after the template");
+        let default_form = commit("fix(012): the default form");
+        config("[review]\ncommit-tag = \"{id}\"\n");
+        let malformed = commit("fix(012): under a malformed template");
+        let project = ProjectRepository::discover(tmp.path()).unwrap();
+        let halted = Attributor::new(&project, tmp.path(), "specs")
+            .map(|_| ())
+            .unwrap_err();
+        assert!(
+            matches!(
+                halted,
+                crate::primitives::PrimitiveError::InvalidCommitTag { .. }
+            ),
+            "{halted}"
+        );
+        assert!(
+            halted.to_string().contains(".ductus/config.toml"),
+            "{halted}"
+        );
+        let tree = project
+            .repository
+            .find_commit(malformed)
+            .unwrap()
+            .tree()
+            .unwrap();
+        let on_tree = Attributor::at_tree(&project, tmp.path(), "specs", &tree).unwrap();
+        let tag = |oid: Oid| {
+            on_tree
+                .tag_of(&project.repository.find_commit(oid).unwrap())
+                .unwrap()
+        };
+        assert_eq!(tag(before), Some(seq(12)), "read by the default");
+        assert_eq!(tag(after), Some(seq(34)));
+        assert_eq!(tag(default_form), None);
+        assert_eq!(tag(malformed), None, "a malformed template reads no tag");
+        config("");
+        assert_eq!(attribute(tmp.path(), before).tagged, Some(seq(12)));
+        assert_eq!(attribute(tmp.path(), malformed).tagged, None);
+    }
+
+    /// A `[review] commit-tag` template reads a work-item form, `123 - 012: x`
+    /// tagged 012 and `123 - x` carrying none, and a tag naming a spec held only
+    /// as a file under the spec root names none (spec 083, AC24).
+    #[test]
+    fn a_template_tags_a_work_item_subject_with_a_spec_the_tree_holds() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[review]\ncommit-tag = \"{work item id} - {spec}: {message}\"\n",
+        );
+        write(&tmp.path().join("specs/056-a-file"), "no directory\n");
+        commit_all(&repository, "chore: the template");
+        for (subject, tag) in [
+            ("123 - 012: x", Some(seq(12))),
+            ("123 - x", None),
+            ("fix(012): x", None),
+            ("123 - 056: a file", None),
+        ] {
+            let claims = claims_for(tmp.path(), &repository, "src/lib.rs", subject);
+            assert_eq!(claims.tagged, tag, "{subject}");
         }
     }
 
@@ -1338,9 +1629,11 @@ mod tests {
             for file in ["src/listed.rs", "src/other.rs"] {
                 write(&tmp.path().join(file), "fn changed() {}\n");
             }
-            let oid = commit_all(&repository, "fix(034): a sweep");
+            // Untagged, since a tag would break the tie (spec 083, AC26).
+            let oid = commit_all(&repository, "chore: a sweep");
             let claims = attribute(tmp.path(), oid);
             assert_eq!(claims.marked, Vec::<FeatureForm>::new());
+            assert_eq!(claims.tagged, None);
             let shares = shares(tmp.path(), oid, &[(12, "012-a"), (34, "034-b")]);
             if first == "done" {
                 assert_eq!(claims.done_before, [seq(12), seq(34)]);
@@ -1362,6 +1655,139 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Of a commit an open spec's and a `done` spec's directories claim, checking no
+    /// box, the spec its tag names takes every path outside each other claimant's
+    /// directory: the `done` claimant it names, or a spec neither directory belongs
+    /// to, each claimant then keeping its own directory; with a box checked in a
+    /// claimant's `tasks.md`, that claimant takes the code whatever the tag names
+    /// (spec 083, AC26).
+    #[test]
+    fn a_tag_breaks_the_tie_of_a_commit_several_directories_claim_and_none_marks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        status(tmp.path(), "012-a", "in-progress");
+        status(tmp.path(), "034-b", "done");
+        status(tmp.path(), "056-c", "in-progress");
+        write(
+            &tmp.path().join("specs/034-b/plan.md"),
+            &plan(&["src/listed.rs"]),
+        );
+        tasks(tmp.path(), "012-a", "## 1. Work\n\n- [ ] one\n");
+        commit_all(&repository, "chore: statuses");
+        let specs = [(12, "012-a"), (34, "034-b"), (56, "056-c")];
+        let sweep = |subject: &str| {
+            for file in ["specs/012-a/notes.md", "specs/034-b/notes.md"] {
+                write(&tmp.path().join(file), subject);
+            }
+            for file in ["src/listed.rs", "src/other.rs"] {
+                write(&tmp.path().join(file), subject);
+            }
+            commit_all(&repository, subject)
+        };
+
+        let oid = sweep("fix(034): the done claimant");
+        let claims = attribute(tmp.path(), oid);
+        assert_eq!(claims.tagged, Some(seq(34)));
+        assert_eq!(claims.done_before, [], "a tag reads no status");
+        assert_eq!(
+            shares(tmp.path(), oid, &specs),
+            [
+                strings(&["specs/012-a/notes.md"]),
+                strings(&["specs/034-b/notes.md", "src/listed.rs", "src/other.rs"]),
+                Vec::new()
+            ]
+        );
+
+        let oid = sweep("fix(056): a spec neither directory belongs to");
+        let claims = attribute(tmp.path(), oid);
+        assert_eq!(claims.tagged, Some(seq(56)));
+        assert!(claims.gives_to(&seq(56)));
+        assert_eq!(
+            shares(tmp.path(), oid, &specs),
+            [
+                strings(&["specs/012-a/notes.md"]),
+                strings(&["specs/034-b/notes.md"]),
+                strings(&["src/listed.rs", "src/other.rs"])
+            ]
+        );
+        assert_eq!(project_share(claims).0, Vec::<String>::new());
+
+        tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n");
+        let oid = sweep("fix(034): a box checked in 012");
+        let claims = attribute(tmp.path(), oid);
+        assert_eq!(claims.marked, [seq(12)]);
+        assert_eq!(claims.tagged, None, "the box decides");
+        assert_eq!(
+            shares(tmp.path(), oid, &specs),
+            [
+                strings(&[
+                    "specs/012-a/notes.md",
+                    "specs/012-a/tasks.md",
+                    "src/listed.rs",
+                    "src/other.rs"
+                ]),
+                strings(&["specs/034-b/notes.md"]),
+                Vec::new()
+            ]
+        );
+    }
+
+    /// A code-only commit gives a path one open plan alone lists to that plan's
+    /// spec whatever its tag names, and each other path, one no open plan lists or
+    /// several do, to the spec its tag names, open or `done`, so the commit is not
+    /// unclaimed; a commit one spec's directory alone claims goes to that spec
+    /// whatever its tag (spec 083, AC27).
+    #[test]
+    fn a_tag_gives_each_path_of_a_code_only_commit_no_single_open_plan_lists() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        status(tmp.path(), "012-a", "in-progress");
+        status(tmp.path(), "034-b", "done");
+        status(tmp.path(), "056-c", "planned");
+        write(
+            &tmp.path().join("specs/012-a/plan.md"),
+            &plan(&["src/one.rs", "src/both.rs"]),
+        );
+        write(
+            &tmp.path().join("specs/056-c/plan.md"),
+            &plan(&["src/both.rs"]),
+        );
+        commit_all(&repository, "chore: plans");
+        let specs = [(12, "012-a"), (34, "034-b"), (56, "056-c")];
+        let change = |subject: &str| {
+            for file in ["src/one.rs", "src/both.rs", "src/none.rs"] {
+                write(&tmp.path().join(file), subject);
+            }
+            commit_all(&repository, subject)
+        };
+        for (subject, tagged) in [
+            ("fix(056): an open spec", 2),
+            ("fix(034): a done spec", 1),
+            ("fix(012): the spec whose plan lists a path", 0),
+        ] {
+            let oid = change(subject);
+            let claims = attribute(tmp.path(), oid);
+            assert!(!claims.is_unclaimed(), "{subject}");
+            let mut expected = vec![strings(&["src/one.rs"]), Vec::new(), Vec::new()];
+            expected[tagged].extend(strings(&["src/both.rs", "src/none.rs"]));
+            expected[tagged].sort();
+            assert_eq!(shares(tmp.path(), oid, &specs), expected, "{subject}");
+        }
+
+        write(&tmp.path().join("specs/056-c/notes.md"), "n\n");
+        let oid = change("fix(034): one directory");
+        assert_eq!(attribute(tmp.path(), oid).tagged, None);
+        assert_eq!(
+            shares(tmp.path(), oid, &specs)[2],
+            strings(&[
+                "specs/056-c/notes.md",
+                "src/both.rs",
+                "src/none.rs",
+                "src/one.rs"
+            ])
+        );
     }
 
     /// Of a commit claimants all `done` before it share, checking no box, another
@@ -1412,7 +1838,7 @@ mod tests {
         for file in ["src/listed.rs", "src/other.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
-        let oid = commit_all(&repository, "status(034): done, with a sweep");
+        let oid = commit_all(&repository, "status: 034 done, with a sweep");
         assert_eq!(attribute(tmp.path(), oid).done_before, []);
         assert_eq!(
             shares(tmp.path(), oid, &[(12, "012-a"), (34, "034-b")]),
@@ -1741,8 +2167,11 @@ mod tests {
         );
         assert_eq!(by_directory.claimants, vec![form.clone()]);
 
+        // A message claims nothing, and its tag gives the staging spec the path no
+        // plan alone names (spec 083, AC24 and AC27).
         let by_message = claims_for(tmp.path(), &repository, "src/lib.rs", "feat(1234.1): work");
         assert_eq!(by_message.claimants, Vec::<FeatureForm>::new());
+        assert_eq!(by_message.tagged, Some(form));
     }
 
     #[test]

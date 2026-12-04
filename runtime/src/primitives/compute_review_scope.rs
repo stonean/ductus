@@ -1526,7 +1526,8 @@ impl FoldTest<'_> {
     /// The paths of every commit each spec in `folded` claimed, by touching its
     /// directory, from all of `tip`'s history, and of every other
     /// commit there, each path the spec's plan alone gave it, as the commit's own
-    /// tree held the plans (spec 083, AC18 and AC19), since a project review run
+    /// tree held the plans, or the commit's tag naming the spec gave it (spec 083,
+    /// AC18, AC19 and AC28), since a project review run
     /// while the spec held such a path left it out. Each path is outside the spec
     /// root, which is the artifacts' text, and still there by `holds`, the disk for
     /// a review, since it reads a file, and a commit's tree for a caller reading the
@@ -1572,19 +1573,23 @@ impl FoldTest<'_> {
                 paths = self.attributor.claims(&commit)?.paths;
             } else {
                 // The diff is read only for a commit that may give a staging spec a
-                // path by its plan.
+                // path by its plan or its tag (spec 083, AC18 and AC28).
                 let may_claim = self.attributor.may_claim(&commit)?;
-                if staging
-                    .iter()
-                    .any(|form| self.attributor.may_give(&may_claim, form))
-                {
-                    paths = self
-                        .attributor
-                        .claims(&commit)?
-                        .planned
-                        .into_iter()
-                        .filter(|(_, spec)| staging.contains(spec))
-                        .map(|(path, _)| path)
+                let mut gives = false;
+                for form in &staging {
+                    gives = gives || self.attributor.may_give(&commit, &may_claim, form)?;
+                }
+                if gives {
+                    let claims = self.attributor.claims(&commit)?;
+                    paths = claims
+                        .paths
+                        .iter()
+                        .filter(|path| {
+                            staging
+                                .iter()
+                                .any(|form| claims.gives_path(form, path, self.specs_root))
+                        })
+                        .cloned()
                         .collect();
                 }
             }
@@ -4239,9 +4244,9 @@ mod tests {
     /// A staging spec folding into the `done` 001-x, its plan listing `src/p.rs` and
     /// `src/early.rs`, beside 002-y's listing `src/y.rs`. A commit touching no spec
     /// directory changes `src/early.rs` before the staging spec is there, and another changes
-    /// `src/p.rs` and `src/y.rs` while it is; then a project review, the staging spec
-    /// set to `status`, and the fold, committed when `commit_fold`. 001-x's scope
-    /// after it.
+    /// `src/p.rs`, `src/y.rs` and `src/tagged.rs`, which no plan lists, while it is;
+    /// then a project review, the staging spec set to `status`, and the fold,
+    /// committed when `commit_fold`. 001-x's scope after it.
     fn fold_with_a_planned_commit(status: &str, commit_fold: bool, message: &str) -> ReviewScope {
         let (tmp, repo, _) = two_specs(&[], &["src/y.rs"]);
         write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
@@ -4264,6 +4269,7 @@ mod tests {
         commit_all(&repo, "plan: staging");
         write(&tmp.path().join("src/p.rs"), "fn p() {}\n");
         write(&tmp.path().join("src/y.rs"), "fn y() {}\n");
+        write(&tmp.path().join("src/tagged.rs"), "fn t() {}\n");
         let planned = commit_all(&repo, message);
         crate::primitives::write_review::run(
             &crate::schema::primitives::WriteReviewArgs {
@@ -4295,7 +4301,10 @@ mod tests {
     /// touching no spec directory, which the project review between it and the fold left out,
     /// as that commit's tree held the plans: not a path another open plan gave, and
     /// not one changed before the staging spec was there, which no plan gave then
-    /// and the project review read (spec 083, AC18 and AC19).
+    /// and the project review read, its tag naming no spec that commit's tree held
+    /// (spec 083, AC18 and AC19). It brings the path no plan lists that the commit's
+    /// tag naming the staging spec gave it, and not one an untagged commit left to the
+    /// project review (AC28).
     #[test]
     fn a_fold_below_done_brings_the_paths_its_staging_plan_gave() {
         for (commit_fold, message) in [
@@ -4315,6 +4324,12 @@ mod tests {
                     scope.scope
                 );
             }
+            assert_eq!(
+                has(&scope, "src/tagged.rs"),
+                message.starts_with("feat(1234.1)"),
+                "{commit_fold} {message}: {:?}",
+                scope.scope
+            );
         }
     }
 
@@ -4324,7 +4339,7 @@ mod tests {
     fn a_fold_from_done_brings_no_path_its_staging_plan_gave() {
         for message in ["chore: a change", "feat(1234.1): a change"] {
             let scope = fold_with_a_planned_commit("done", true, message);
-            for path in ["src/p.rs", "src/early.rs", "src/s.rs"] {
+            for path in ["src/p.rs", "src/early.rs", "src/s.rs", "src/tagged.rs"] {
                 assert!(!has(&scope, path), "{message} {path}: {:?}", scope.scope);
             }
         }
@@ -4579,9 +4594,9 @@ mod tests {
         assert!(!scope.excluded.contains("src/shared.rs"));
     }
 
-    /// A commit no spec claims, one whose subject names a number no spec has among
-    /// them, leaves
-    /// every open spec's scope for the project record's review (spec 084, AC6).
+    /// A commit no spec claims and no tag gives, one tagged a number no spec has
+    /// among them, so carrying no tag (spec 083, AC24), leaves every open spec's
+    /// scope for the project record's review (spec 084, AC6).
     #[test]
     fn an_unclaimed_commit_leaves_every_window() {
         let (tmp, repo, _) = two_specs(&[], &[]);
@@ -4645,9 +4660,10 @@ mod tests {
     }
 
     /// A code-only commit no spec claims gives each path exactly one plan lists to
-    /// that plan's spec's scope and leaves a path no plan lists, and one both plans
-    /// list, to the project record's review, so the commit is counted; a commit whose
-    /// every path one plan alone lists, by a pattern here, is not (spec 083, AC17).
+    /// that plan's spec's scope whatever its tag, and leaves a path no plan lists, and
+    /// one both plans list, to the project record's review, so the commit is counted,
+    /// or under `feat(002)` to 002's scope, so it is not; a commit whose every path one
+    /// plan alone lists, by a pattern here, is not (spec 083, AC17 and AC27).
     #[test]
     fn a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects() {
         for message in ["chore: a change", "feat(002): a change"] {
@@ -4664,21 +4680,23 @@ mod tests {
         }
         commit_all(&repo, message);
 
+        let tagged = message.starts_with("feat(002)");
         let (scope_x, scope_y) = (x(&tmp), y(&tmp));
         assert!(has(&scope_x, "src/one.rs"), "{:?}", scope_x.scope);
         assert!(!scope_x.excluded.contains("src/one.rs"));
         assert!(!has(&scope_y, "src/one.rs"), "{:?}", scope_y.scope);
         assert!(scope_y.excluded.contains("src/one.rs"));
-        for scope in [&scope_x, &scope_y] {
-            for path in ["src/none.rs", "src/both.rs"] {
-                assert!(!has(scope, path), "{path}: {:?}", scope.scope);
-                assert!(scope.excluded.contains(path), "{path}");
-            }
+        for path in ["src/none.rs", "src/both.rs"] {
+            assert!(!has(&scope_x, path), "{path}: {:?}", scope_x.scope);
+            assert!(scope_x.excluded.contains(path), "{path}");
+            assert_eq!(has(&scope_y, path), tagged, "{path}: {:?}", scope_y.scope);
+            assert_eq!(scope_y.excluded.contains(path), !tagged, "{path}");
         }
-        // The reopening's status commit and this one, which left two paths to no spec.
+        // The reopening's status commit and this one, which left two paths to no spec
+        // when untagged.
         let counts = WindowCommits {
             examined: 2,
-            unclaimed: 1,
+            unclaimed: usize::from(!tagged),
         };
         assert_eq!(scope_x.commits, Some(counts));
 
@@ -4688,7 +4706,7 @@ mod tests {
         assert!(has(&scope_x, "src/x/deep.rs"), "{:?}", scope_x.scope);
         let counts = WindowCommits {
             examined: 3,
-            unclaimed: 1,
+            unclaimed: usize::from(!tagged),
         };
         assert_eq!(scope_x.commits, Some(counts));
         assert!(!has(&y(&tmp), "src/x/deep.rs"));
@@ -4814,10 +4832,10 @@ mod tests {
         assert!(other.excluded.contains("src/lib.rs"));
     }
 
-    /// The same code change committed with no tick names no spec by its subject,
-    /// touches no spec directory and is listed by no plan, so no spec claims it
-    /// (spec 083, AC12) and it leaves
-    /// every open spec's scope (spec 084, AC6).
+    /// The same code change committed with no tick carries no tag, the default
+    /// template reading a leading `kind(scope)` alone, touches no spec directory and
+    /// is listed by no plan, so no spec claims it (spec 083, AC12 and AC24) and it
+    /// leaves every open spec's scope (spec 084, AC6).
     #[test]
     fn an_unticked_commit_under_the_same_subject_leaves_every_window() {
         let (tmp, repo) = two_open_specs();
@@ -4876,18 +4894,34 @@ mod tests {
     }
 
     /// A code-only commit touching no spec directory gives the spec whose plan lists a
-    /// path that path alone, though its subject names the spec (spec 083, AC20).
+    /// path that path, and the spec its tag names a path no plan lists, so an
+    /// untagged one leaves that path to the project record's review and a tagged one
+    /// gives it to the tag's spec (spec 083, AC17 and AC27).
     #[test]
-    fn a_message_naming_a_spec_gives_it_no_path_its_plan_does_not_list() {
-        let (tmp, repo, _) = two_specs(&["src/listed.rs"], &[]);
-        write(&tmp.path().join("src/listed.rs"), "fn l() {}\n");
-        write(&tmp.path().join("src/other.rs"), "fn o() {}\n");
-        commit_all(&repo, "feat(001): x");
+    fn a_tag_gives_its_spec_a_path_no_plan_lists() {
+        for (message, tagged) in [("chore: x", false), ("feat(001): x", true)] {
+            let (tmp, repo, _) = two_specs(&["src/listed.rs"], &[]);
+            write(&tmp.path().join("src/listed.rs"), "fn l() {}\n");
+            write(&tmp.path().join("src/other.rs"), "fn o() {}\n");
+            commit_all(&repo, message);
 
-        let scope = x(&tmp);
-        assert!(has(&scope, "src/listed.rs"), "{:?}", scope.scope);
-        assert!(!has(&scope, "src/other.rs"), "{:?}", scope.scope);
-        assert!(scope.excluded.contains("src/other.rs"));
+            let scope = x(&tmp);
+            assert!(has(&scope, "src/listed.rs"), "{message}: {:?}", scope.scope);
+            assert_eq!(has(&scope, "src/other.rs"), tagged, "{message}");
+            assert_eq!(
+                scope.excluded.contains("src/other.rs"),
+                !tagged,
+                "{message}"
+            );
+            assert_eq!(
+                scope.commits,
+                Some(WindowCommits {
+                    examined: 2,
+                    unclaimed: usize::from(!tagged)
+                }),
+                "{message}"
+            );
+        }
     }
 
     /// With no box checked, 079's plan rule stands: a path one claimant's plan lists

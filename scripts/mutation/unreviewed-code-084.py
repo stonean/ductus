@@ -373,4 +373,18 @@ MUTATIONS = [
         'instead",\n                project\n',
         '--bin ductus the_unreviewed_code_report_escapes_a_hostile_path_and_subject',
     ),
+    (
+        'M53 a walk admits no commit whose tag alone names the spec (083, AC26)',
+        'src/primitives/commit_attribution.rs',
+        '        Ok(self.tag_of(commit)?.as_ref() == Some(form))',
+        '        Ok(false)',
+        'check_unreviewed_code::tests::a_commit_two_open_directories_claim_tagged_a_done_spec_is_reported_under_it',
+    ),
+    (
+        'M54 a commit gives the spec its tag names no path, as the check reads it (083, AC27)',
+        'src/primitives/commit_attribution.rs',
+        '        self.is_claimed_by(form)\n            || self.tagged.as_ref() == Some(form)\n',
+        '        self.is_claimed_by(form)\n',
+        'check_unreviewed_code::tests::a_path_an_open_specs_plan_alone_lists_is_not_unclaimed',
+    ),
 ]

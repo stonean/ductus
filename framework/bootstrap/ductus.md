@@ -744,6 +744,18 @@ last_applied = "substitute-seed-placeholders"
 #
 # unreviewed-push = "warn"
 
+# Consumed by `compute-review-scope` and `check-unreviewed-code` (not /ductus
+# itself). `commit-tag` is where a commit's subject names its spec (spec 083),
+# as a template: literal text, `{spec}` once, and labels such as
+# `{work item id}`, each matching one word and the last the rest of the
+# subject. The tag only breaks a tie a commit's directories, checked box and
+# plans leave. Absent means `"{kind}({spec}){message}"`, a leading kind(scope).
+# A template with no `{spec}`, two, or a brace left open halts those checks at
+# the configuration they end at. It belongs to the `[review]` table above:
+# uncomment that header with it to use.
+#
+# commit-tag = "{work item id} - {spec}: {message}"
+
 # Consumed by /{project}:review and /{project}:analyze (not /ductus itself).
 # Excludes rule files from /{project}:review's selection regardless of stack
 # detection, and from /{project}:analyze's judging, which still reads a listed

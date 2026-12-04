@@ -791,20 +791,21 @@ fn descriptions_hold_the_review_gate_details_066_points_at() {
 /// Both primitives that attribute a commit state every way one is claimed: a spec
 /// directory it touches, the box it checks in a claimant's `tasks.md`, and the
 /// plan of the one spec below `done` listing a path, as the commit's own tree
-/// holds the plans, the paths a fold below `done` brings by a staging plan, and
-/// the paths a plan gave a spec `done` since, a spec `done` before a commit no box
-/// marks keeping its own directory, and neither reads a message (spec 083, AC17
-/// to AC21).
+/// holds the plans, the paths a fold below `done` brings by a staging plan or a
+/// tag, and the paths a plan gave a spec `done` since, a spec `done` before a
+/// commit no box marks and no tag names keeping its own directory, and the two
+/// ties a tag breaks, read by the template the commit's own tree holds (spec 083,
+/// AC17 to AC21 and AC24 to AC28).
 #[test]
 fn descriptions_state_every_way_a_commit_is_claimed() {
     let held = [
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
-            "each path its plan alone gave it as that commit's tree held the plans (spec 083, AC18)",
+            "each path its plan alone gave it as that commit's tree held the plans (spec 083, AC18), and of every commit whose tag named it, each path the tag gave it (AC28)",
         ),
         (
             descriptions::CHECK_UNREVIEWED_CODE,
-            "the paths its plan alone gave included (spec 083, AC18)",
+            "the paths its plan alone or a commit's tag naming it gave included (spec 083, AC18 and AC28)",
         ),
         (
             descriptions::CHECK_UNREVIEWED_CODE,
@@ -812,11 +813,23 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
         ),
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
-            "A commit is claimed without reading its message (spec 083, AC20): it belongs to each spec whose directory it touches, and a commit touching no spec directory gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, the plan of a spec done then giving none (spec 083, AC17), the specs, their statuses and their plans read as the commit's own tree holds them, so a later plan edit moves none of its paths (AC19)",
+            "A commit belongs to each spec whose directory it touches (spec 083, AC20), and a commit touching no spec directory gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, the plan of a spec done then giving none (spec 083, AC17), the specs, their statuses and their plans read as the commit's own tree holds them, so a later plan edit moves none of its paths (AC19).",
         ),
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
-            "of a commit several specs claim that checks no box, a spec done in the commit's parent only those in its own directory while a claimant below done there shares the commit, a spec the commit creates or whose status there cannot be read being below done, and each claimant below done those in its directory or its plan's Affected Files as the commit's own tree holds it and a path in no such plan outside the other specs' directories (spec 083, AC21)",
+            "Its message is read only for its tag, and only where its tree leaves it open: the spec named by the first comma-separated piece of the text {spec} matches in its summary, by the [review] commit-tag template the commit's own tree holds, `{kind}({spec}){message}` when absent, none when that tree holds no directory of the spec, so a change to the key moves no earlier commit's paths (spec 083, AC24 and AC25)",
+        ),
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
+            "of a commit several specs' directories claim that checks no box, when its tag names this spec, every path outside the other claimants' directories, whether or not its own directory claims the commit and whatever its status, and when it names another only those in this spec's directory (spec 083, AC26)",
+        ),
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
+            "and when its tag names this spec each path no plan alone gives, whatever its status (spec 083, AC27)",
+        ),
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
+            "of a commit several specs claim that checks no box and carries no tag, a spec done in the commit's parent only those in its own directory while a claimant below done there shares the commit, a spec the commit creates or whose status there cannot be read being below done, and each claimant below done those in its directory or its plan's Affected Files as the commit's own tree holds it and a path in no such plan outside the other specs' directories (spec 083, AC21)",
         ),
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
@@ -824,7 +837,7 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
         ),
         (
             descriptions::CHECK_UNREVIEWED_CODE,
-            "its message read for nothing: by each spec whose directory it touches, a commit several specs' directories claim giving its code to each spec in whose tasks.md it checks a box (spec 083, AC20) and, checking none, a spec done in the commit's parent nothing outside its own directory while a claimant below done there shares the commit (AC21), and, for a commit touching no spec directory, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
+            "by each spec whose directory it touches, a commit several specs' directories claim giving its code to each spec in whose tasks.md it checks a box (spec 083, AC20), checking none to the spec its tag names, a claimant or not and whatever its status (AC26), and with no tag a spec done in the commit's parent nothing outside its own directory while a claimant below done there shares the commit (AC21), and, for a commit touching no spec directory, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), and each other path by the spec its tag names, whatever its status, so one done reports it (AC27), as the commit's own tree holds the specs, their plans and its [review] commit-tag template, `{kind}({spec}){message}` when absent, so a later edit to any moves none (AC19 and AC25)",
         ),
     ];
     let missing: Vec<_> = held
@@ -833,17 +846,6 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
         .map(|(_, detail)| detail)
         .collect();
     assert!(missing.is_empty(), "missing {missing:?}");
-    for description in [
-        descriptions::COMPUTE_REVIEW_SCOPE,
-        descriptions::CHECK_UNREVIEWED_CODE,
-    ] {
-        for retired in ["kind(scope)", "subject names", "naming it"] {
-            assert!(
-                !description.contains(retired),
-                "a description still attributes a commit by its message: {retired}"
-            );
-        }
-    }
 }
 
 /// The manifest names each primitive the server does not serve on a

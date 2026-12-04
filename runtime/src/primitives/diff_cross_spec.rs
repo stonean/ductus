@@ -710,9 +710,10 @@ mod tests {
         assert_eq!(result.cross_spec_paths, [] as [String; 0]);
     }
 
-    /// A commit belongs to the spec by its directory alone: a subject naming
-    /// 020 on a commit touching only 007 is no impact of 020's, nor is a
-    /// two-spec subject (spec 083, AC20).
+    /// A commit belongs to the spec by its directory alone: a subject tagged
+    /// 020 on a commit touching only 007 is no impact of 020's, since 007's
+    /// directory decides it whatever its tag names, nor is a two-spec subject
+    /// (spec 083, AC20).
     #[test]
     fn a_commit_belonging_to_the_spec_by_its_directory_counts_as_its_impact() {
         let (tmp, repo, _) = in_progress();
@@ -736,7 +737,7 @@ mod tests {
         assert_eq!(
             result.cross_spec_paths,
             ["specs/007-sibling/by_directory.md"],
-            "only the commit touching 020-demo's own directory is its impact; a subject names nothing"
+            "only the commit touching 020-demo's own directory is its impact; a tag breaks no tie one directory decides"
         );
     }
 

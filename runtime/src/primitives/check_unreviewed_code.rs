@@ -212,8 +212,9 @@ pub(crate) struct UnclaimedCode {
 ///
 /// A commit belongs to the project by [`project_share`], the rule a review's
 /// scope leaves it out of an open spec by. A spec claims one by a directory it
-/// touches, whatever its message says, and a plan gives a path as the walked
-/// commit's own tree holds it (spec 083, AC19 and AC20). Code is what the
+/// touches, whatever its message says, a plan gives a path as the walked commit's
+/// own tree holds it, and a tag a path the tree leaves open, so a tagged commit
+/// gives the project none (spec 083, AC19, AC20 and AC27). Code is what the
 /// walked commit's own tree's rule calls code ([`CommitRules`]): no path among
 /// the project's artifacts, so the record itself is never among them, and no
 /// unpinned path the installer writes or path an exempt entry names, which are
@@ -687,7 +688,8 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
 /// Each commit's claims, attributed once per walk of `since`: a `done` spec's
 /// window and the project's overlap, and so do the windows of neighbouring
 /// commits. A claim reads only the commit's own tree and its parent's, its
-/// directories, checked boxes and `planned` alike (spec 083, AC19 and AC20), so
+/// directories, checked boxes, `planned` and tag alike (spec 083, AC19, AC20 and
+/// AC25), so
 /// one memo serves every commit the walk checks at, whatever specs each holds.
 #[derive(Default)]
 struct ClaimsMemo {
@@ -932,9 +934,11 @@ impl DoneSubject<'_> {
             // or may have folded a staging spec: most of a long window is neither.
             let may_fold = fold.may_have_folded(&commit)?;
             if !may_fold
-                && !self
-                    .attributor
-                    .may_give(&memo.may_claim(self.attributor, &commit)?, &spec.form)
+                && !self.attributor.may_give(
+                    &commit,
+                    &memo.may_claim(self.attributor, &commit)?,
+                    &spec.form,
+                )?
             {
                 continue;
             }
@@ -1074,9 +1078,10 @@ mod tests {
 
     /// Write `file` and commit it with a line added to `notes.md` in each of
     /// `dirs`, no box checked: the commit is each of those specs' by its
-    /// directory, whatever `subject` says, and with no box it is divided by the
+    /// directory, whatever `subject` says, and with no box it goes to the spec the
+    /// tag `subject` carries names (spec 083, AC26), or with none is divided by the
     /// plans, a spec `done` before it keeping its own directory while one below
-    /// `done` shares it (spec 083, AC20 and AC21).
+    /// `done` shares it (AC20 and AC21).
     fn change_touching(
         root: &Path,
         repository: &Repository,
@@ -1691,12 +1696,13 @@ mod tests {
             &spec("done"),
             "status(001): done",
         );
+        // Untagged, since a tag would break the tie (spec 083, AC26).
         change_touching(
             tmp.path(),
             &repository,
             "src/two.rs",
             &["001-a", "002-b"],
-            "fix(001, 002): two done",
+            "chore: two done",
         );
         let found = check(tmp.path());
         let reported: Vec<(&str, &[String])> = found
@@ -1714,6 +1720,44 @@ mod tests {
                 ),
             ]
         );
+    }
+
+    /// A commit two open specs' directories claim, checking no box and tagged a
+    /// `done` spec neither directory belongs to, gives that spec its code, so the
+    /// check reports it under the `done` spec, whose walk reads the commit though it
+    /// claims neither directory; untagged, the open specs share it and nothing is
+    /// reported (spec 083, AC26).
+    #[test]
+    fn a_commit_two_open_directories_claim_tagged_a_done_spec_is_reported_under_it() {
+        for (subject, reported) in [
+            ("fix(002): a sweep tagged the done spec", true),
+            ("chore: an untagged sweep", false),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let repository = project_with_a_spec(tmp.path());
+            install(tmp.path(), &repository);
+            a_done_spec(tmp.path(), &repository);
+            put(
+                tmp.path(),
+                &repository,
+                "specs/003-c/spec.md",
+                &spec("planned"),
+                "spec(003): add",
+            );
+            change_touching(
+                tmp.path(),
+                &repository,
+                "src/swept.rs",
+                &["001-a", "003-c"],
+                subject,
+            );
+            let expected = if reported {
+                vec![("002-b".to_string(), strings(&["src/swept.rs"]))]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(reporters(&check(tmp.path())), expected, "{subject}");
+        }
     }
 
     /// A commit editing the directories of an open spec and a `done` one, checking
@@ -1764,8 +1808,10 @@ mod tests {
     /// A code-only commit no spec claims gives a path the `in-progress` spec's plan
     /// alone lists to that spec, whose gate reviews it, so it is reported nowhere; a
     /// path only the `done` spec's plan lists, and one no plan lists, stay code no
-    /// spec claims, the commit counted for them; a commit whose only path the open
-    /// spec's plan lists is not counted (spec 083, AC17).
+    /// spec claims, the commit counted for them, or under `fix(002)` are the `done`
+    /// spec's its tag names, reported under it and not as unclaimed; a commit whose
+    /// only path the open spec's plan lists is not counted, nor read by its tag
+    /// (spec 083, AC17 and AC27).
     #[test]
     fn a_path_an_open_specs_plan_alone_lists_is_not_unclaimed() {
         for message in ["chore: a change", "fix(002): a change"] {
@@ -1802,21 +1848,37 @@ mod tests {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
         commit_all(&repository, message);
-        let unclaimed = Some(UnreviewedUnclaimed {
+        let tagged = message.starts_with("fix(002)");
+        let unplanned = strings(&["src/done.rs", "src/none.rs"]);
+        let unclaimed = (!tagged).then(|| UnreviewedUnclaimed {
             window_start: added.to_string(),
-            paths: strings(&["src/done.rs", "src/none.rs"]),
+            paths: unplanned.clone(),
             deleted: Vec::new(),
             commits: 1,
         });
+        let done = if tagged {
+            vec![("002-b".to_string(), unplanned.clone())]
+        } else {
+            Vec::new()
+        };
         let found = check(tmp.path());
-        assert_eq!(found.done_specs, []);
         assert_eq!(found.unclaimed, unclaimed);
+        assert_eq!(reporters(&found)[..found.done_specs.len()], done[..]);
+        if tagged {
+            assert_eq!(found.done_specs[0].commits, 1);
+        }
 
         write(&tmp.path().join("src/one.rs"), "fn again() {}\n");
         commit_all(&repository, message);
         let found = check(tmp.path());
-        assert_eq!(found.done_specs, []);
         assert_eq!(found.unclaimed, unclaimed);
+        assert_eq!(reporters(&found)[..found.done_specs.len()], done[..]);
+        if tagged {
+            assert_eq!(
+                found.done_specs[0].commits, 1,
+                "a planned commit's tag gives nothing"
+            );
+        }
     }
 
     /// Spec 021, open with one task to do, and 030 and 040, each `done` after a
@@ -2259,7 +2321,7 @@ mod tests {
     /// The seed, then a staging spec folding into the `done` 002-b at `status`
     /// with a commit touching its directory (`src/t.rs`), and from `done` one after
     /// its review (`src/while_done.rs`); then the fold, 002's review after it, and
-    /// a commit naming the staging spec in its message alone (`src/late.rs`). Who
+    /// a commit tagged the staging spec alone (`src/late.rs`). Who
     /// reports what before the fold, after it, and after that last commit.
     fn fold_with_a_commit_naming_it_alone(status: &str) -> [Vec<(String, Vec<String>)>; 3] {
         let tmp = tempfile::tempdir().unwrap();
@@ -2321,11 +2383,11 @@ mod tests {
         [before, after, reporters(&check(root))]
     }
 
-    /// A commit that only names a staging spec, touching no spec directory, is
-    /// the project's to review: the message attributes nothing (spec 083, AC20).
-    /// So the project's entry reports `src/late.rs`, committed naming the staging
-    /// spec after the fold, beside what a fold below `done` brought its upstream,
-    /// the code committed touching the staging directory.
+    /// A commit touching no spec directory and tagged a staging spec its tree no
+    /// longer holds carries no tag, so it is the project's to review (spec 083,
+    /// AC24). So the project's entry reports `src/late.rs`, committed tagged the
+    /// staging spec after the fold, beside what a fold below `done` brought its
+    /// upstream, the code committed touching the staging directory.
     #[test]
     fn a_commit_naming_a_folded_staging_spec_but_not_its_directory_is_the_projects_to_review() {
         let entry = |who: &str, paths: &[&str]| (who.to_string(), strings(paths));
@@ -2353,10 +2415,11 @@ mod tests {
 
     /// A commit touching no spec directory changes `src/early.rs` before a staging spec folding
     /// into the `done` 002-b is there, and `src/p.rs` while it is, both listed by
-    /// its plan alone; a project review then reads the window, `src/early.rs`, which
-    /// no plan gave when it changed, and not `src/p.rs`, the staging spec's, and the
-    /// staging spec, its own review recorded first when `status` is `done`, is
-    /// folded. Who reports what after the fold.
+    /// its plan alone, with `src/tagged.rs`, which no plan lists; a project review
+    /// then reads the window, `src/early.rs`, which no plan gave when it changed, and
+    /// `src/tagged.rs` unless the commit's tag names the staging spec, and not
+    /// `src/p.rs`, the staging spec's, and the staging spec, its own review recorded
+    /// first when `status` is `done`, is folded. Who reports what after the fold.
     fn fold_with_a_planned_commit(status: &str, message: &str) -> Vec<(String, Vec<String>)> {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -2380,11 +2443,18 @@ mod tests {
              | `src/p.rs` | Edit |\n| `src/early.rs` | Edit |\n",
             "plan: staging",
         );
+        write(&root.join("src/tagged.rs"), "fn t() {}\n");
         change(root, &repository, "src/p.rs", message);
+        let unplanned: &[&str] = if message.starts_with("feat(1234.1)") {
+            &["src/early.rs"]
+        } else {
+            &["src/early.rs", "src/tagged.rs"]
+        };
         assert_eq!(
             reporters(&check(root)),
-            [("unclaimed".to_string(), strings(&["src/early.rs"]))],
-            "before the project review: no plan gave `src/early.rs` when it changed"
+            [("unclaimed".to_string(), strings(unplanned))],
+            "before the project review: no plan gave `src/early.rs` when it changed, \
+             nor its tag, naming no spec its tree held"
         );
         review(root, &repository, added, Vec::new());
         commit_all(&repository, "review: the project");
@@ -2409,13 +2479,18 @@ mod tests {
     /// a commit touching no spec directory, which the project review before the fold left out,
     /// so a `done` upstream reports it, and not the one changed before the staging
     /// spec was there, which the project review read; from `done`, the staging
-    /// spec's own review read it, and the fold brings nothing (spec 083, AC18).
+    /// spec's own review read it, and the fold brings nothing (spec 083, AC18). So
+    /// with the path no plan lists that the commit's tag naming the staging spec gave
+    /// it (AC28).
     #[test]
     fn a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached() {
-        for message in ["chore: a change", "feat(1234.1): a change"] {
+        for (message, brought) in [
+            ("chore: a change", &["src/p.rs"][..]),
+            ("feat(1234.1): a change", &["src/p.rs", "src/tagged.rs"][..]),
+        ] {
             assert_eq!(
                 fold_with_a_planned_commit("in-progress", message),
-                [("002-b".to_string(), strings(&["src/p.rs"]))],
+                [("002-b".to_string(), strings(brought))],
                 "{message}"
             );
             assert_eq!(fold_with_a_planned_commit("done", message), [], "{message}");
@@ -2521,16 +2596,21 @@ mod tests {
         assert_eq!(reported, [], "a second plan lists it");
         assert!(has_p(&scope), "a second plan lists it: {scope:?}");
 
+        // Untagged, a path no plan lists when committed is the project's; under
+        // `feat(001)` its tag gives it to the open 001-a, so nothing reports it
+        // (spec 083, AC27).
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let repository = project_with_a_spec(root);
         install(root, &repository);
         change(root, &repository, "src/p.rs", message);
         let unclaimed = reporters(&check(root));
-        assert_eq!(
-            unclaimed,
-            [("unclaimed".to_string(), strings(&["src/p.rs"]))]
-        );
+        let expected = if message.starts_with("feat(001)") {
+            Vec::new()
+        } else {
+            vec![("unclaimed".to_string(), strings(&["src/p.rs"]))]
+        };
+        assert_eq!(unclaimed, expected);
         put(
             root,
             &repository,
@@ -2884,6 +2964,108 @@ mod tests {
         let error = unreviewed_push(tmp.path()).unwrap_err();
         assert!(matches!(error, PrimitiveError::Toml { .. }), "{error}");
         assert!(error.to_string().contains(".ductus/config.toml"));
+    }
+
+    /// A commit's tag is read by the template its own tree holds: one set after a
+    /// commit leaves that commit read by the default, so `fix(002)` gives its code
+    /// to the `done` 002-b, and a later `123 - 002: x` is read by the new one. A
+    /// malformed template halts the check at a commit whose tree holds it, naming
+    /// the setting, the value and the file, and in a walked commit's tree reads no
+    /// tag, leaving that commit's code unclaimed, a `--since` walk included (spec
+    /// 083, AC25).
+    #[test]
+    fn a_commits_tag_is_read_by_its_own_trees_template_and_a_malformed_one_halts_only_at_the_end() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, repository) = (tmp.path(), project_with_a_spec(tmp.path()));
+        let added = install(root, &repository);
+        a_done_spec(root, &repository);
+        change(
+            root,
+            &repository,
+            "src/before.rs",
+            "fix(002): before the template",
+        );
+        configure(
+            root,
+            &repository,
+            "[review]\ncommit-tag = \"{id} - {spec}: {message}\"\n",
+            "chore: the template",
+        );
+        change(
+            root,
+            &repository,
+            "src/after.rs",
+            "123 - 002: after the template",
+        );
+        change(
+            root,
+            &repository,
+            "src/default.rs",
+            "fix(002): the default form",
+        );
+        let found = check(root);
+        assert_eq!(
+            reporters(&found),
+            [
+                (
+                    "002-b".to_string(),
+                    strings(&["src/after.rs", "src/before.rs"])
+                ),
+                ("unclaimed".to_string(), strings(&["src/default.rs"]))
+            ]
+        );
+
+        config(
+            root,
+            "[host]\nproject = \"acme\"\n[review]\ncommit-tag = \"{id}\"\n",
+        );
+        let bad = change(
+            root,
+            &repository,
+            "src/bad.rs",
+            "fix(002): under a malformed one",
+        );
+        let halted = compute(&CheckUnreviewedCodeArgs::default(), root)
+            .map(|_| ())
+            .unwrap_err();
+        assert!(
+            matches!(halted, PrimitiveError::InvalidCommitTag { .. }),
+            "{halted}"
+        );
+        let message = halted.to_string();
+        for named in ["`[review] commit-tag`", "\"{id}\"", ".ductus/config.toml"] {
+            assert!(message.contains(named), "{named}: {message}");
+        }
+        configure(root, &repository, "", "chore: the template removed");
+        let found = check(root);
+        assert_eq!(
+            reporters(&found).last().unwrap(),
+            &(
+                "unclaimed".to_string(),
+                strings(&["src/bad.rs", "src/default.rs"])
+            ),
+            "the malformed template's commit reads no tag"
+        );
+        let walked = compute(
+            &CheckUnreviewedCodeArgs {
+                at: None,
+                since: Some(added.to_string()),
+            },
+            root,
+        )
+        .unwrap();
+        assert!(walked.since.unwrap().walked > 1);
+        assert!(
+            compute(
+                &CheckUnreviewedCodeArgs {
+                    at: Some(bad.to_string()),
+                    since: None,
+                },
+                root,
+            )
+            .is_err(),
+            "the check ends at the malformed template's commit"
+        );
     }
 
     /// An invalid key halts the check before it reads anything, and a valid one is

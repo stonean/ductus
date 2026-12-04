@@ -3755,7 +3755,7 @@ mod tests {
     /// A spec with a committed transition, then a commit that gives another spec
     /// a path and one that gives this spec one. Each commit touches no spec
     /// directory, so each path is its spec's by the plan, committed before the
-    /// window, that lists it (spec 083, AC17); a subject names no spec. Returns
+    /// window, that lists it, whatever its tag names (spec 083, AC17 and AC27). Returns
     /// the transition's parent.
     fn repo_with_another_specs_commit(tmp: &TempDir) -> String {
         use crate::primitives::git_fixture::{commit_all, write};
