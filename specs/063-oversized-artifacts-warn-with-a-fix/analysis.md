@@ -1,14 +1,14 @@
 ---
 spec: 063-oversized-artifacts-warn-with-a-fix
-last-run: 2026-12-04T16:14:35Z
-analyzed-against: f8a668510e4522e7a79615ff795d5952f7e69d6c
+last-run: 2026-12-04T16:20:06Z
+analyzed-against: b04f4958aa53fc793e6d18f28d25b9626a3bb8cc
 hard-fail: 0
 blocking-findings: 0
-advisory: 1
+advisory: 2
 unexamined: 4
 analyzed-digest:
   data-model.md: dfd921e463011e0196cbcf832cb5d33556ce41189a0eab34021c8a8fa56f1993
-  plan.md: e3ac3c2ff27cfb36b4204dcf32cb84cc76b96590383942a67f974c10b849ade7
+  plan.md: d9614ce3d4554cb30aba7479db34f4ba0927f7ee6e042c289356f828b4a929a0
   review.md: db50f47b5cbee948945f0f2c6e9edda8d5cb07010b0c8c825208d93f548b008d
   scenarios/a-plan-trim-does-not-reopen-a-done-spec.md: 3e72d48e1cd56e507b7bbe178718a1e1b012ea22de0e33feda92ba7f6a510d19
   scenarios/an-invalid-threshold-fails-fast.md: a227c2118d2b12661a5c76f792d0cbcbef8a318d48eeae2136ab506c689810e3
@@ -50,7 +50,7 @@ section-digest:
   "plan.md#063 — Oversized artifacts warn with a fix Plan": aaced8205a3676f9
   "plan.md#A standalone primitive, called by three commands": 47f66df1f99f4790
   "plan.md#Affected Files": 9706cbdae60bf0b5
-  "plan.md#Cross-spec impact": 80adcba01e9d37a9
+  "plan.md#Cross-spec impact": fd27057abbdeaf37
   "plan.md#Data Model": e84eb324e4174e93
   "plan.md#Documentation": a26647b90dcbad96
   "plan.md#Overview": 6b9c3601b5b32633
@@ -135,7 +135,7 @@ blocking: false
 dispositions:
   fixed: 4
   deferred: 0
-  waived: 1
+  waived: 2
   undispositioned: 0
 decisions:
   - key: plan-consistency — Affected Files lists `framework/bootstrap/govern.md` as Modify, while Documentation records that 049's AC14 made it a stub.
@@ -143,13 +143,18 @@ decisions:
     reason: Documentation states the file's current state; the row names a file the work touched before 049 made it a stub, and editing it changes no claim the plan makes about the design
     decided-at: 2026-12-04T16:14:35Z
     decided-by: rule
+  - key: grounding — §Size is the file's length on disk states as fact that the file's length is 'the number of bytes an agent's reader receives' with no citation or assumption marker (the spec's Resolved Questions measure only two reads that disagree).
+    outcome: waived
+    reason: the sentence is the definition the spec adopts in its 'Bytes, not tokens' bullet, which cites its source; no requirement or behavior depends on it beyond that definition, and the run's two earlier readers judged the section grounded
+    decided-at: 2026-12-04T16:20:06Z
+    decided-by: rule
 ---
 
 # Analysis — 063-oversized-artifacts-warn-with-a-fix
 
 ## Summary
 
-0 hard-fail, 0 blocking, 1 advisory; not blocking. 4 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 1 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 2 advisory; not blocking. 4 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 2 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -162,6 +167,7 @@ decisions:
 ## Advisory findings
 
 - plan-consistency — Affected Files lists `framework/bootstrap/govern.md` as Modify, while Documentation records that 049's AC14 made it a stub. — `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` — **waived**: Documentation states the file's current state; the row names a file the work touched before 049 made it a stub, and editing it changes no claim the plan makes about the design (decided by the rule)
+- grounding — §Size is the file's length on disk states as fact that the file's length is 'the number of bytes an agent's reader receives' with no citation or assumption marker (the spec's Resolved Questions measure only two reads that disagree). — `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` — **waived**: the sentence is the definition the spec adopts in its 'Bytes, not tokens' bullet, which cites its source; no requirement or behavior depends on it beyond that definition, and the run's two earlier readers judged the section grounded (decided by the rule)
 
 ## Deferred to other specs
 
