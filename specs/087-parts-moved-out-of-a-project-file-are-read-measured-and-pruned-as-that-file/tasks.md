@@ -1,5 +1,5 @@
 ---
-next-task: 18
+next-task: 19
 ---
 
 # 087 — Parts moved out of a project file are read, measured and pruned as that file Tasks
@@ -33,3 +33,10 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [x] 087: `cross-spec-impact:` gains 027, discharged by a signpost in 027's spec; the plan's design record gains the decision and corrects its Cross-spec impact table and "Not impacted: 027"
 
 - **Done when**: AC22's tests pass and fail with the exemption removed, the release build reports no finding on the adopter fixture, and the runtime checks and anchor check pass.
+
+## 18. prune-project's move search names each tracked file it could not read
+
+- [ ] `search` in `runtime/src/primitives/prune_project/moves.rs` skips a tracked file whose read fails (`let Ok(bytes) = std::fs::read(..) else { continue }`) and names it nowhere, while it lists a link leaving the project in `move-outside-project`; list each such file with its count, through the `ProjectSearch` field 041's task 30 adds (deferred here from 022's review by the operator, 2026-12-04)
+- [ ] A test with an unreadable tracked file names it among a move's search and fails with the listing removed
+
+- **Done when**: a move's referrer search that could not read a tracked file names it and counts it, so a move reporting no referrer no longer reads the same over a file nobody read
