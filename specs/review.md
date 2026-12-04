@@ -1,8 +1,8 @@
 ---
 spec: project
-last-run: 2026-12-03T15:57:33Z
-reviewed-against: 2c4801d5b6efa2813955825939ac610dc33a7f4a
-diff-base: b60d6d67101834d6b3e423e199b34bf4efe2bbca
+last-run: 2026-12-04T04:10:10Z
+reviewed-against: 76009284168bb0a2a2a64c48502f7b32f486fbc9
+diff-base: 019dc7d9292525ee9970a1df1635f393086630f9
 must-violations: 0
 should-violations: 0
 low-confidence: 0
@@ -12,14 +12,14 @@ unread: []
 excluded: 0
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 0
-re-reads: 0
+fix-rounds: 1
+re-reads: 1
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 1
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -50,11 +50,11 @@ decisions:
 
 ## Summary
 
-The project review of the code no spec claims after b60d6d67, at 2c4801d5: one commit, chore: the adopter CI template installs ductus 0.67.1, and its one path, framework/templates/ci/adopter-generators.yml (14,423 bytes), read whole. One part ran the passes against the four loaded rule files, read whole (181,907 bytes); [rules] surfaces is unset and the detected stack is backend, so security-frontend.md is not loaded. The commit's claims hold: DUCTUS_VERSION is 0.67.1 and DUCTUS_SHA256 equals the published sidecar of ductus-v0.67.1's x86_64 Linux archive, which the downloaded archive matches and which holds the one member the step extracts. The install step fetches over https with TLS 1.2 and bounded timeouts, verifies the checksum before extraction, and actions/checkout is pinned to v7.0.1's commit. No MUST or SHOULD, and no observation. The four stored decisions name files outside the window and are retained.
+Reviewed the code no spec claims since the project record's window start `019dc7d9`, read at `76009284`: one commit, `76009284` (a chore naming no spec), whose one path, `scripts/audit/run-all.sh`, was read whole (examined 1 of 1, unread empty) by one passes part that ran all five passes over all five loaded rule files read to their last line. No finding. One observation, fixed in the run as a chore: the header's list of retired family numbers left out Family 31 (spec 057); it now names Family 3, 19 and 31, without a count. The same one-family enumeration stood in two files outside the scope, `scripts/audit/audit-family-parity.sh`'s header and `scripts/audit/README.md`'s Family 4 entry; both now point at `run-all.sh`'s header instead, fixed in this run and re-read in its fix round, and recorded nowhere else. `scripts/audit/run-all.sh` exits 0 on the fixed tree, its Family 28 comparing 39 families against 39. The reuse pass applied no rule file and needed no part of `specs/system.md`.
 
-0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-1 of 1 commits in the window left a path to no spec.
+2 of 82 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
@@ -78,7 +78,7 @@ The project review of the code no spec claims after b60d6d67, at 2c4801d5: one c
 
 ## Observations
 
-*None.*
+- convention — the header's list of retired family numbers named Family 3 and, since 76009284, Family 19, but not Family 31, which spec 057 retired, so it read as every gap when it was two of three — `scripts/audit/run-all.sh` — **fixed** (decided by the rule)
 
 ## Skipped passes
 

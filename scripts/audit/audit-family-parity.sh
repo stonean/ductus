@@ -62,10 +62,10 @@
 # Comparing pairs rather than bare numbers means a doc entry that names the
 # right family number against the wrong script is caught too.
 #
-# Retired numbers need no special case. Family 3 (registry equivalence) was
-# retired with the workflows feature (spec 043) and its number is permanently
-# spent; it appears in none of the three lists, so the sets agree and nothing
-# fires. Family numbers are stable identifiers, so a gap is the correct state.
+# Retired numbers need no special case. A retired family's number is
+# permanently spent (run-all.sh's header names each retired family); it
+# appears in none of the three lists, so the sets agree and nothing fires.
+# Family numbers are stable identifiers, so a gap is the correct state.
 #
 # NOT a subject: .ductus/reference/audit.md. It is generator output, so
 # auditing it would report the generator rather than a defect; its sync is

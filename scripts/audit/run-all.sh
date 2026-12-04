@@ -4,9 +4,9 @@
 # Runs the check-zero precondition pass followed by the family check scripts
 # registered below. Aggregates findings to stdout under per-family headers
 # and exits 1 when any family (or check-zero) produced findings.
-# Family numbers are stable identifiers: Family 3 (registry equivalence)
-# was retired with the workflows feature (spec 043), and Family 19 (review
-# freshness) with spec 081, each leaving a gap.
+# Family numbers are stable identifiers, so a retired family leaves a gap:
+# Family 3 (registry equivalence, spec 043), Family 19 (review freshness,
+# spec 081) and Family 31 (review-block agreement, spec 057).
 #
 # This script IS the implementation of `/audit`. The framework/commands/
 # audit.md slash-command file is documentation that invokes this
