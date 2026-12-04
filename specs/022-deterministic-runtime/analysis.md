@@ -1,15 +1,15 @@
 ---
 spec: 022-deterministic-runtime
-last-run: 2026-12-01T20:40:35Z
-analyzed-against: 57f3b641f9406729c1b32be023d1429a43ccf5d2
+last-run: 2026-12-04T21:54:12Z
+analyzed-against: dbae05165d87186990f43772a7a037f3ab90bfc3
 hard-fail: 0
 blocking-findings: 0
 advisory: 9
-unexamined: 80
+unexamined: 81
 analyzed-digest:
-  data-model.md: 0c76b96e09f12ea7665b112809620b6ce3923a45d4f24cd61bcecb60fed1f951
-  plan.md: b7b776201476a08434f8e702d2c3ec8a11984559324782997630036061ced9c2
-  review.md: 3b4cf224b7c6ad796350ca8a88637b711a2b657fb87214163b14e200b9d35722
+  data-model.md: 5840917c2db7e6f2bf5bd95e17fde7c8284f7d8891c5dfd460c8435d54ee430f
+  plan.md: abb075a1b57be9045ec82141ecc9df07c0987e58133df380ef0723b659f9b8ef
+  review.md: 4f79a46a7ef3fc95844272900dc740560cbff42122c0bfefd8f2a8610fa5f322
   scenarios/a-closed-stdout-is-a-quiet-exit.md: bdbf9b74de48542168e7cac7bc0f5890eed478fde5957c1bd08738b569354957
   scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md: 00cb6c412c88bdb50b23684ae40437eef930fe0954d902ac8892deb5952bcd0e
   scenarios/a-done-when-clause-reads-to-its-end.md: b2d6b2ab8cbd208eec3ac811edc662c296792d51ec7ab1e0c49ec2c8acb045e9
@@ -18,7 +18,7 @@ analyzed-digest:
   scenarios/append-inbox-comment-aware-write.md: 5df79036e979479b03037efd26f74d513c2ef128e579e33e198e4cf8b885366a
   scenarios/append-primitive-marker-normalization.md: aa922dff3db4f31a446feb60070b0e1ca512716bfc873f1a0643a1825c7c7090
   scenarios/append-task-honours-slug-with-explicit-body.md: 4e52f43a5f6463d13e9509b34ff017ffb72eec230e8636beb2bc39dace87bc86
-  scenarios/apply-manifest-substitution-contract.md: d207e610fe23640c400a4e08205172c699555fde5852c9de1e4405cf1ca72a60
+  scenarios/apply-manifest-substitution-contract.md: 36b52b2baf6b132a893ac49dac69b65d76d350fc1901fb4b2236c6b4b709cbd6
   scenarios/apply-manifest.md: 60f4987e9a73e25827e88e90078295dff5ed59863de94af820f1b510b4a24a61
   scenarios/archive-network-hardening.md: 127616981fb074c9e21ef54b4f58d74413f1fdc31af349529601b8dbc096a512
   scenarios/ask-consolidation.md: f38151340837ed512437efa70d5daeda136bc1f7ac5028873f59b2144127bf3f
@@ -37,7 +37,7 @@ analyzed-digest:
   scenarios/derive-boundary-uncommitted-spec-dir.md: 64edf042d36ea149576e46e44ddf9bd4bce4e6eea12c59a092a31781baec5c6b
   scenarios/done-when-authoring-forms.md: 8cf2c40315fc62905b424b74ae21f5396a3201af5f4e2427e8ec11a36092a695
   scenarios/every-mcp-argument-has-a-cli-form.md: 942f7dac34955cf0f4714e53045b295e2aa9d47667ec56fb0d174ae2ae1f8191
-  scenarios/exec-analyze-derives-its-list-seeds.md: 9fda65d4cd7a5ec0fab7e07ba9d5d25e794944c967cd09e7b3547f8e1d560726
+  scenarios/exec-analyze-derives-its-list-seeds.md: c08b033e53d166c18ac72f1e0b93ca52b8d03c8c0546abf8be62ed0c060328bf
   scenarios/exec-clarify-asks-each-open-question.md: 0a82d6ae0d3e0b86e4b23181066935524addb47e732a913044993fd82f99ac5e
   scenarios/extension-request-hygiene.md: 1b0c77335af3a2caf82e01896207d60261cd0071a8bc8da3162b9785f7c16e48
   scenarios/fetch-archive-bounds-the-whole-download.md: cb908fbcee4bdcb1f8701c2a678fd472716b4e8e2e61172200324af7abb05379
@@ -68,7 +68,7 @@ analyzed-digest:
   scenarios/resolve-references-cli-exec-wiring.md: 3684cf9f6da7b3cd90643582ddd6470c752eedff28157f0bb7cf74304978a48b
   scenarios/review-exec-wiring.md: dca75e66ea8ef8777f3e660f26d6037caead1025b5016c387b250080051efff8
   scenarios/review-runtime-acceleration.md: 1239d9960d46b1d5967f6b7c4d75348d7622dfb3f9af54b8f079701686b31984
-  scenarios/review-scope-parse-fidelity.md: 797bdbf6310d36572e75fd6a250664bbbdf6c618ced6d56ae5237beedc156793
+  scenarios/review-scope-parse-fidelity.md: 436bf0e78af38b854c8cd24e7f76fbe500798b3862f62a1e0f5a50f344d7409c
   scenarios/routing-ranks-by-claimed-path.md: 2e07048d970bc9b42b73539965204aa5c629ddd9d26421871338ee4f54ecd13d
   scenarios/runtime-primitive-structural-bugs.md: 7fb973b4c5ef5c0268df24996c585f9bf70465f4f7e36ad237d129894f5fd366
   scenarios/runtime-review-019-hardening.md: b05ed1a9dc79172077bff4c692d93e53d3d9b0b9d432521ae94a7d2ddc6a3df5
@@ -89,13 +89,13 @@ analyzed-digest:
   scenarios/write-session-primitive.md: 14b4018aef76a67eaccfb3cb9436a2a0420c9543bbe7392cb728ae4c382a8b22
   scenarios/writecode-boundary-derivation.md: 44bbce7e22a35dd58048811c3441f633e2e14f37e48dcdeac089c42276a639cd
   scenarios/writecode-payload-bundling.md: f7d9803245a4ce80944bce99df469356646005d213816a1cf9dda26a64537b41
-  scenarios/writecode-payload-canonicalize-paths.md: 635d30397102d2ab90aed011a4499395c13b469d281126fc944b9930fc16522f
-  spec.md: 8f7faa282b68c6f621c0db359698c6b110058a03432a3199af605802ad8d86c6
-  tasks.md: 88cd39a6196b3d7eceb83ecc1765b210ddb47cc6091edcde1af5f8bb58e85172
+  scenarios/writecode-payload-canonicalize-paths.md: 8a1514da3f0f52837348ecfc7122d423025bd76b67499cf93660ba2d17eadff2
+  spec.md: b619bc2940d95a867c89b425ef9cc08de0fb77a9dff3cd736551744e37a10e86
+  tasks.md: cf26ffc1d5113572746b37bd2c9a7e4a151ee0ffdb8b49940147aa6142a618f0
 unexamined-by-reason:
   anchor-target-unjudgeable: 3
   never-existed: 12
-  not-a-live-claim: 8
+  not-a-live-claim: 9
   root-absent: 52
   ships-to-adopter: 5
 rule-digest:
@@ -108,7 +108,7 @@ rule-digest:
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
@@ -117,15 +117,15 @@ section-digest:
   "data-model.md#A refused write — the guarded read-modify-writes": 429bf030580a8a5f
   "data-model.md#Command-file candidates — `Host::command_file_candidates`": 1e69948eb5713926
   "data-model.md#Envelope": 51c069403ccedae6
-  "data-model.md#Extension-point schemas (initial release)": 17631f89b0379cae
+  "data-model.md#Extension-point schemas (initial release)": cf63d09198a3239a
   "data-model.md#Inbound (host → runtime) messages": 541a75ef2421b339
   "data-model.md#JSON-over-stdio protocol": ccbe6020bb7cc2ab
   "data-model.md#Notes": 6c1743351dbeb285
-  "data-model.md#Outbound (runtime → host) messages": 26dc4d0db366bcf7
+  "data-model.md#Outbound (runtime → host) messages": 1c3808239bfc2939
   "data-model.md#Per-project file resolution": 6840b672bb6ac93e
-  "data-model.md#Primitive request/response schemas": 413cf54dac024302
-  "data-model.md#Procedure AST": 41f69a3c69099c2f
-  "data-model.md#Request bodies past the read size": 372f8d89a23f90b2
+  "data-model.md#Primitive request/response schemas": e01e2f6bc2c6ba64
+  "data-model.md#Procedure AST": c049d2cea489d00a
+  "data-model.md#Request bodies past the read size": cb0c30c02d90ad14
   "data-model.md#Severity tiers — three closed sets, not one": ff4bc2433ce7d4d4
   "data-model.md#Versioning of these schemas": 0e86b067ee7ae612
   "data-model.md#`append-inbox` — append one bullet to the inbox": cff5cbfd2b050ecf
@@ -137,8 +137,8 @@ section-digest:
   "data-model.md#`create-plan-artifacts` — copy the plan/tasks/data-model templates into a feature directory": a33fb9640d111ced
   "data-model.md#`dashboard` — fields added since (addendum)": 0ae14e064c9003e1
   "data-model.md#`derive-boundary` — compute runtime write boundary": 07c4b00aca75049f
-  "data-model.md#`derive-routing-candidates` — the homes proposed work could already have": c062d3770c4dce15
-  "data-model.md#`discover-rule-files` — `notices` bounded (addendum)": ff770155bd7c282e
+  "data-model.md#`derive-routing-candidates` — the homes proposed work could already have": fce6a7144624cdcc
+  "data-model.md#`discover-rule-files` — `notices` bounded (addendum)": c01c06a97e5f4eb3
   "data-model.md#`gate-confirm` — surface a gate to the user through the host": de3ac5e81b1dec8d
   "data-model.md#`label-criteria` — assign stable `AC{n}` labels to acceptance criteria": d68afddc3647f38d
   "data-model.md#`lint-markdown` — wrap `npx markdownlint-cli2`": 27fe236269545fd1
@@ -151,52 +151,55 @@ section-digest:
   "data-model.md#`remove-inbox-item` — remove one bullet from the inbox": 849aec195149ffaa
   "data-model.md#`render-status` — the pipeline view (spec 080)": 20487741dd677a38
   "data-model.md#`resolve-feature` — resolve an identifier to a feature directory": 5d840aa4d23859b0
-  "data-model.md#`routeFold` (follow-on)": 00e5f6ce29170100
+  "data-model.md#`routeFold` (follow-on)": 687e1a083a015c9c
   "data-model.md#`routeInboxItem` (follow-on)": 52eebea80030abfd
   "data-model.md#`routeInboxItem` — `candidates` request field (addendum)": d229219c69ad712c
   "data-model.md#`run-generator` — invoke a bash generator in `--dry-run`": f9c03b7b2afd9144
   "data-model.md#`set-status` — update spec frontmatter status field": a4fac6779c319cf3
   "data-model.md#`verifyCriteria` (follow-on)": ded7e087b8cf4cfc
-  "data-model.md#`writeCode`": 056e7c13687ab099
-  "data-model.md#`writeSpecBody`": c1a7aba175d1c537
+  "data-model.md#`writeCode`": 459ecbc0c8a86e5c
+  "data-model.md#`writeSpecBody`": ce74d38bb77a6077
   "plan.md": e3b0c44298fc1c14
   "plan.md#022 — Deterministic Runtime Plan": eaf90dc4c15758bf
   "plan.md#A step backticks only the primitive it invokes (task 72)": 5e98e66e3a8424ec
-  "plan.md#Affected Files": 255314186e9812eb
-  "plan.md#Agent reach: what ductus installs grants only what its steps need": f2e1795296ccd57d
+  "plan.md#Affected Files": ca181708b7fd6964
+  "plan.md#Agent reach: what ductus installs grants only what its steps need": 281fd266877b3ec7
   "plan.md#Atomic writes: tempfile in same directory, then `std::fs::rename`": 8577c0ab1834554e
   "plan.md#Bootstrap completion-message pointer": 855364db192e57f6
-  "plan.md#CLI surface shape": 49a23bbb7e809a90
+  "plan.md#CLI surface shape": bff3ae8251f1a71b
   "plan.md#Compare before persist": dd37a4f509736c2c
-  "plan.md#Dependency pinning, provenance, and upgrades": e4e31f4a6da35383
-  "plan.md#Dependency selection": 00f526cf5752a333
-  "plan.md#Error semantics and exit codes": 724ddad1ddb5a409
-  "plan.md#Fixture-based integration testing": ad94ac1ddb93d732
-  "plan.md#Interpreter: synchronous walk + stdio JSON for asynchronous seams": 5c3f4ea8ebb4683c
+  "plan.md#Dependency pinning, provenance, and upgrades": 235d06a6ea220de1
+  "plan.md#Dependency selection": 2581d044f6e457b7
+  "plan.md#Error semantics and exit codes": 264099ad8fe0350c
+  "plan.md#Fixture-based integration testing": cecc3471fe5152f4
+  "plan.md#Interpreter: synchronous walk + stdio JSON for asynchronous seams": 1217f1f70ef604ef
   "plan.md#JSON-over-stdio framing: line-delimited JSON, one message per line": 7f10b58acdbd3947
   "plan.md#Known limitations": 44e8bbafffeb1b26
   "plan.md#MCP surface: one tool per primitive, no orchestration tools": a2e50c48193f4c76
   "plan.md#No data persistence outside session file + markdown": 307e5c96972a59a0
   "plan.md#Overview": 8bedd4423af164d1
   "plan.md#Parseability check: a step in `framework-checks.yml`": 62549c162c539fa1
-  "plan.md#Parser strategy: pulldown-cmark events + hand-walked structural recognizer": 4d919dae85316cab
-  "plan.md#Path arguments: a lexical screen, then canonical containment": a41c09ccbd5eca2d
+  "plan.md#Parser strategy: pulldown-cmark events + hand-walked structural recognizer": e7dae20c42498126
+  "plan.md#Path arguments: a lexical screen, then canonical containment": 25b7cf6f474d4de0
   "plan.md#Per-command parity testing: golden envelope streams": 7e564bf601171181
-  "plan.md#Project layout: single Rust crate at `runtime/`": eaf04fbc65c41669
+  "plan.md#Project layout: single Rust crate at `runtime/`": dfa0567396a8d75a
   "plan.md#README placement: root `README.md` Runtime section": 6199dc184bbef09e
-  "plan.md#Release workflow": 7092aba639ca1b6d
+  "plan.md#Release workflow": b8425292d39700ab
   "plan.md#Slash command frontmatter: no runtime field": c916d17e9ff73933
   "plan.md#Slash command rewrites: order and rewrite shape": 2d6808ad57e3b19f
   "plan.md#Technical Decisions": ad85a1d406c0b799
+  "plan.md#The mutation harness proves its filters green first (task 74)": 8ed948b4e0bd3210
   "plan.md#This repository's generator scripts stay bash": 05cef77134d63969
   "plan.md#Trade-offs": a64cb5b19634a824
   "plan.md#Versioning: built-in from `Cargo.toml`": 91b7a8ec148418fc
   "plan.md#`ductus exec clarify` follows step 2's branches (tasks 69 and 70)": 9066665b635730b2
+  "plan.md#`ductus exec fold` walks its route and writes nothing (task 75)": 0d150be3c8b16e9f
+  "plan.md#`ductus exec fold`'s body edit carries the upstream spec (task 73)": 33cc363fe3d8cc89
   "plan.md#`ductus exec implement` stops where its steps say to (tasks 66 and 67)": b50acd2e858235d8
   "plan.md#`ductus exec plan`, `specify` and `log` bind what no session seeds (task 71)": 2933b79ad442ff30
   "plan.md#`fetch-archive` transport": 8982d4b601e07614
   "plan.md#`framework/runtime-tools.txt` is the manifest": 68ce6f44dea15c85
-  "plan.md#`runtime.yml` CI workflow": caccbd47f8a2275c
+  "plan.md#`runtime.yml` CI workflow": 16a9ede711e0b139
   "scenarios/a-closed-stdout-is-a-quiet-exit.md": 6260d2e0860b5319
   "scenarios/a-closed-stdout-is-a-quiet-exit.md#A-closed-stdout-is-a-quiet-exit": 6e4fd7403bf7adfb
   "scenarios/a-closed-stdout-is-a-quiet-exit.md#Behavior": 119565c018064a66
@@ -255,9 +258,9 @@ section-digest:
   "scenarios/append-task-honours-slug-with-explicit-body.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/apply-manifest-substitution-contract.md": f4036d4aa3763d17
   "scenarios/apply-manifest-substitution-contract.md#Apply-manifest — the substitution-key contract, and a count that was computed and thrown away": d3f2929a04e2b42b
-  "scenarios/apply-manifest-substitution-contract.md#Behavior": d45c2ea7ece2cdc2
-  "scenarios/apply-manifest-substitution-contract.md#Context": 1570b6b5784c20cf
-  "scenarios/apply-manifest-substitution-contract.md#Edge Cases": a5555dd6309e61b9
+  "scenarios/apply-manifest-substitution-contract.md#Behavior": 32b3db617834f8e8
+  "scenarios/apply-manifest-substitution-contract.md#Context": 3450ac2132aa032d
+  "scenarios/apply-manifest-substitution-contract.md#Edge Cases": 9cef45a33ebaae63
   "scenarios/apply-manifest-substitution-contract.md#Resolved Questions": 0e9397a0a1265f44
   "scenarios/apply-manifest.md": f4036d4aa3763d17
   "scenarios/apply-manifest.md#Apply-manifest — strategy-aware bulk substitute + write for the bootstrap": cf5d025145bb098e
@@ -391,9 +394,9 @@ section-digest:
   "scenarios/every-mcp-argument-has-a-cli-form.md#Open Questions": 20edda8881516e4e
   "scenarios/every-mcp-argument-has-a-cli-form.md#Resolved Questions": 7a527e5701ee55c7
   "scenarios/exec-analyze-derives-its-list-seeds.md": f4036d4aa3763d17
-  "scenarios/exec-analyze-derives-its-list-seeds.md#Behavior": aba1050461fc1851
+  "scenarios/exec-analyze-derives-its-list-seeds.md#Behavior": 7899a0eb49614253
   "scenarios/exec-analyze-derives-its-list-seeds.md#Context": 4bbcf43d70abac18
-  "scenarios/exec-analyze-derives-its-list-seeds.md#Edge Cases": 77321a3cd2e4ef8e
+  "scenarios/exec-analyze-derives-its-list-seeds.md#Edge Cases": 4618bd956d1ca13c
   "scenarios/exec-analyze-derives-its-list-seeds.md#Exec-analyze-derives-its-list-seeds": d158a04db71ae960
   "scenarios/exec-analyze-derives-its-list-seeds.md#Open Questions": 9fc5979d590cdb97
   "scenarios/exec-analyze-derives-its-list-seeds.md#Resolved Questions": b5f7b98fb3491576
@@ -615,7 +618,7 @@ section-digest:
   "scenarios/review-runtime-acceleration.md#Tests (comprehensive — concrete and testable per the constitution; never depend on human diligence)": 8ac85c87940c74ca
   "scenarios/review-scope-parse-fidelity.md": f4036d4aa3763d17
   "scenarios/review-scope-parse-fidelity.md#Behavior": e04691431f5be789
-  "scenarios/review-scope-parse-fidelity.md#Context": a034f2a5dfd75354
+  "scenarios/review-scope-parse-fidelity.md#Context": f07d080aa58b50a4
   "scenarios/review-scope-parse-fidelity.md#Edge Cases": f019b681389dba3a
   "scenarios/review-scope-parse-fidelity.md#Open Questions": 9fc5979d590cdb97
   "scenarios/review-scope-parse-fidelity.md#Resolved Questions": b5f7b98fb3491576
@@ -767,29 +770,28 @@ section-digest:
   "scenarios/writecode-payload-canonicalize-paths.md": 037db3ce16126339
   "scenarios/writecode-payload-canonicalize-paths.md#Behavior": 994de01bb7a1947e
   "scenarios/writecode-payload-canonicalize-paths.md#Context": 3793eafcfd54c175
-  "scenarios/writecode-payload-canonicalize-paths.md#Done-when": bbfc7cd9a4eb96fc
   "scenarios/writecode-payload-canonicalize-paths.md#Edge Cases": 2d6b90b116f31864
   "scenarios/writecode-payload-canonicalize-paths.md#Open Questions": 9fc5979d590cdb97
   "scenarios/writecode-payload-canonicalize-paths.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/writecode-payload-canonicalize-paths.md#Writecode-payload-canonicalize-paths": bb1b2ff6b957301a
-  "spec.md": 1864bbbf4abcd720
-  "spec.md#022 — Deterministic Runtime": aeaa466b088efd9d
-  "spec.md#Acceptance Criteria": fd8db479a9bf0a19
+  "spec.md": 834df61be356de98
+  "spec.md#022 — Deterministic Runtime": 8df2bcbb459ee367
+  "spec.md#Acceptance Criteria": 35e2d01adf6a74c3
   "spec.md#Applicable Rules": 342f760d52e6dc6f
   "spec.md#Architecture": 2d87a83033453ad1
-  "spec.md#Bash script relationships": 6c940dc37b14e220
-  "spec.md#CI integration": 5a81553583bc97d5
+  "spec.md#Bash script relationships": dc69a59fece3de07
+  "spec.md#CI integration": 4680f59708329faa
   "spec.md#Follow-on scenarios": 080847bfe94edae0
   "spec.md#Initial release — six commands": 40da364488900954
   "spec.md#Install policy": cbbfed1054805a4c
-  "spec.md#LLM extension points": 71f5c064ca3ba574
+  "spec.md#LLM extension points": 020fc11e9c7b80d6
   "spec.md#MCP server": 19f5a6c583823fe8
   "spec.md#Motivation": 522bd48158e91be4
   "spec.md#Non-Goals": ba35f284b7e99061
   "spec.md#Open Questions": 20edda8881516e4e
   "spec.md#Parseable slash command procedures": afb4e3b80aea2d83
   "spec.md#Per-rewrite checklist": 5cbe3f6396168074
-  "spec.md#Resolved Questions": d204256fe0039434
+  "spec.md#Resolved Questions": d25af654dc7c1752
   "spec.md#Slash command rewiring": 27e47c5f99a0b0b8
   "spec.md#Subprocess interpreter": adc280aa8138cf81
   "spec.md#Surface choice by adopter": 45fbeadc4e45e9e1
@@ -799,8 +801,11 @@ section-digest:
   "spec.md#Without the MCP server": 552d53da54a24914
 rule-verdicts:
   BE-ASYNC-001: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
+  BE-AUTHZ-001: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
+  BE-AUTHZ-003: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
   BE-AUTHZ-004: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
-  BE-COMPAT-001: {verdict: addressed, cite: "spec.md#Acceptance Criteria"}
+  BE-AUTHZ-007: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
+  BE-COMPAT-001: {verdict: addressed, cite: "plan.md#`ductus exec fold`'s body edit carries the upstream spec (task 73)"}
   BE-COORD-002: {verdict: addressed, cite: "plan.md#Release workflow"}
   BE-DATA-001: {verdict: addressed, cite: "plan.md#Release workflow"}
   BE-DATA-003: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
@@ -816,55 +821,59 @@ rule-verdicts:
   BE-ERR-004: {verdict: addressed, cite: "data-model.md#Outbound (runtime → host) messages"}
   BE-ERR-005: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   BE-INPUT-001: {verdict: addressed, cite: "data-model.md#Extension-point schemas (initial release)"}
-  BE-INPUT-002: {verdict: addressed, cite: "data-model.md#`writeCode`"}
+  BE-INPUT-002: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
+  BE-INPUT-003: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   BE-INPUT-004: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   BE-INPUT-006: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   BE-INPUT-007: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   BE-INPUT-008: {verdict: addressed, cite: "plan.md#Dependency selection"}
+  BE-INPUT-010: {verdict: addressed, cite: "scenarios/apply-manifest-substitution-contract.md#Edge Cases"}
   BE-INPUT-011: {verdict: addressed, cite: "plan.md#Dependency selection"}
   BE-INPUT-016: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   BE-LOCK-001: {verdict: addressed, cite: "plan.md#Compare before persist"}
   BE-LOCK-002: {verdict: addressed, cite: "plan.md#Compare before persist"}
   BE-LOG-002: {verdict: addressed, cite: "plan.md#Dependency selection"}
   BE-LOG-005: {verdict: addressed, cite: "data-model.md#Notes"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#Request bodies past the read size"}
   BE-PAYLOAD-002: {verdict: addressed, cite: "data-model.md#`read-spec` — parse spec frontmatter and body sections"}
   BE-RACE-001: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
   BE-RACE-002: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
-  BE-RACE-003: {verdict: addressed, cite: "plan.md#Compare before persist"}
+  BE-RACE-003: {verdict: addressed, cite: "data-model.md#`create-feature` — scaffold the next feature directory"}
   BE-REPR-001: {verdict: addressed, cite: "data-model.md#Notes"}
   BE-REPR-002: {verdict: finding, tier: should, at: "data-model.md#Outbound (runtime → host) messages", message: "The protocol's JSON contract names no casing convention for enum values and specs/system.md declares none; field names are kebab-case throughout, but enum values mix camelCase (extension-point identifiers like writeCode), lower-kebab-case (message types, severities, error codes, outcomes) and upper-case (ReReadSeverity MUST/SHOULD/NOTE)."}
   BE-RETRY-001: {verdict: addressed, cite: "plan.md#Release workflow"}
-  BE-RETRY-002: {verdict: addressed, cite: "plan.md#Release workflow"}
   BE-RETRY-003: {verdict: addressed, cite: "plan.md#Release workflow"}
-  BE-SCHEMA-002: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
+  BE-SCHEMA-002: {verdict: addressed, cite: "plan.md#Project layout: single Rust crate at `runtime/`"}
   BE-TIMEOUT-001: {verdict: waived, reason: "`ductus exec`'s waits for an `llm-response` or a `gate-response` are on the host that spawned the runtime and holds both of its pipes, and a gate waits on a person, so no bound fits either wait; the walk ends when the host closes stdin, which `read_envelope` reports as the end of input (owner decision, 2026-11-19)", decided-by: "andy@stone.dev", decided-at: "2026-11-19T17:20:03Z"}
+  BE-TIMEOUT-002: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
   BE-TXN-002: {verdict: addressed, cite: "plan.md#Compare before persist"}
   BE-TXN-004: {verdict: addressed, cite: "plan.md#Compare before persist"}
-  CFG-CONST-001: {verdict: addressed, cite: "plan.md#Release workflow"}
-  CFG-CONST-002: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
+  CFG-CONST-001: {verdict: addressed, cite: "data-model.md#Request bodies past the read size"}
+  CFG-CONST-002: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   CFG-CONST-003: {verdict: addressed, cite: "plan.md#Release workflow"}
-  CFG-CONST-004: {verdict: addressed, cite: "plan.md#Release workflow"}
+  CFG-CONST-004: {verdict: addressed, cite: "plan.md#Path arguments: a lexical screen, then canonical containment"}
   CFG-ENV-001: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   CFG-ENV-002: {verdict: addressed, cite: "plan.md#Affected Files"}
   CFG-ENV-003: {verdict: addressed, cite: "scenarios/the-constitutions-registry-validates-its-values.md#Behavior"}
   CFG-ENV-004: {verdict: addressed, cite: "plan.md#Release workflow"}
   CFG-ENV-006: {verdict: addressed, cite: "plan.md#Dependency selection"}
   CFG-ENV-007: {verdict: addressed, cite: "data-model.md#Inbound (host → runtime) messages"}
-  CFG-ENV-008: {verdict: addressed, cite: "plan.md#`ductus exec clarify` follows step 2's branches (tasks 69 and 70)"}
+  CFG-ENV-008: {verdict: addressed, cite: "plan.md#`fetch-archive` transport"}
   CFG-ENV-010: {verdict: addressed, cite: "plan.md#Versioning: built-in from `Cargo.toml`"}
   CFG-ENV-012: {verdict: addressed, cite: "plan.md#MCP surface: one tool per primitive, no orchestration tools"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#`read-spec` — parse spec frontmatter and body sections"}
+  CFG-ENV-013: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "plan.md#CLI surface shape"}
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/open-questions-are-any-list-item.md#Behavior"}
-  QUAL-GROUND-001: {verdict: addressed, cite: "plan.md#`ductus exec clarify` follows step 2's branches (tasks 69 and 70)"}
-  QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Affected Files"}
+  QUAL-GROUND-001: {verdict: addressed, cite: "plan.md#Agent reach: what ductus installs grants only what its steps need"}
+  QUAL-TEST-001: {verdict: addressed, cite: "plan.md#The mutation harness proves its filters green first (task 74)"}
   SEC-DATA-001: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
   SEC-DEPS-001: {verdict: addressed, cite: "plan.md#`runtime.yml` CI workflow"}
-rules-judged: 305
-rules-carried: 1
+  SEC-LOG-001: {verdict: addressed, cite: "plan.md#Dependency selection"}
+rules-judged: 306
+rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 17
+  fixed: 9
   deferred: 0
   waived: 9
   undispositioned: 0
@@ -879,16 +888,6 @@ decisions:
     reason: written after the fact to record shipped scenario-open-question work (f43818d1); implemented and tested, read_spec.rs parse_open_questions with commented_out_example_questions_are_not_counted, fenced_questions_are_not_counted and every_placeholder_is_skipped_even_as_a_bullet (operator decision, 2026-10-16)
     decided-at: 2026-10-16T02:59:11Z
     decided-by: andy@stone.dev
-  - key: artifact-size — `specs/022-deterministic-runtime/plan.md` is 109611 bytes, 3 read pages at the 50000-byte read size
-    outcome: waived
-    reason: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did
-    decided-at: 2026-11-22T02:11:15Z
-    decided-by: rule
-  - key: artifact-size — `specs/022-deterministic-runtime/data-model.md` is 63645 bytes, 2 read pages at the 50000-byte read size
-    outcome: waived
-    reason: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did
-    decided-at: 2026-11-22T02:11:15Z
-    decided-by: rule
   - key: "rule-assessment — BE-REPR-002: The protocol's JSON contract names no casing convention for enum values and specs/system.md declares none; field names are kebab-case throughout, but enum values mix camelCase (extension-point identifiers like writeCode), lower-kebab-case (message types, severities, error codes, outcomes) and upper-case (ReReadSeverity MUST/SHOULD/NOTE)."
     outcome: waived
     reason: "SHOULD tier and advisory: each casing is a closed set with its own readers, which `data-model.md` names shape by shape: extension-point names camelCase as the `<!-- llm:… -->` markers in command sources spell them (`assessSpecQuality`, `writeCode`), message types, severities, error codes and outcomes lower-kebab-case, and `ReReadSeverity`'s `MUST`, `SHOULD` and `NOTE` the severity bar a fix round's brief states; renaming any of them is a breaking change to the exec protocol for no reader, and `specs/system.md` declares no convention to follow"
@@ -914,13 +913,23 @@ decisions:
     reason: "separating the decision record from the standing constraints is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement: the constraints it lists are the requirements"
     decided-at: 2026-12-01T20:40:35Z
     decided-by: rule
+  - key: artifact-size — `specs/022-deterministic-runtime/plan.md` is 139240 bytes, 3 read pages at the 50000-byte read size
+    outcome: waived
+    reason: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did
+    decided-at: 2026-12-04T21:54:12Z
+    decided-by: rule
+  - key: artifact-size — `specs/022-deterministic-runtime/data-model.md` is 77958 bytes, 2 read pages at the 50000-byte read size
+    outcome: waived
+    reason: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did
+    decided-at: 2026-12-04T21:54:12Z
+    decided-by: rule
 ---
 
 # Analysis — 022-deterministic-runtime
 
 ## Summary
 
-0 hard-fail, 0 blocking, 9 advisory; not blocking. 80 unexamined target(s). Dispositions: 17 fixed, 0 deferred, 9 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 9 advisory; not blocking. 81 unexamined target(s). Dispositions: 9 fixed, 0 deferred, 9 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -934,13 +943,13 @@ decisions:
 
 - scenario-consistency — scenario done-when-authoring-forms.md has no task in tasks.md and never had one in its history; append the task that implements it — `specs/022-deterministic-runtime/scenarios/done-when-authoring-forms.md` — **waived**: written after the fact for behavior shipped in the same commit (959d897d, fix(022): recognize all done-when authoring forms in read-tasks); implemented and tested, read_tasks.rs recognizes_all_done_when_authoring_forms (operator decision, 2026-10-16)
 - scenario-consistency — scenario scenario-question-parser-fix.md has no task in tasks.md and never had one in its history; append the task that implements it — `specs/022-deterministic-runtime/scenarios/scenario-question-parser-fix.md` — **waived**: written after the fact to record shipped scenario-open-question work (f43818d1); implemented and tested, read_spec.rs parse_open_questions with commented_out_example_questions_are_not_counted, fenced_questions_are_not_counted and every_placeholder_is_skipped_even_as_a_bullet (operator decision, 2026-10-16)
-- artifact-size — `specs/022-deterministic-runtime/plan.md` is 131970 bytes, 3 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/plan.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
-- artifact-size — `specs/022-deterministic-runtime/data-model.md` is 75236 bytes, 2 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/data-model.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
-- grounding — Agent reach, bare `Edit` and `Write` bullet (borderline): the 3.4% prompt-rate figure (8,591 calls in 201 transcripts) is "counted for task 18 by a query not restated here"; it states population, denominator and that it is an estimate, but names no query or command to re-derive it. — `specs/022-deterministic-runtime/plan.md` — **waived**: the figure states its population, its date and that it is an estimate; the query that produced it is recorded nowhere this repository holds, so naming one would invent it, and no gate reads the figure (decided by the rule)
-- grounding — Release workflow, the job-timeout paragraph (borderline): "Measured 2026-10-21 by a query not restated here" gives the run durations (15.2, 8.4, 4.0 minutes and the rest) with date and the 15-recent-runs population but cites no query or command. — `specs/022-deterministic-runtime/plan.md` — **waived**: the figure states its population, its date and that it is an estimate; the query that produced it is recorded nowhere this repository holds, so naming one would invent it, and no gate reads the figure (decided by the rule)
-- grounding — Release workflow, the job-timeout paragraph (borderline): `generators.yml`'s "longest of 15 recent runs 3.1 minutes, measured 2026-10-29" names its population and date but no query or command. — `specs/022-deterministic-runtime/plan.md` — **waived**: the figure states its population, its date and that it is an estimate; the query that produced it is recorded nowhere this repository holds, so naming one would invent it, and no gate reads the figure (decided by the rule)
+- artifact-size — `specs/022-deterministic-runtime/plan.md` is 139240 bytes, 3 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/plan.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
+- artifact-size — `specs/022-deterministic-runtime/data-model.md` is 77958 bytes, 2 read pages at the 50000-byte read size — `specs/022-deterministic-runtime/data-model.md` — **waived**: 022's plan and data model are the design record of the runtime core and its shared surfaces; prune-plan finds no section outside the design record, and no slice of 022 can reach done on its own to split off, so each reader reads them in parts by offset, as this run's judges did (decided by the rule)
+- grounding — Technical Decisions, Agent reach (Bare `Edit` and `Write`): states 8,591 Edit and Write calls in 201 session transcripts and a 3.4% prompt rate from "a query not restated here", so the count cites no re-derivable source. — `specs/022-deterministic-runtime/plan.md` — **waived**: the figure states its population, its date and that it is an estimate; the query that produced it is recorded nowhere this repository holds, so naming one would invent it, and no gate reads the figure (decided by the rule)
+- grounding — Technical Decisions, Release workflow: gives each job's longest run (15.2, 8.4, 4.0, 3.6, 2.0, 1.5, 1.4 minutes) as "Measured 2026-10-21 by a query not restated here", so no query or command is cited. — `specs/022-deterministic-runtime/plan.md` — **waived**: the figure states its population, its date and that it is an estimate; the query that produced it is recorded nowhere this repository holds, so naming one would invent it, and no gate reads the figure (decided by the rule)
+- grounding — Technical Decisions, Release workflow: generators.yml's "longest of 15 recent runs 3.1 minutes, measured 2026-10-29" names its population and date but no query or command. — `specs/022-deterministic-runtime/plan.md` — **waived**: the figure states its population, its date and that it is an estimate; the query that produced it is recorded nowhere this repository holds, so naming one would invent it, and no gate reads the figure (decided by the rule)
 - rule-assessment — BE-REPR-002: The protocol's JSON contract names no casing convention for enum values and specs/system.md declares none; field names are kebab-case throughout, but enum values mix camelCase (extension-point identifiers like writeCode), lower-kebab-case (message types, severities, error codes, outcomes) and upper-case (ReReadSeverity MUST/SHOULD/NOTE). — `specs/022-deterministic-runtime/data-model.md` — **waived**: SHOULD tier and advisory: each casing is a closed set with its own readers, which `data-model.md` names shape by shape: extension-point names camelCase as the `<!-- llm:… -->` markers in command sources spell them (`assessSpecQuality`, `writeCode`), message types, severities, error codes and outcomes lower-kebab-case, and `ReReadSeverity`'s `MUST`, `SHOULD` and `NOTE` the severity bar a fix round's brief states; renaming any of them is a breaking change to the exec protocol for no reader, and `specs/system.md` declares no convention to follow (decided by the rule)
-- scenario-consistency — scenarios/constitution-excerpts-as-skill-resources.md: Behavior records a shape decision and two rejected alternatives (and says it is not a change to implement) rather than stating the requirement; decision history belongs in Resolved Questions, Behavior keeping only the standing constraint. — `specs/022-deterministic-runtime/scenarios/constitution-excerpts-as-skill-resources.md` — **waived**: separating the decision record from the standing constraints is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement: the constraints it lists are the requirements (decided by the rule)
+- scenario-consistency — scenarios/constitution-excerpts-as-skill-resources.md: Behavior holds no implementable requirement: it records a rejected-shapes decision and its rationale (which belong in Resolved Questions), stating the scenario is 'not a change to be implemented'. — `specs/022-deterministic-runtime/scenarios/constitution-excerpts-as-skill-resources.md` — **waived**: separating the decision record from the standing constraints is a rewrite of the scenario's Behavior, not a mechanical edit, and it changes no requirement: the constraints it lists are the requirements (decided by the rule)
 
 ## Deferred to other specs
 
@@ -958,26 +967,18 @@ decisions:
 
 - anchor-target-unjudgeable: 3
 - never-existed: 12
-- not-a-live-claim: 8
+- not-a-live-claim: 9
 - root-absent: 52
 - ships-to-adopter: 5
 
 ## Fixed in this run
 
-- grounding — Trade-offs, the `reqwest` for HTTP entry: "No other primitive makes an HTTP request of its own" is a descriptive claim about the code, stated as fact with no file-and-symbol citation, command or assumption marker (only `fetch-archive` and the `lint-markdown` `npx` aside are cited). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Agent reach, the `fetch-archive` staging-root bullet: "Windows with `TMP` and `TEMP` both unset" as a case where the temp directory holds the project is a descriptive claim about Windows temp-directory resolution, stated as fact with no source and no assumed marker. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Agent reach: what ductus installs grants only what its steps need: 'is outside the project under any normal temp configuration' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Agent reach: what ductus installs grants only what its steps need: 'in Manual mode an agent in a project `/configure` set up writes, with no prompt, any file the host does not protect' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Agent reach: what ductus installs grants only what its steps need: 'auto mode prompts for none' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Agent reach: what ductus installs grants only what its steps need: 'since a host reads through any link on it' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Known limitations: 'are off by default in `pulldown-cmark`' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — JSON-over-stdio framing: line-delimited JSON, one message per line: 'the line reader every language has' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Compare before persist: 'that is milliseconds long' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Compare before persist: 'which for a prune or a corpus rewrite is long' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Dependency pinning, provenance, and upgrades: 'Its workflows run no such step' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Known limitations: 'costs the most to build; subsequent fixtures fork from it' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Per-command parity testing: golden envelope streams: 'is gone from every shipped command and from `framework/bootstrap/ductus.md`' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Motivation: 'the wall-clock bulk is mechanical work the runtime can absorb' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/spec.md` — **fixed** (decided by the rule)
-- grounding — Motivation: 'eliminates the probabilistic-miss class of failures that LLM-walked mechanical work occasionally produces' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions: 'they add the least acceleration' carried neither a citation nor an assumption marker (§Grounding; the step-15 class this run closed). — `specs/022-deterministic-runtime/spec.md` — **fixed** (decided by the rule)
-- scenario-consistency — Context reports two defects (plan-affected parsing and captured issues counting comment lines) but Behavior states a requirement only for the first; the captured-issues defect has no Behavior entry or retirement note. — `specs/022-deterministic-runtime/scenarios/review-scope-parse-fidelity.md` — **fixed** (decided by the rule)
+- integrity — Technical Decisions, CLI surface shape (A closed stdout is a quiet exit) and Error semantics: a deliberate exit 141 with no terminal message, while the spec's Resolved Question Runtime-failure semantics defines exit 128+ as a signal-killed crash the host surfaces as a notice and halts on, so a host following the spec misreads the quiet exit as a crash. — `specs/022-deterministic-runtime/plan.md` — **fixed**
+- grounding — Technical Decisions, Dependency selection: calls `clap` an "Industry standard" with "good UX", a claim about an external ecosystem that carries no source and no assumption marker. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, The mutation harness proves its filters green first (Cost): gives 0.7 s and 1.7 s per filter set and "about 6 s per mutant" as of "the commit that measured them" without naming the commit or the command. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, Parser strategy: "Hand-rolling that is bug-prone" is an evaluative claim about markdown lexing with no source and no assumption marker. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, Agent reach (Bare `Edit` and `Write`): "dropping both would prompt for every file the pipeline writes" states the host's prompting behaviour with no source and no assumption marker. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, `ductus exec fold`'s body edit carries the upstream spec (task 73), Cost: "19,967 bytes at the median and 106,606 at most over this repository's 83 `spec.md` files" states its population and date but no method. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, The mutation harness proves its filters green first (task 74), Cost: "the lists have since moved to 9 and 13 distinct filters" gives counts with no method. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, Interpreter: "only the MCP one pays the multi-threaded runtime's init cost" implies an unmeasured start-up cost with no source and no assumption marker. — `specs/022-deterministic-runtime/plan.md` — **fixed** (decided by the rule)
+- scenario-consistency — scenarios/writecode-payload-canonicalize-paths.md: Carries a non-template `## Done-when` section (completion tally, version bump) beside Behavior; completion belongs to the parent's tasks.md, so the section restates delivery state rather than a requirement. — `specs/022-deterministic-runtime/scenarios/writecode-payload-canonicalize-paths.md` — **fixed** (decided by the rule)
