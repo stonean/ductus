@@ -37,7 +37,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 14. 083 alone states the rule (AC22)
 
-Blocked on task 13: 079's AC6 points at the rule as 083 states it once the code holds it. Agree the edit to 081 with the session working 081 before making it: at planning 081 was `in-progress`, its review and analysis just recorded by another session (`review(081): 16 of 16 criteria met since f5a58d0a`, `analysis(081): 306 rules judged…`). `/ductus:amend` deletes a criterion only as one a new criterion replaces (its criterion route), so ask the operator which way before editing 081: replace AC9, AC10 and AC13 with one criterion stating AC13's `unread` rule, which lands unticked and owes 081 a review, or correct AC13's text in place, kept ticked, and delete AC9 and AC10 by hand.
+Blocked on the open question in `spec.md`, a one-spec commit tag as tie-breaker, which `/ductus:clarify` resolves and `/ductus:plan` re-plans: with a tag read again, what 081's AC9 (a subject naming a spec) must become changes, and 079's AC6 points at 083 either way. 081 is `done` since `f7d736ec7`, so agreeing the edit with its session no longer applies. Still ask the operator which way before editing 081, since `/ductus:amend` deletes a criterion only as one a new criterion replaces: replace AC9, AC10 and AC13 with one criterion, which lands unticked, reopens 081 and owes it a review, or correct AC13's text in place, kept ticked, and delete AC9 and AC10 by hand, 081 staying `done` with the changed text judged at its next reopening.
 
 - [ ] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
 - [ ] `/ductus:target 081` then `/ductus:amend`: delete AC9 and AC10, and trim AC13 to a review record's `unread` crediting no path
@@ -47,6 +47,8 @@ Blocked on task 13: 079's AC6 points at the rule as 083 states it once the code 
 
 ## 15. No current text attributes a commit by its message (AC23)
 
+Blocked on the open question in `spec.md`: with a tag read as a tie-breaker, the sweep keeps text that states the tag, so `/ductus:plan` rewrites this task.
+
 - [ ] Sweep by meaning per the plan's "The sweep": `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, `.ductus/docs/agents/developing-ductus.md` §Keeping the runtime current, 079's and 081's Behavior, Edge Cases and plans, 084's plan, and the signposts of 020 and 084
 - [ ] `scripts/stale-literals.sh` and a grep for `subject names`, `kind(scope)` and `naming it` over the AC23 set, each remaining hit a record of what was measured or decided
 
@@ -54,7 +56,7 @@ Blocked on task 13: 079's AC6 points at the rule as 083 states it once the code 
 
 ## 16. Measure the switch before it ships
 
-Blocked on tasks 11 to 13: it compares their release build with their parent's.
+Blocked on the rule the open question in `spec.md` settles: it compares that rule's release build with the build of `138343414`, the parent of task 11's commit. The emulation that question records gives the expected figures.
 
 - [ ] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
 - [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
@@ -63,7 +65,7 @@ Blocked on tasks 11 to 13: it compares their release build with their parent's.
 
 ## 17. Disposition out-of-spec finding: the new attribution owes seven `done` specs a review of 30 code paths
 
-Fixed by a `/ductus:review` of each spec, its record committed, once tasks 13 to 15 land, so 079's and 020's reviews also judge the criteria and signposts task 14 rewords: the agent's recommendation, adopted by the operator, 2026-12-04. Tasks 11 and 12 are pushed after the last record.
+Fixed by a `/ductus:review` of each spec, its record committed, once tasks 13 to 15 land, so 079's and 020's reviews also judge the criteria and signposts task 14 rewords: the agent's recommendation, adopted by the operator, 2026-12-04. That choice was made for these 30 paths of the tree-only rule. By the emulation the open question in `spec.md` records, the one-spec tie-breaker leaves one, 079's deleted `docs/developing-ductus.md`, so once that rule lands, re-run `check-unreviewed-code` with its release build, and ask the operator again if what it reports is not these seven. The commits of tasks 11 to 13 stay unpushed until it passes: the pre-push hook (`[review] unreviewed-push = "block"`) refuses them while it reports code.
 
 - [ ] `specs/013-text-first-artifacts` — 3 code paths owed a review since `3f8cc1045` (`check-unreviewed-code`, release build of tasks 11 and 12 at `01de646f8`)
 - [ ] `specs/020-code-review` — 8 code paths owed a review since `a641a31e5`
@@ -73,7 +75,7 @@ Fixed by a `/ductus:review` of each spec, its record committed, once tasks 13 to
 - [ ] `specs/067-analyze-and-audit-checks` — 2 code paths owed a review since `fc5bbfea0`, given by `5771f98be`
 - [ ] `specs/079-review-and-analysis-work-converges` — 1 deleted path owed a review since `60fc2033f`
 
-- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task; the session-start binary reports none of the 30 at the same head, so the change alone owes them, and until they are disposed of the pre-push hook blocks a push of tasks 11 and 12
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task; the session-start binary reports none of the 30 at the same head, so the change alone owes them, and until they are disposed of the pre-push hook blocks a push of tasks 11 to 13
 
 ## 18. Disposition out-of-spec finding: 081's mutant M62 survives at `origin/main`
 

@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: draft
 dependencies: [079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed]
 cross-spec-impact: [020-code-review, 051-branch-scoped-spec-numbering, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 084-reopen-for-owed-code-review-every-code-change, 086-review-records-hold-only-what-their-scope-judged]
 next-criterion: 24
@@ -70,7 +70,7 @@ next-criterion: 24
 
 ## Open Questions
 
-*None — all resolved.*
+- The operator chose, 2026-12-04, a commit tag naming one spec as the tie-breaker where the tree leaves a commit's attribution ambiguous: a commit several specs' directories claim that checks no box, and a path of a commit touching no spec directory that no single open plan gives. The choice rests on an emulation over the 3,445 commits since 2026-10-01 (duplicate reviews 1,492 tree-only, 238 one-spec tie-breaker, 90 one-spec tag-first; paths left to the project record 853, 332, 332; paths owed at HEAD 30, 1, 0). Method: a Python emulation of each rule over the 6,776 code paths of `git log --since='2026-10-01 00:00:00'` at `cc20663ba` (code being every path outside the spec root, `.ductus/`, `AGENTS.md` and `CLAUDE.md`, the paths `/ductus` writes and the HEAD tree's `[[review.exempt-paths]]` entries; a plan's entries the backticked paths of each Affected Files row's first cell), a duplicate review being a commit's code path given to more than one spec beyond the first, and the owed paths replayed from each `done` spec's `compute-review-scope` diff base; it reproduced the release build of tasks 11 to 13 (30 paths under 013, 020, 045, 063, 066, 067 and 079) and the session-start binary of 2026-12-03, which read a subject's every named spec first (none), exactly. Every spec a tag names counted instead of the first gave 1,614 tie-breaker and 2,032 tag-first duplicates, since 207 of those commits name two or more. The tag names a spec and no task, since tasks are ephemeral (operator, 2026-12-04). Rejected on 2026-12-04: a `commits.txt` ledger of commit hashes in the spec root, which cannot name the commit that writes it, goes stale on a rebase, squash or cherry-pick, conflicts across concurrent sessions and holds no history. What setting names the tag's position, what is its default (a leading `kind(scope)`, read as the first spec it names), and which of AC20's message-free fixtures and Resolved Questions does the tag replace?
 
 ## Resolved Questions
 
