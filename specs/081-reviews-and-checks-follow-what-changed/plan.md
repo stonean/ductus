@@ -4,7 +4,7 @@ Implements [081 — Reviews and checks follow what changed](spec.md).
 
 ## Overview
 
-A review is owed for code alone, where code is every path outside the project's artifacts. A commit naming a spec has its code reviewed by the specs it names. The runtime change is in `compute-review-scope`'s owed rule and window attribution, and in `check-review-gate`, which stops blocking on a stale review digest. `check-review-freshness` and the self-audit's Family 19 asked only that staleness question, so both retire. In this repository the two workflows that run on a spec-only push reuse a cached runtime build instead of compiling one. The constitution, the review and implement references, the descriptions and `AGENTS.md` say the new rule, and 079, 066, 026, 047 and 050 are corrected to match. AC15 and AC16 narrow code further. An unpinned path the installer writes with `update` strategy is no code, and a path a `[[review.exempt-paths]]` entry matches owes no review. Both are judged by the configuration each commit's own tree holds.
+A review is owed for code alone, where code is every path outside the project's artifacts. Which spec reviews a commit's code is 083's to state. The runtime change is in `compute-review-scope`'s owed rule and window attribution, and in `check-review-gate`, which stops blocking on a stale review digest. `check-review-freshness` and the self-audit's Family 19 asked only that staleness question, so both retire. In this repository the two workflows that run on a spec-only push reuse a cached runtime build instead of compiling one. The constitution, the review and implement references, the descriptions and `AGENTS.md` say the new rule, and 079, 066, 026, 047 and 050 are corrected to match. AC15 and AC16 narrow code further. An unpinned path the installer writes with `update` strategy is no code, and a path a `[[review.exempt-paths]]` entry matches owes no review. Both are judged by the configuration each commit's own tree holds.
 
 ## Technical Decisions
 
@@ -20,15 +20,7 @@ A single function in `runtime/src/primitives/mod.rs`, `is_project_artifact(path,
 
 ### Attribution
 
-`CommitClaims` (`runtime/src/primitives/commit_attribution.rs`) gains `named`: every spec the subject's scope names, in subject order. `attribute_window` (`compute_review_scope.rs`) changes only for a commit whose subject names a spec, for the spec under review:
-
-| The commit | This spec's scope gets |
-| --- | --- |
-| names this spec | every path outside the other claimants' directories |
-| names other specs, and touched this spec's directory | the paths in this spec's directory |
-| names no spec | what 079's rule gives it (079, AC6), unchanged: every path when this spec claims it alone, and otherwise its directory, its plan's paths and the paths no claimant's plan lists; when it touches no spec directory, only each path its plan alone lists among the plans of specs below `done`, a `done` spec's giving none (spec 083, AC17) |
-
-Anything else goes to `excluded` as a path alone, as now. A commit naming no spec stays 079's because the pipeline prescribes no subject convention; one that also touches no spec directory leaves every open spec's scope for the project record's review (spec 084), but for each path the plan of exactly one spec below `done` lists, which is that spec's (spec 083, AC17). An adopter's code commit usually names none, and plans are not exhaustive, so narrowing it to the specs whose plan lists a path would leave unplanned code unreviewed (spec, Resolved Questions). Uncommitted work stays in scope, but for a path under another spec's directory or one another open spec's plan holds (spec 084, AC23). Fix rounds (`runtime/src/primitives/fix_rounds.rs`) and `diff-cross-spec` (`runtime/src/primitives/diff_cross_spec.rs`) read commits through `commit_attribution`'s `Attributor`, and `attribute_window`'s one caller is `compute-review-scope` (`git grep 'attribute_window(' runtime/src`), so they are unchanged.
+`attribute_window` (`compute_review_scope.rs`) reads whose change a commit is from `Attributor::claims` (`runtime/src/primitives/commit_attribution.rs`), and 083 states it whole (083's AC22). A path the spec does not review goes to `excluded` as a path alone, and code a commit gives no spec leaves every open spec's scope for the project record's review (spec 084). Uncommitted work stays in scope, but for a path under another spec's directory or one another open spec's plan holds (spec 084, AC23). Fix rounds (`runtime/src/primitives/fix_rounds.rs`) and `diff-cross-spec` (`runtime/src/primitives/diff_cross_spec.rs`) read commits through the same `Attributor`, and `attribute_window`'s one caller is `compute-review-scope` (`git grep 'attribute_window(' runtime/src`).
 
 ### `unread`
 
@@ -54,7 +46,7 @@ Its allow entry joins the retired list in `framework/bootstrap/configure/claude.
 
 - `check-review-freshness` is no longer served, as a tool or a subcommand, so a call to it fails.
 - `check-review-gate`'s `blocked-by` loses `review-stale`, and the gate no longer holds `done` on a review for a changed scenario or data model.
-- `compute-review-scope` answers `review-owed: false` for a window confined to the project's artifacts, where at `6158d7df` it answered `true` (the spec's Motivation measures it there) for an edit to the spec's scenarios or data model, or to a path outside every spec's directory such as a rule file, `.ductus/` or `AGENTS.md`; and a commit naming several specs puts its code in each named spec's scope, where each took its own plan's paths and only the first named took the unplanned ones.
+- `compute-review-scope` answers `review-owed: false` for a window confined to the project's artifacts, where at `6158d7df` it answered `true` (the spec's Motivation measures it there) for an edit to the spec's scenarios or data model, or to a path outside every spec's directory such as a rule file, `.ductus/` or `AGENTS.md`; and which spec's scope holds a commit's code changed, as 083 now states it.
 
 The tools' input and output schemas are generated from their `Args` and `Result` types in `runtime/src/schema/primitives.rs` through `schemars`, so `tools/list` drops the retired tool and the `review-stale` value with no schema edited by hand (`BE-SCHEMA-002`). The runtime is pre-1.0, so the release that carries the change is a minor bump, 0.60.0 and never a patch, which that release already owes (071's plan). Its consumers ship in the same release (§runtime-boundary): the framework's commands and references, and this repository's audit, which no longer runs Family 19. `runtime/CHANGELOG.md` marks both entries breaking.
 
@@ -71,7 +63,7 @@ The tools' input and output schemas are generated from their `Args` and `Result`
 - **`AGENTS.md`.**
   - The local-checks rule gives an artifacts-only change the hook and the self-audit, with no build and no code workflow.
   - The gotcha "Only a spec's durable contracts stale its review" goes.
-- **`framework/reference/review.md`.** §Record the run in `review.md` and §Window and coverage say what owes a review, the attribution table, and what the digest is still for.
+- **`framework/reference/review.md`.** §Record the run in `review.md` and §Window and coverage say what owes a review, point at 083 for attribution, and say what the digest is still for.
 - **`framework/reference/implement.md`.** Step 5's freshness paragraph is corrected.
 - **`framework/reference/fold.md`.** The folded-in-scenario bullet is corrected.
 - **`docs/analyze.md`.** Its review-freshness paragraph is corrected.
@@ -139,7 +131,7 @@ By `BE-COMPAT-001`, the change is additive:
 | File | Action | Purpose |
 | --- | --- | --- |
 | `runtime/src/primitives/mod.rs` | Modify | `is_project_artifact`; `InvalidExemptPath` |
-| `runtime/src/primitives/commit_attribution.rs` | Modify | `CommitClaims::named` |
+| `runtime/src/primitives/commit_attribution.rs` | Modify | The claims `attribute_window` reads, as 083 states them |
 | `runtime/src/primitives/compute_review_scope.rs` | Modify | Owed rule, attribution, tests; per-commit classification, a checked `entry_pattern` |
 | `runtime/src/primitives/installed_paths.rs` | Create | AC15's set and its parity test |
 | `runtime/src/primitives/code_rule.rs` | Create | One tree's rule, strict and lenient, with tests |
@@ -169,7 +161,7 @@ By `BE-COMPAT-001`, the change is additive:
 | `.github/workflows/framework-checks.yml`, `.github/workflows/generators.yml` | Modify | Runtime cache keyed on runtime sources |
 | `.github/workflows/runtime-release.yml`, `.github/workflows/runtime.yml` | Modify | The release audit's checkout comment; `runtime.yml`'s filters naming the deleted script |
 | `AGENTS.md`, `docs/analyze.md` | Modify | Local checks, prose |
-| `specs/079-review-and-analysis-work-converges/spec.md` | Modify | AC4, AC6 and two Resolved Questions point here |
+| `specs/079-review-and-analysis-work-converges/spec.md` | Modify | AC4 and two Resolved Questions point here, AC6 at 083 |
 | `specs/066-audit-records-and-the-completion-gate/` | Modify | Gate checks and `blocked-by` values |
 | `specs/026-framework-self-audit/` | Modify | Family 19 retired |
 | `specs/047-analyze-findings-durability/scenarios/analyze-record-freshness.md`, `specs/047-analyze-findings-durability/spec.md` | Modify | The review staleness check stated as retired, and the back-link |

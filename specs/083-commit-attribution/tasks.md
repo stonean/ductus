@@ -1,5 +1,5 @@
 ---
-next-task: 26
+next-task: 27
 ---
 
 # 083 — Commit attribution Tasks
@@ -72,9 +72,9 @@ The session working 079 agreed, 2026-12-04, that this sweep's 079 passages (AC6,
 
 Task 14 left three constraints on this sweep. 081's AC11, as task 14 corrected it, says `framework/reference/review.md` §Window and coverage states the artifact set and the attribution rule as 083 states it, so a pointer-only edit there would make it false: state the rule there, or correct AC11 too. 081's AC5 says 079's signpost to 081 points at 081, so the sweep's rewording of that signpost keeps it pointing there. AC22 was checked against 079 and 081 alone, so the sweep names any criterion of 084, 086, 020, 051 or 066 that states whose change a commit is.
 
-- [ ] Read whole and sweep by meaning 079's, 081's, 084's and 086's `spec.md` and `plan.md`, 079's agreed with the session working its task 44 and made on the file as it then stands, with the other sites the plan's "The sweep" lists: `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, the signposts of 020, 051 and 066, and 066's data model on `commits-unclaimed`
-- [ ] 019's and 022's signposts link back to 083 for `[review] commit-tag`
-- [ ] `scripts/stale-literals.sh` and a grep for `subject names`, `no message`, `whatever its message`, `kind(scope)` and `naming it` over AC30's set, each remaining hit stating the tag rule, a tie the tree decides, or a record of what was measured or decided
+- [x] Read whole and sweep by meaning 079's, 081's, 084's and 086's `spec.md` and `plan.md`, 079's agreed with the session working its task 44 and made on the file as it then stands, with the other sites the plan's "The sweep" lists: `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, the signposts of 020, 051 and 066, and 066's data model on `commits-unclaimed`
+- [x] 019's and 022's signposts link back to 083 for `[review] commit-tag`
+- [x] `scripts/stale-literals.sh` and a grep for `subject names`, `no message`, `whatever its message`, `kind(scope)` and `naming it` over AC30's set, each remaining hit stating the tag rule, a tie the tree decides, or a record of what was measured or decided. Done 2026-12-04: the four specs read whole by four finders, each reporting every line read against `wc`; 081's AC11 corrected in place, kept ticked, so §Window and coverage points at 083 (the agent's recommendation, adopted by the operator); no criterion of 020, 051, 066, 084 or 086 states whose change a commit is; and, in a `git clone --local` copy with every box and criterion ticked, the release build's `check-review-gate` passed its cross-spec check for all nine declared specs and failed it naming 019 once 019's link was removed. The grep's counts and each kept hit are in the commit
 
 - **Done when**: no file in AC30's set says that no commit message is read or that a subject's named specs review a commit's code beyond the ties a tag breaks, each hit the grep keeps is named in the commit with its reason, and `check-review-gate` finds every declared cross-spec impact discharged.
 
@@ -110,3 +110,9 @@ Task 14 left three constraints on this sweep. 081's AC11, as task 14 corrected i
 - [ ] `runtime/src/primitives/spec_ownership.rs` — `of_specs`'s `# Errors` names `InvalidPath`, `Io` and `Git`, but its `Attributor::new` also returns `Toml` and `InvalidCommitTag` from `commit_tag::working_tree` (022's review, 2026-12-04)
 
 - **Done when**: both are corrected, the runtime one landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change with task 24's fixes
+
+## 26. Correct `[review] commit-tag`'s comment in the installer
+
+- [ ] `framework/bootstrap/ductus.md` §Project Configuration — the comment's "a template with no `{spec}`, two, or a brace left open" reads "two" as a stray word; reword it as `runtime/CHANGELOG.md` does, "no `{spec}`, more than one, or a `{` with no `}` after it" (the ductus-2 session's scratch-adopter bootstrap for `d1e42ce3`, 2026-12-04), landed with task 25 and its scratch-adopter run per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change
+
+- **Done when**: the comment is reworded and a scratch-adopter run's result is reported in the commit that lands it

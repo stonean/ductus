@@ -41,7 +41,7 @@ A spec's `review.md` records the outcomes of its own review's scope, and a later
 
 > **Signpost:** [089 — The pipeline's own cost is stated and bounded](../089-the-pipeline-s-own-cost-is-stated-and-bounded/spec.md) has each spec that adds a check, a field or a primitive state what a run of it costs and what it retires.
 >
-> **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md)'s AC17 widened the ownership walk's filter: a commit is also diffed when `Attributor::may_claim` names no spec on disk, since it may give a path by a plan, 548 more of the 5,407 commits at `2a715b4c` (083's plan, Cost). The measurements below predate it.
+> **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md)'s AC17 widened the ownership walk's filter: a commit is also diffed when `Attributor::may_claim` names no spec on disk, since it may give a path by a plan, 548 more of the 5,407 commits at `2a715b4c` (083's plan, Cost), and its AC27 when the commit's tag names the asked spec. The measurements below predate both.
 
 Measured at `0a04268d` on Darwin arm64 (Apple M4 Max), with no other build running, over this repository's 83 feature directories and the 5,228 commits reachable from `HEAD`. A time is wall seconds, the range of five runs after a warm-up. A size is the characters of a result's or a tool's text as `scripts/measure-result-sizes.sh` records them over its generated corpora (small, 10 specs; large, 100), unless it is stated in bytes, of a CLI result over this repository.
 

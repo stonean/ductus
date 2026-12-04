@@ -52,7 +52,7 @@ A fold from below `done` brings the upstream spec, beside the commits its stagin
 
 ### One home for the rule
 
-079's AC6 keeps what a review's scope holds and points at 083 for whose change a commit is. 081's AC9 and AC10 are deleted and its AC13 keeps only that a review record's `unread` credits no path (AC22; the agent's recommendation, adopted by the operator, 2026-12-03), by hand, with AC13 corrected in place and kept ticked, so 081 stays `done` and its next review judges the changed text (the agent's recommendation, adopted by the operator, 2026-12-04, over a replacing criterion that reopened 081 for a review and an analysis). 081's AC5, which points 079's attribution clauses at 081, and AC11, which has the description and `review.md` state the attribution rule, state it too, so each points at 083 instead. 079 is `in-progress` since `28c909bb4`, worked by another session whose task 44 edits other passages of the same `spec.md`, so the AC6 edit and the sweep's 079 edits are agreed with that session and made on the file as it then stands. Each reference to the deleted labels is rewritten: the doc comment in `runtime/src/primitives/compute_review_scope.rs` naming 081's AC10, 084's `spec.md` and `plan.md`, and 081's signpost and references section. `AGENTS.md` names 083 the owner of commit attribution, changed only in 083.
+079's AC6 keeps what a review's scope holds and points at 083 for whose change a commit is. 081's AC9 and AC10 are deleted and its AC13 keeps only that a review record's `unread` credits no path (AC22; the agent's recommendation, adopted by the operator, 2026-12-03), by hand, with AC13 corrected in place and kept ticked, so 081 stays `done` and its next review judges the changed text (the agent's recommendation, adopted by the operator, 2026-12-04, over a replacing criterion that reopened 081 for a review and an analysis). 081's AC5, which points 079's attribution clauses at 081, and AC11, which has the description and `review.md` state the attribution rule, state it too, so each points at 083 instead. AC11 is corrected in place and kept ticked as AC13 is, to have `framework/reference/review.md` §Window and coverage point at 083 rather than restate its rule, a second copy to sweep in a file at its 50,000-byte ceiling (`scripts/lint-governing-size.sh`): the agent's recommendation, adopted by the operator, 2026-12-04. 079 is `in-progress` since `28c909bb4`, worked by another session whose task 44 edits other passages of the same `spec.md`, so the AC6 edit and the sweep's 079 edits are agreed with that session and made on the file as it then stands. Each reference to the deleted labels is rewritten: the doc comment in `runtime/src/primitives/compute_review_scope.rs` naming 081's AC10, 084's `spec.md` and `plan.md`, and 081's signpost and references section. `AGENTS.md` names 083 the owner of commit attribution, changed only in 083.
 
 ### The sweep
 
@@ -113,7 +113,7 @@ The rule applies to every commit, whenever made (the agent's recommendation, ado
 | `framework/commands/review.md` | Modify | Inputs names `[review] commit-tag` (AC29) |
 | `framework/commands/implement.md` | Modify | The `--auto` bullet and step 7 point at the commit step |
 | `framework/reference/implement.md` | Modify | Step 8 is the commit step; its box decides whatever the tag (AC30) |
-| `framework/reference/review.md` | Modify | §Window and coverage states the tag rule (AC30) |
+| `framework/reference/review.md` | Modify | §Window and coverage points at 083 (AC30) |
 | `specs/079-review-and-analysis-work-converges/spec.md` | Modify | AC6 points at 083; Behavior, Edge Cases and signpost (AC22, AC30) |
 | `specs/079-review-and-analysis-work-converges/plan.md` | Modify | Passages stating the subject rule (AC30) |
 | `specs/081-reviews-and-checks-follow-what-changed/spec.md` | Modify | AC9 and AC10 deleted, AC13 trimmed; Behavior, Edge Cases, signposts (AC22, AC30) |
@@ -121,6 +121,7 @@ The rule applies to every commit, whenever made (the agent's recommendation, ado
 | `specs/084-reopen-for-owed-code-review-every-code-change/spec.md` | Modify | Signpost, Behavior; reference to 081's AC10 (AC30) |
 | `specs/084-reopen-for-owed-code-review-every-code-change/plan.md` | Modify | Reference to 081's AC10; passages stating the subject rule |
 | `specs/086-review-records-hold-only-what-their-scope-judged/plan.md` | Modify | `may_claim`'s reading (AC30) |
+| `specs/086-review-records-hold-only-what-their-scope-judged/spec.md` | Modify | Signpost naming AC27 (AC30) |
 | `specs/020-code-review/spec.md` | Modify | Signposts (AC30) |
 | `specs/019-config-decisions/spec.md` | Modify | Signpost linking back to 083 for `[review] commit-tag` |
 | `specs/022-deterministic-runtime/spec.md` | Modify | Signpost linking back to 083 for the registry's key |
