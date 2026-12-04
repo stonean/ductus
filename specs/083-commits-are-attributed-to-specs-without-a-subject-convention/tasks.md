@@ -6,34 +6,57 @@ next-task: 11
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 8. A plan gives a path of a commit no spec claims to its one spec (AC17)
+## 11. Attribution reads no message, and the checked box decides a multi-spec commit (AC20)
 
-- [x] In the commit that makes them true, correct each 083 passage AC17 makes false: AC12, AC13 and AC16, the Behavior bullet on the count, the "several commits", "declines the commit" and "outside `/{project}:implement`" edge cases, and the first Resolved Question's "What this gives up"; then sweep by meaning every live artifact `grep -ril 'no spec claim\|claimed by no\|unclaimed\|claims nothing\|names no spec'` lists, correcting each statement AC17 makes false
-- [x] `CommitClaims::planned` and the rules reading it, per the plan's "A plan gives a path of a commit no spec claims"
-- [x] `COMPUTE_REVIEW_SCOPE`, `CHECK_UNREVIEWED_CODE` and the CLI's unclaimed-code report name every way a commit is claimed
-- [x] Fixtures, each a code-only commit under `PROJ-42 fix foo for spec 101`: a path one plan lists is that spec's in `compute-review-scope`, absent from `check-unreviewed-code`'s `unclaimed` and uncounted; a path no plan lists, and one two plans list, are the project's and counted; each proven to fail with the rule removed (`QUAL-TEST-001`)
-- [x] 084's signpost, and 084 in 083's `cross-spec-impact:`
-- [x] `runtime/CHANGELOG.md` unreleased entry
+- [ ] Delete `subject_scope_forms`, `scope_token_form` and `CommitClaims::named`; `claims`, `may_claim` and `belongs_to` read directories only, per the plan's "Retiring the message"
+- [ ] `CommitClaims::marked` for a commit with two or more claimants, its checked lines counted by a helper beside `unchecked_lines` in `runtime/src/primitives/read_tasks.rs`, and `SpecShare::split` reading it, per the plan's "The checked box"
+- [ ] Rewrite each test that fails once no message is read to assert the directory and box rule, in `runtime/src/primitives/commit_attribution.rs`, `compute_review_scope.rs`, `check_unreviewed_code.rs`, `spec_ownership.rs`, `diff_cross_spec.rs` and `runtime/tests/fix_rounds.rs`
+- [ ] AC20's fixtures: one commit checking a box of spec 021, changing code and editing the `spec.md` of two `done` specs whose plans list that code, under `x`, `feat(021): x` and `fix(030): x`, gives 021 every path outside those directories and `check-unreviewed-code` reports neither `done` spec; a commit checking a box in each of two specs gives each a path neither plan lists; a code-only commit under `feat(021): x` touching no spec directory gives 021 no path its plan does not list; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
+- [ ] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` name no message, and `runtime/tests/mcp.rs` pins it
+- [ ] Anchors the change moved in `scripts/mutation/reviews-follow-what-changed.py` and `scripts/mutation/unreviewed-code-084.py`
+- [ ] `runtime/CHANGELOG.md` unreleased entry, breaking within 0.x
 
-- **Done when**: AC17's fixtures pass and fail without the rule, both descriptions and the CLI report name every way a commit is claimed, every passage the sweep found states the current rule, and 084's signpost links back.
+- **Done when**: AC20's fixtures pass and fail without their rules, no code under `runtime/src/primitives/commit_attribution.rs` reads a commit's summary, and the descriptions and the CLI report state attribution without a message.
 
-## 9. A fold from below `done` brings the paths a staging plan gave (AC18)
+## 12. A `done` spec a commit only swept keeps its directory (AC21)
 
-- [x] `FoldTest::brought` in `runtime/src/primitives/compute_review_scope.rs` brings from each commit of the history the paths the plans that commit's own tree held gave a staging spec alone (AC19), per the plan's "A plan gives a path of a commit no spec claims"
-- [x] Fixtures in `runtime/src/primitives/compute_review_scope.rs` and `runtime/src/primitives/check_unreviewed_code.rs`: with a project review between a code-only commit and a fold below `done`, the path is in the scope of an upstream spec below `done` and reported under a `done` one; a fold from `done` brings no such path; a path changed before the staging spec existed is not brought; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
-- [x] `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` in `runtime/src/schema/descriptions.rs` state that a fold below `done` brings the paths its staging plan gave
-- [x] In the commit that makes them true, correct each statement AC18 makes false, swept by meaning across the live artifacts that state what a fold brings (`grep -rilE 'fold[a-z]* (below|from)|brought|brings'`)
-- [x] 051's signpost linking back to 083, and 051 in 083's `cross-spec-impact:`
-- [x] `runtime/CHANGELOG.md` unreleased entry
+- [ ] `CommitClaims::done_before`, read from the parent's spec root by `FeatureForm`, and `SpecShare::split`'s rule for a commit no box marks, per the plan's "A commit several directories claim and none marks"
+- [ ] AC21's fixtures: an open and a `done` spec's directories edited with code the `done` spec's plan lists gives the code to the open spec and `check-unreviewed-code` reports nothing for the `done` one; both `done` gives it to the spec whose plan lists it; a commit setting a spec `done` beside an open spec gives the first spec the code its plan lists; a claimant whose status the parent holds unreadably takes its share; each proven to fail with its rule removed, with mutants in `scripts/mutation/scope-attribution.py`
+- [ ] The descriptions state the rule
+- [ ] `runtime/CHANGELOG.md` unreleased entry
 
-- **Done when**: AC18's fixtures pass and fail without their rules, both descriptions state what a fold below `done` brings, every passage the sweep found states the current rule, and 051's signpost links back.
+- **Done when**: AC21's fixtures pass and fail without their rules, and both descriptions state it.
 
-## 10. A plan that drops an entry strands a path a project review skipped (AC17)
+## 13. AC17 to AC19 hold with no message read
 
-- [x] `runtime/src/primitives/commit_attribution.rs` — AC17 reads plans as they stand. A code-only commit whose path an open spec's plan alone lists is left out of a project review run then, and once the plan drops the entry the path is the project record's again (the spec's `excluded`), but the commit lies before the project record's window, so no review reads it and `check-unreviewed-code` reports nothing (a probe test in a scratch clone of `c26ac696`, 2026-12-01)
-- [x] `Attributor::claims` reads `planned` from the commit's own tree (`Attributor::open_plans_at`), per the plan's "A plan gives a path of a commit no spec claims" (AC19, the operator's choice of the three ways probed, 2026-12-01), and `FoldTest::brought` brings what a commit's own `planned` gave a staging spec (AC18)
-- [x] Fixtures: AC19's three plan edits in `runtime/src/primitives/check_unreviewed_code.rs`, AC18's with a path changed before the staging spec existed not brought, and the merge fixture's plan committed before the merge; each rule proven to fail without it (`QUAL-TEST-001`), by M28, M29 and M31 in `scripts/mutation/commit-counts.py` and M365, M370 and M371 in `scripts/mutation/scope-attribution.py`, M366 to M368 removed with the code they anchored
-- [x] `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE`, their pin in `runtime/tests/mcp.rs`, the CLI's `HOW_A_COMMIT_IS_CLAIMED`, and the `runtime/CHANGELOG.md` entry state AC19
-- [x] In the commit that makes them true, AC18's text and each passage AC19 makes false: 083's Behavior, Resolved Questions and plan, 051's signpost, and 079's Resolved Question and plan, swept by meaning (`grep -rnE 'last commit holding|as they stand|second time'`)
+- [ ] Fixtures for AC17, AC18 and AC19 that named a spec in a subject are rewritten to commit with a message naming no spec and again with one naming a spec, with the same result
+- [ ] AC18's fold brings commits its staging spec claimed by its directory only, and the description says so
+- [ ] A fixture in `runtime/tests/fix_rounds.rs`: a fix committed mid-round under a message naming the spec, touching no spec directory and listed by no plan, leaves the round's re-read and is in the project record's scope, the plan's limitation
 
-- **Done when**: A review reads such a path after its plan drops it, proven by a fixture that fails without the rule (`QUAL-TEST-001`), or the operator's disposition of the finding is written on this task.
+- **Done when**: AC17, AC18 and AC19's fixtures pass under any message and fail with their rules removed.
+
+## 14. 083 alone states the rule (AC22)
+
+Blocked on task 13: 079's AC6 points at the rule as 083 states it once the code holds it. Agree the edit to 081 with the session working 081 before making it.
+
+- [ ] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
+- [ ] `/ductus:target 081` then `/ductus:amend`: delete AC9 and AC10, and trim AC13 to a review record's `unread` crediting no path
+- [ ] Rewrite each reference to 081's AC9 and AC10: the doc comment in `runtime/src/primitives/compute_review_scope.rs`, 084's `spec.md` and `plan.md`, and 081's signpost and references
+
+- **Done when**: no criterion outside 083 states whose change a commit is, and `grep -rn "081's AC9\|081's AC10"` over the live artifacts finds only decision records.
+
+## 15. No current text attributes a commit by its message (AC23)
+
+- [ ] Sweep by meaning per the plan's "The sweep": `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, `.ductus/docs/agents/developing-ductus.md` §Keeping the runtime current, 079's and 081's Behavior, Edge Cases and plans, 084's plan, and the signposts of 020 and 084
+- [ ] `scripts/stale-literals.sh` and a grep for `subject names`, `kind(scope)` and `naming it` over the AC23 set, each remaining hit a record of what was measured or decided
+
+- **Done when**: no file in AC23's set attributes a commit by its message, and each hit the grep keeps is a Motivation, Cost or Resolved Question.
+
+## 16. Measure the switch before it ships
+
+Blocked on tasks 11 to 13: it compares their release build with their parent's.
+
+- [ ] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
+- [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
+
+- **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
