@@ -7036,7 +7036,9 @@ mod tests {
     }
 
     /// One path two commits' trees exempt under different entries is counted once,
-    /// so the per-entry counts sum to the paths exempted (spec 081, Edge Cases).
+    /// so the per-entry counts sum to the paths exempted (spec 081, Edge Cases),
+    /// and so when the configuration the result ends at holds it to be code, which
+    /// leaves it under the entry it was first met under rather than moving it.
     #[test]
     fn a_path_two_trees_exempt_under_different_entries_is_counted_once() {
         let glob = "[[review.exempt-paths]]\npath = \"src/generated/*.rs\"\nreason = \"rust sources this fixture exempts\"\n";
@@ -7053,6 +7055,21 @@ mod tests {
             counts.iter().map(|entry| entry.count).sum::<usize>(),
             1,
             "{counts:?}"
+        );
+        let (_tmp, scope) = reopened_under(
+            DISPOSITIONS,
+            &[
+                (GENERATED, "src/generated/a.rs"),
+                (glob, "src/generated/a.rs"),
+                ("", "specs/001-x/plan.md"),
+            ],
+        );
+        assert!(scope.excluded.contains("src/generated/a.rs"));
+        let counts = scope.left_out.exempt_counts();
+        assert_eq!(
+            counts.iter().map(|entry| entry.count).collect::<Vec<_>>(),
+            [1],
+            "ending at a configuration that holds the path to be code: {counts:?}"
         );
     }
 

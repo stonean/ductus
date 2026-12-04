@@ -3304,7 +3304,9 @@ mod tests {
     }
 
     /// One path two commits' trees exempt under different entries is counted once,
-    /// so the per-entry counts sum to the paths exempted (spec 081, Edge Cases).
+    /// so the per-entry counts sum to the paths exempted (spec 081, Edge Cases),
+    /// and so when `at`'s configuration holds it to be code, which leaves it under
+    /// the entry it was first met under rather than moving it.
     #[test]
     fn a_path_two_trees_exempt_under_different_entries_is_counted_once() {
         let tmp = tempfile::tempdir().unwrap();
@@ -3328,6 +3330,15 @@ mod tests {
         let result = run(&CheckUnreviewedCodeArgs::default(), root).unwrap();
         let counts = result.exempt_paths.unwrap();
         assert_eq!(counts.iter().map(|entry| entry.count).sum::<usize>(), 1);
+        assert_eq!(result.exempt_paths_count, 1, "{counts:?}");
+        configure(root, &repository, "", "chore: the entries dropped");
+        let result = run(&CheckUnreviewedCodeArgs::default(), root).unwrap();
+        let counts = result.exempt_paths.unwrap();
+        assert_eq!(
+            counts.iter().map(|entry| entry.count).collect::<Vec<_>>(),
+            [1],
+            "at a configuration that holds the path to be code: {counts:?}"
+        );
         assert_eq!(result.exempt_paths_count, 1, "{counts:?}");
     }
 

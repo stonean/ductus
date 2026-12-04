@@ -80,7 +80,7 @@ Task 14 left three constraints on this sweep. 081's AC11, as task 14 corrected i
 
 ## 18. Disposition out-of-spec finding: 081's mutant M62 survives at `origin/main`
 
-- [ ] `scripts/mutation/reviews-follow-what-changed.py` — M62, "neither noting nor a join keeps a path to one entry" (`runtime/src/primitives/code_rule.rs`), survives at `f7d736ec7` before any 083 change (`run.py` in a worktree of `origin/main`, 2026-12-03), so its two `a_path_two_trees_exempt_under_different_entries_is_counted_once` tests do not fail without the behaviour it removes (`QUAL-TEST-001`)
+- [x] `scripts/mutation/reviews-follow-what-changed.py` — M62, "neither noting nor a join keeps a path to one entry" (`runtime/src/primitives/code_rule.rs`), survives at `f7d736ec7` before any 083 change (`run.py` in a worktree of `origin/main`, 2026-12-03), so its two `a_path_two_trees_exempt_under_different_entries_is_counted_once` tests do not fail without the behaviour it removes (`QUAL-TEST-001`) — fixed: each test's configurations ended exempting the path too, so `LeftOut::prefer` re-filed it under that configuration's entry and undid any double note; each now also ends at a configuration holding the path to be code and asserts one entry counting it once, and `run.py` reports M62 killed by both (2026-12-04)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
 
