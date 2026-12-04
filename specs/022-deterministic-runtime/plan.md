@@ -383,6 +383,16 @@ A test already failing on the unmutated tree reads every mutant under its filter
 - **Not green is any verdict but a pass of at least one test**, the predicate `verdict_of` already applies to a mutant, so a baseline and a mutant are judged by one reader.
 - **Cost.** One `cargo test` run per distinct filter before the first mutant: 0.7 s for `exec-fold-write-spec-body-022.py`'s 6 filters and 1.7 s for `review-022-task-41.py`'s 14, measured on a built tree (2026-12-04), against about 6 s per mutant. No check is retired: the per-mutant ERROR for a filter that ran no test still stands for a mutant whose run differs from its baseline.
 
+### `ductus exec fold` walks its route and writes nothing (task 75)
+
+A walk of the real `framework/commands/fold.md` halted at step 7's `create-scenario` (`missing field feature-path`) on either route, past which step 11's `rewrite-spec-links` (`missing field from`) and step 12's `retire-feature` bound nothing either, and it asked step 6's body edit on the scenario route, which that step says to skip (probed by walker tests on a scratch fixture, 2026-12-04).
+
+- **Steps 7, 8, 11 and 12 are host responsibility** (the agent's recommendation, adopted by the operator, 2026-12-04), as 9, 10 and 13 are: the walker cannot bind the upstream spec, create one scenario after another, or write the folded content, and retiring the directory before step 7 wrote the scenarios it carries would delete their only copy. Each names its primitive without backticks, so it dispatches nothing, and an exec fold dispatches only steps 1 and 3. Rejected: binding the four, which needs a per-scenario loop the walker lacks and a new extension point for the routed scenario's body, and retires the directory unattended once step 5's gate passes.
+- **Step 6 is skipped off the body-edit route**, by `fold_skip` in `runtime/src/interpreter/stops.rs`, reading the route through `routed_to_a_body_edit`, the predicate step 6's request takes its section by, so the skip and the section cannot disagree.
+- **Cost.** One map lookup per step of a fold walk; four fewer dispatches, none of which could bind.
+
+**`BE-COMPAT-001`:** additive: no message, field, error code or argument changes; a fold walk that exited `1` at step 7 now completes having written nothing, and one on the scenario route skips step 6 with a `progress` envelope where it asked `writeSpecBody`.
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:

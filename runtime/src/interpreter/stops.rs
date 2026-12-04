@@ -457,6 +457,28 @@ pub(super) fn clarify_step(
     }
 }
 
+/// Why `/{project}:fold`'s body edit is skipped off its route.
+const NOT_A_BODY_EDIT: &str = "step 4's routeFold answer took no body-edit route";
+
+/// Why a `/{project}:fold` walk skips `step`, or `None` to walk it: its
+/// `writeSpecBody` step, step 6, is the body-edit route's alone, as its prose
+/// says, so it is skipped when step 4's `routeFold` answer took the scenario
+/// route or gave none (022 task 75). Every other step walks, those the exec
+/// walker cannot bind being prose that dispatches nothing.
+pub(super) fn fold_skip(
+    command: &str,
+    step: &Step,
+    context: &Map<String, Value>,
+) -> Option<&'static str> {
+    let Step::Extension { identifier, .. } = step else {
+        return None;
+    };
+    (command == "fold"
+        && identifier == "writeSpecBody"
+        && !super::payload::routed_to_a_body_edit(context))
+    .then_some(NOT_A_BODY_EDIT)
+}
+
 /// The targeted feature's spec file, `{specs-root}/{feature}/spec.md` from the
 /// project root, which `/{project}:clarify`'s step 11 lints. `None` when the
 /// config or the feature argument cannot be resolved, which leaves the step

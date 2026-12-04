@@ -276,6 +276,11 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         // 69; [`stops`]).
         let mut bound = None;
         let mut lint_paths = None;
+        // A `/fold` walk's body edit is the body-edit route's alone (022 task
+        // 75; [`stops`]).
+        if let Some(reason) = stops::fold_skip(&self.procedure.command, step, &self.context) {
+            return self.skip_step(step, reason);
+        }
         if let Some(walk) = &self.clarify {
             let branch = walk.branch.as_ref().map(|(branch, ..)| branch);
             match stops::clarify_step(walk.scenario_targeted, branch, step) {
@@ -7737,9 +7742,7 @@ mod tests {
         ## Motivation\n\nwhy\n\n## Behavior\n\nupstream behavior\n";
 
     /// A branch-scoped spec folding into `FOLD_UPSTREAM`, and the session that
-    /// targets it, beside the real `fold.md`'s steps through step 6, its body
-    /// edit: a walk past it halts at step 7, which binds no `feature-path`
-    /// (task 75).
+    /// targets it, beside the real `fold.md`'s steps.
     fn stage_real_fold(repo: &Path) -> (Vec<Step>, Map<String, Value>) {
         for (rel, text) in [
             (
@@ -7755,21 +7758,30 @@ mod tests {
         }
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../framework/commands/fold.md");
         let source = std::fs::read_to_string(&path).unwrap();
-        let steps = crate::parser::parse(&source, "fold")
-            .unwrap()
-            .steps
-            .into_iter()
-            .filter(|step| {
-                let (Step::Primitive { number, .. }
-                | Step::Extension { number, .. }
-                | Step::Prose { number, .. }) = step;
-                number.0[0] <= 6
-            })
-            .collect();
+        let steps = crate::parser::parse(&source, "fold").unwrap().steps;
         let mut context = Map::new();
         context.insert("feature".into(), Value::String("1234.1-staged".into()));
         context.insert("path".into(), Value::String("specs/1234.1-staged".into()));
         (steps, context)
+    }
+
+    /// Walk the real `fold.md` over a staged fold whose step 4 answers
+    /// `route`, its gate confirmed and any body edit answered: the outcome,
+    /// the envelopes, and each extension point the walk asked, in order.
+    fn walk_real_fold(repo: &Path, route: &str) -> (WalkOutcome, Vec<Value>, Vec<String>) {
+        let (steps, context) = stage_real_fold(repo);
+        let responses = [
+            llm_response(1, route),
+            gate_response(2, true),
+            llm_response(3, r#"{"content":"folded behavior","section":"Behavior"}"#),
+        ]
+        .concat();
+        let (outcome, envelopes, _) = walk_command("fold", steps, repo, context, &responses);
+        let asked = requests(&envelopes)
+            .iter()
+            .map(|r| r["extension-point"].as_str().unwrap().to_string())
+            .collect();
+        (outcome, envelopes, asked)
     }
 
     /// A walk of the real `fold.md` sends step 6's `writeSpecBody` the
@@ -7779,27 +7791,47 @@ mod tests {
     #[test]
     fn a_walk_of_the_real_fold_md_sends_its_body_edit_the_upstream_spec_and_section() {
         let tmp = tempfile::tempdir().unwrap();
-        let (steps, context) = stage_real_fold(tmp.path());
-        let responses = [
-            llm_response(1, r#"{"route":"body-edit","section":"Behavior"}"#),
-            gate_response(2, true),
-            llm_response(3, r#"{"content":"folded behavior","section":"Behavior"}"#),
-        ]
-        .concat();
-        let (outcome, envelopes, _) = walk_command("fold", steps, tmp.path(), context, &responses);
+        let (outcome, envelopes, asked) =
+            walk_real_fold(tmp.path(), r#"{"route":"body-edit","section":"Behavior"}"#);
         assert_eq!(outcome, WalkOutcome::Complete, "{envelopes:?}");
-        let sent = requests(&envelopes);
-        assert_eq!(
-            sent.iter()
-                .map(|r| r["extension-point"].as_str().unwrap())
-                .collect::<Vec<_>>(),
-            ["routeFold", "writeSpecBody"],
-            "{envelopes:?}"
-        );
-        let body_edit = &sent[1]["request"];
+        assert_eq!(asked, ["routeFold", "writeSpecBody"], "{envelopes:?}");
+        let body_edit = &requests(&envelopes)[1]["request"];
         assert_eq!(body_edit["section"], "Behavior", "{body_edit}");
         assert_eq!(body_edit["fold-target"], "050-alpha");
         assert_eq!(body_edit["target-content"], FOLD_UPSTREAM);
         assert_eq!(body_edit["existing-content"], "upstream behavior");
+    }
+
+    /// A walk of the real `fold.md` asks no body edit on the scenario route,
+    /// and on either route walks to its end dispatching only steps 1 and 3,
+    /// since steps 7 to 13 are the host's, so it writes nothing and leaves
+    /// the branch-scoped directory in place (022 task 75).
+    #[test]
+    fn a_walk_of_the_real_fold_md_asks_only_its_route_and_writes_nothing() {
+        for (route, expected) in [
+            (
+                r#"{"route":"scenario","scenario":"eviction"}"#,
+                vec!["routeFold"],
+            ),
+            (
+                r#"{"route":"body-edit","section":"Behavior"}"#,
+                vec!["routeFold", "writeSpecBody"],
+            ),
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            let (outcome, envelopes, asked) = walk_real_fold(tmp.path(), route);
+            assert_eq!(outcome, WalkOutcome::Complete, "{route}: {envelopes:?}");
+            assert_eq!(asked, expected, "{route}: {envelopes:?}");
+            assert_eq!(
+                dispatches(&envelopes),
+                ["check-unfolded-specs", "read-spec"],
+                "{route}: {envelopes:?}"
+            );
+            assert!(tmp.path().join("specs/1234.1-staged/spec.md").exists());
+            assert_eq!(
+                std::fs::read_to_string(tmp.path().join("specs/050-alpha/spec.md")).unwrap(),
+                FOLD_UPSTREAM
+            );
+        }
     }
 }

@@ -939,6 +939,8 @@ Response payload:
 
 `route` is one of the request's `routes` vocabulary (closed set — anything else is a schema mismatch). Exactly one of `section` (on `body-edit`) and `scenario` (on `scenario`) is meaningful; both are optional in the schema rather than modelled as a sum type, because a missing field on the chosen arm is something the *command* surfaces to the operator at its confirmation prompt rather than a deserialization failure. `reason` is optional prose the host may surface at that prompt, which is where the routing is approved before any write.
 
+Under `ductus exec` the answer also decides step 6: the walker asks `writeSpecBody` only when `route` is `body-edit`, and otherwise skips the step with a `progress` envelope saying so. Steps 7 to 13 are host responsibility in `framework/commands/fold.md`, since the walker can bind neither the upstream spec nor one scenario after another, so an exec fold dispatches only steps 1 and 3 and writes nothing: the host performs each write, the directory's retirement last (022 task 75).
+
 ### `registerService` (follow-on)
 
 Introduced by the [link-registration-is-an-extension-point](scenarios/link-registration-is-an-extension-point.md) scenario: `/ductus:link`'s step 2, one round trip in which the host prompts for each field the request names in `missing`, validates every field as `link.md`'s **Validation** states, and answers with all of them.

@@ -90,6 +90,13 @@ carries as a minor bump.
   section's current body from the upstream spec as `existing-content`. The
   three fields are new, optional and absent from `/plan` and `/specify`
   requests, so by `BE-COMPAT-001` the change is additive.
+- **`ductus exec fold` walks its route and writes nothing (spec 022 task 75).**
+  A walk halted at step 7's `create-scenario` (`missing field feature-path`),
+  and steps 11 and 12 bound nothing either. Steps 7, 8, 11 and 12 of
+  `framework/commands/fold.md` are now host responsibility, as 9, 10 and 13
+  are, so the walk dispatches only steps 1 and 3 and completes. Step 6's
+  `writeSpecBody` is asked only on the body-edit route, and otherwise skipped
+  with a `progress` envelope, as the step says.
 
 ## [0.67.1] — 2026-12-03
 

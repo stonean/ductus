@@ -5,7 +5,9 @@
 `routeFold` answer chose on the body-edit route, and that section's current
 body read from the upstream spec, never from the branch-scoped spec the
 session's `path` names. `/plan` and `/specify` carry none of the fold fields.
-Each mutation drops, widens or moves one part of that rule; a test kills each.
+Task 75: the walk asks step 6 only on the body-edit route, and dispatches
+nothing at steps 7 to 13, the host's. Each mutation drops, widens or moves
+one part of those rules; a test kills each.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/exec-fold-write-spec-body-022.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -36,8 +38,8 @@ MUTATIONS = [
     (
         'M3 a scenario answer still names a section',
         'src/interpreter/payload.rs',
-        '    if route.get("route").and_then(Value::as_str) != Some("body-edit") {\n        return String::new();\n    }\n',
-        '',
+        '    if !routed_to_a_body_edit(context) {\n        return String::new();\n    }\n    context["llm:routeFold"]',
+        '    if !context.contains_key("llm:routeFold") {\n        return String::new();\n    }\n    context["llm:routeFold"]',
         'interpreter::payload::tests::a_fold_write_spec_body_names_no_section_off_the_body_edit_route',
     ),
     (
@@ -102,5 +104,26 @@ MUTATIONS = [
         '            .map(|body| (body, Some(upstream.rel.clone()))),',
         '            .map(|body| (body, None)),',
         'interpreter::payload::tests::a_fold_write_spec_body_past_the_read_size_names_the_upstream_spec',
+    ),
+    (
+        'M13 a fold walk asks its body edit on the scenario route',
+        'src/interpreter/stops.rs',
+        '    .then_some(NOT_A_BODY_EDIT)',
+        '    .then_some(NOT_A_BODY_EDIT)\n    .filter(|_| false)',
+        'interpreter::tests::a_walk_of_the_real_fold_md_',
+    ),
+    (
+        'M14 the walker never reads the fold skip',
+        'src/interpreter/mod.rs',
+        '        if let Some(reason) = stops::fold_skip(&self.procedure.command, step, &self.context) {\n            return self.skip_step(step, reason);\n        }\n',
+        '',
+        'interpreter::tests::a_walk_of_the_real_fold_md_',
+    ),
+    (
+        'M15 any routeFold answer reads as a body edit',
+        'src/interpreter/payload.rs',
+        '        .and_then(Value::as_str)\n        == Some("body-edit")',
+        '        .and_then(Value::as_str)\n        .is_some()',
+        'interpreter::tests::a_walk_of_the_real_fold_md_ interpreter::payload::tests::a_fold_write_spec_body_',
     ),
 ]

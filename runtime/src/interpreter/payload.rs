@@ -1510,17 +1510,27 @@ fn fold_upstream(repo: &Path, specs_root: &str, spec_content: &str) -> FoldUpstr
     FoldUpstream { target, rel, body }
 }
 
+/// Whether `/{project}:fold`'s step 4 `routeFold` answer, `llm:routeFold`,
+/// took the body-edit route: `false` on the scenario route or with no answer.
+/// Step 6, the body edit, is that route's alone, so the walker skips it
+/// otherwise and its request names no section (022 tasks 73 and 75).
+pub(super) fn routed_to_a_body_edit(context: &Map<String, Value>) -> bool {
+    context
+        .get("llm:routeFold")
+        .and_then(|answer| answer.get("route"))
+        .and_then(Value::as_str)
+        == Some("body-edit")
+}
+
 /// The section `/{project}:fold`'s `routeFold` answer named for a body edit:
-/// `llm:routeFold`'s `section` when its `route` is `body-edit`, and empty on
-/// the scenario route or with no answer, since only that route names one.
+/// `llm:routeFold`'s `section` on the body-edit route
+/// ([`routed_to_a_body_edit`]), and empty on the scenario route or with no
+/// answer, since only that route names one.
 fn routed_fold_section(context: &Map<String, Value>) -> String {
-    let Some(route) = context.get("llm:routeFold") else {
-        return String::new();
-    };
-    if route.get("route").and_then(Value::as_str) != Some("body-edit") {
+    if !routed_to_a_body_edit(context) {
         return String::new();
     }
-    route
+    context["llm:routeFold"]
         .get("section")
         .and_then(Value::as_str)
         .unwrap_or_default()
