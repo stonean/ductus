@@ -6,7 +6,7 @@ section: "Edge Cases"
 
 ## Context
 
-`configuration-cross.md` `CFG-ENV-008` (MUST, added 2026-10-19) requires a configuration value that is present but does not parse into its declared type to fail fast, naming the setting and the value, and never to fall back to the default. This spec's edge case for an invalid configured threshold does the opposite: an `[artifacts] read-size-bytes` that is not a positive whole number is reported, and the check runs at the 50,000-byte default. The fallback is announced, not silent, but it does not fail fast. The owner decided on 2026-10-19 that the rule stands and `ductus` changes to comply.
+`configuration-cross.md` `CFG-ENV-008` (MUST, added 2026-10-19) requires a configuration value that is present but does not parse into its declared type to fail fast, naming the setting and the value, and never to fall back to the default. This spec's edge case for an invalid configured threshold once did the opposite: an `[artifacts] read-size-bytes` that is not a positive whole number is reported, and the check runs at the 50,000-byte default. The fallback is announced, not silent, but it does not fail fast. The owner decided on 2026-10-19 that the rule stands and `ductus` changes to comply.
 
 ## Behavior
 

@@ -4,13 +4,13 @@ Implements [063 — Oversized artifacts warn with a fix](spec.md).
 
 ## Overview
 
-One new runtime primitive, `check-artifact-size`, which writes nothing but a list file past the read size, measures a feature's subject artifacts against a configured threshold and returns, for each one over it, its size, read-page count, the fixes for its kind with each fix's effect on a `done` spec, and a rendered warning. `/clarify`, `/plan` and `/analyze` each gain one step that invokes it. The first two show the warnings and never gate on them; `/analyze` records each as an advisory finding in a new `artifact-size` family, and the primitive tells it which of those a stored waiver still covers. The threshold is a new `[artifacts] read-size-bytes` key, documented in the README and in the bootstrap's configuration schema. `/plan`'s guidance stops placing code snippets in plans.
+One new runtime primitive, `check-artifact-size`, which writes nothing but a list file past the read size, measures a feature's subject artifacts against a configured threshold and returns, for each one over it, its size, read-page count, the fixes for its kind with each fix's effect on a `done` spec, and a rendered warning. `/clarify`, `/plan` and `/analyze` each gain one step that invokes it. The first two show the warnings and never gate on them; `/analyze` records each as an advisory finding in a new `artifact-size` family, and the primitive tells it which of those a stored waiver still covers. The threshold is a new `[artifacts] read-size-bytes` key, documented in `docs/configuration.md` and in the bootstrap's configuration schema. `/plan`'s guidance stops placing code snippets in plans.
 
 ## Technical Decisions
 
 ### A standalone primitive, called by three commands
 
-The check is its own primitive rather than a tenth `check-artifacts` family. A numbered step dispatches exactly one primitive, so a step naming two is a parse error (`runtime/src/parser/mod.rs`, module docs and the two-primitive rejection). `check-artifacts` takes only `feature` and runs all nine of its families together (`CheckArtifactsArgs` in `runtime/src/schema/primitives.rs`), so `/clarify` and `/plan` could only reach a family inside it by also running eight families that do not belong in their output. A standalone primitive serves all three commands from one implementation, and `/analyze` already composes a separately invoked primitive into its findings: step 16 invokes `prune-plan` and records its output as the `plan-record` advisory family (`framework/commands/analyze.md`, step 16).
+The check is its own primitive rather than a further `check-artifacts` family. A numbered step dispatches exactly one primitive, so a step naming two is a parse error (`runtime/src/parser/mod.rs`, module docs and the two-primitive rejection). `check-artifacts` takes only `feature` and runs all of its families together (`CheckArtifactsArgs` in `runtime/src/schema/primitives.rs`), so `/clarify` and `/plan` could only reach a family inside it by also running the others, which do not belong in their output. A standalone primitive serves all three commands from one implementation, and `/analyze` already composes a separately invoked primitive into its findings: step 16 invokes `prune-plan` and records its output as the `plan-record` advisory family (`framework/commands/analyze.md`, step 16).
 
 The primitive writes no artifact it measures. Its one write is the list file below, past the read size, under `.ductus/results/`, which ignores itself, so no command gains a write to a tracked file and no gate is added.
 
@@ -53,16 +53,16 @@ There is no key that disables the check (spec, Resolved Questions).
 
 The primitive computes the fixes from the subject's kind, following the spec's table, so the wording is the runtime's and is tested rather than left to each host:
 
-- `tasks.md` — prune its spent sections with `/{project}:prune`; if it is still over the threshold after pruning, the spec itself is too big, and the `spec.md` fixes apply.
+- `tasks.md` — prune its spent sections with the prune command; if it is still over the threshold after pruning, the spec itself is too big, and the `spec.md` fixes apply.
 - `spec.md` and `plan.md` — split the spec when a slice can reach `done` on its own, or trim (for a plan, its code sketches and the Affected Files rows for finished work).
 - `data-model.md` — split the spec or trim the file, never into sub-files, because the review's contract digest tracks it by its exact name (`is_review_contract` in `runtime/src/primitives/analyze_subjects.rs`).
 - a scenario — promote it to its own spec.
 
-On a `done` spec the warning ends with one sentence, that a fix reopens the spec only if it leaves an unchecked box in its `tasks.md` or an unticked criterion in its `spec.md` (AC8); below `done` it says nothing of reopening, because no fix reopens a spec that is not `done`. The split fix's text describes the manual route (create the new spec with `/{project}:specify`, move the content, link it from the original) and names no split command, since none exists (AC9).
+On a `done` spec the warning ends with one sentence, that a fix reopens the spec only if it leaves an unchecked box in its `tasks.md` or an unticked criterion in its `spec.md` (AC8); below `done` it says nothing of reopening, because no fix reopens a spec that is not `done`. The split fix's text describes the manual route (create the new spec with the specify command, move the content, link it from the original) and names no split command, since none exists (AC9).
 
 The waiver is not in this list. It is a disposition only `/analyze` can record, and `/analyze`'s disposition rule already applies it to an advisory finding that is no chore at its fix-and-route step, so a primitive-level flag for it would duplicate that rule and need a per-step argument the exec walker has no way to bind: a dispatched primitive's arguments are the walk's shared context, adjusted only by rebinding hooks keyed on the primitive's name and the command (`runtime/src/interpreter/mod.rs`, the bindings built before the `call!` dispatch). `/analyze`'s step text says the waiver is the further fix, which is how the warning names it in `/analyze` only (AC7).
 
-Command names are rendered as `/{project}:…`, the placeholder the runtime's existing guidance strings use (for example the `check-review-gate` and `write-review` guidance in `runtime/src/primitives/`).
+Command names are spelled bare ('the prune command'), since the primitive cannot know the host's namespace, and a unit test holds a warning to no `{project}`. The staged CLI refusal is the exception: it names `/{project}:prune --project` in the host's namespace (`refused_size_lines` in `runtime/src/main.rs`).
 
 ### The rendered warning
 
@@ -104,7 +104,7 @@ Under `BE-COMPAT-001` this is **breaking** for a result past the read size, wher
 
 ### `/plan` stops placing code in plans
 
-`framework/commands/plan.md`'s Technical Decisions guidance (Create the plan, step 2) has a decision name the code it concerns by path, citing `path:line`, rather than reproducing it, because a sketch goes stale as soon as the code lands and regrows a trimmed plan (AC13). It no longer says that code snippets, function signatures, and package paths belong in the plan. The plan template carries no code guidance of its own (`framework/templates/spec/plan.md`), so it is unchanged.
+`framework/reference/plan.md`'s Technical Decisions guidance (§Create the plan, step 2) has a decision name the code it concerns as §grounding's *Cite what you consulted* says, rather than reproducing it, because a sketch goes stale as soon as the code lands and regrows a trimmed plan (AC13). It no longer says that code snippets, function signatures, and package paths belong in the plan. The plan template carries no code guidance of its own (`framework/templates/spec/plan.md`), so it is unchanged.
 
 ### Documentation
 
@@ -137,7 +137,7 @@ The primitive is registered everywhere a primitive is, following the `prune-plan
 | `framework/runtime-tools.txt` | Modify | Tool coverage |
 | `framework/bootstrap/configure/claude.md` | Modify | Permission entries |
 | `framework/bootstrap/ductus.md`, `framework/bootstrap/govern.md` | Modify | `[artifacts]` in §Project Configuration |
-| `README.md` | Modify | Configuration bullet |
+| `docs/configuration.md` | Modify | The `[artifacts]` entry |
 | `docs/analyze.md` | Modify | The family |
 | `runtime/CHANGELOG.md` | Modify | `[Unreleased]` entry |
 | `specs/058-findings-route-at-discovery/scenarios/only-unreadable-targets-retain-decisions.md`, `specs/058-findings-route-at-discovery/plan.md` | Modify | Step-number sync for the `/analyze` renumber |
@@ -148,7 +148,7 @@ The primitive is registered everywhere a primitive is, following the `prune-plan
 
 ## Trade-offs
 
-- **A tenth `check-artifacts` family** would have reached `/analyze` with no renumbering, and was rejected: `/clarify` and `/plan` could not call it alone, and changing `check-artifacts`' family count or argument shape rewrites `done` claims in 067 (AC1 names its families), which would reopen 067 for a change that is not about it.
+- **A further `check-artifacts` family** would have reached `/analyze` with no renumbering, and was rejected: `/clarify` and `/plan` could not call it alone, and changing `check-artifacts`' family count or argument shape rewrites `done` claims in 067 (AC1 names its families), which would reopen 067 for a change that is not about it.
 - **A `families` filter on `check-artifacts`** was rejected for the same reopen, and because it would couple `/clarify` to a primitive whose other families judge artifacts `/clarify` does not touch.
 - **Leaving decided-matching to the host's judgment** was rejected: AC10 is a numeric rule, judgment over reworded messages cannot hold it, and `prune-plan` already shows the deterministic shape.
 - **Failing on an unparseable `decisions:` list**, as `prune-plan` does, was rejected because `/clarify` and `/plan` would then fail on a defect in a record they do not own.

@@ -24,7 +24,7 @@ section: "The check"
 - A commit that deletes a project file leaves no staged copy, so the file is `absent` and not refused.
 - A commit that leaves an over-threshold file unchanged or smaller is not refused.
 - In a repository with no commits, no staged file has a `HEAD` copy, so one over the threshold is refused.
-- This lands on `main` no earlier than `041-task-pruning`'s `/{project}:prune --project`, which every message here names.
+- Every message here names `/{project}:prune --project`, which `041-task-pruning` owns.
 
 ## Open Questions
 

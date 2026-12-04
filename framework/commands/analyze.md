@@ -19,6 +19,7 @@ Parse `$ARGUMENTS` for flags and an optional feature identifier:
 
 - **Feature identifier** — a feature number, partial name, or full directory name. Overrides the session target.
 - **`--all`** — scan all feature directories under `specs/` instead of a single target. Report results grouped by feature.
+- **`--fix`** — revert a status-`done` spec drifted by review state back to `in-progress` through `set-status` (step 22); never edits content.
 
 If `--all` is not present, use the feature identifier if provided, otherwise fall back to the session target — invoke `resolve-session` and display any notices and unreadable session files it returns. If no target can be resolved, stop and tell the user to run `/{project}:target` first or use `--all`.
 

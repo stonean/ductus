@@ -61,7 +61,7 @@ The shared keys sit at the top level. The spec half and the project half follow,
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `feature` | string | Echoed from the args. |
-| `status` | string | The spec's frontmatter `status`. At `done`, each `warning` ends with the rule on what reopens the spec. |
+| `status` | string | The spec's frontmatter `status`. At `done`, each spec subject's `warning` ends with the rule on what reopens the spec. |
 | `decisions` | `DecisionsState` | Whether `analysis.md`'s stored decisions were read. |
 | `path` | string | Repo-relative path of `spec.md`. |
 

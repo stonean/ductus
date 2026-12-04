@@ -404,7 +404,8 @@ fi
 # landed and been staged. Blocking, for the same reason the cycle check inside
 # derive-dependencies is: a staged edit can break something that is not staged,
 # so a staged-only scope would miss the case it exists for. It runs after the
-# staging block, as the size check below does, because each is read-only: a
+# staging block, as the size check below does, because each writes nothing the commit
+# stages (only a list file under the self-ignoring .ductus/results/): a
 # blocking read before the staging block would abort the commit with the
 # derived rewrites unstaged, so a blocked commit and a passing one would leave
 # the tree in different states.

@@ -637,7 +637,8 @@ pub struct AnalyzeBlock {
     /// The `unexamined` total broken out over the closed reason set, so the
     /// number is actionable rather than merely present.
     ///
-    /// Two classes live in that set and they call for opposite responses:
+    /// Three classes live in that set; the first two call for opposite
+    /// responses:
     ///
     /// - **Excluded by construction** — `not-a-live-claim` (the criterion
     ///   asserts the path is *gone*, so its absence confirms rather than
@@ -656,7 +657,7 @@ pub struct AnalyzeBlock {
     /// - **Could not be read** — `target-missing`, `target-unparseable`,
     ///   `no-readable-state`, `outside-project` (a path family's candidate
     ///   whose resolution leaves the project, lexically or through a
-    ///   symbolic link, recorded and never probed), `artifact-unreadable`,
+    ///   symbolic link, recorded and never probed),
     ///   `anchor-target-unreadable` (a reference whose named document exists
     ///   but could not be read), and
     ///   the gaps no check
@@ -678,6 +679,9 @@ pub struct AnalyzeBlock {
     ///   the run could not load, or a registry it could not read), which
     ///   `write-analysis` derives and never accepts. A real gap in what the
     ///   run could see, and the class worth acting on.
+    /// - **The spec's own artifact** — `artifact-unreadable`, a skipped target
+    ///   below `done` and a blocking finding at `done`: the one reason that
+    ///   escalates.
     ///
     /// Omitted when empty, so a fully-examined run carries no map rather
     /// than a map of zeroes.
@@ -833,9 +837,11 @@ pub struct DiscoverRuleFilesResult {
     /// in `[rules]` and `[review]` (spec 019), then unrecognized-suffix
     /// warnings, then disabled-rule-file notices, then a line per file its
     /// header gives to analysis alone (spec 020, AC17; none under `all`), then
-    /// a line per `*.md` entry that is no regular file, then the closing
+    /// a line per `*.md` entry that is no regular file, then the
     /// `loading rule files: …` line, naming the files the command judges:
-    /// under `all`, `selected` less `disabled`. Absent in the file form, since
+    /// under `all`, `selected` less `disabled`. With `rules`, `all` and
+    /// `feature`, a feature whose `analysis.md` carries no readable record adds
+    /// its notice after that line. Absent in the file form, since
     /// a line per unknown key grows with the config (022 task 32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notices: Option<Vec<String>>,
@@ -4448,7 +4454,7 @@ pub struct RunGeneratorResult {
 pub struct LintMarkdownArgs {
     /// Repo-relative paths or globs to lint. Each must stay inside the
     /// project, and a glob's literal prefix or a named directory may hold no
-    /// link that leaves it. A leading `:`, `!` or `#`, and a brace,
+    /// link that leaves it. A leading `:`, `!`, `#` or `-`, and a brace,
     /// parenthesis, `|` or backslash, are refused.
     #[arg(long = "path")]
     pub paths: Vec<String>,
@@ -4636,9 +4642,11 @@ pub struct ApplyManifestResult {
     /// substitution map got `{"created":1,"updated":25,"unchanged":11}` — a
     /// result indistinguishable from a correct run — while every placeholder
     /// in every copied file survived literally. A malformed *key* is now
-    /// rejected outright, but a map that is merely incomplete (a key the
-    /// caller forgot) still cannot be, so the number a caller can sanity-check
-    /// against its own expectation belongs in the result.
+    /// rejected outright, and so is a non-empty map lacking one of the four
+    /// known placeholders that a source uses and its entry does not keep
+    /// literal. A map incomplete in any other way still cannot be, so the
+    /// number a caller can sanity-check against its own expectation belongs in
+    /// the result.
     pub substitutions_applied: u32,
     /// How many entries actually ran substitution — the denominator without
     /// which `substitutions-applied` cannot be read.
@@ -7155,10 +7163,9 @@ pub struct PlanArtifact {
     /// What happened to the artifact this call.
     pub action: PlanArtifactAction,
     /// Repo-relative path of the template copied in; absent on `kept`.
-    /// No last-modified stamp accompanies `kept` entries — primitive
-    /// results carry no wall-clock data (same rule as `write-session`,
-    /// whose `set-at` goes into the file, never the result), so the
-    /// envelope stream stays deterministic.
+    /// No last-modified stamp accompanies `kept` entries — this result
+    /// carries no wall-clock data, so the envelope stream stays
+    /// deterministic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
 }
@@ -8147,9 +8154,9 @@ pub enum ReviewGateBlock {
 /// (`scenarios/*.md`, `data-model.md`), an analysis's are every `.md` under
 /// the feature. Both compare **content** — the digest the run recorded of what
 /// it read — rather than a commit range, so the answer does not depend on what
-/// happens to be committed when the question is asked. That is what lets
-/// `/{project}:review`'s row and the completion gate agree: they are the same
-/// call.
+/// happens to be committed when the question is asked. The completion gate
+/// reads only the analyze record's freshness; the review record's feeds
+/// `compute-review-scope`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", tag = "state")]
 pub enum RecordFreshness {
@@ -8249,10 +8256,12 @@ pub struct CheckReviewGateResult {
     /// blocked-or-clear would hide which half is outstanding.
     ///
     /// Empty when the key is absent or empty — absence is never a finding —
-    /// **and** when an earlier gate check blocked first, since this
-    /// primitive stops at the first failing check and never evaluates the
-    /// rest. An empty list is therefore "not examined here", not "no
-    /// declarations"; `blocked_by` says which of the two.
+    /// **and** when any gate check other than the cross-spec one blocked:
+    /// this primitive stops at the first failing check, and only a passing
+    /// verdict or the cross-spec block carries the examined entries. An
+    /// empty list is therefore not proof of "no declarations"; `blocked_by`
+    /// names the check that stopped the gate, and `passed` with an empty
+    /// list means none were declared.
     ///
     /// Absent when empty, and in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -8887,8 +8896,10 @@ pub struct CheckArtifactSizeResult {
     /// not exist is never listed; an absent project file is reported in
     /// `project-files` instead. With `project-files`, an unreadable part is
     /// listed, and so is a directory under `.ductus/docs/` that could not be
-    /// listed, so the parts it holds are unknown rather than none. Absent in
-    /// the file form.
+    /// listed, so the parts it holds are unknown rather than none. The spec's
+    /// `scenarios/` directory is also listed when it cannot be listed or an
+    /// entry in it fails to read, and, with `staged` and `project-files`, `.ductus/docs`
+    /// when the index cannot be read. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skipped: Option<Vec<SkippedTarget>>,
     /// Entries in `skipped`, in either form.
@@ -8922,7 +8933,7 @@ pub struct CheckArtifactSizeResult {
 pub struct SizeSpecHalf {
     /// Feature directory name echoed from the args.
     pub feature: String,
-    /// The spec's frontmatter `status`. At `done`, each subject's warning
+    /// The spec's frontmatter `status`. At `done`, each spec subject's warning
     /// states once that a fix reopens the spec only if it leaves an unchecked
     /// box in its `tasks.md` or an unticked criterion in its `spec.md`.
     pub status: String,
@@ -10020,7 +10031,7 @@ pub struct RetireFeatureArgs {
     /// Consolidation sets it deliberately, having already named both specs
     /// and confirmed the removal with the operator. The flag is not a
     /// weaker refusal; it is the record that a second, explicit decision was
-    /// made. The anti-stranding guard below is untouched and applies to both
+    /// made. The `fold-target` check is untouched and applies to both
     /// callers.
     #[arg(long, default_value_t = false)]
     #[serde(default)]

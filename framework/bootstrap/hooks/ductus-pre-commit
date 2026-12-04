@@ -22,7 +22,9 @@
 #      same way, across every tracked spec.
 #
 # Finally — after every write above has landed and been staged — it runs two
-# read-only checks, the first over the corpus for dangling pointers:
+# checks that write nothing the commit stages (past the read size each writes
+# a list file under the self-ignoring .ductus/results/), the first over the
+# corpus for dangling pointers:
 #
 #   3. ductus check-corpus-links — every relative markdown link under the spec
 #      root that resolves to nothing. Corpus-wide rather than staged-scoped,
@@ -32,8 +34,9 @@
 #      miss the case it exists for. It exits non-zero on a broken link, on an
 #      unreadable spec file, and on a spec root it could not list — the last
 #      two because a check that could not run must not exit like one that
-#      passed. It is ordered after the writes because it only reads: a
-#      blocking read before the staging block would abort the commit with the
+#      passed. It is ordered after the writes because it writes nothing the
+#      commit stages (only a list file under the self-ignoring
+#      .ductus/results/): a blocking read before the staging block would abort the commit with the
 #      derived rewrites unstaged, leaving a blocked commit and a passing one
 #      in different tree states.
 #
@@ -47,8 +50,8 @@
 #      parts for a part. A shrink, an unchanged file and a deletion pass, so a
 #      project already over the limit can still commit its way down (specs 075
 #      and 087). It exits non-zero on a file it refused or could not read, for the
-#      same reason step 3 does, and is read-only, so it follows step 3 under
-#      the same ordering argument.
+#      same reason step 3 does, and writes nothing the commit stages, so it
+#      follows step 3 under the same ordering argument.
 #
 # Before that it runs the acceptance-criterion labelling pass over each staged spec —
 # `ductus label-criteria`, which assigns the stable `AC{n}:` label a criterion
@@ -256,7 +259,7 @@ if [ -n "$staged_specs" ]; then
     # data. The two are not the same risk and do not get the same policy.
     "$ductus_bin" label-criteria --feature "$(basename "$(dirname "$f")")" \
       > /dev/null 2>&1 || true
-    git add "$f"
+    git add -- "$f"
   done
 fi
 
@@ -290,6 +293,6 @@ fi
 "$ductus_bin" check-corpus-links > /dev/null
 
 # Project-file and part growth, checked after the links for the same reason
-# that check is last: it only reads. stdout is the JSON result and is
+# that check is last: it stages nothing. stdout is the JSON result and is
 # discarded; the refused files and their fixes go to stderr.
 "$ductus_bin" check-artifact-size --project-files --staged > /dev/null

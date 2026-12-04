@@ -5602,8 +5602,7 @@ mod tests {
         cases
     }
 
-    /// The first half of [`feature_argument_cases`], in name order, up to
-    /// `invalidate-review`.
+    /// The first half of [`feature_argument_cases`], up to `invalidate-review`.
     #[cfg(unix)]
     fn feature_argument_cases_through_invalidate(feature: &str) -> Vec<(&'static str, Value)> {
         let path = format!("specs/{feature}");

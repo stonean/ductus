@@ -498,11 +498,12 @@ check_subdirectory_project() {
 # reachable only at `.ductus/bin/ductus`. Prints the directory.
 sized_text() { head -c "$1" /dev/zero | tr '\0' 'x'; echo; }
 project_file_fixture() {
-  local fixture bin
+  local fixture bin bin_abs
   bin="$(ductus_bin)"
+  case "$bin" in /*) bin_abs="$bin" ;; *) bin_abs="$ROOT/$bin" ;; esac
   fixture="$(mktemp -d 2>/dev/null)" || fixture=""
   if [ -z "$bin" ] || [ -z "$fixture" ] || ! scaffold "$fixture" specs \
-    || ! ln -s "$ROOT/$bin" "$fixture/.ductus/bin/ductus" 2>/dev/null; then
+    || ! ln -s "$bin_abs" "$fixture/.ductus/bin/ductus" 2>/dev/null; then
     rm -rf "$fixture"
     return 1
   fi
@@ -585,15 +586,16 @@ ZERO_SHA=0000000000000000000000000000000000000000
 
 # push_fixture — print the fixture's directory, or fail when it cannot be built.
 push_fixture() {
-  local fixture bin
+  local fixture bin bin_abs
   bin="$(ductus_bin)"
+  case "$bin" in /*) bin_abs="$bin" ;; *) bin_abs="$ROOT/$bin" ;; esac
   fixture="$(mktemp -d 2>/dev/null)" || fixture=""
   if [ -z "$bin" ] || [ -z "$fixture" ] || ! (
     cd "$fixture" || exit 1
     mkdir -p .ductus/bin .githooks specs src \
       && cp "$PUSH_HOOK" .githooks/ductus-pre-push \
       && cp "$PUSH_OUTER" .githooks/pre-push \
-      && ln -s "$ROOT/$bin" .ductus/bin/ductus \
+      && ln -s "$bin_abs" .ductus/bin/ductus \
       && printf '.ductus/bin/\n' > .gitignore \
       && printf '[paths]\nspecs-root = "specs"\n' > .ductus/config.toml \
       && git init -q . && git config user.email audit@example.invalid \
@@ -634,7 +636,7 @@ push_case() {
 }
 
 check_pre_push() {
-  local fixture clone head bin pushed
+  local fixture clone clone_dir head bin bin_abs pushed
   local block=$'[paths]\nspecs-root = "specs"\n'
   local warn=$'[paths]\nspecs-root = "specs"\n[review]\nunreviewed-push = "warn"\n'
   if ! fixture="$(push_fixture)"; then
@@ -655,14 +657,18 @@ check_pre_push() {
   # A shallow clone stops before the commit that added the seed, so the project
   # subject's window cannot be placed: not examined, never clean.
   bin="$(ductus_bin)"
-  clone="$(mktemp -d 2>/dev/null)/clone"
-  if ! fixture_git clone -q --depth 1 "file://$fixture" "$clone" > /dev/null 2>&1 \
-    || ! mkdir -p "$clone/.ductus/bin" || ! ln -s "$ROOT/$bin" "$clone/.ductus/bin/ductus"; then
-    fixture_failed "the shallow clone of the pre-push fixture" "$(dirname "$clone")"
+  case "$bin" in /*) bin_abs="$bin" ;; *) bin_abs="$ROOT/$bin" ;; esac
+  clone_dir="$(mktemp -d 2>/dev/null)" || clone_dir=""
+  clone="$clone_dir/clone"
+  if [ -z "$clone_dir" ]; then
+    fixture_failed "the shallow clone of the pre-push fixture" ""
+  elif ! fixture_git clone -q --depth 1 "file://$fixture" "$clone" > /dev/null 2>&1 \
+    || ! mkdir -p "$clone/.ductus/bin" || ! ln -s "$bin_abs" "$clone/.ductus/bin/ductus"; then
+    fixture_failed "the shallow clone of the pre-push fixture" "$clone_dir"
   else
     push_case "a shallow clone under block" "$clone" .githooks/ductus-pre-push "$block" "$pushed" nonzero "not examined"
     push_case "a shallow clone under warn" "$clone" .githooks/ductus-pre-push "$warn" "$pushed" zero "not examined"
-    rm -rf "$(dirname "$clone")"
+    rm -rf "$clone_dir"
   fi
   rm -f "$fixture/.ductus/bin/ductus"
   push_case "no runtime, under warn" "$fixture" .githooks/ductus-pre-push "$warn" "$pushed" nonzero \

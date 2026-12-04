@@ -518,7 +518,7 @@ fn unreviewed_code_blocks(r: &CheckUnreviewedCodeResult) -> bool {
 const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone listed it under Affected Files when the commit was made";
 
 /// The namespace a report names the project's installed commands in, the
-/// `[host] project` `pipeline_view` reads. A host configuration that cannot be
+/// `[host] project`, which `dashboard` reads for `pipeline_view`. A host configuration that cannot be
 /// read leaves the placeholder.
 fn host_project(repo: &std::path::Path) -> String {
     ductus::host::Host::load(repo).map_or_else(|_| "{project}".to_string(), |host| host.project)
