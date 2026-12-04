@@ -46,14 +46,21 @@ carries as a minor bump.
 
 ### Changed
 
-- **Attribution reads no commit message (spec 083, AC20).** A commit belongs
+- **Attribution reads no commit message, and a `done` spec a commit only
+  swept keeps its directory (spec 083, AC20 and AC21).** A commit belongs
   to each spec whose directory it touches, whoever made it and whatever its
   message says: a subject's leading `kind(scope)`, `fix(022): x` among them,
   names no spec. Of a commit several specs' directories claim, each spec in
   whose `tasks.md` it checks a box, a `- [ ]` line becoming `- [x]`, takes
   every path outside the other claimants' directories, and each other
-  claimant only its own directory's paths; a commit checking none keeps the
-  division by plans. A commit touching no spec directory is attributed by
+  claimant only its own directory's paths (AC20). A commit checking none
+  gives a claimant `done` in its parent, a commit only swept, only its own
+  directory's paths while a claimant below `done` shares the commit, a spec
+  the commit creates or whose status cannot be read being below `done`, and
+  each claimant below `done` the paths its plan lists, as the commit's own
+  tree holds it, and every path no such plan lists outside the other
+  claimants' directories (AC21); with every claimant `done` the division by
+  plans stands. A commit touching no spec directory is attributed by
   the plans alone (AC17), else left to the project record's review (spec
   084), so code a message alone gave a spec now goes to the spec whose plan
   lists it or to the project record, whenever the commit was made.

@@ -160,7 +160,7 @@ MUTATIONS = [
         'src/primitives/commit_attribution.rs',
         '        if leaves_project(self.repo, &format!("{dir}/plan.md")) {\n            return Ok(PlanEntries::new(&[]));\n        }\n',
         '',
-        'compute_review_scope::tests::another_claimants_plan_linked_outside_the_project_is_not_read',
+        'compute_review_scope::tests::another_claimants_plan_linked_outside_the_project_is_not_read commit_attribution::tests::a_done_claimants_plan_linked_outside_the_project_is_not_read',
     ),
     (
         'M21 a routing candidate reads the status of a spec linked outside the project',

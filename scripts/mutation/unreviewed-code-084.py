@@ -78,7 +78,7 @@ MUTATIONS = [
         'src/primitives/check_unreviewed_code.rs',
         '        let (paths, deleted) = changed.into_iter().partition(|path| in_tree(path));',
         '        let (paths, deleted) = changed.into_iter().partition(|path| in_tree(path) || true);',
-        'check_unreviewed_code::tests::a_done_specs_share_reads_the_plans_the_commit_holds_and_sets_a_deletion_apart',
+        'check_unreviewed_code::tests::a_done_spec_a_commit_only_swept_keeps_its_directory_and_a_deletion_is_set_apart',
     ),
     (
         "M10 a fold's commit brings nothing",

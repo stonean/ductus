@@ -4,12 +4,15 @@
 //! A commit belongs to each spec whose directory it touches, and its message
 //! attributes nothing (spec 083, AC20). Of a commit several specs' directories
 //! claim, each spec in whose `tasks.md` it checks a box,
-//! [`CommitClaims::marked`], takes its code, and with none checked each claimant
-//! takes its own plan's paths and the unplanned ones. A commit no directory
-//! claims gives each path the plan of exactly one spec below `done` names to that
-//! spec, path by path, and leaves the rest to no spec (AC17), the specs, their
-//! statuses and their plans read as the commit's own tree holds them, so a later
-//! edit to a plan moves none of its paths (AC19).
+//! [`CommitClaims::marked`], takes its code. With none checked, a claimant `done`
+//! in the commit's parent, [`CommitClaims::done_before`], takes only its own
+//! directory while one below `done` shares the commit, and each claimant below
+//! `done` takes its own plan's paths and the unplanned ones (AC21); when every
+//! claimant was `done`, each takes its own plan's paths and the unplanned ones. A
+//! commit no directory claims gives each path the plan of exactly one spec below
+//! `done` names to that spec, path by path, and leaves the rest to no spec (AC17),
+//! the specs, their statuses and their plans read as the commit's own tree holds
+//! them, so a later edit to a plan moves none of its paths (AC19).
 //!
 //! A merge commit claims nothing, since its branch's commits are in the walk,
 //! and its [`CommitClaims::paths`] are only what it changed itself: the paths
@@ -53,6 +56,16 @@ pub(crate) struct CommitClaims {
     /// checks a box, which reviews the commit's code (spec 083, AC20). Empty for a
     /// commit with one claimant or none, and for one checking no box.
     pub(crate) marked: Vec<FeatureForm>,
+    /// Of a commit with two or more claimants that checks no box, each `done` in
+    /// the commit's parent, which takes only its own directory's paths while a
+    /// claimant below `done` there exists (spec 083, AC21). A claimant the parent
+    /// does not hold, or holds with a status that cannot be read, is below `done`.
+    pub(crate) done_before: Vec<FeatureForm>,
+    /// Of such a commit with a claimant below `done` in its parent, each path the
+    /// Affected Files of such a claimant's `plan.md` name, as the commit's own tree
+    /// holds it, with those claimants, which review it; a path no such plan names
+    /// is each such claimant's outside the other claimants' directories (AC21).
+    pub(crate) listed: BTreeMap<String, Vec<FeatureForm>>,
     /// The paths the commit changed, from the project root and sorted: against
     /// its parent, against nothing for a root commit, and for a merge only
     /// those differing from every parent. A path outside the project is left
@@ -129,6 +142,10 @@ pub(crate) struct Attributor<'a> {
     plans: RefCell<OpenPlans>,
 }
 
+/// Of a commit several specs claim that checks no box, the claimants `done` in its
+/// parent, and each path the plans of those below `done` list, with those claimants.
+type Division = (Vec<FeatureForm>, BTreeMap<String, Vec<FeatureForm>>);
+
 /// The plan of each spec below `done` one spec root's tree holds.
 type SpecPlans = Rc<Vec<(FeatureForm, Rc<PlanEntries>)>>;
 
@@ -137,6 +154,10 @@ type SpecPlans = Rc<Vec<(FeatureForm, Rc<PlanEntries>)>>;
 struct OpenPlans {
     roots: HashMap<Oid, SpecPlans>,
     directories: HashMap<Oid, Option<Rc<PlanEntries>>>,
+    /// Each spec directory's status, by the directory's tree id.
+    statuses: HashMap<Oid, Option<String>>,
+    /// Each spec directory's plan whatever its status, by the directory's tree id.
+    any: HashMap<Oid, Rc<PlanEntries>>,
 }
 
 impl<'a> Attributor<'a> {
@@ -379,12 +400,119 @@ impl<'a> Attributor<'a> {
         } else {
             Vec::new()
         };
+        let (done_before, listed) = if touched.len() > 1 && marked.is_empty() {
+            self.unmarked_division(commit, &touched, &paths)?
+        } else {
+            (Vec::new(), BTreeMap::new())
+        };
         Ok(CommitClaims {
             claimants: touched,
             marked,
+            done_before,
+            listed,
             paths,
             planned,
         })
+    }
+
+    /// For a commit `claimants` claim that checks no box: those `done` in the
+    /// commit's parent, each by its number, so a slug the commit renames is the same
+    /// spec, a spec of two directories `done` only when both are; and, when a
+    /// claimant is below `done` there, each of `paths` the plan of such a claimant
+    /// names as the commit's own tree holds it, with those claimants (spec 083, AC21).
+    /// Status is read before the commit, so the commit that sets a spec `done` keeps
+    /// that spec's share, and a spec the commit creates is below `done`.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::primitives::PrimitiveError::Git`] when a tree or a blob cannot be
+    /// read.
+    fn unmarked_division(
+        &self,
+        commit: &Commit<'_>,
+        claimants: &[FeatureForm],
+        paths: &[String],
+    ) -> Result<Division> {
+        let repository = &self.project.repository;
+        let root = self.project.to_git(self.specs_root);
+        let ids = |listing: Option<&Rc<crate::primitives::check_stuck::Listing>>,
+                   form: &FeatureForm|
+         -> Vec<Oid> {
+            listing
+                .map(|listing| &listing.features[..])
+                .unwrap_or_default()
+                .iter()
+                .filter(|(held, _, _)| held == form)
+                .map(|(_, _, id)| *id)
+                .collect()
+        };
+        let before = match commit.parents().next() {
+            Some(parent) => spec_root_listing(repository, &parent.tree()?, &root),
+            None => None,
+        };
+        let mut done_before = Vec::new();
+        for form in claimants {
+            let held = ids(before.as_ref(), form);
+            let mut done = !held.is_empty();
+            for id in held {
+                done = done && self.status_of(id)?.as_deref() == Some("done");
+            }
+            if done {
+                done_before.push(form.clone());
+            }
+        }
+        let mut listed: BTreeMap<String, Vec<FeatureForm>> = BTreeMap::new();
+        if done_before.len() < claimants.len() {
+            let own = spec_root_listing(repository, &commit.tree()?, &root);
+            for form in claimants.iter().filter(|form| !done_before.contains(form)) {
+                for id in ids(own.as_ref(), form) {
+                    let plan = self.plan_in(id)?;
+                    for path in paths.iter().filter(|path| plan.names(path)) {
+                        let naming = listed.entry(path.clone()).or_default();
+                        if !naming.contains(form) {
+                            naming.push(form.clone());
+                        }
+                    }
+                }
+            }
+        }
+        Ok((done_before, listed))
+    }
+
+    /// The status the `spec.md` of the spec directory whose tree is `id` states,
+    /// read once per version; `None` when it states none, is no UTF-8 text, or the
+    /// directory is no tree.
+    fn status_of(&self, id: Oid) -> Result<Option<String>> {
+        if let Some(status) = self.plans.borrow().statuses.get(&id) {
+            return Ok(status.clone());
+        }
+        let repository = &self.project.repository;
+        let status = match repository.find_tree(id) {
+            Ok(directory) => blob_text(repository, &directory, "spec.md")?
+                .and_then(|spec| frontmatter_status(&spec, Path::new("spec.md"))),
+            Err(_) => None,
+        };
+        self.plans.borrow_mut().statuses.insert(id, status.clone());
+        Ok(status)
+    }
+
+    /// The Affected Files of the `plan.md` the spec directory whose tree is `id`
+    /// holds, whatever the spec's status, read once per version; none when it holds
+    /// no plan, a plan that is no UTF-8 text, or is no tree.
+    fn plan_in(&self, id: Oid) -> Result<Rc<PlanEntries>> {
+        if let Some(plan) = self.plans.borrow().any.get(&id) {
+            return Ok(Rc::clone(plan));
+        }
+        let repository = &self.project.repository;
+        let text = match repository.find_tree(id) {
+            Ok(directory) => blob_text(repository, &directory, "plan.md")?,
+            Err(_) => None,
+        };
+        let plan = Rc::new(PlanEntries::new(&parse_affected_files(
+            &text.unwrap_or_default(),
+        )));
+        self.plans.borrow_mut().any.insert(id, Rc::clone(&plan));
+        Ok(plan)
     }
 
     /// Each spec in whose `tasks.md` `commit` checks a box, of the `tasks.md` files
@@ -551,8 +679,11 @@ impl<'a> Attributor<'a> {
 /// Alone, every other path is this spec's. With other claimants, a commit checking
 /// a box in some of their `tasks.md` gives its code to each spec it checks one of,
 /// and a claimant it checks none of takes its directory's files and nothing else
-/// (spec 083, AC20); a commit checking none keeps 079's rule, each claimant taking
-/// its own plan's paths and the unplanned ones.
+/// (spec 083, AC20). A commit checking none gives a claimant `done` in its parent
+/// only its own directory's files while one below `done` there exists, and each
+/// claimant below `done` the paths its plan lists as the commit's own tree holds it
+/// and the paths no such plan lists (AC21); when every claimant was `done`, it keeps
+/// 079's rule, each taking its own plan's paths and the unplanned ones.
 pub(crate) struct SpecShare<'a> {
     attributor: &'a Attributor<'a>,
     form: &'a FeatureForm,
@@ -619,7 +750,17 @@ impl<'a> SpecShare<'a> {
             let anothers = others_directories
                 .iter()
                 .any(|prefix| path.starts_with(prefix.as_str()));
-            let by_share = if claims.marked.is_empty() {
+            let below_done =
+                claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();
+            let by_share = if !claims.marked.is_empty() {
+                marked_here && !anothers
+            } else if below_done {
+                !claims.done_before.contains(self.form)
+                    && claims
+                        .listed
+                        .get(&path)
+                        .map_or(!anothers, |naming| naming.contains(self.form))
+            } else {
                 let unplanned = !claims
                     .claimants
                     .iter()
@@ -627,8 +768,6 @@ impl<'a> SpecShare<'a> {
                     .filter_map(|directory| self.plans.get(directory))
                     .any(|plan| plan.names(&path));
                 self.own_plan.names(&path) || (unplanned && !anothers)
-            } else {
-                marked_here && !anothers
             };
             if path.starts_with(&self.own_prefix) || by_share {
                 own.push(path);
@@ -1134,6 +1273,188 @@ mod tests {
         write(&tmp.path().join("src/lib.rs"), "no text");
         let oid = commit_all(&repository, "no text");
         assert_eq!(attribute(tmp.path(), oid).marked, none);
+    }
+
+    /// The share of commit `oid` each of `specs`' reviews reads, `(number,
+    /// directory)`, each spec's plan read from the disk.
+    fn shares(root: &Path, oid: Oid, specs: &[(u32, &str)]) -> Vec<Vec<String>> {
+        let project = ProjectRepository::discover(root).unwrap();
+        let attributor = Attributor::new(&project, root, "specs").unwrap();
+        let commit = project.repository.find_commit(oid).unwrap();
+        let claims = attributor.claims(&commit).unwrap();
+        specs
+            .iter()
+            .map(|(number, directory)| {
+                let form = seq(*number);
+                let plan = attributor.plan_of(directory).unwrap();
+                SpecShare::new(&attributor, &form, directory, &plan)
+                    .split(claims.clone())
+                    .unwrap()
+                    .0
+            })
+            .collect()
+    }
+
+    fn strings(paths: &[&str]) -> Vec<String> {
+        paths.iter().map(ToString::to_string).collect()
+    }
+
+    /// Of a commit an open spec's and a `done` spec's directories claim, checking no
+    /// box, the `done` spec takes only its own directory and the open one every other
+    /// path, one the `done` spec's plan lists among them; with both `done`, the spec
+    /// whose plan lists a path takes it, and each the path no plan lists (spec 083,
+    /// AC21).
+    #[test]
+    fn a_spec_done_before_a_commit_keeps_its_directory_while_an_open_one_shares_it() {
+        for first in ["in-progress", "done"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let repository = project_with_two_specs(tmp.path());
+            status(tmp.path(), "012-a", first);
+            status(tmp.path(), "034-b", "done");
+            write(
+                &tmp.path().join("specs/034-b/plan.md"),
+                &plan(&["src/listed.rs"]),
+            );
+            commit_all(&repository, "chore: statuses");
+            for file in ["specs/012-a/notes.md", "specs/034-b/notes.md"] {
+                write(&tmp.path().join(file), "a reference\n");
+            }
+            for file in ["src/listed.rs", "src/other.rs"] {
+                write(&tmp.path().join(file), "fn changed() {}\n");
+            }
+            let oid = commit_all(&repository, "fix(034): a sweep");
+            let claims = attribute(tmp.path(), oid);
+            assert_eq!(claims.marked, Vec::<FeatureForm>::new());
+            let shares = shares(tmp.path(), oid, &[(12, "012-a"), (34, "034-b")]);
+            if first == "done" {
+                assert_eq!(claims.done_before, [seq(12), seq(34)]);
+                assert_eq!(
+                    shares,
+                    [
+                        strings(&["specs/012-a/notes.md", "src/other.rs"]),
+                        strings(&["specs/034-b/notes.md", "src/listed.rs", "src/other.rs"])
+                    ]
+                );
+            } else {
+                assert_eq!(claims.done_before, [seq(34)]);
+                assert_eq!(
+                    shares,
+                    [
+                        strings(&["specs/012-a/notes.md", "src/listed.rs", "src/other.rs"]),
+                        strings(&["specs/034-b/notes.md"])
+                    ]
+                );
+            }
+        }
+    }
+
+    /// Of a commit claimants all `done` before it share, checking no box, another
+    /// claimant's `plan.md` on disk that is a link leaving the project is not read:
+    /// the path it would list is unplanned there, and this spec's (`BE-INPUT-004`;
+    /// 022 task 42; spec 083, AC21).
+    #[cfg(unix)]
+    #[test]
+    fn a_done_claimants_plan_linked_outside_the_project_is_not_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        status(tmp.path(), "012-a", "done");
+        status(tmp.path(), "034-b", "done");
+        commit_all(&repository, "chore: statuses");
+        let _outside = crate::primitives::outward::file(
+            tmp.path(),
+            "specs/012-a/plan.md",
+            &plan(&["src/x.rs"]),
+        );
+        write(&tmp.path().join("specs/034-b/notes.md"), "b\n");
+        write(&tmp.path().join("src/x.rs"), "fn x() {}\n");
+        let oid = commit_all(&repository, "chore: a sweep");
+        let shares = shares(tmp.path(), oid, &[(34, "034-b")]);
+        assert!(
+            shares[0].iter().any(|held| held == "src/x.rs"),
+            "{shares:?}"
+        );
+    }
+
+    /// A commit setting a spec `done` beside an open spec, checking no box, reads the
+    /// status the spec had before it and its plan as the commit holds it, so the spec
+    /// keeps the code the plan it commits lists, and the open spec the code no plan of
+    /// theirs lists (spec 083, AC21).
+    #[test]
+    fn a_commit_setting_a_spec_done_beside_an_open_one_gives_it_the_code_its_plan_lists() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        status(tmp.path(), "012-a", "in-progress");
+        status(tmp.path(), "034-b", "in-progress");
+        write(&tmp.path().join("specs/034-b/plan.md"), &plan(&[]));
+        commit_all(&repository, "chore: statuses");
+        status(tmp.path(), "034-b", "done");
+        write(
+            &tmp.path().join("specs/034-b/plan.md"),
+            &plan(&["src/listed.rs"]),
+        );
+        write(&tmp.path().join("specs/012-a/notes.md"), "a reference\n");
+        for file in ["src/listed.rs", "src/other.rs"] {
+            write(&tmp.path().join(file), "fn changed() {}\n");
+        }
+        let oid = commit_all(&repository, "status(034): done, with a sweep");
+        assert_eq!(attribute(tmp.path(), oid).done_before, []);
+        assert_eq!(
+            shares(tmp.path(), oid, &[(12, "012-a"), (34, "034-b")]),
+            [
+                strings(&["specs/012-a/notes.md", "src/other.rs"]),
+                strings(&[
+                    "specs/034-b/plan.md",
+                    "specs/034-b/spec.md",
+                    "src/listed.rs",
+                    "src/other.rs"
+                ])
+            ]
+        );
+    }
+
+    /// A claimant whose status the commit's parent holds unreadably, and a spec the
+    /// commit creates, count as below `done`, so each takes its share and a `done`
+    /// claimant beside it only its own directory (spec 083, AC21).
+    #[test]
+    fn a_claimant_of_unread_status_or_new_takes_its_share_beside_a_done_one() {
+        for second in ["034-b", "056-c"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let repository = project_with_two_specs(tmp.path());
+            status(tmp.path(), "012-a", "done");
+            write(
+                &tmp.path().join("specs/012-a/plan.md"),
+                &plan(&["src/a.rs"]),
+            );
+            // 034-b's `spec.md` holds no frontmatter, so its status is unread.
+            write(
+                &tmp.path().join("specs/034-b/plan.md"),
+                &plan(&["src/b.rs"]),
+            );
+            commit_all(&repository, "chore: plans");
+            if second == "056-c" {
+                status(tmp.path(), "056-c", "in-progress");
+                write(
+                    &tmp.path().join("specs/056-c/plan.md"),
+                    &plan(&["src/b.rs"]),
+                );
+            } else {
+                write(&tmp.path().join("specs/034-b/notes.md"), "b\n");
+            }
+            write(&tmp.path().join("specs/012-a/notes.md"), "a\n");
+            for file in ["src/a.rs", "src/b.rs", "src/c.rs"] {
+                write(&tmp.path().join(file), "fn changed() {}\n");
+            }
+            let oid = commit_all(&repository, "chore: a sweep");
+            let number = if second == "056-c" { 56 } else { 34 };
+            let shares = shares(tmp.path(), oid, &[(12, "012-a"), (number, second)]);
+            assert_eq!(shares[0], strings(&["specs/012-a/notes.md"]), "{second}");
+            for path in ["src/a.rs", "src/b.rs", "src/c.rs"] {
+                assert!(
+                    shares[1].iter().any(|held| held == path),
+                    "{second}: {path}"
+                );
+            }
+        }
     }
 
     /// A spec whose slug a commit renames, checking a box as it moves, is one spec

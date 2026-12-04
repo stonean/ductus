@@ -31,13 +31,6 @@ MUTATIONS = [
         'commit_attribution::tests::the_projects_share_is_the_commits_no_spec_claims',
     ),
     (
-        'M3 a tree\'s attributor lists the specs on disk',
-        'src/primitives/check_unreviewed_code.rs',
-        'let attributor = Attributor::at_tree(project, repo, specs_root, &tree)?;\n    let mut walk',
-        'let attributor = Attributor::new(project, repo, specs_root)?;\n    let mut walk',
-        'check_unreviewed_code::tests::an_uncommitted_spec_directory_claims_no_commit',
-    ),
-    (
         'M4 a file under the spec root named as a spec is one',
         'src/primitives/commit_attribution.rs',
         '                .filter(|entry| entry.kind() == Some(git2::ObjectType::Tree))\n',

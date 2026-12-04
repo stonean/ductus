@@ -792,8 +792,9 @@ fn descriptions_hold_the_review_gate_details_066_points_at() {
 /// directory it touches, the box it checks in a claimant's `tasks.md`, and the
 /// plan of the one spec below `done` listing a path, as the commit's own tree
 /// holds the plans, the paths a fold below `done` brings by a staging plan, and
-/// the paths a plan gave a spec `done` since, and neither reads a message (spec
-/// 083, AC17, AC18, AC19 and AC20).
+/// the paths a plan gave a spec `done` since, a spec `done` before a commit no box
+/// marks keeping its own directory, and neither reads a message (spec 083, AC17
+/// to AC21).
 #[test]
 fn descriptions_state_every_way_a_commit_is_claimed() {
     let held = [
@@ -815,11 +816,15 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
         ),
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
+            "of a commit several specs claim that checks no box, a spec done in the commit's parent only those in its own directory while a claimant below done there shares the commit, a spec the commit creates or whose status there cannot be read being below done, and each claimant below done those in its directory or its plan's Affected Files as the commit's own tree holds it and a path in no such plan outside the other specs' directories (spec 083, AC21)",
+        ),
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
             "of a commit several specs' directories claim that checks a box, a `- [ ]` line of a claimant's tasks.md becoming `- [x]`, in this spec's tasks.md, every path outside the other claimants' directories, and of one checking a box only in others' only those in this spec's directory (spec 083, AC20)",
         ),
         (
             descriptions::CHECK_UNREVIEWED_CODE,
-            "its message read for nothing: by each spec whose directory it touches, a commit several specs' directories claim giving its code to each spec in whose tasks.md it checks a box (spec 083, AC20), and, for a commit touching no spec directory, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
+            "its message read for nothing: by each spec whose directory it touches, a commit several specs' directories claim giving its code to each spec in whose tasks.md it checks a box (spec 083, AC20) and, checking none, a spec done in the commit's parent nothing outside its own directory while a claimant below done there shares the commit (AC21), and, for a commit touching no spec directory, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
         ),
     ];
     let missing: Vec<_> = held

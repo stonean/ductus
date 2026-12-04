@@ -1044,10 +1044,39 @@ mod tests {
         commit_all(repository, subject)
     }
 
+    /// Write `file` and commit it checking a box in the `tasks.md` of each of
+    /// `dirs`, after a commit adding each box unchecked: the commit's code is each
+    /// of those specs' (spec 083, AC20).
+    fn change_checking(
+        root: &Path,
+        repository: &Repository,
+        file: &str,
+        dirs: &[&str],
+        subject: &str,
+    ) -> Oid {
+        let tasks = |dir: &str| root.join(format!("specs/{dir}/tasks.md"));
+        for dir in dirs {
+            let held = std::fs::read_to_string(tasks(dir)).unwrap_or_default();
+            write(&tasks(dir), &format!("{held}- [ ] {subject}\n"));
+        }
+        commit_all(repository, "tasks: a box to check");
+        for dir in dirs {
+            let held = std::fs::read_to_string(tasks(dir)).unwrap();
+            let checked = format!("- [x] {subject}\n");
+            write(
+                &tasks(dir),
+                &held.replace(&format!("- [ ] {subject}\n"), &checked),
+            );
+        }
+        write(&root.join(file), &format!("{subject}\n"));
+        commit_all(repository, subject)
+    }
+
     /// Write `file` and commit it with a line added to `notes.md` in each of
     /// `dirs`, no box checked: the commit is each of those specs' by its
     /// directory, whatever `subject` says, and with no box it is divided by the
-    /// plans (spec 083, AC20).
+    /// plans, a spec `done` before it keeping its own directory while one below
+    /// `done` shares it (spec 083, AC20 and AC21).
     fn change_touching(
         root: &Path,
         repository: &Repository,
@@ -1617,11 +1646,12 @@ mod tests {
         assert_eq!(check_at_rev(tmp.path(), done), at_done);
     }
 
-    /// A path both a `done` and an `in-progress` spec claim passes while that spec
-    /// is `in-progress`, since its gate reviews it; one a `done` spec shares with a
-    /// spec at any other status is reported, and so is one two `done` specs share,
-    /// under each whose window holds the commit. The pass defers and discharges
-    /// nothing: once the open spec is `done`, the path is the other's to review.
+    /// A path both a `done` and an `in-progress` spec take, a commit checking a box
+    /// of each, passes while that spec is `in-progress`, since its gate reviews it;
+    /// one a `done` spec shares with a spec at any other status is reported, and so
+    /// is one two `done` specs share, a commit checking no box of either, under each
+    /// whose window holds the commit. The pass defers and discharges nothing: once
+    /// the open spec is `done`, the path is the other's to review.
     #[test]
     fn a_path_an_in_progress_spec_also_claims_passes() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1635,7 +1665,7 @@ mod tests {
             &spec("planned"),
             "spec(003): add",
         );
-        change_touching(
+        change_checking(
             tmp.path(),
             &repository,
             "src/open.rs",
@@ -1643,7 +1673,7 @@ mod tests {
             "fix(001, 002): both",
         );
         assert_eq!(check(tmp.path()).state(), UnreviewedState::None);
-        change_touching(
+        change_checking(
             tmp.path(),
             &repository,
             "src/planned.rs",
@@ -1686,10 +1716,13 @@ mod tests {
         );
     }
 
-    /// A `done` spec's share of a commit touching no box of its own is its plan's, read from
-    /// the commit's tree, and a deletion is reported apart.
+    /// A commit editing the directories of an open spec and a `done` one, checking
+    /// no box, gives the open spec the code, the path the `done` spec's plan lists
+    /// among it, and the `done` spec only its own directory, so the check reports
+    /// nothing for it (spec 083, AC21); a later commit touching only its directory
+    /// is its own, and a deletion is reported apart.
     #[test]
-    fn a_done_specs_share_reads_the_plans_the_commit_holds_and_sets_a_deletion_apart() {
+    fn a_done_spec_a_commit_only_swept_keeps_its_directory_and_a_deletion_is_set_apart() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_a_spec(tmp.path());
         install(tmp.path(), &repository);
@@ -1701,17 +1734,22 @@ mod tests {
             "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `src/planned.rs` | Edit |\n",
             "plan(002): affected files",
         );
-        // One commit checking no box, touching both specs' directories: 002's
-        // plan names `src/planned.rs`, so it is 002's alone, and the unplanned
-        // path is every claimant's, the `in-progress` 001 among them.
+        // One commit checking no box, touching both specs' directories: 002 was
+        // `done` before it, so the `in-progress` 001 takes every path outside
+        // 002's directory, `src/planned.rs` though 002's plan lists it.
         write(&tmp.path().join("specs/001-a/notes.md"), "a\n");
         write(&tmp.path().join("specs/002-b/notes.md"), "b\n");
         write(&tmp.path().join("src/planned.rs"), "fn p() {}\n");
         write(&tmp.path().join("src/unplanned.rs"), "fn u() {}\n");
         commit_all(&repository, "both specs' notes and code");
         let found = check(tmp.path());
-        assert_eq!(found.done_specs.len(), 1);
-        assert_eq!(found.done_specs[0].paths, ["src/planned.rs"]);
+        assert_eq!(found.done_specs, []);
+        assert_eq!(found.state(), UnreviewedState::None);
+        let scope = scope_of_a(tmp.path());
+        for path in ["src/planned.rs", "src/unplanned.rs"] {
+            assert!(scope.iter().any(|held| held == path), "{path}: {scope:?}");
+        }
+        assert!(!scope.iter().any(|held| held == "specs/002-b/notes.md"));
 
         // A commit touching only 002's directory is 002's, whatever its plan lists.
         std::fs::remove_file(tmp.path().join("src/planned.rs")).unwrap();
@@ -1720,7 +1758,7 @@ mod tests {
         let found = check(tmp.path());
         assert_eq!(found.done_specs[0].paths, [] as [&str; 0]);
         assert_eq!(found.done_specs[0].deleted, ["src/planned.rs"]);
-        assert_eq!(found.done_specs[0].commits, 2);
+        assert_eq!(found.done_specs[0].commits, 1, "the sweep gave it no path");
     }
 
     /// A code-only commit no spec claims gives a path the `in-progress` spec's plan
@@ -1887,6 +1925,15 @@ mod tests {
             "specs/002-b/plan.md",
             "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `src/planned.rs` | Edit |\n",
             "plan(002): affected files",
+        );
+        // Both specs `done` before the commit of both their notes, so the plans
+        // `x`'s tree holds divide its code (spec 083, AC21).
+        put(
+            tmp.path(),
+            &repository,
+            "specs/001-a/spec.md",
+            &spec("done"),
+            "status(001): done",
         );
         write(&tmp.path().join("specs/001-a/notes.md"), "a\n");
         write(&tmp.path().join("specs/002-b/notes.md"), "b\n");

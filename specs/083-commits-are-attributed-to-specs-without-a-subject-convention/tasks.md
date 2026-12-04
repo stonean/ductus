@@ -1,5 +1,5 @@
 ---
-next-task: 11
+next-task: 19
 ---
 
 # 083 — Commits are attributed to specs without a subject convention Tasks
@@ -20,10 +20,10 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 12. A `done` spec a commit only swept keeps its directory (AC21)
 
-- [ ] `CommitClaims::done_before`, read from the parent's spec root by `FeatureForm`, and `SpecShare::split`'s rule for a commit no box marks, per the plan's "A commit several directories claim and none marks"
-- [ ] AC21's fixtures: an open and a `done` spec's directories edited with code the `done` spec's plan lists gives the code to the open spec and `check-unreviewed-code` reports nothing for the `done` one; both `done` gives it to the spec whose plan lists it; a commit setting a spec `done` beside an open spec gives the first spec the code its plan lists; a claimant whose status the parent holds unreadably takes its share; each proven to fail with its rule removed, with mutants in `scripts/mutation/scope-attribution.py`
-- [ ] The descriptions state the rule
-- [ ] `runtime/CHANGELOG.md` unreleased entry
+- [x] `CommitClaims::done_before`, read from the parent's spec root by `FeatureForm`, and `SpecShare::split`'s rule for a commit no box marks, per the plan's "A commit several directories claim and none marks"
+- [x] AC21's fixtures: an open and a `done` spec's directories edited with code the `done` spec's plan lists gives the code to the open spec and `check-unreviewed-code` reports nothing for the `done` one; both `done` gives it to the spec whose plan lists it; a commit setting a spec `done` beside an open spec gives the first spec the code its plan lists; a claimant whose status the parent holds unreadably takes its share; each proven to fail with its rule removed, with mutants in `scripts/mutation/scope-attribution.py`
+- [x] The descriptions state the rule
+- [x] `runtime/CHANGELOG.md` unreleased entry
 
 - **Done when**: AC21's fixtures pass and fail without their rules, and both descriptions state it.
 
@@ -60,3 +60,21 @@ Blocked on tasks 11 to 13: it compares their release build with their parent's.
 - [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
 
 - **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
+
+## 17. Disposition out-of-spec finding: the new attribution owes seven `done` specs a review of 30 code paths
+
+- [ ] `specs/013-text-first-artifacts` — 3 code paths owed a review since `3f8cc1045` (`check-unreviewed-code`, release build of tasks 11 and 12 at `01de646f8`)
+- [ ] `specs/020-code-review` — 8 code paths owed a review since `a641a31e5`
+- [ ] `specs/045-decision-state-drift-detection` — 12 code paths owed a review since `d15d9dccf`
+- [ ] `specs/063-oversized-artifacts-warn-with-a-fix` — 2 code paths owed a review since `e6f633341`, given by the all-`done` sweep `5771f98be`
+- [ ] `specs/066-audit-records-and-the-completion-gate` — 2 code paths owed a review since `9d408215a`, given by `5771f98be`
+- [ ] `specs/067-analyze-and-audit-checks` — 2 code paths owed a review since `fc5bbfea0`, given by `5771f98be`
+- [ ] `specs/079-review-and-analysis-work-converges` — 1 deleted path owed a review since `60fc2033f`
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task; the session-start binary reports none of the 30 at the same head, so the change alone owes them, and until they are disposed of the pre-push hook blocks a push of tasks 11 and 12
+
+## 18. Disposition out-of-spec finding: 081's mutant M62 survives at `origin/main`
+
+- [ ] `scripts/mutation/reviews-follow-what-changed.py` — M62, "neither noting nor a join keeps a path to one entry" (`runtime/src/primitives/code_rule.rs`), survives at `f7d736ec7` before any 083 change (`run.py` in a worktree of `origin/main`, 2026-12-03), so its two `a_path_two_trees_exempt_under_different_entries_is_counted_once` tests do not fail without the behaviour it removes (`QUAL-TEST-001`)
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
