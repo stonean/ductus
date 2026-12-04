@@ -2880,7 +2880,7 @@ mod tests {
 
     /// The `--{name}-json` flags read their file as the MCP argument: a
     /// structured argument supplied through one reaches the primitive, and a
-    /// file outside a staging directory is refused naming the path.
+    /// path outside every staging directory is refused naming the path.
     #[test]
     fn a_json_flag_fills_its_argument_and_is_staging_bound() {
         use ductus::schema::primitives::{ProcessWaiversArgs, WriteReviewArgs};
@@ -2901,11 +2901,17 @@ mod tests {
         let err = super::hydrate_process_waivers(&mut args).unwrap_err();
         assert!(err.starts_with("--fired-json: "), "{err}");
 
-        // A file outside a staging directory is refused before it is read.
-        // The file holds valid JSON for the field, so only the staging bound can refuse it.
-        let elsewhere = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
-        let outside = elsewhere.path().join("fired.json");
-        std::fs::write(&outside, "[]").unwrap();
+        // A path outside every staging directory is refused before it is touched.
+        // It names no file and the message names the staging bound, so a read
+        // error cannot pass for the refusal. It sits at the filesystem root, so
+        // the leg holds wherever the checkout lives, under a temp directory too.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .last()
+            .unwrap();
+        let outside = root
+            .join(format!("ductus-not-staging-{}", std::process::id()))
+            .join("fired.json");
         let mut refused = ProcessWaiversArgs {
             fired_json: Some(outside.to_string_lossy().into_owned()),
             ..Default::default()
