@@ -1,5 +1,5 @@
 ---
-next-task: 74
+next-task: 75
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -75,3 +75,11 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [ ] `read_existing_section`'s doc names fold beside plan and specify
 
 - **Done when**: `ductus exec fold`'s writeSpecBody request carries the upstream spec's content and the target section, a test proves it, and no doc says only plan and specify carry the marker. Found by 022's review of 2026-12-04, deferred here by the operator.
+
+## 74. The mutation harness proves its filters green before it mutates
+
+- [ ] `scripts/mutation/run.py` runs each selected mutation's filter on the unmutated tree first and errors the list, naming the filter and the failing test, when any test fails there, since a test already failing reads every mutant under its filter KILLED (found by 063's review, 2026-12-04: in a clone with no `node_modules`, `a_host_config_that_cannot_be_read_halts_a_clarify_stop_before_any_question` failed and `destination-checks.py`'s three expected survivors read KILLED)
+- [ ] `scripts/tests/test-mutation-run.py` has a case for a red baseline that fails with the check removed
+- [ ] `.ductus/docs/agents/developing-ductus.md`'s worktree steps say to run `npm ci` or link `node_modules` before a mutation run
+
+- **Done when**: a mutation run over a filter whose tests fail on the unmutated tree reports an error rather than a kill, tested both ways; deferred here by the operator from 063's review, 2026-12-04, as 022's review had waived it
