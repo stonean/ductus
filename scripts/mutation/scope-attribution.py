@@ -1,10 +1,8 @@
 """Mutation list for 079's commit attribution, window and scope: a commit belongs
-to each spec whose directory it touches and each spec its subject's scope names
-(`runtime/src/primitives/commit_attribution.rs`), the review window and scope
-built on it (`compute_review_scope.rs`), and a fix round's own use of it with the
-open mark (`fix_rounds.rs`, `brief_re_read.rs`, `check_review_gate.rs`,
-`write_review.rs`), `diff-cross-spec` (`diff_cross_spec.rs`), and the rule that
-decides a run's dispositions (`decisions.rs`, `write_review.rs`).
+to each spec whose directory it touches and each spec its subject's scope names,
+the review window and scope built on it, a fix round's own use of it with the
+open mark, `diff-cross-spec`, and the rule that decides a run's dispositions.
+Each mutation's second field names the file it mutates.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/scope-attribution.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -252,8 +250,8 @@ MUTATIONS = [
     (
         "M40 a plan file another spec's commit changed returns on a first review",
         'src/primitives/compute_review_scope.rs',
-        '        .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))\n',
-        '        .filter(|path| !deleted.contains(*path))\n',
+        '        !deleted.contains(*path) && !excluded.contains(*path) && !super::leaves_project(repo, path)\n',
+        '        !deleted.contains(*path) && !super::leaves_project(repo, path)\n',
         'compute_review_scope::tests::a_plan_file_only_another_specs_commit_changed_moves_to_that_spec',
     ),
     (
@@ -2119,5 +2117,12 @@ MUTATIONS = [
         '                        .filter(|(_, spec)| staging.contains(spec))\n',
         '                        .filter(|_| false)\n',
         'check_unreviewed_code::tests::a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached',
+    ),
+    (
+        "M372 a first review reads a plan entry that leaves the project",
+        "src/primitives/compute_review_scope.rs",
+        "        !deleted.contains(*path) && !excluded.contains(*path) && !super::leaves_project(repo, path)\n",
+        "        !deleted.contains(*path) && !excluded.contains(*path)\n",
+        "compute_review_scope::tests::a_first_review_keeps_a_plan_entry_that_leaves_the_project_out_of_scope",
     ),
 ]

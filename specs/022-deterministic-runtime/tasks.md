@@ -1,5 +1,5 @@
 ---
-next-task: 73
+next-task: 74
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -67,3 +67,11 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a walk of the real `log.md` appends its item once
 
 - **Done when**: no command source's step dispatches a primitive its prose does not invoke, `ductus exec log` appends its item once, and the tests above pass and fail with their behavior removed
+
+## 73. Exec fold's writeSpecBody request carries the upstream spec and its target section
+
+- [ ] Give `build_write_spec_body_request` (`runtime/src/interpreter/payload.rs`) a fold branch that sends the upstream spec `folds-into` names and the section `routeFold` chose, as `framework/commands/fold.md` step 6 says the host receives them
+- [ ] A walker test drives `ductus exec fold` and asserts the request's upstream content and section, shown to fail without the branch
+- [ ] `read_existing_section`'s doc names fold beside plan and specify
+
+- **Done when**: `ductus exec fold`'s writeSpecBody request carries the upstream spec's content and the target section, a test proves it, and no doc says only plan and specify carry the marker. Found by 022's review of 2026-12-04, deferred here by the operator.

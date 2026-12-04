@@ -195,7 +195,8 @@ def main(argv):
     print(f"{len(results)} run: {killed} killed, {len(survivors)} survived, {len(errors)} errored, {len(bad)} skipped for an invalid anchor")
     for i in sorted(survivors - expected_here):
         print(f"{i}: survived and is not an expected survivor")
-    for i in sorted(expected_here - survivors):
+    errored = {name.split()[0] for name in errors}
+    for i in sorted(expected_here - survivors - errored):
         print(f"{i}: expected to survive ({expected[i]}) but did not; update the list")
     ok = restored and not bad and not errors and survivors == expected_here
     if restored:

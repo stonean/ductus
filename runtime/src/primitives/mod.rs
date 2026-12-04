@@ -5,8 +5,6 @@
 //! from [`crate::schema::primitives`], and a unit test against a fixture file
 //! under `runtime/tests/fixtures/primitives/`.
 
-#![allow(clippy::module_name_repetitions)]
-
 use std::borrow::Cow;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -392,8 +390,8 @@ pub enum PrimitiveError {
     /// A substitution key was given in placeholder form (`{project}`) rather
     /// than bare (`project`), or was empty.
     ///
-    /// `apply-manifest` builds each placeholder by wrapping the key in braces,
-    /// so a key that already carries them yields `{{project}}` and matches
+    /// `apply-manifest` matches each `{`..`}` token in a file by its inside,
+    /// which holds no brace, so a key that already carries them matches
     /// nothing. That is not a near-miss the caller can be trusted to notice:
     /// every strategy still runs, every file is still written, and the counts
     /// come back looking like a successful run while every placeholder in
@@ -407,7 +405,7 @@ pub enum PrimitiveError {
     /// filesystem operation, so a bad map halts the walk with zero writes
     /// rather than leaving a half-substituted tree.
     #[error(
-        "substitution key '{key}' is malformed — keys are bare (`project`), not placeholder-shaped (`{{project}}`); the primitive adds the braces"
+        "substitution key '{key}' is malformed — keys are bare (`project`), not placeholder-shaped (`{{project}}`); a key holds no brace, since a placeholder is matched by what lies between its braces"
     )]
     InvalidSubstitutionKey {
         /// The offending key, as it appeared in the substitutions map.

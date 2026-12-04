@@ -45,11 +45,10 @@
 //!   operational error — the host surfaces it so the operator can
 //!   diagnose the upstream archive).
 //! - **Substitution keys are bare**: `project`, never `{project}`. The
-//!   primitive wraps each key in braces itself to build the placeholder
-//!   it searches for, so a key that already carries them yields
-//!   `{{project}}` and matches nothing. A placeholder-shaped or empty
-//!   key is rejected before any filesystem operation — see
-//!   [`validate_substitution_key`]. `keep-literals` is keyed the same
+//!   primitive matches each `{`..`}` token in a file by its inside, which
+//!   holds no brace, so a key that carries one matches nothing. A
+//!   placeholder-shaped or empty key is rejected before any filesystem
+//!   operation — see [`validate_substitution_key`]. `keep-literals` is keyed the same
 //!   way, which is what the two forms disagreeing looked like from the
 //!   outside: the installer's prose writes placeholders braced because
 //!   it is describing tokens *in files*, and writes `keep-literals`
@@ -780,12 +779,12 @@ fn read_and_substitute(
 
 /// Reject a substitution key that cannot possibly match a placeholder.
 ///
-/// `apply_substitutions` builds its search token as `format!("{{{key}}}")`, so
-/// the key is the *inside* of the braces. A key carrying braces of its own
-/// produces `{{project}}`, which matches nothing; an empty key produces `{}`,
-/// which matches an unrelated literal. Neither is a near-miss worth guessing
-/// at, and neither errors on its own — the walk completes, every file is
-/// written, and the counts read like a clean run.
+/// `apply_substitutions` looks up the inside of each `{`..`}` token in the map, so
+/// the key is the *inside* of the braces. A token's inside holds no brace, so a key
+/// carrying one matches nothing; an empty key matches only the literal `{}`, which is
+/// unrelated. Neither is a near-miss worth guessing at, and neither errors on its
+/// own — the walk completes, every file is written, and the counts read like a
+/// clean run.
 ///
 /// Exactness matters here: this rejects only keys that are *incapable* of
 /// matching, never keys that merely look unusual, so it can be a hard error

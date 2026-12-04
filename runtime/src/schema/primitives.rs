@@ -1386,9 +1386,8 @@ pub struct ComputeReviewScopeArgs {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ComputeReviewScopeResult {
-    /// Resolved diff-base sha: `HEAD`'s when the spec's move into
-    /// `in-progress` is uncommitted, and empty when the spec never reached
-    /// `in-progress` and no `--since` was given.
+    /// Resolved diff-base sha: empty only when `base-source` is `none`, and
+    /// `HEAD`'s while the spec's move into `in-progress` is uncommitted.
     pub diff_base: String,
     /// Where the window starts.
     pub base_source: BaseSource,
@@ -1755,7 +1754,8 @@ pub enum ReReadState {
     /// did not finish.
     #[default]
     Incomplete,
-    /// The file is not JSON of the result file's shape.
+    /// The result file is not JSON of the result file's shape, or the round's
+    /// `round.toml`, which scopes it, is missing or does not parse.
     Unparseable,
 }
 
@@ -2012,7 +2012,7 @@ pub struct WriteReviewArgs {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[arg(long)]
     pub seed: bool,
-    /// ISO-8601 UTC timestamp recorded as `reviewed-at` / `review.last-run`.
+    /// ISO-8601 UTC timestamp recorded as the record's `last-run`.
     /// Required unless `seed`.
     #[serde(default)]
     #[arg(long, default_value = "", hide_default_value = true)]
@@ -2437,11 +2437,11 @@ pub struct WriteAnalysisArgs {
     /// Feature directory whose `analysis.md` records the analysis.
     #[arg(long)]
     pub feature: String,
-    /// ISO-8601 UTC timestamp recorded as `analyze.last-run`. Host-provided,
+    /// ISO-8601 UTC timestamp recorded as the record's `last-run`. Host-provided,
     /// as `write-review`'s `reviewed-at` is.
     #[arg(long)]
     pub analyzed_at: String,
-    /// HEAD sha the analysis ran against (`analyze.analyzed-against`).
+    /// HEAD sha the analysis ran against (the record's `analyzed-against`).
     #[arg(long)]
     pub analyzed_against: String,
     /// Hard-fail findings this run produced.
@@ -3708,7 +3708,7 @@ pub struct DashboardArgs {}
 /// `has-data-model` / `scenarios-count` populate the artifact-existence
 /// columns; `blocked-by` carries the deterministically-computed list of
 /// dependency slugs whose own `status` is below `clarified` (empty when
-/// unblocked).
+/// unblocked), and a dependency naming no spec in this corpus is listed too.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct DashboardSpec {
@@ -3742,8 +3742,9 @@ pub struct DashboardSpec {
     /// straight from this array — a table cell cannot hold scenario names.
     pub scenarios_with_questions: Vec<String>,
     /// Dependency slugs whose own `status` is below `clarified`; empty when
-    /// every dependency is at `clarified` or later. The caller renders the
-    /// "blocked specs" callout straight from a non-empty array.
+    /// every dependency is at `clarified` or later. A dependency naming no spec
+    /// in this corpus is listed too. The caller renders the "blocked specs"
+    /// callout straight from a non-empty array.
     pub blocked_by: Vec<String>,
     /// The upstream spec this one folds back into, when it declares one
     /// (spec 051). A declared fold is work that has not happened, so the
@@ -4555,10 +4556,9 @@ pub struct ApplyManifestArgs {
     #[arg(skip)]
     pub pinned: Vec<String>,
     /// Substitution map applied to text files. **Keys are bare** — `project`,
-    /// not `{project}`: the primitive wraps each key in braces itself to build
-    /// the placeholder it searches for, so a key that already carries them
-    /// yields `{{project}}` and matches nothing. A placeholder-shaped or empty
-    /// key is rejected before any file is touched. Per-entry `keep-literals`
+    /// not `{project}`: the primitive matches each `{`..`}` token in a file by its
+    /// inside, which holds no brace, so a key that carries one matches nothing.
+    /// A placeholder-shaped or empty key is rejected before any file is touched. Per-entry `keep-literals`
     /// masks specific keys for individual entries, and is keyed the same way.
     /// Set via JSON context.
     #[serde(default)]
@@ -6949,7 +6949,9 @@ pub struct ResolveFeatureArgs {
     /// Identifier to resolve: an exact feature directory name
     /// (`022-deterministic-runtime`), a feature number (`22` or `022` —
     /// both match the zero-padded `022-` prefix), or a partial slug
-    /// substring (`deterministic`, matched case-insensitively).
+    /// substring (`deterministic`, matched case-insensitively). A branch
+    /// identifier (`proj-1111`) matches the branch-scoped directories numbered
+    /// under it, compared case-insensitively as a string.
     #[arg(long)]
     pub identifier: String,
     /// Optional scenario slug. When supplied and the feature resolves, the
@@ -7032,7 +7034,7 @@ pub struct ResolveFeatureResult {
 #[serde(rename_all = "kebab-case")]
 pub struct CreateFeatureArgs {
     /// Feature title. The directory slug is derived from it: lowercased,
-    /// every run of non-alphanumeric characters collapsed to a single
+    /// every run of non-ASCII-alphanumeric characters collapsed to a single
     /// hyphen, leading/trailing hyphens trimmed.
     #[arg(long)]
     pub title: String,
@@ -7080,7 +7082,8 @@ pub struct CreateFeatureResult {
     /// domain outcome: the derived directory already existed and nothing
     /// was written (no overwrite path).
     pub created: bool,
-    /// Feature directory name (`{NNN}-{slug}`).
+    /// Feature directory name: `{NNN}-{slug}`, or `<identifier>.<n>-<slug>`
+    /// when branch-scoped.
     pub feature: String,
     /// Repo-relative feature directory path.
     pub path: String,

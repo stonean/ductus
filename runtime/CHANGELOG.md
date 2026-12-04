@@ -65,6 +65,16 @@ carries as a minor bump.
   left to right, and a substituted value is never read again, so a file's
   count is of the placeholders its source holds. This restores the documented
   behavior, so by `BE-COMPAT-001` it changes no contract.
+- **`check-unreviewed-code`'s report escapes a committed `[host] project` (spec
+  084; `BE-INPUT-011`).** Under `block`, the review command it names carried
+  the project name raw, so a name holding a newline could forge a line of the
+  report. It is now shown escaped, as every other committed name in the report
+  is.
+- **`compute-review-scope` keeps a plan entry that leaves the project out of a
+  first review's scope (022's path contract).** An Affected Files entry such as
+  `../outside/a.rs` was added to `scope` with no containment check, though a
+  path built from committed text is screened before it is listed (022's plan
+  §Path arguments). `plan-affected` still reports what the plan says.
 
 ## [0.67.1] — 2026-12-03
 

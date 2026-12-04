@@ -474,11 +474,11 @@ fn first_review_reads(
     (working, left_out): (&CodeRule, &mut LeftOut),
 ) -> (OwnershipState, Option<String>) {
     // A plan entry comes with no commit, so the working tree's rule judges it, and what
-    // that rule leaves out is not read (spec 081).
-    for path in plan_affected
-        .iter()
-        .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))
-    {
+    // that rule leaves out is not read (spec 081). An entry that leaves the project is
+    // not read either: it is built from committed text (spec 022 plan §Path arguments).
+    for path in plan_affected.iter().filter(|path| {
+        !deleted.contains(*path) && !excluded.contains(*path) && !super::leaves_project(repo, path)
+    }) {
         if !left_out.leaves_out(working, path, specs_root) {
             scope.insert(path.clone());
         }
@@ -6634,6 +6634,35 @@ mod tests {
                 path: "src/generated/".into(),
                 count: 2,
             }]
+        );
+    }
+
+    /// A first review reads no plan entry that leaves the project, and `plan-affected`
+    /// still reports it, since it says what the plan lists (spec 022 plan §Path arguments).
+    #[test]
+    fn a_first_review_keeps_a_plan_entry_that_leaves_the_project_out_of_scope() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(tmp.path()).unwrap();
+        write(&tmp.path().join("specs/001-x/spec.md"), &spec("planned"));
+        write(
+            &tmp.path().join("specs/001-x/plan.md"),
+            &plan_listing(&["../outside/a.rs", "src/c.rs"]),
+        );
+        commit_all(&repo, "plan(001): planned");
+        write(
+            &tmp.path().join("specs/001-x/spec.md"),
+            &spec("in-progress"),
+        );
+        write(&tmp.path().join("src/c.rs"), "c\n");
+        commit_all(&repo, "feat(001): the work");
+        let scope = x(&tmp);
+        assert!(scope.ownership.is_some(), "a first review");
+        assert!(!has(&scope, "../outside/a.rs"), "{:?}", scope.scope);
+        assert!(has(&scope, "src/c.rs"), "{:?}", scope.scope);
+        assert!(
+            scope.plan_affected.contains(&"../outside/a.rs".to_owned()),
+            "{:?}",
+            scope.plan_affected
         );
     }
 

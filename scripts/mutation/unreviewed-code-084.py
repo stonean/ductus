@@ -314,8 +314,8 @@ MUTATIONS = [
     (
         'M43 the block report names the namespace placeholder',
         'src/main.rs',
-        '"{name}: review it (`/{project}:review` on each spec,',
-        '"{name}: review it (`/{{project}}:review` on each spec,',
+        '                display_text(project)\n',
+        '                "{project}"\n',
         '--test check_unreviewed_code_cli the_block_report_names_the_projects_own_review_command',
     ),
     (
@@ -379,5 +379,12 @@ MUTATIONS = [
         '                    PathClass::Artifact => {\n                        brought.kept.insert(path);',
         '                    PathClass::Artifact => {\n                        brought.commits.insert(commit.id());\n                        brought.kept.insert(path);',
         'check_unreviewed_code::tests::code_a_staging_spec_folded_below_done_brought_is_reported_under_its_upstream',
+    ),
+    (
+        'M52 the block report writes the committed project raw',
+        'src/main.rs',
+        '                display_text(project)\n',
+        '                project\n',
+        '--bin ductus the_unreviewed_code_report_escapes_a_hostile_path_and_subject',
     ),
 ]

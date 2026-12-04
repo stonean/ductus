@@ -1305,7 +1305,7 @@ fn build_route_fold_request(
     let scenarios = load_fold_source_scenarios(repo, &specs_root, &feature)?;
 
     let fold_target = folds_into(&spec_content).unwrap_or_default();
-    let target_spec = repo.join(&specs_root).join(&fold_target).join("spec.md");
+    let target_rel = format!("{specs_root}/{fold_target}/spec.md");
     // Read through the contained helper, not `fs::read_to_string`.
     // `folds-into` is hand-authored frontmatter, so it is an artifact-supplied
     // value flowing into a filesystem path — the case BE-INPUT-004 governs and
@@ -1314,7 +1314,6 @@ fn build_route_fold_request(
     // read here is shipped to the host, so a `folds-into` carrying `../`
     // would exfiltrate a `spec.md` from outside the repo. The source spec two
     // lines above already goes through this helper; this is the same read.
-    let target_rel = format!("{specs_root}/{fold_target}/spec.md");
     let target_body = if fold_target.is_empty() {
         None
     } else {
@@ -1322,7 +1321,8 @@ fn build_route_fold_request(
     };
     let target_content = target_body.clone().unwrap_or_default();
     let target_status =
-        crate::primitives::frontmatter_status(&target_content, &target_spec).unwrap_or_default();
+        crate::primitives::frontmatter_status(&target_content, Path::new(&target_rel))
+            .unwrap_or_default();
     let target_sections = section_headings(&target_content);
 
     let mut typed = RouteFoldRequest {
@@ -2120,9 +2120,9 @@ impl ConstitutionExcerptScan {
     }
 }
 
-/// Extract anchor names from a command file's `Reference: §a, §b, §c` line
-/// under the `Scope Boundaries` section. The line may carry trailing
-/// parenthetical prose; only `§<name>` tokens are returned.
+/// Extract anchor names from the first `Reference:` line in the file, as in
+/// `Reference: §a, §b, §c`. The line may carry trailing parenthetical prose;
+/// only `§<name>` tokens are returned.
 ///
 /// # Panics
 ///
@@ -2195,7 +2195,8 @@ pub fn extract_anchor_body(content: &str, anchor: &str) -> Option<String> {
 /// - `specify` (`/ductus:specify`) → `specs/{feature}/spec.md`
 ///
 /// Any other command yields `None`: only `/ductus:plan` and `/ductus:specify`
-/// carry the `writeSpecBody` marker. Returns `None` too when the file does
+/// are served, and `/ductus:fold`'s request carries no upstream section (a
+/// deferred task of spec 022). Returns `None` too when the file does
 /// not exist or the section is absent or empty. Whitespace-only bodies count
 /// as empty. The body comes with the project-relative path of the file it was
 /// read from, or `None` for that path when the name is not UTF-8.
@@ -3826,14 +3827,7 @@ mod tests {
         );
 
         let (files, refused) = load_scope_files(&ctx, &repo);
-        assert_eq!(
-            refused,
-            ["../secret.txt".to_string(), "abs".to_string()].map(|p| if p == "abs" {
-                abs_secret_name.clone()
-            } else {
-                p
-            })
-        );
+        assert_eq!(refused, ["../secret.txt".to_string(), abs_secret_name]);
         assert_eq!(files.len(), 1, "only the in-repo scope file is read");
         assert_eq!(files[0].path, "src/in.rs");
         assert_eq!(files[0].content.as_deref(), Some("fn a() {}"));
@@ -4960,17 +4954,17 @@ mod tests {
             let value = request.unwrap();
             assert_eq!(value["content-form"], "path", "{point}");
             assert!(value.get("spec-content").is_none(), "{point}");
-            let (spec_key, target) = if point == "routeFold" {
+            let target = if point == "routeFold" {
                 assert!(value.get("target-content").is_none());
                 assert_eq!(value["target-path"], FOLD_TARGET);
                 // What it still decides on stays inline.
                 assert_eq!(value["target-status"], "done");
                 assert_eq!(value["target-sections"][0], "Motivation");
-                ("spec-path", FOLD_SPEC)
+                FOLD_SPEC
             } else {
-                ("spec-path", "specs/003-analyze/spec.md")
+                "specs/003-analyze/spec.md"
             };
-            assert_eq!(value[spec_key], target, "{point}");
+            assert_eq!(value["spec-path"], target, "{point}");
             // The path is one the host can read, and holds the whole body.
             let read = fs::read_to_string(tmp.path().join(target)).unwrap();
             assert!(read.len() > 1000, "{point}");

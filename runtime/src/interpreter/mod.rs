@@ -260,8 +260,8 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         if let Some(outcome) = self.stop_before_any_step()? {
             return Ok(outcome);
         }
-        let steps = self.procedure.steps.clone();
-        for step in &steps {
+        let procedure = self.procedure;
+        for step in &procedure.steps {
             if let Some(outcome) = self.handle_step(step)? {
                 return Ok(outcome);
             }
@@ -330,10 +330,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 identifier,
                 prose,
                 location,
-            } => {
-                let outcome = self.handle_extension(number, identifier, prose, *location)?;
-                Ok(outcome)
-            }
+            } => self.handle_extension(number, identifier, prose, *location),
             Step::Prose { number, text, .. } => {
                 if text.to_lowercase().contains(GATE_TRIGGER) {
                     return self.handle_gate(number, text);
@@ -3065,7 +3062,7 @@ mod tests {
         std::fs::create_dir_all(repo.path().join(".ductus")).unwrap();
         std::fs::write(
             repo.path().join(".ductus/config.toml"),
-            "[constitutions.acme]\nrepo = \"https://example.test/acme\"\npath = \"gov\"\n",
+            "[artifacts]\nread-size-bytes = 100\n\n[constitutions.acme]\nrepo = \"https://example.test/acme\"\npath = \"gov\"\n",
         )
         .unwrap();
         let checkout = repo.path().join("gov");
@@ -3073,7 +3070,7 @@ mod tests {
         std::fs::write(checkout.join("constitution.md"), "# Acme\n").unwrap();
         std::fs::write(
             checkout.join(".ductus/docs/constitution/big.md"),
-            "x".repeat(50_001),
+            "x".repeat(250),
         )
         .unwrap();
         std::fs::write(repo.path().join("constitution.md"), "# Own\n").unwrap();
@@ -6263,13 +6260,7 @@ mod tests {
         .unwrap();
         std::fs::write(dir.join("tasks.md"), tasks).unwrap();
         if lint {
-            let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../node_modules");
-            assert!(
-                modules.join(".bin/markdownlint-cli2").exists(),
-                "run `npm ci` at the checkout root: this test lints with the pinned markdownlint"
-            );
-            #[cfg(unix)]
-            std::os::unix::fs::symlink(&modules, tmp.path().join("node_modules")).unwrap();
+            link_markdownlint(tmp.path());
         }
         tmp
     }
@@ -6983,15 +6974,6 @@ mod tests {
             .collect()
     }
 
-    fn clarify_status(repo: &Path) -> String {
-        crate::primitives::prune_tasks::read_status(
-            &repo.join("specs/007-gate"),
-            "specs",
-            "007-gate",
-        )
-        .unwrap()
-    }
-
     const RECOVERY_PROSE: &str = "Recovery-branch revert (only when step 2 took the recovery \
          branch): on the user's confirmation, invoke `set-status` (from the current status, to \
          `draft`).";
@@ -7182,7 +7164,7 @@ mod tests {
             .position(|e| e["message"] == "dispatching primitive `set-status`")
             .unwrap();
         assert!(gate < revert, "{envelopes:?}");
-        assert_eq!(clarify_status(tmp.path()), "draft");
+        assert_eq!(status_of(tmp.path()), "draft");
         assert_eq!(asked(&envelopes), ["Which store?", "What limit?"]);
         assert!(
             envelopes.last().unwrap()["result"].get("halted").is_none(),
@@ -7220,7 +7202,7 @@ mod tests {
             ["read-spec", "set-status"],
             "{envelopes:?}"
         );
-        assert_eq!(clarify_status(tmp.path()), "clarified");
+        assert_eq!(status_of(tmp.path()), "clarified");
     }
 
     /// A scenario-targeted walk of the real `clarify.md` walks steps 1, 6 and
@@ -7258,7 +7240,7 @@ mod tests {
             !envelopes.iter().any(|e| e["type"] == "gate-confirm"),
             "{envelopes:?}"
         );
-        assert_eq!(clarify_status(tmp.path()), "draft");
+        assert_eq!(status_of(tmp.path()), "draft");
     }
 
     /// A feature-targeted walk passes over the scenario wrap-up, saying so.
@@ -7426,7 +7408,7 @@ mod tests {
             .unwrap();
         assert_eq!(lint["step"], "11", "{lint}");
         assert_eq!(context["clean"], true, "the step-11 lint: {context:?}");
-        assert_eq!(clarify_status(tmp.path()), "clarified");
+        assert_eq!(status_of(tmp.path()), "clarified");
     }
 
     /// A lint violation in the spec file stops the walk at step 11, its
@@ -7463,7 +7445,7 @@ mod tests {
             !dispatches(&envelopes).contains(&"set-status"),
             "{envelopes:?}"
         );
-        assert_eq!(clarify_status(tmp.path()), "draft");
+        assert_eq!(status_of(tmp.path()), "draft");
     }
 
     /// A scenario-targeted walk of the real `clarify.md` lints its scenario's

@@ -582,7 +582,8 @@ fn unreviewed_code_lines(
     if !lines.is_empty() {
         lines.push(match found.mode {
             UnreviewedPushMode::Block => format!(
-                "{name}: review it (`/{project}:review` on each spec, `--project` for code no spec claims) and commit the record, or set `[review] unreviewed-push = \"warn\"` to be warned instead"
+                "{name}: review it (`/{}:review` on each spec, `--project` for code no spec claims) and commit the record, or set `[review] unreviewed-push = \"warn\"` to be warned instead",
+                display_text(project)
             ),
             UnreviewedPushMode::Warn => {
                 format!("{name}: `[review] unreviewed-push = \"warn\"`: reported, not blocked")
@@ -2164,6 +2165,35 @@ mod tests {
             lines[1],
             "check-unreviewed-code:   src/a\\u000Aforged\\u000D\\u001B[31m\\u0009x.rs"
         );
+
+        // A committed `[host] project` holding a newline cannot forge a line either.
+        let hostile = unreviewed_code_lines(
+            &unreviewed(
+                UnreviewedPushMode::Block,
+                Checked {
+                    done_specs: vec![UnreviewedDoneSpec {
+                        feature: "002-b".into(),
+                        window_start: "b".repeat(40),
+                        paths: vec!["src/a.rs".into()],
+                        deleted: Vec::new(),
+                        commits: 1,
+                    }],
+                    ..Checked::default()
+                },
+            ),
+            "a\n::error::forged",
+        );
+        assert_eq!(hostile.len(), 3, "no line was forged: {hostile:?}");
+        for line in &hostile {
+            assert!(
+                !line.chars().any(char::is_control),
+                "raw control character in {line:?}"
+            );
+        }
+        assert!(
+            hostile[2].contains("`/a\\u000A::error::forged:review`"),
+            "{hostile:?}"
+        );
     }
 
     /// A walk told `project=true` loses the session's target, and any other
@@ -2872,13 +2902,20 @@ mod tests {
         assert!(err.starts_with("--fired-json: "), "{err}");
 
         // A file outside a staging directory is refused before it is read.
-        let outside = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        // The file holds valid JSON for the field, so only the staging bound can refuse it.
+        let elsewhere = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
+        let outside = elsewhere.path().join("fired.json");
+        std::fs::write(&outside, "[]").unwrap();
         let mut refused = ProcessWaiversArgs {
             fired_json: Some(outside.to_string_lossy().into_owned()),
             ..Default::default()
         };
         let err = super::hydrate_process_waivers(&mut refused).unwrap_err();
         assert!(err.starts_with("--fired-json: "), "{err}");
+        assert!(
+            err.contains("is not inside the system temp directory"),
+            "{err}"
+        );
 
         // An explicit empty list is distinct from the flag being absent.
         let empty = dir.path().join("rounds.json");
