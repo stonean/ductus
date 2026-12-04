@@ -126,4 +126,11 @@ MUTATIONS = [
         '        .and_then(Value::as_str)\n        .is_some()',
         'interpreter::tests::a_walk_of_the_real_fold_md_ interpreter::payload::tests::a_fold_write_spec_body_',
     ),
+    (
+        "M16 a fold's scenario slug keeps an extension of another case",
+        'src/interpreter/payload.rs',
+        '                slug: crate::primitives::read_spec::scenario_slug(&name),',
+        '                slug: name.trim_end_matches(".md").to_string(),',
+        'interpreter::payload::tests::fold_scenario_slugs_',
+    ),
 ]

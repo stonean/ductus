@@ -146,6 +146,12 @@ release carries as a minor bump.
   are, so the walk dispatches only steps 1 and 3 and completes. Step 6's
   `writeSpecBody` is asked only on the body-edit route, and otherwise skipped
   with a `progress` envelope, as the step says.
+- **`routeFold` names a scenario by its file's stem (spec 022).** The fold's
+  scenario list took any case of `.md` but trimmed only a lowercase one, so a
+  `Retry.MD` scenario was sent as slug `Retry.MD` where `read-spec` and
+  `check-artifacts` say `Retry`. It now takes the slug by `read-spec`'s own
+  derivation. This restores the documented behavior, so by `BE-COMPAT-001` it
+  changes no contract.
 
 ## [0.67.1] — 2026-12-03
 

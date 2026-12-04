@@ -279,8 +279,10 @@ pub(crate) fn scenario_file_questions(
 }
 
 /// A scenario file name's slug: its stem, or the name itself when it has
-/// none that is UTF-8.
-fn scenario_slug(name: &str) -> String {
+/// none that is UTF-8: the slug `read-spec` and `/{project}:fold`'s
+/// `routeFold` request both take, which `check-artifacts`' own file-stem
+/// reading agrees with.
+pub(crate) fn scenario_slug(name: &str) -> String {
     Path::new(name)
         .file_stem()
         .and_then(|stem| stem.to_str())

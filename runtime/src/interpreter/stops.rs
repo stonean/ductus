@@ -62,6 +62,10 @@
 //! prose names ([`lint_subject`]) and `plan`'s `set-status` its one
 //! transition ([`command_transition`]), never a seeded `paths`, `from` or
 //! `to` (022 task 71).
+//!
+//! A `/{project}:fold` walk skips its `writeSpecBody` step, the body-edit
+//! route's alone, when step 4's `routeFold` answer took another route
+//! ([`fold_skip`]; 022 task 75).
 
 use std::path::Path;
 

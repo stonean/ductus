@@ -29,9 +29,9 @@
 //!   regardless of strategy. Pinned is checked first because it's the
 //!   absolute "do not touch" signal.
 //! - **`keep-literals`**: per-entry list of substitution keys to
-//!   exclude. Used to keep `{project}` and `{cli-config-dir}` literal
-//!   in a self-installed `ductus.md` so the next adopter's bootstrap
-//!   substitutes them per their project, not this one's.
+//!   exclude, for an entry whose source names a placeholder it must install
+//!   literally. `/ductus`'s own `ductus.md` self-install passes an empty map
+//!   instead (`framework/bootstrap/ductus.md` §Instructions step 9).
 //! - **`tool-search-line`**: per-entry flag, set on Claude Code's command
 //!   copies only (spec 080). After substitution the entry's
 //!   `## Instructions` preamble gains a line that loads its step tools, and

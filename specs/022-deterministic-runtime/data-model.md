@@ -42,7 +42,7 @@ struct SourceRange {
 }
 ```
 
-The parser rejects a malformed procedure with a hard `ParseError::Invalid` — an unrecognized primitive name, or a single step naming two or more *distinct* primitives (only one can dispatch, so a second would be silently dropped on the exec path). `ductus parse --check` reports these, and `scripts/lint-procedure-parseability.sh` fails CI on them (for every `framework/commands/*.md` and `framework/bootstrap/*.md` file). A file that has no procedure-shaped Instructions section returns `ParseError::LegacyProse`, tolerated only for the files on the parseability allowlist.
+The parser rejects a malformed procedure with a hard `ParseError::Invalid` — a code span that looks like a typo'd primitive name (in invoking position, or within edit distance 2 of a known one; other kebab-case vocabulary is prose), a single non-extension step naming two or more *distinct* primitives (only one can dispatch, so a second would be silently dropped on the exec path), or a primitive named outside any numbered step. `ductus parse --check` reports these, and `scripts/lint-procedure-parseability.sh` fails CI on them (for every `framework/commands/*.md` and `framework/bootstrap/*.md` file). A file that has no procedure-shaped Instructions section returns `ParseError::LegacyProse`, tolerated only for the files on the parseability allowlist.
 
 ## JSON-over-stdio protocol
 
@@ -101,7 +101,7 @@ Newline-delimited JSON. Each line is one complete JSON object terminated by `\n`
 }
 ```
 
-`location` is present on a parse error and on an error raised at a primitive step, its `file` the command file the walk read (repo-relative, `/` separators); every other error omits it, `unknown-extension` and `schema-mismatch` (raised at an extension step) and `invalid-argument` (raised before the walk) among them, since `ProtocolMessage::Error`'s `location` is optional and the walker's `emit_error` (`runtime/src/interpreter/mod.rs`) passes one only for a primitive dispatch failure, a list file that cannot be restored, or a host config a stop's message cannot be named under (`config-unreadable`): `/{project}:implement`'s step-4 stop, located at that step, and a `/{project}:clarify` branch that stops, located at its step 2.
+`location` is present on an `Invalid` parse error (a legacy-prose file has no step to locate, so its `parse-error` omits it) and on an error raised at a primitive step, its `file` the command file the walk read (repo-relative, `/` separators); every other error omits it, `unknown-extension` and `schema-mismatch` (raised at an extension step) and `invalid-argument` (raised before the walk) among them, since `ProtocolMessage::Error`'s `location` is optional and the walker's `emit_error` (`runtime/src/interpreter/mod.rs`) passes one only for a primitive dispatch failure, a list file that cannot be restored, or a host config a stop's message cannot be named under (`config-unreadable`): `/{project}:implement`'s step-4 stop, located at that step, and a `/{project}:clarify` branch that stops, located at its step 2.
 
 ### Inbound (host → runtime) messages
 
@@ -158,7 +158,7 @@ Each adopter installs into one layout; walking both resolves any of them without
 
 ## Primitive request/response schemas
 
-Each primitive has a typed args struct (the CLI subcommand's `clap` derive shape) and a typed result struct. Below is the canonical JSON shape for each; the CLI surface translates command-line flags into the args; the MCP surface uses the same JSON via `rmcp` tool calls. A result bounded through `bounded_lists` also carries each list's count inline, a `form`, and in the file form a `lists-file` in place of the lists, which the shapes below omit, while `render-status` keeps its cut view inline with no count; spec 080's data model lists those members and keys (*Bounded results*).
+Each primitive has a typed args struct (the CLI subcommand's `clap` derive shape) and a typed result struct. Below is the canonical JSON shape for each; the CLI surface translates command-line flags into the args; the MCP surface uses the same JSON via `rmcp` tool calls. A result bounded through `bounded_lists` also carries each list's count inline, a `form`, and in the file form a `lists-file` in place of the lists, which the shapes below omit, while `render-status` keeps its cut view inline with no count; spec 080's data model lists those members and keys (*Bounded results*). The shapes also omit the optional members later specs added, each documented on its field in `runtime/src/schema/primitives.rs`, the schema the MCP tools advertise, and each absent when it has no value.
 
 ### Severity tiers — three closed sets, not one
 
@@ -610,11 +610,11 @@ Result:
 }
 ```
 
-The deterministic half of `/{project}:specify`'s routing gate, run **before** `create-feature` writes anything (scenario `specify-routes-before-scaffolding`; requiring spec [017 — Derive, Don't Ask](../017-derive-dont-ask/spec.md) AC26). The four sources, in result precedence order, are `ductus derive-routing-candidates --help`'s. `path-claim` (scenario `routing-ranks-by-claimed-path`) reads the description's paths through `check_artifacts::candidate_paths`, the acceptance-criterion path grammar of 045's data model, after `line_citations::strip`, and matches each against every plan's entries through `read_plan_affected` and `compute_review_scope::entry_pattern`, so it and `compute-review-scope` agree on what an entry names. `runtime-work` takes a primitive from the parser's `PRIMITIVE_NAMES` and resolves to the lowest-numbered feature whose `plan.md` lists a `runtime/` path under `## Affected Files`, read through `compute_review_scope::read_plan_affected`. `rule-surface` sets the `-backend` / `-frontend` / `-cross` suffix aside and resolves directories as `discover-rule-files` does. A later source omits a spec an earlier one offered. `named-paths` and `unclaimed-paths` are absent when empty.
+The deterministic half of `/{project}:specify`'s routing gate, run **before** `create-feature` writes anything (scenario `specify-routes-before-scaffolding`; requiring spec [017 — Derive, Don't Ask](../017-derive-dont-ask/spec.md) AC26). The four sources, in result precedence order, are `ductus derive-routing-candidates --help`'s. `path-claim` (scenario `routing-ranks-by-claimed-path`) reads the description's paths through `check_artifacts::candidate_paths`, the acceptance-criterion path grammar of 045's data model, after `line_citations::strip`, and matches each against every plan's entries through `read_plan_affected` and `compute_review_scope::entry_pattern`, so it and `compute-review-scope` agree on what an entry names. `runtime-work` takes a primitive from the parser's `PRIMITIVE_NAMES`, or a path under `runtime/`, and resolves to the lowest-numbered feature whose `plan.md` lists a `runtime/` path under `## Affected Files`, read through `compute_review_scope::read_plan_affected`. `rule-surface` sets the `-backend` / `-frontend` / `-cross` suffix aside and resolves directories as `discover-rule-files` does. A later source omits a spec an earlier one offered. `named-paths` and `unclaimed-paths` are absent when empty.
 
 Advisory matching, the candidate fields, the examined-or-skipped invariant and `routed-by` are `ductus derive-routing-candidates --help`'s. Tokens are lowercased alphanumerics of four or more characters, minus a short stopword list; `route` is drawn from the `routeInboxItem` vocabulary and `spec` is never a candidate; the runtime-work signal with no derivable home is a skip. `description` carries a `title` alias and is echoed in the result, and only an empty one is an operational error.
 
-Under `BE-COMPAT-001` task 62's change is breaking: `path-claim` is a new value of a candidate's `source` and of `sources-examined`, response values the data model does not document as open, so it ships at the next minor version (§Versioning of these schemas; `runtime/CHANGELOG.md`, `[Unreleased]`); `named-paths` and `unclaimed-paths`, and `routeInboxItem`'s `unclaimed-paths`, are additive.
+Under `BE-COMPAT-001` task 62's change is breaking: `path-claim` is a new value of a candidate's `source` and of `sources-examined`, response values the data model does not document as open, so it shipped at a minor version, 0.65.0 (§Versioning of these schemas; `runtime/CHANGELOG.md`, `[0.65.0]`); `named-paths` and `unclaimed-paths`, and `routeInboxItem`'s `unclaimed-paths`, are additive.
 
 ### `routeInboxItem` — `candidates` request field (addendum)
 
@@ -638,7 +638,7 @@ The complement of `append-inbox` and the deterministic surface behind `/ductus:g
 
 ## Extension-point schemas (initial release)
 
-The three initial-release single-shot extension points, plus the follow-on points: `askClarifyQuestion` and `routeInboxItem`, whose typed shapes ship ahead of their scenarios per the extension-request-hygiene scenario; `verifyCriteria`, which ships with the implement-completion-gate scenario and, since 066's task 27, is sent by `/ductus:review`'s criteria step (its step 7.2) as its criterion-verification seam; `routeFold`, `/ductus:fold`'s body-edit-or-scenario decision (spec 051); and `registerService`, `/ductus:link`'s registration step (scenario [link-registration-is-an-extension-point](scenarios/link-registration-is-an-extension-point.md)). Each has request and response payload schemas; the runtime validates incoming responses against these and emits `error: schema-mismatch` on failure. An extension identifier outside this closed set is an `error: unknown-extension` at request-build time — never a raw walker-context dump. In every request that carries legacy-compat context fields after its typed prefix (`writeCode`, `writeSpecBody`, `performReview`), walker-internal accumulator keys (prior `llm:*` response echoes and the accumulated `findings` array) are filtered out; primitive results threaded through the context (`scope`, `diff-base`, `selected`, `rules-dir`, `notices`, …) pass through. A list the walker read back from a file-form result's list file is left out of that tail, as the primitive's file form left it out, so the tail carries each result's counts, but `form` and `lists-file` as the walk's last result left them, and a restored list reaches a request only through the typed prefix; a list file that cannot be read halts the walk at that primitive's step with `lists-file-unreadable` (spec 080).
+The three initial-release single-shot extension points, plus the follow-on points: `askClarifyQuestion` and `routeInboxItem`, whose typed shapes ship ahead of their scenarios per the extension-request-hygiene scenario; `verifyCriteria`, which ships with the implement-completion-gate scenario and, since 066's task 27, is sent by `/ductus:review`'s criteria step (its step 7.2) as its criterion-verification seam; `performReview`, `/ductus:review`'s five passes, one single-shot request each; `routeFold`, `/ductus:fold`'s body-edit-or-scenario decision (spec 051); and `registerService`, `/ductus:link`'s registration step (scenario [link-registration-is-an-extension-point](scenarios/link-registration-is-an-extension-point.md)). Each has request and response payload schemas; the runtime validates incoming responses against these and emits `error: schema-mismatch` on failure. An extension identifier outside this closed set is an `error: unknown-extension` at request-build time — never a raw walker-context dump. In every request that carries legacy-compat context fields after its typed prefix (`writeCode`, `writeSpecBody`, `performReview`), walker-internal accumulator keys (prior `llm:*` response echoes, the accumulated `findings` and `observations` arrays, and the walker's own `walker:` keys) are filtered out; primitive results threaded through the context (`scope`, `diff-base`, `selected`, `rules-dir`, `notices`, …) pass through. A list the walker read back from a file-form result's list file is left out of that tail, as the primitive's file form left it out, so the tail carries each result's counts, but `form` and `lists-file` as the walk's last result left them, and a restored list reaches a request only through the typed prefix; a list file that cannot be read halts the walk at that primitive's step with `lists-file-unreadable` (spec 080).
 
 ### Request bodies past the read size
 
@@ -756,11 +756,17 @@ Response payload:
       "path": "runtime/src/primitives/mod.rs",
       "action": "edit",
       "patch": "..."
+    },
+    {
+      "path": "runtime/src/primitives/old.rs",
+      "action": "delete"
     }
   ],
   "summary": "Implemented read-spec primitive..."
 }
 ```
+
+`action` is `create`, `edit` or `delete`. A `create` must carry `content` and an `edit` `patch` or `content`, while a `delete` needs neither; an edit missing what its action needs halts the walk with `error: invalid-edit`, naming the path, before any edit is applied, a check the schema alone cannot make since both fields are independently optional (`validate_write_code_edits` in `runtime/src/schema/extensions.rs`).
 
 Every edit path must fall within the `write-boundary`; the runtime rejects out-of-boundary edits and surfaces an `error: out-of-boundary-edit` before applying any edit. On the exec path `write-boundary` is the union of the session-seeded value and `derive-boundary`'s directory-zone globs (see that primitive's entry above); the seeded value alone carries it only until the derivation runs.
 

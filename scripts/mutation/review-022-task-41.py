@@ -155,13 +155,6 @@ MUTATIONS = [
         'interpreter::payload::tests::a_plan_outside_the_project_is_not_read',
     ),
     (
-        'M19 the rule load reads a malformed config as no feature',
-        'src/interpreter/payload.rs',
-        '    let root = crate::schema::paths::Paths::load(repo)?.specs_root;\n    refuse_outside(\n        crate::primitives::validate_feature_argument(repo, &root, feature),',
-        '    let Ok(paths) = crate::schema::paths::Paths::load(repo) else {\n        return Ok(None);\n    };\n    let root = paths.specs_root;\n    refuse_outside(\n        crate::primitives::validate_feature_argument(repo, &root, feature),',
-        'interpreter::payload::tests::load_rules_ interpreter::tests::an_assessment_step_halts_when_the_project_config_stops_parsing',
-    ),
-    (
         'M20 the rule load reads an outward feature as no feature',
         'src/interpreter/payload.rs',
         '    refuse_outside(\n        crate::primitives::validate_feature_argument(repo, &root, feature),\n        &format!("{root}/{feature}"),\n    )?;',

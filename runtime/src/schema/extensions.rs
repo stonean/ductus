@@ -821,8 +821,8 @@ pub struct VerifyCriteriaResponse {
 
 // -- validation --------------------------------------------------------------
 
-/// Validation errors raised by [`validate_response`] and
-/// [`validate_write_code_boundary`].
+/// Validation errors raised by [`validate_response`],
+/// [`validate_write_code_boundary`] and [`validate_write_code_resolution`].
 #[derive(Debug, thiserror::Error)]
 pub enum ValidationError {
     /// The extension identifier is not known to this runtime version.
@@ -921,7 +921,7 @@ pub fn validate_response(identifier: &str, response: &Value) -> Result<(), Valid
 /// a `create` edit must carry `content`, and an `edit` edit must carry
 /// `patch` or `content`. `delete` needs neither. serde admits both fields
 /// as independently optional, so this cross-field check is what makes the
-/// promised schema-mismatch halt actually fire.
+/// walk halt with `invalid-edit` (the data model's `writeCode` section).
 fn validate_write_code_edits(response: &WriteCodeResponse) -> Result<(), ValidationError> {
     for edit in &response.edits {
         let missing = match edit.action {

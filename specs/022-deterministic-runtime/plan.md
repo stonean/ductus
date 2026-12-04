@@ -381,7 +381,7 @@ Step 6's `writeSpecBody` request carried neither the upstream spec nor its targe
 A test already failing on the unmutated tree reads every mutant under its filter KILLED: in a clone with no `node_modules`, a markdownlint-dependent test in `destination-checks.py`'s filter failed and its three expected survivors read KILLED (063's review, 2026-12-04). `scripts/mutation/run.py` now runs each distinct filter among the selected mutations once on the unmutated tree, after the anchor check and before the snapshot, and refuses the list, running no mutant, when one is not green there: `baseline_error` names the filter and each failing test, or that it ran no test or did not compile.
 
 - **Not green is any verdict but a pass of at least one test**, the predicate `verdict_of` already applies to a mutant, so a baseline and a mutant are judged by one reader.
-- **Cost.** One `cargo test` run per distinct filter before the first mutant: 0.7 s for `exec-fold-write-spec-body-022.py`'s 6 filters and 1.7 s for `review-022-task-41.py`'s 14, measured on a built tree (2026-12-04), against about 6 s per mutant. No check is retired: the per-mutant ERROR for a filter that ran no test still stands for a mutant whose run differs from its baseline.
+- **Cost.** One `cargo test` run per distinct filter before the first mutant: 0.7 s for `exec-fold-write-spec-body-022.py`'s 6 filters and 1.7 s for `review-022-task-41.py`'s 14, each as of the commit that measured them (2026-12-04; the lists have since moved to 9 and 13 distinct filters), against about 6 s per mutant. No check is retired: the per-mutant ERROR for a filter that ran no test still stands for a mutant whose run differs from its baseline.
 
 ### `ductus exec fold` walks its route and writes nothing (task 75)
 
@@ -466,7 +466,11 @@ Considered and rejected:
 | `.github/workflows/runtime-currency.yml` | Edit | The weekly currency check, which runs the pins check |
 | `scripts/check-runtime-currency.sh` | Edit | The `pins` check: every CI pin against its upstream |
 | `scripts/tests/test-check-runtime-currency.sh` | Create | The cases the currency check claims to catch |
-| `framework/commands/fold.md` | Edit | Steps 2 and 14 name what they do not invoke without backticks (task 72) |
+| `framework/commands/fold.md` | Edit | Steps 2 and 14 (task 72), and steps 7, 8, 11 and 12 (task 75), name what they do not invoke without backticks |
+| `scripts/mutation/exec-fold-write-spec-body-022.py` | Create | Mutations for the fold walk's `writeSpecBody` request and its route skip (tasks 73 and 75) |
+| `scripts/mutation/run.py` | Edit | Runs each filter green on the unmutated tree before it mutates (task 74) |
+| `scripts/tests/test-mutation-run.py` | Edit | The red-baseline case (task 74) |
+| `.ductus/docs/agents/developing-ductus.md` | Edit | The worktree steps say to run `npm ci` before a mutation run (task 74) |
 | `framework/commands/log.md` | Edit | Step 4 names step 2's result without backticking its primitive (task 72) |
 | `framework/bootstrap/configure/claude.md` | Edit | Step 4 names step 1's call without backticking its primitive (task 72) |
 | `framework/commands/link.md` | Edit | `/ductus:link`'s registration step, the `registerService` extension point `ductus exec` walks to its end (task 65) |

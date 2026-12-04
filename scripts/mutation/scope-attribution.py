@@ -3,8 +3,9 @@ to each spec whose directory it touches, and of one several claim each spec in
 whose `tasks.md` it checks a box takes its code (083, AC20), the tag read by
 `[review] commit-tag` breaking only the ties the tree leaves (AC24 to AC28),
 the review window and scope built on it, a fix round's own use of it with the
-open mark, `diff-cross-spec`, and the rule that decides a run's dispositions.
-Each mutation's second field names the file it mutates.
+open mark, `diff-cross-spec`, the rule that decides a run's dispositions, and
+what each reads or writes beside them, stored decisions and waivers, the gate,
+the reopening walk, the fix rounds and the open-task refusal among them. Each mutation's second field names the file it mutates.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/scope-attribution.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -925,7 +926,7 @@ MUTATIONS = [
         'M151 the list comes from the working tree',
         'src/primitives/compute_review_scope.rs',
         'let (mut left_open, mut unread) = at_head.map_or_else(Default::default, |record| {\n        (record.open_findings, record.unread.unwrap_or_default())\n    });',
-        'let _ = at_head;\n    let (mut left_open, mut unread): (Vec<String>, Vec<String>) = load_review_record(&feature_dir).as_present().map(|r| (r.open_findings.clone(), r.unread.clone().unwrap_or_default())).unwrap_or_default();',
+        'let _ = at_head;\n    let (mut left_open, mut unread): (Vec<String>, Vec<String>) = load_review_record(&repo.join(rel_dir)).as_present().map(|r| (r.open_findings.clone(), r.unread.clone().unwrap_or_default())).unwrap_or_default();',
         'compute_review_scope::tests::a_path_left_open_comes_from_head_and_is_named_as_owing_a_review',
     ),
     (

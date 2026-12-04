@@ -1442,8 +1442,9 @@ fn build_register_service_request(
 
 /// The scenarios a branch-scoped spec carries, sorted by slug through the
 /// shared [`crate::primitives::list_scenario_files`] listing — the same set
-/// `check-artifacts` derives scenario slugs from, so the fold sees exactly
-/// what the artifact checks see.
+/// `check-artifacts` derives scenario slugs from — each slug the file's stem
+/// by `read-spec`'s own derivation, so the fold sees exactly what the artifact
+/// checks see, whatever case the extension is in.
 fn load_fold_source_scenarios(
     repo: &Path,
     specs_root: &str,
@@ -1465,7 +1466,7 @@ fn load_fold_source_scenarios(
             let contained =
                 !crate::primitives::leaves_project(repo, &format!("{scenarios_rel}/{name}"));
             FoldSourceScenario {
-                slug: name.trim_end_matches(".md").to_string(),
+                slug: crate::primitives::read_spec::scenario_slug(&name),
                 section: contained
                     .then(|| crate::primitives::read_scenario_section(&scenarios_dir.join(&name)))
                     .flatten()
@@ -6198,6 +6199,27 @@ mod tests {
             .map(|scenario| (scenario.slug.as_str(), scenario.section.as_str()))
             .collect();
         assert_eq!(shown, [("in", "Inside"), ("out", "")]);
+    }
+
+    /// A fold's scenario slug is the file's stem, as `read-spec` and
+    /// `check-artifacts` derive it, whatever case its `.md` extension is in:
+    /// the shared listing takes `Retry.MD`, so its slug is `Retry`, never
+    /// `Retry.MD` (022's review of 2026-12-04, `QUAL-GROUND-001`).
+    #[test]
+    fn fold_scenario_slugs_are_the_file_stem_whatever_the_extension_case() {
+        let tmp = tempdir().unwrap();
+        let scenarios = tmp.path().join("specs/1234.1-staged/scenarios");
+        fs::create_dir_all(&scenarios).unwrap();
+        fs::write(scenarios.join("Retry.MD"), "---\nsection: \"Retry\"\n---\n").unwrap();
+        fs::write(
+            scenarios.join("backoff.md"),
+            "---\nsection: \"Backoff\"\n---\n",
+        )
+        .unwrap();
+        let found = load_fold_source_scenarios(tmp.path(), "specs", "1234.1-staged").unwrap();
+        let mut slugs: Vec<&str> = found.iter().map(|s| s.slug.as_str()).collect();
+        slugs.sort_unstable();
+        assert_eq!(slugs, ["Retry", "backoff"]);
     }
 
     /// A project at `outer/repo` with one scope file and one rule file, and an

@@ -1529,8 +1529,9 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 }
                 ValidationError::Schema { .. } => ("schema-mismatch".to_string(), err.to_string()),
                 ValidationError::OutOfBoundary { .. } => {
-                    // Reachable only through validate_write_code_boundary;
-                    // validate_response never produces it.
+                    // Unreachable here: validate_response never produces it (only
+                    // validate_write_code_boundary and validate_write_code_resolution
+                    // do, checked below); the arm keeps the match exhaustive.
                     ("out-of-boundary-edit".to_string(), err.to_string())
                 }
                 ValidationError::EditContent { .. } => {

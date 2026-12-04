@@ -24,7 +24,7 @@ use crate::schema::severity::{AnalyzeSeverity, ReviewSeverity};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema, clap::Args)]
 #[serde(rename_all = "kebab-case")]
 pub struct ReadSpecArgs {
-    /// Feature directory name under `specs/`.
+    /// Feature directory name under the spec root.
     #[arg(long)]
     pub feature: String,
     /// Whether to populate `sections[].body`.
@@ -2878,7 +2878,7 @@ pub struct ReadSpecResult {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema, clap::Args)]
 #[serde(rename_all = "kebab-case")]
 pub struct ReadTasksArgs {
-    /// Feature directory name under `specs/`.
+    /// Feature directory name under the spec root.
     #[arg(long)]
     pub feature: String,
 }
@@ -3730,13 +3730,13 @@ pub struct DashboardSpec {
     /// Count of unresolved questions in the spec body's `## Open Questions`
     /// section, matching `read-spec`'s open-question semantics.
     pub open_question_count: u32,
-    /// `true` when `specs/{slug}/plan.md` exists on disk.
+    /// `true` when `{specs-root}/{slug}/plan.md` exists on disk.
     pub has_plan: bool,
-    /// `true` when `specs/{slug}/tasks.md` exists on disk.
+    /// `true` when `{specs-root}/{slug}/tasks.md` exists on disk.
     pub has_tasks: bool,
-    /// `true` when `specs/{slug}/data-model.md` exists on disk.
+    /// `true` when `{specs-root}/{slug}/data-model.md` exists on disk.
     pub has_data_model: bool,
-    /// Count of `*.md` files under `specs/{slug}/scenarios/` (0 when the
+    /// Count of `*.md` files under `{specs-root}/{slug}/scenarios/` (0 when the
     /// directory is absent).
     pub scenarios_count: u32,
     /// Total unresolved questions across this spec's scenarios. Distinct
@@ -4687,8 +4687,9 @@ pub struct EnforceManifestArgs {
     #[arg(skip)]
     pub expected: Vec<String>,
     /// Files relative to `directory` that must remain regardless of
-    /// `expected`. Reported under `pinned-kept` so callers can surface
-    /// the count in completion messages. Set via JSON context.
+    /// `expected`. One `expected` also names is reported under `kept`; one it
+    /// omits is reported under `pinned-kept`, so callers can surface the
+    /// count in completion messages. Set via JSON context.
     #[serde(default)]
     #[arg(skip)]
     pub pinned: Vec<String>,
@@ -6670,7 +6671,7 @@ pub struct RetargetSessionsResult {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema, clap::Args)]
 #[serde(rename_all = "kebab-case")]
 pub struct ResolveReferencesArgs {
-    /// Consumer feature directory name under `specs/` whose `references:`
+    /// Consumer feature directory name under the spec root whose `references:`
     /// index is resolved.
     #[arg(long)]
     pub feature: String,
