@@ -1,81 +1,76 @@
 ---
-next-task: 19
+next-task: 22
 ---
 
 # 083 — Commit attribution Tasks
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 11. Attribution reads no message, and the checked box decides a multi-spec commit (AC20)
+## 19. A commit's tag, read by the `[review] commit-tag` template (AC24, AC25, AC29)
 
-- [x] Delete `subject_scope_forms`, `scope_token_form` and `CommitClaims::named`; `claims`, `may_claim` and `belongs_to` read directories only, per the plan's "Retiring the message"
-- [x] `CommitClaims::marked` for a commit with two or more claimants, its checked lines counted by a helper beside `unchecked_lines` in `runtime/src/primitives/read_tasks.rs`, and `SpecShare::split` reading it, per the plan's "The checked box"
-- [x] Rewrite each test that fails once no message is read to assert the directory and box rule, in `runtime/src/primitives/commit_attribution.rs`, `compute_review_scope.rs`, `check_unreviewed_code.rs`, `spec_ownership.rs`, `diff_cross_spec.rs` and `runtime/tests/fix_rounds.rs`
-- [x] AC20's fixtures: one commit checking a box of spec 021, changing code and editing the `spec.md` of two `done` specs whose plans list that code, under `x`, `feat(021): x` and `fix(030): x`, gives 021 every path outside those directories and `check-unreviewed-code` reports neither `done` spec; a commit checking a box in each of two specs gives each a path neither plan lists; a code-only commit under `feat(021): x` touching no spec directory gives 021 no path its plan does not list; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
-- [x] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` name no message, and `runtime/tests/mcp.rs` pins it
-- [x] Anchors the change moved in `scripts/mutation/reviews-follow-what-changed.py` and `scripts/mutation/unreviewed-code-084.py`
-- [x] `runtime/CHANGELOG.md` unreleased entry, breaking within 0.x
+The rename moved this directory's first commit to `7b088057e`, so `derive-boundary` now holds only 083's and 084's spec directories. A run under `ductus exec` seeds the session's `write-boundary` with the plan's Affected Files before its first runtime edit, or that edit halts.
 
-- **Done when**: AC20's fixtures pass and fail without their rules, no code under `runtime/src/primitives/commit_attribution.rs` reads a commit's summary, and the descriptions and the CLI report state attribution without a message.
+- [ ] `runtime/src/primitives/commit_tag.rs`: `Template::parse`, refusing the three malformed forms with the setting, the value, the file and the accepted form, the default `{kind}({spec}){message}`, and `Template::tag`, per the plan's "Reading the tag"
+- [ ] `commit-tag` in `RuleReview` and among `runtime/src/schema/config_keys.rs`'s `[review]` keys, validated by `CodeRule::strict` and `Attributor::new` and not by `Attributor::at_tree`, and read leniently for each walked commit by `Attributor`'s memo keyed by configuration blob id, with `code_rule::config_in` shared
+- [ ] AC24's cases and AC25's fixture (a template set after a commit leaves it read by the default; a malformed one halts at the tree a primitive ends at and reads no tag in a walked commit's, a `--since` walk included), each proven to fail without its rule (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
+- [ ] AC29: `docs/configuration.md`'s `## [review]`, `framework/bootstrap/ductus.md` §Project Configuration and `framework/commands/review.md`'s Inputs name `commit-tag`, `runtime/tests/config_unknown_keys.rs` reads it as known, and the registry tests fail when either document omits it; the bootstrap edit's Layout-derived rows of `framework/bootstrap/ductus.md` §Derived values are walked and a scratch-adopter run made per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push
 
-## 12. A `done` spec a commit only swept keeps its directory (AC21)
+- **Done when**: AC24, AC25 and AC29's tests pass and fail without their rules, landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change with every new mutant killed, and the scratch adopter's run is reported in the commit.
 
-- [x] `CommitClaims::done_before`, read from the parent's spec root by `FeatureForm`, and `SpecShare::split`'s rule for a commit no box marks, per the plan's "A commit several directories claim and none marks"
-- [x] AC21's fixtures: an open and a `done` spec's directories edited with code the `done` spec's plan lists gives the code to the open spec and `check-unreviewed-code` reports nothing for the `done` one; both `done` gives it to the spec whose plan lists it; a commit setting a spec `done` beside an open spec gives the first spec the code its plan lists; a claimant whose status the parent holds unreadably takes its share; each proven to fail with its rule removed, with mutants in `scripts/mutation/scope-attribution.py`
-- [x] The descriptions state the rule
-- [x] `runtime/CHANGELOG.md` unreleased entry
+## 20. The tag breaks the tree's ties (AC26, AC27)
 
-- **Done when**: AC21's fixtures pass and fail without their rules, and both descriptions state it.
+- [ ] `CommitClaims::tagged`, set by `Attributor::claims` only for a commit with two or more claimants that checks no box, or with no claimant, a merge's own paths included where a plan may give them; `SpecShare::split`, `gives_to`, `is_unclaimed` and `project_share` read it; `may_claim`, `may_give` and `belongs_to` add the tag's spec the commit's tree holds, per the plan's "A commit several directories claim and none marks" and "A plan, then a tag, gives a path of a commit no directory claims"
+- [ ] Rewrite each test the tag flips to assert it, keeping each test a tree decides as it is: in `runtime/src/primitives/commit_attribution.rs` `a_message_naming_a_spec_claims_nothing`, `a_branch_scoped_spec_claims_by_directory_and_not_by_a_message`, `may_claim_names_every_claimant_without_a_diff`, the `fix(034)` arms of `a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec` and `a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing`; in `compute_review_scope.rs` `a_message_naming_a_spec_gives_it_no_path_its_plan_does_not_list` and the `feat(002)` arm of `a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects`; in `check_unreviewed_code.rs` the `fix(002)` arm of `a_path_an_open_specs_plan_alone_lists_is_not_unclaimed`, the `feat(001)` arm of `a_later_plan_edit_moves_no_path_of_an_earlier_commit` and `a_commit_naming_a_folded_staging_spec_but_not_its_directory_is_the_projects_to_review`; in `spec_ownership.rs` `a_file_a_commit_attributed_to_the_spec_changed_belongs`; and whatever else the whole `cargo test --no-fail-fast` shows the tag moves, each named in the commit
+- [ ] AC26's and AC27's fixtures, each proven to fail without its rule, with mutants in `scripts/mutation/scope-attribution.py` and `scripts/mutation/unreviewed-code-084.py` taking the subject reader's place (`may_claim` naming the tag's spec, a tag read over a checked box, a single directory or a single open plan, a tag read from the working tree's template), new ids only
+- [ ] `runtime/tests/fix_rounds.rs`'s `a_fix_committed_mid_round_naming_the_spec_leaves_its_round_for_the_projects` becomes a fix tagged to the spec staying in its round, with mutant M394 re-anchored
+- [ ] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` state the tag's two ties, and `runtime/tests/mcp.rs` pins it, its list of retired phrases dropped
+- [ ] Each comment under `runtime/` the plan's "The sweep" names, reworded to the tag rule
+- [ ] `runtime/CHANGELOG.md` Unreleased: tasks 11 to 13's entries become one change against 0.67.1, breaking within 0.x, with the key additive
 
-## 13. AC17 to AC19 hold with no message read
+- **Done when**: AC26 and AC27's fixtures pass and fail without their rules, the whole `cargo test --no-fail-fast` passes, every new or re-anchored mutant is killed and `run.py --check` passes on every list, and the descriptions and the CLI report state the tag.
 
-- [x] Fixtures for AC17, AC18 and AC19 that named a spec in a subject are rewritten to commit with a message naming no spec and again with one naming a spec, with the same result
-- [x] AC18's fold brings commits its staging spec claimed by its directory only, and the description says so
-- [x] A fixture in `runtime/tests/fix_rounds.rs`: a fix committed mid-round under a message naming the spec, touching no spec directory and listed by no plan, leaves the round's re-read and is in the project record's scope, the plan's limitation
+## 21. A fold brings the paths a tag gave its staging spec (AC28)
 
-- **Done when**: AC17, AC18 and AC19's fixtures pass under any message and fail with their rules removed.
+- [ ] `FoldTest::brought` reads the share a commit's own tree gives the staging spec through `tagged`, beside `planned`
+- [ ] AC28's fixture, with a project review between the tagged commit and the fold, proven to fail without the rule, with a mutant in `scripts/mutation/scope-attribution.py`
 
-## 14. 083 alone states the rule (AC22)
-
-Blocked on the open question in `spec.md`, a one-spec commit tag as tie-breaker, which `/ductus:clarify` resolves and `/ductus:plan` re-plans: with a tag read again, what 081's AC9 (a subject naming a spec) must become changes, and 079's AC6 points at 083 either way. 081 is `done` since `f7d736ec7`, so agreeing the edit with its session no longer applies. Still ask the operator which way before editing 081, since `/ductus:amend` deletes a criterion only as one a new criterion replaces: replace AC9, AC10 and AC13 with one criterion, which lands unticked, reopens 081 and owes it a review, or correct AC13's text in place, kept ticked, and delete AC9 and AC10 by hand, 081 staying `done` with the changed text judged at its next reopening.
-
-- [ ] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
-- [ ] `/ductus:target 081` then `/ductus:amend`: delete AC9 and AC10, and trim AC13 to a review record's `unread` crediting no path
-- [ ] Rewrite each reference to 081's AC9 and AC10: the doc comment in `runtime/src/primitives/compute_review_scope.rs`, 084's `spec.md` and `plan.md`, and 081's signpost and references
-
-- **Done when**: no criterion outside 083 states whose change a commit is, and `grep -rn "081's AC9\|081's AC10"` over the live artifacts finds only decision records.
-
-## 15. No current text attributes a commit by its message (AC23)
-
-Blocked on the open question in `spec.md`: with a tag read as a tie-breaker, the sweep keeps text that states the tag, so `/ductus:plan` rewrites this task.
-
-- [ ] Sweep by meaning per the plan's "The sweep": `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, `.ductus/docs/agents/developing-ductus.md` §Keeping the runtime current, 079's and 081's Behavior, Edge Cases and plans, 084's plan, and the signposts of 020 and 084
-- [ ] `scripts/stale-literals.sh` and a grep for `subject names`, `kind(scope)` and `naming it` over the AC23 set, each remaining hit a record of what was measured or decided
-
-- **Done when**: no file in AC23's set attributes a commit by its message, and each hit the grep keeps is a Motivation, Cost or Resolved Question.
+- **Done when**: AC28's fixture passes and fails without its rule, and `COMPUTE_REVIEW_SCOPE` says a fold brings a tag's paths.
 
 ## 16. Measure the switch before it ships
 
-Blocked on the rule the open question in `spec.md` settles: it compares that rule's release build with the build of `138343414`, the parent of task 11's commit. The emulation that question records gives the expected figures.
+Compares the tag rule's release build with the build of the parent of task 11's commit, the released rule's, each sha substituted from git when it runs; the emulation in `spec.md`'s Motivation gives the expected figures. Take each figure at a pushed commit (`.ductus/docs/agents/developing-ductus.md` §Measuring a run's cost), so this runs after task 17's push or in a worktree of the pushed parent with the change applied.
 
 - [ ] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
 - [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
 
 - **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
 
-## 17. Disposition out-of-spec finding: the new attribution owes seven `done` specs a review of 30 code paths
+## 17. Disposition out-of-spec finding: the code the tag rule leaves owed, then the push
 
-Fixed by a `/ductus:review` of each spec, its record committed, once tasks 13 to 15 land, so 079's and 020's reviews also judge the criteria and signposts task 14 rewords: the agent's recommendation, adopted by the operator, 2026-12-04. That choice was made for these 30 paths of the tree-only rule. By the emulation the open question in `spec.md` records, the one-spec tie-breaker leaves one, 079's deleted `docs/developing-ductus.md`, so once that rule lands, re-run `check-unreviewed-code` with its release build, and ask the operator again if what it reports is not these seven. The commits of tasks 11 to 13 stay unpushed until it passes: the pre-push hook (`[review] unreviewed-push = "block"`) refuses them while it reports code.
+Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code paths (`check-unreviewed-code`, release build of tasks 11 and 12, 2026-12-03), and the operator chose, 2026-12-04, to fix them by a `/ductus:review` of each spec, its record committed. That choice was made for the tree-only rule. The emulation in `spec.md`'s Motivation gives the tag rule one path, 079's deleted `docs/developing-ductus.md`, and 079 is `in-progress` since `28c909bb4`, so its own review reads it. Ask the operator again for whatever the measurement reports beyond that. The commits of tasks 11 to 13, the clarification and this spec's rename stay unpushed until it passes: the pre-push hook (`[review] unreviewed-push = "block"`) refuses them while it reports code, and is never bypassed. Run it right after tasks 19 to 21 land, since each unpushed runtime commit widens the conflict another session's pushes meet.
 
-- [ ] `specs/013-text-first-artifacts` — 3 code paths owed a review since `3f8cc1045` (`check-unreviewed-code`, release build of tasks 11 and 12 at `01de646f8`)
-- [ ] `specs/020-code-review` — 8 code paths owed a review since `a641a31e5`
-- [ ] `specs/045-decision-state-drift-detection` — 12 code paths owed a review since `d15d9dccf`
-- [ ] `specs/063-oversized-artifacts-warn-with-a-fix` — 2 code paths owed a review since `e6f633341`, given by the all-`done` sweep `5771f98be`
-- [ ] `specs/066-audit-records-and-the-completion-gate` — 2 code paths owed a review since `9d408215a`, given by `5771f98be`
-- [ ] `specs/067-analyze-and-audit-checks` — 2 code paths owed a review since `fc5bbfea0`, given by `5771f98be`
-- [ ] `specs/079-review-and-analysis-work-converges` — 1 deleted path owed a review since `60fc2033f`
+- [ ] `check-unreviewed-code` with the release build of task 21's commit at `HEAD`: each `done` spec it reports owing code, and the project record, disposed of as the operator decides, asked one spec at a time
+- [ ] Rebase onto `origin/main`, the landing checks of `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change on the rebased tree, then the push gated on `git log --oneline origin/main..HEAD` in the same command, and every workflow run on the pushed head read
 
-- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task; the session-start binary reports none of the 30 at the same head, so the change alone owes them, and until they are disposed of the pre-push hook blocks a push of tasks 11 to 13
+- **Done when**: the pre-push hook passes unbypassed, every workflow run on the pushed head is read and green, and each reported spec's disposition is written on this task.
+
+## 14. 083 alone states the rule (AC22)
+
+079 is `in-progress` since `28c909bb4`, worked by another session, so agree the AC6 edit with that session before making it. 081 is `done` since `f7d736ec7`. Ask the operator which way to remove its criteria before editing 081, since `/ductus:amend` deletes a criterion only as one a new criterion replaces. Either replace AC9, AC10 and AC13 with one criterion, which lands unticked, reopens 081 and owes it a review, or correct AC13's text in place, kept ticked, and delete AC9 and AC10 by hand, 081 staying `done` with the changed text judged at its next reopening. The tag makes AC9's subject rule partly true again, as a tie-breaker only, and 083 states it whole either way.
+
+- [ ] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
+- [ ] 081's AC9 and AC10 deleted and AC13 trimmed to a review record's `unread` crediting no path, the way the operator chose, and its AC5 and AC11, which also state attribution, pointing at 083
+- [ ] Rewrite each reference to 081's AC9 and AC10: the doc comment in `runtime/src/primitives/compute_review_scope.rs`, 084's `spec.md` and `plan.md`, and 081's signpost and references
+
+- **Done when**: no criterion outside 083 states whose change a commit is, and `grep -rn "081's AC9\|081's AC10"` over the live artifacts finds only decision records.
+
+## 15. Every current text states the tag rule or points at 083 (AC30)
+
+- [ ] Read whole and sweep by meaning 079's, 081's, 084's and 086's `spec.md` and `plan.md`, 079's agreed with the session working its task 44 and made on the file as it then stands, with the other sites the plan's "The sweep" lists: `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, the signposts of 020, 051 and 066, and 066's data model on `commits-unclaimed`
+- [ ] 019's and 022's signposts link back to 083 for `[review] commit-tag`
+- [ ] `scripts/stale-literals.sh` and a grep for `subject names`, `no message`, `whatever its message`, `kind(scope)` and `naming it` over AC30's set, each remaining hit stating the tag rule, a tie the tree decides, or a record of what was measured or decided
+
+- **Done when**: no file in AC30's set says that no commit message is read or that a subject's named specs review a commit's code beyond the ties a tag breaks, each hit the grep keeps is named in the commit with its reason, and `check-review-gate` finds every declared cross-spec impact discharged.
 
 ## 18. Disposition out-of-spec finding: 081's mutant M62 survives at `origin/main`
 
