@@ -31,10 +31,6 @@ Origin: `/ductus:review` of spec 022 at HEAD `2873aad`, recorded as the SHOULD f
 - **Mixed-case escape via case-insensitive FS (`../FOO/.ENV`)** — fails the case-fold bypass first; redundant defense from containment check.
 - **Non-canonical `repo` argument (rare; e.g., path with `..` mid-string)** — `repo.canonicalize()` resolves it once at function entry; subsequent containment checks operate on the canonical form.
 
-## Done-when
-
-`load_plan_relevant_files` canonicalizes every candidate path and rejects out-of-repo escapes with a structured error envelope. `secret_pattern` matches case-insensitively against the basename. Five scenarios cover the new behavior — relative escape, absolute escape, in-repo happy path, planned-new file (still skips via the canonicalize-fails-continues branch), and case-fold bypass — implemented as four new regression tests plus the existing planned-new test. The `gvrn` crate ships a patch bump (`0.7.3`; `0.7.2` was already claimed by the unrelated `enforce-manifest` contract trim in 027.5).
-
 ## Open Questions
 
 *None — captured during scenario authoring.*
