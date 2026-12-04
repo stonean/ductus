@@ -2,7 +2,7 @@
 next-task: 19
 ---
 
-# 083 — Commits are attributed to specs without a subject convention Tasks
+# 083 — Commit attribution Tasks
 
 Tasks derived from the [plan](plan.md). Complete in order.
 

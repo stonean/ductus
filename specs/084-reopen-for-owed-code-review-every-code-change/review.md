@@ -36,7 +36,7 @@ unread:
   - specs/008-*
   - specs/018-*
   - specs/079-review-and-analysis-work-converges/spec.md
-  - specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md
+  - specs/083-commit-attribution/plan.md
   - specs/084-reopen-for-owed-code-review-every-code-change/analysis.md
   - specs/084-reopen-for-owed-code-review-every-code-change/plan.md
   - specs/084-reopen-for-owed-code-review-every-code-change/spec.md
@@ -426,10 +426,10 @@ Review of 084 over c826dfd4, its last review (base-source last-review), at the d
 - `specs/080-deterministic-runtime-efficiency/plan.md`
 - `specs/081-reviews-and-checks-follow-what-changed/spec.md`
 - `specs/082-rule-assessments-converge-across-runs/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/analysis.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/review.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
+- `specs/083-commit-attribution/analysis.md`
+- `specs/083-commit-attribution/review.md`
+- `specs/083-commit-attribution/spec.md`
+- `specs/083-commit-attribution/tasks.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md`
 - `specs/088-rule-judgments-cost-only-what-changed/plan.md`

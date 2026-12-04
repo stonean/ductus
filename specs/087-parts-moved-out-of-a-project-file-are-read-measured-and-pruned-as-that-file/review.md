@@ -592,9 +592,9 @@ Window `a66c818a` to `14b08c48`, base-source `last-review` (087's last review), 
 - `specs/082-rule-assessments-converge-across-runs/plan.md`
 - `specs/082-rule-assessments-converge-across-runs/spec.md`
 - `specs/082-rule-assessments-converge-across-runs/tasks.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
+- `specs/083-commit-attribution/plan.md`
+- `specs/083-commit-attribution/spec.md`
+- `specs/083-commit-attribution/tasks.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/analysis.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`

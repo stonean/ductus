@@ -415,9 +415,9 @@ Coverage: `examined` counts the four entries read whole, `specs/079-review-and-a
 - `specs/073-decided-rule-departures-are-recorded/plan.md`
 - `specs/073-decided-rule-departures-are-recorded/spec.md`
 - `specs/073-decided-rule-departures-are-recorded/tasks.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
+- `specs/083-commit-attribution/plan.md`
+- `specs/083-commit-attribution/spec.md`
+- `specs/083-commit-attribution/tasks.md`
 
 ## Unexamined governance
 

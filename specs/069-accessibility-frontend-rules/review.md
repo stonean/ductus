@@ -570,11 +570,11 @@ Review of 069's code changed since its last review, from `17ff99fa` (`last-revie
 - `specs/080-deterministic-runtime-efficiency/spec.md`
 - `specs/081-reviews-and-checks-follow-what-changed/plan.md`
 - `specs/081-reviews-and-checks-follow-what-changed/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/analysis.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/review.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
+- `specs/083-commit-attribution/analysis.md`
+- `specs/083-commit-attribution/plan.md`
+- `specs/083-commit-attribution/review.md`
+- `specs/083-commit-attribution/spec.md`
+- `specs/083-commit-attribution/tasks.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`

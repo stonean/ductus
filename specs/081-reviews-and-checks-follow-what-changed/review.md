@@ -364,7 +364,7 @@ Reviewed 081's change since its last review ended at `c906f7e4` (`base-source: l
 
 ## Excluded from scope
 
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
+- `specs/083-commit-attribution/spec.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
 
 ## Unexamined governance

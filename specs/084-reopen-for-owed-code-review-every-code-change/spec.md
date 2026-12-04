@@ -1,7 +1,7 @@
 ---
 status: done
 dependencies: [079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed]
-cross-spec-impact: [018-adopter-owned-pre-commit, 020-code-review, 022-deterministic-runtime, 026-framework-self-audit, 041-task-pruning, 046-scenario-open-question-visibility, 050-constitution, 051-branch-scoped-spec-numbering, 057-analyze-artifact-and-record-relocation, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 083-commits-are-attributed-to-specs-without-a-subject-convention]
+cross-spec-impact: [018-adopter-owned-pre-commit, 020-code-review, 022-deterministic-runtime, 026-framework-self-audit, 041-task-pruning, 046-scenario-open-question-visibility, 050-constitution, 051-branch-scoped-spec-numbering, 057-analyze-artifact-and-record-relocation, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 083-commit-attribution]
 next-criterion: 24
 ---
 
@@ -11,7 +11,7 @@ A `done` spec reopens only when it owes code: an unchecked task or an unticked a
 
 > **Signpost:** [086 — Review records hold only what their scope judged](../086-review-records-hold-only-what-their-scope-judged/spec.md) makes the project record's review refuse an outcome on a file outside its scope and inherit no feature record's decision on code no spec claims, which that feature's next unrestricted review or `/{project}:prune` drops, and keeps in a first review's scope a file the spec's own commits changed although another open plan holds it, which AC23's "only when" allows.
 >
-> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a commit no spec claims by its subject or a directory, to that spec, so `check-unreviewed-code` no longer reports that path as code no spec claims, and its description and report of code no spec claims state every way a commit is claimed.
+> **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a commit no spec claims by its subject or a directory, to that spec, so `check-unreviewed-code` no longer reports that path as code no spec claims, and its description and report of code no spec claims state every way a commit is claimed.
 
 ## Motivation
 

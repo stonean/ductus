@@ -467,9 +467,9 @@ Reviewed 066's window 5fd60a9a..8c53adc7 (base-source last-review; 47 commits ex
 - `specs/079-review-and-analysis-work-converges/spec.md`
 - `specs/081-reviews-and-checks-follow-what-changed/plan.md`
 - `specs/081-reviews-and-checks-follow-what-changed/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
+- `specs/083-commit-attribution/plan.md`
+- `specs/083-commit-attribution/spec.md`
+- `specs/083-commit-attribution/tasks.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`
 

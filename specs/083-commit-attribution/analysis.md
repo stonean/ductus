@@ -1,5 +1,5 @@
 ---
-spec: 083-commits-are-attributed-to-specs-without-a-subject-convention
+spec: 083-commit-attribution
 last-run: 2026-12-02T02:57:06Z
 analyzed-against: 211abc19feae3b5c87c529bffa6d58206c475d5d
 hard-fail: 0
@@ -26,7 +26,7 @@ rule-digest:
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
   "plan.md": e3b0c44298fc1c14
-  "plan.md#083 — Commits are attributed to specs without a subject convention Plan": 337eedf1d8cc11d9
+  "plan.md#083 — Commit attribution Plan": 337eedf1d8cc11d9
   "plan.md#A plan gives a path of a commit no spec claims": 536164dc46e27443
   "plan.md#Affected Files": 8e1724439d5a16a9
   "plan.md#Counting in the window walk": 4154dc8452283c6f
@@ -39,7 +39,7 @@ section-digest:
   "plan.md#Trade-offs": 074cbde67c529775
   "plan.md#Where the shape is documented": cd195519c96386ca
   "spec.md": 48c13160b5ea253e
-  "spec.md#083 — Commits are attributed to specs without a subject convention": 07b3a006024eb95a
+  "spec.md#083 — Commit attribution": 07b3a006024eb95a
   "spec.md#Acceptance Criteria": 260601fd819b3ff3
   "spec.md#Applicable Rules": 2fadc9a870f17d68
   "spec.md#Behavior": c2c79cff0d0dab18
@@ -61,7 +61,7 @@ dispositions:
   undispositioned: 0
 ---
 
-# Analysis — 083-commits-are-attributed-to-specs-without-a-subject-convention
+# Analysis — 083-commit-attribution
 
 ## Summary
 
@@ -93,6 +93,6 @@ dispositions:
 
 ## Fixed in this run
 
-- grounding — Edge Cases, 'A squash merge on the host': asserts that a host squash makes one commit of the branch's changes carrying code and tick, stated as fact about an external system with no citation, command or assumption marker. — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md` — **fixed** (decided by the rule)
-- grounding — Trade-offs, second Limitation: asserts that `git add -- <path>` stages the file whole, stated as fact about git behavior with no command or source cited. — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md` — **fixed** (decided by the rule)
-- decision-reasons — Resolved Questions, 'When is a commit's plan claim read?': the option 'reading each path any entry change named' is rejected because it made 15 commits owe a project review (a review run owed), with no stated result the option would have delivered or the chosen one gives up. — `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md` — **fixed** (decided by the rule)
+- grounding — Edge Cases, 'A squash merge on the host': asserts that a host squash makes one commit of the branch's changes carrying code and tick, stated as fact about an external system with no citation, command or assumption marker. — `specs/083-commit-attribution/spec.md` — **fixed** (decided by the rule)
+- grounding — Trade-offs, second Limitation: asserts that `git add -- <path>` stages the file whole, stated as fact about git behavior with no command or source cited. — `specs/083-commit-attribution/plan.md` — **fixed** (decided by the rule)
+- decision-reasons — Resolved Questions, 'When is a commit's plan claim read?': the option 'reading each path any entry change named' is rejected because it made 15 commits owe a project review (a review run owed), with no stated result the option would have delivered or the chosen one gives up. — `specs/083-commit-attribution/spec.md` — **fixed** (decided by the rule)

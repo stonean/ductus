@@ -22,7 +22,7 @@ Adds `/ductus:review`, a verb-named slash command that audits implementation cod
 >
 > **Signpost:** [086 — Review records hold only what their scope judged](../086-review-records-hold-only-what-their-scope-judged/spec.md) changed what a review records and carries: `write-review` refuses a finding or observation on a file outside the run's scope, steps 8 and 9 pass each entry `process-decisions` and `process-waivers` drop for not belonging to the spec with the expired ones, and a first review's scope holds the files the spec's attributed commits changed.
 >
-> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC17 gives each path of a code-only commit that names no spec and touches no spec directory to the one spec below `done` whose plan lists it, so that path is in that spec's review scope rather than the project record's.
+> **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md)'s AC17 gives each path of a code-only commit that names no spec and touches no spec directory to the one spec below `done` whose plan lists it, so that path is in that spec's review scope rather than the project record's.
 
 ## Summary
 

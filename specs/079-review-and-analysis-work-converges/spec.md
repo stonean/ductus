@@ -76,7 +76,7 @@ Each earlier attempt at this cost added machinery: `058-findings-route-at-discov
 >
 > **Signpost:** [086 — Review records hold only what their scope judged](../086-review-records-hold-only-what-their-scope-judged/spec.md) drops, on an unrestricted review of a spec's record, a stored entry that did not fire on a file the run's scope does not hold when the file does not belong to the spec, and puts in a first review's scope the files the spec's attributed commits changed; AC24 and AC6 carry its notes, and `/{project}:prune` drops the same entries between reviews.
 >
-> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a commit no spec claims by its subject or a directory, to that spec, so AC6's project record reads only the rest of such a commit, and its AC18 has a fold below `done` bring its upstream each path a staging spec's plan gave so.
+> **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a commit no spec claims by its subject or a directory, to that spec, so AC6's project record reads only the rest of such a commit, and its AC18 has a fold below `done` bring its upstream each path a staging spec's plan gave so.
 
 ## Edge Cases
 

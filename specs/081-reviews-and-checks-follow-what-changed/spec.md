@@ -36,7 +36,7 @@ Specs reached `done` slowly because reviews and checks were owed for changes out
 
 > **Signpost:** [066 — Audit Records and the Completion Gate](../066-audit-records-and-the-completion-gate/spec.md)'s scenario `criteria-are-verified-in-review` owes a review while `spec.md` holds an unticked criterion, or a ticked one whose current text the last review did not judge met, whatever the window holds, so a window of artifacts alone can owe one; AC1 and AC8 say so.
 >
-> **Signpost:** [083 — Commits are attributed to specs without a subject convention](../083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a code-only commit touching no spec directory whose subject names no spec, to that spec, so AC10 and AC13 leave only the other paths out of an open spec's scope.
+> **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md)'s AC17 gives each path the plan of exactly one spec below `done` lists, of a code-only commit touching no spec directory whose subject names no spec, to that spec, so AC10 and AC13 leave only the other paths out of an open spec's scope.
 
 ## Edge Cases
 

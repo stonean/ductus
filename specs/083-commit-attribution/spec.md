@@ -5,7 +5,7 @@ cross-spec-impact: [019-config-decisions, 020-code-review, 022-deterministic-run
 next-criterion: 31
 ---
 
-# 083 — Commits are attributed to specs without a subject convention
+# 083 — Commit attribution
 
 `/{project}:implement` commits a task's code together with that task's tick in `tasks.md`, so the commit touches the spec's directory and is attributed to the spec by its directory (`Attributor::claims`). Of a commit several specs' directories claim, a spec whose task it marks done takes its code. A commit no spec directory claims gives each path the plan of exactly one spec below `done` lists to that spec. Where the tree leaves a commit open, the tag its subject carries, read by the template `[review] commit-tag`, breaks the tie; no commit needs a tag to be attributed. `compute-review-scope` reports how many of a window's commits left a path to no spec, so code that nothing attributed is visible rather than silent.
 

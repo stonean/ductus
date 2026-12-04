@@ -1,6 +1,6 @@
-# 083 — Commits are attributed to specs without a subject convention Plan
+# 083 — Commit attribution Plan
 
-Implements [083 — Commits are attributed to specs without a subject convention](spec.md).
+Implements [083 — Commit attribution](spec.md).
 
 ## Overview
 
