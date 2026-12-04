@@ -28,8 +28,10 @@ interrupted by an exception, Ctrl-C or SIGTERM. A run killed outright
 runtime/src and runtime/tests with the same directories of the newest
 ductus-mutation-* copy under $TMPDIR and restore the differing file from it
 before trusting the tree. A mutation is KILLED when
-a test fails, SURVIVED when every test passes, and an ERROR when cargo fails
-another way (a compile error, say), which is never counted as killed.
+a test fails, SURVIVED when its filter ran at least one test and every one
+passed, and an ERROR when cargo fails another way (a compile error, say) or
+the filter ran no test, which proves nothing about the mutant; an ERROR is
+never counted as killed or survived.
 runtime/src and runtime/tests (a few mutants write there) are copied before
 the first mutation and compared with the copies after the last.
 
@@ -47,6 +49,7 @@ fails").
 import ast
 import filecmp
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -58,6 +61,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "runtime"
 TREES = ("src", "tests")
+TEST_RESULT = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed;", re.MULTILINE)
 
 
 def load(list_path):
@@ -107,18 +111,29 @@ def run_one(mutation):
     finally:
         target.write_text(original, encoding="utf-8")
     elapsed = time.monotonic() - started
-    out = result.stdout + result.stderr
+    verdict, detail = verdict_of(result.stdout + result.stderr, result.returncode)
+    return verdict, detail, elapsed
+
+
+def verdict_of(out, returncode):
+    """A mutant's verdict and its detail, from its `cargo test` run's output and
+    exit status. A filter that ran no test, every one it matched ignored
+    included, proves nothing about the mutant, so it is an ERROR and never
+    SURVIVED (QUAL-CLAIM-001)."""
     failed = [
         line.split()[1].split("::")[-1]
         for line in out.splitlines()
         if line.startswith("test ") and line.endswith("FAILED")
     ]
     if failed:
-        return "KILLED", f"{len(failed)} {';'.join(failed)}", elapsed
-    if result.returncode == 0:
-        return "SURVIVED", "", elapsed
-    reason = "compile error" if "could not compile" in out or "error[" in out else f"cargo exit {result.returncode}"
-    return "ERROR", reason, elapsed
+        return "KILLED", f"{len(failed)} {';'.join(failed)}"
+    if returncode == 0:
+        ran = sum(int(passed) + int(failing) for passed, failing in TEST_RESULT.findall(out))
+        if ran == 0:
+            return "ERROR", "the filter ran no test"
+        return "SURVIVED", ""
+    reason = "compile error" if "could not compile" in out or "error[" in out else f"cargo exit {returncode}"
+    return "ERROR", reason
 
 
 def same_tree(a, b):

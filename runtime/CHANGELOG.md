@@ -55,6 +55,17 @@ carries as a minor bump.
   and the configuration a primitive ends at names each unknown key in
   `[host]`, `[pinned]` and `[review]` on stderr.
 
+### Fixed
+
+- **`apply-manifest` substitutes each placeholder once (spec 022).** It
+  replaced keys in order over the running text, so a value naming a later
+  key's placeholder was substituted again: a project description naming
+  `{project}` had it replaced, against the non-recursive contract of 022's
+  scenario `apply-manifest-substitution-contract`. The text is now read once,
+  left to right, and a substituted value is never read again, so a file's
+  count is of the placeholders its source holds. This restores the documented
+  behavior, so by `BE-COMPAT-001` it changes no contract.
+
 ## [0.67.1] — 2026-12-03
 
 A patch release with nothing breaking, in two entries, both from an adopting

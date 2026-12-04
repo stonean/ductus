@@ -407,6 +407,14 @@ jobs:
       - name: (af) The retired bootstrap path stays the stub
         run: bash scripts/tests/test-transitional-bootstrap-parity.sh
 
+      # (ag) The mutation harness's verdict: a filter that ran no test is an
+      # ERROR, never SURVIVED, so an expected survivor whose filter stopped
+      # matching fails the run rather than reading as the survivor it was
+      # (QUAL-CLAIM-001). The test imports scripts/mutation/run.py and runs
+      # no cargo; step (u) checks the lists' anchors.
+      - name: (ag) The mutation harness never reads a run of no test as a survivor
+        run: python3 -I scripts/tests/test-mutation-run.py
+
       # (j) The shell surface is the framework's own machinery — the audit
       # families that form the release gate, the generators, the lints, the
       # installer and the hooks. The Rust half has been gated at

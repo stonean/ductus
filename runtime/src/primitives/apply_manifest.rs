@@ -888,22 +888,37 @@ fn effective_substitutions(
 /// Apply `{key}` → value replacements to `text`. Returns the substituted
 /// string and the total count of replacements applied across all keys.
 ///
-/// Substitution is non-recursive: a value that itself contains a `{key}`
-/// token is not re-substituted. Keys are processed in `BTreeMap` order
-/// (lexicographic) for deterministic output across runs. (Moved in from
-/// the retired `substitute-templates` primitive, whose tree-copy `run`
-/// this manifest walk subsumed — scenario coverage-residue-cleanup.)
+/// Substitution is non-recursive: `text` is read once, left to right, and
+/// each `{key}` token the map holds is replaced by its value, which is never
+/// read again, so a value that itself contains a `{key}` token stays as it is
+/// whatever order the keys sort in (022's scenario
+/// `apply-manifest-substitution-contract`). A key holds no brace
+/// ([`validate_substitution_key`]), so a token is the text between a `{` and
+/// the next `}`. (Moved in from the retired `substitute-templates` primitive,
+/// whose tree-copy `run` this manifest walk subsumed — scenario
+/// coverage-residue-cleanup.)
 fn apply_substitutions(text: &str, substitutions: &BTreeMap<String, String>) -> (String, u32) {
-    let mut out = text.to_string();
+    let mut out = String::with_capacity(text.len());
     let mut total: u32 = 0;
-    for (key, value) in substitutions {
-        let placeholder = format!("{{{key}}}");
-        let count = u32::try_from(out.matches(&placeholder).count()).unwrap_or(u32::MAX);
-        if count > 0 {
-            out = out.replace(&placeholder, value);
-            total = total.saturating_add(count);
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        let token = after.find('}').and_then(|close| {
+            substitutions
+                .get(&after[..close])
+                .map(|value| (close, value))
+        });
+        if let Some((close, value)) = token {
+            out.push_str(value);
+            total = total.saturating_add(1);
+            rest = &after[close + 1..];
+        } else {
+            out.push('{');
+            rest = after;
         }
     }
+    out.push_str(rest);
     (out, total)
 }
 
@@ -957,15 +972,28 @@ mod tests {
         assert_eq!(count, 1);
     }
 
+    /// A value naming a placeholder is not substituted again (022's scenario
+    /// `apply-manifest-substitution-contract`): `/ductus` passes the project's
+    /// description under a key that sorts before `project`, so a description
+    /// naming `{project}` would otherwise have it replaced.
     #[test]
-    fn apply_substitutions_is_non_recursive() {
-        let map = subs(&[("a", "{b}"), ("b", "BEE")]);
-        let (out, _) = apply_substitutions("{a}", &map);
-        // `a` resolves to `{b}` first; `b` is then processed against the
-        // updated string, so the chained value DOES get substituted. Pin
-        // the observed behavior so future refactors don't quietly change
-        // it.
-        assert_eq!(out, "BEE");
+    fn a_value_naming_a_placeholder_is_not_substituted_again() {
+        let map = subs(&[
+            ("One-line project description.", "Tools for {project}"),
+            ("project", "acme"),
+        ]);
+        let (out, count) =
+            apply_substitutions("{One-line project description.} in {project}", &map);
+        assert_eq!(out, "Tools for {project} in acme");
+        assert_eq!(count, 2);
+    }
+
+    #[test]
+    fn a_brace_that_opens_no_known_token_is_kept() {
+        let map = subs(&[("project", "acme")]);
+        let (out, count) = apply_substitutions("{{project}} {unclosed and {project}", &map);
+        assert_eq!(out, "{acme} {unclosed and acme");
+        assert_eq!(count, 2);
     }
 
     /// A destination another writer lands after the walk probed it absent is
