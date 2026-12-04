@@ -80,7 +80,7 @@ Four edits, net-negative together, since it held 49,936 of 50,000 bytes by `wc -
 
 - §runtime-boundary's host integration and eligibility criterion 3: the binary is the source of a primitive's rules, and the server is required, so a command stops without it (AC21; owner, 2026-11-06).
 - §spec-lifecycle's third back-edge and its shared test: a `done` spec reopens by the owed-work state rule, and a correction reopens nothing (AC15).
-- §brownfield-inbox's Finding dispositions: "each gating write is confirmed first", and "Scope decides the destination" narrowed to `/{project}:implement` (AC2, AC17); 067's AC6 later added an analysis's operator-confirmed design edit to what reaches the operator (2026-11-21).
+- §brownfield-inbox's Finding dispositions: "each gating write is confirmed first", and "Scope decides the destination" narrowed to `/{project}:implement` (AC31, AC32); 067's AC6 later added an analysis's operator-confirmed design edit to what reaches the operator (2026-11-21).
 - The audit-record field list gains the three fields, and §drift-prevention's table gains a row for a primitive's behavior (AC9, AC14).
 
 The bytes come from the sentences these replace, the two-paths text, and sentences stating one primitive's behavior, which move to its compiled description. §cross-spec-impact also followed AC15: a signpost on a `done` spec reopens nothing, and `check-review-gate`'s guidance says so; under spec 084 it leaves the spec `done` because it owes no code.

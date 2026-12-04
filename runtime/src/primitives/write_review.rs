@@ -1352,7 +1352,7 @@ fn count_dispositions(observations: &[ReviewObservation]) -> Dispositions {
 
 /// The observations showing the spec's own code breaks its contract that the
 /// run did not fix: what such a run leaves behind, which the measurement reads
-/// as a gating finding (spec 079, AC2).
+/// as a gating finding (spec 079, AC31).
 fn contract_breaks(observations: &[ReviewObservation]) -> usize {
     observations
         .iter()
@@ -6937,7 +6937,7 @@ mod tests {
 
     /// The rule's stored waiver, then the same observation judged a broken contract.
     /// Carrying that waiver is refused, since nobody decided it, and only a person's
-    /// waiver with the rule's in `expired-decisions` closes it (spec 079, AC2).
+    /// waiver with the rule's in `expired-decisions` closes it (spec 079, AC31).
     #[test]
     fn a_rules_stored_waiver_does_not_dispose_of_a_broken_contract() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");

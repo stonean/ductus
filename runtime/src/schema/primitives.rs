@@ -369,7 +369,7 @@ pub struct Disposition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     /// The disposition rule decided this, no person: a mechanical fix, or a
-    /// waiver of what the rule does not fix (spec 079, AC2 and AC17). Allowed
+    /// waiver of what the rule does not fix (spec 079, AC31 and AC32). Allowed
     /// only with `fixed` or `waived`, and a waiver records `decided-by: rule`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_rule: bool,
@@ -7820,7 +7820,7 @@ pub struct Reopening {
     /// recorded; a decline with no reason stores nothing, so it counts as none, and a
     /// decision another spec's record already held counts in that record alone.
     pub decisions_by_person: usize,
-    /// That count per run, oldest first within each record (spec 079, AC17).
+    /// That count per run, oldest first within each record (spec 079, AC32).
     pub run_decisions: Vec<RunDecisions>,
 }
 

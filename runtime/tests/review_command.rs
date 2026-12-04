@@ -97,7 +97,7 @@ fn step_prose(command: &str, step: &str) -> String {
         .to_string()
 }
 
-/// Spec 079, AC17: in each command's fix-and-route step, each sentence that
+/// Spec 079, AC32: in each command's fix-and-route step, each sentence that
 /// reaches `gate-confirm` is about a gating finding's deferral: review's a
 /// broken contract, or on a `done` spec a MUST or SHOULD violation (spec 084).
 /// The step is prose the host walks, so its text is what there is to hold. It

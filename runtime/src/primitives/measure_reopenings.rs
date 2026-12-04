@@ -396,7 +396,7 @@ impl StoredDecisions {
     /// What a person recorded at the run stamped `last_run`, the one count a record can
     /// support: a decision the rule made is not a person's, a round `[review]
     /// re-reads-off` waives is the config file's, and a person's decline with no reason
-    /// leaves no entry at all (spec 079, AC17).
+    /// leaves no entry at all (spec 079, AC32).
     fn by_person_at(&self, last_run: &str) -> (usize, Vec<(String, String)>) {
         let at_this_run = |at: &Option<String>| at.as_deref().map(str::trim) == Some(last_run);
         let decisions: Vec<(String, String)> = self
@@ -1570,7 +1570,7 @@ mod tests {
 
     /// A key another spec's record holds, decided again with another
     /// outcome, is a new decision: the carrying run counts it as its own
-    /// (spec 079, AC17 and the Resolved Question on what counts).
+    /// (spec 079, AC32 and the Resolved Question on what counts).
     #[test]
     fn a_carried_key_decided_again_with_another_outcome_counts_as_new() {
         let fixture = Fixture::new();

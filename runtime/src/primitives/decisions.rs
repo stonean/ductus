@@ -33,7 +33,7 @@ use crate::schema::primitives::{
 pub(crate) const DECISIONS_KEY: &str = "decisions";
 
 /// The `decided-by` of a disposition the rule decided rather than a person
-/// (spec 079, AC17), so the measurement can tell how many reached one. Reserved:
+/// (spec 079, AC32), so the measurement can tell how many reached one. Reserved:
 /// a caller cannot name it as an author.
 pub(crate) const RULE_DECIDER: &str = "rule";
 
@@ -1905,7 +1905,7 @@ mod tests {
         );
     }
 
-    // -- spec 079, AC2 and AC17 ----------------------------------------------
+    // -- spec 079, AC31 and AC32 ---------------------------------------------
 
     fn by_rule(key: &str, reason: &str) -> DecisionRef {
         DecisionRef {
