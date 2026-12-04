@@ -12,7 +12,10 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 Until this task lands, a review or analysis applies AC31 and AC32 over the shipped commands' older rule, by the operator's decision of 2026-12-04, as 063's review of that day did: a real bug goes to the operator, and the rule waives only an observation showing no bug.
 
-- [ ] Settle first what a real bug gets under `ductus exec`, which has no operator: today a gating finding there is recorded undispositioned and blocks
+The exec case is settled: under `ductus exec`, a real bug a review cannot fix mechanically is recorded undispositioned and holds `done` until a person decides it in an interactive run, as a broken contract does (the agent's recommendation, adopted by the operator, 2026-12-04). Rejected: a new extension point asking the host per bug (breaking under `BE-COMPAT-001`, and the runtime cannot tell a person's answer from the host's), halting the walk (loses the run's other findings), and today's behavior (nothing forces an interactive run). An exec analysis itemizes no finding, so its real bugs reach a person only interactively. 079's plan §Dispositions ("Under `ductus exec` nothing changes") changes with this task.
+
+- [x] Settle first what a real bug gets under `ductus exec`, which has no operator: today a gating finding there is recorded undispositioned and blocks
+- [ ] `performReview`'s observation and `write-review`'s carry an optional `real-bug` flag; `write-review` lists an unfixed, unwaived, unreleased real bug's path in `open-findings` as it does a broken contract's, so `check-review-gate` holds `done` on it; the gate's and `check-artifacts`' wording names it beside a broken contract; additive, no protocol message added, with tests that fail when the hold is removed
 - [ ] `write-review`'s `open-findings` and `check-review-gate` (066's code) release `done` for a real bug the operator recorded as an external work item, a gating finding's included, with tests that fail when the release is removed
 - [ ] `runtime/tests/review_command.rs`'s gate-confirm test admits a real bug's deferral (AC32)
 - [ ] The constitution's §brownfield-inbox Finding dispositions: "creates work only for a gating finding" and "only one to another spec's work releases one"; 48,999 of its 49,000 bytes at `04d72746`
