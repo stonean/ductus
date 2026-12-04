@@ -6552,9 +6552,9 @@ mod tests {
         assert!(reopened("src/code.rs").review_owed);
     }
 
-    /// A code commit naming no spec, touching no spec directory and listed by no
+    /// A code commit carrying no tag, touching no spec directory and listed by no
     /// open spec's plan leaves an open spec's scope and owes it no review: it is
-    /// reviewed under the project record (spec 084, AC6, in place of 081's AC10).
+    /// reviewed under the project record (spec 084, AC6; spec 083, AC27).
     /// The window still counts it.
     #[test]
     fn a_code_commit_naming_no_spec_leaves_an_open_specs_scope() {

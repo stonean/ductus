@@ -1,5 +1,5 @@
 ---
-next-task: 24
+next-task: 26
 ---
 
 # 083 — Commit attribution Tasks
@@ -60,9 +60,9 @@ Compares the tag rule's release build with the build of the parent of task 11's 
 
 079 is `in-progress` since `28c909bb4`, worked by another session, so agree the AC6 edit with that session before making it. 081 is `done` since `f7d736ec7`. Ask the operator which way to remove its criteria before editing 081, since `/ductus:amend` deletes a criterion only as one a new criterion replaces. Either replace AC9, AC10 and AC13 with one criterion, which lands unticked, reopens 081 and owes it a review, or correct AC13's text in place, kept ticked, and delete AC9 and AC10 by hand, 081 staying `done` with the changed text judged at its next reopening. The tag makes AC9's subject rule partly true again, as a tie-breaker only, and 083 states it whole either way.
 
-- [ ] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
-- [ ] 081's AC9 and AC10 deleted and AC13 trimmed to a review record's `unread` crediting no path, the way the operator chose, and its AC5 and AC11, which also state attribution, pointing at 083
-- [ ] Rewrite each reference to 081's AC9 and AC10: the doc comment in `runtime/src/primitives/compute_review_scope.rs`, 084's `spec.md` and `plan.md`, and 081's signpost and references
+- [x] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
+- [x] 081's AC9 and AC10 deleted and AC13 trimmed to a review record's `unread` crediting no path, the way the operator chose, and its AC5 and AC11, which also state attribution, pointing at 083
+- [x] Rewrite each reference to 081's AC9 and AC10: the doc comment in `runtime/src/primitives/compute_review_scope.rs`, 084's `spec.md` and `plan.md`, and 081's signpost and references
 
 - **Done when**: no criterion outside 083 states whose change a commit is, and `grep -rn "081's AC9\|081's AC10"` over the live artifacts finds only decision records.
 
@@ -94,3 +94,17 @@ The session working 079 agreed, 2026-12-04, that this sweep's 079 passages (AC6,
 - [x] `a_tag_gives_its_spec_a_path_no_plan_lists` named by a killed mutant's tests, and `the_review_commands_inputs_name_every_review_key` proven to fail with `framework/commands/review.md`'s `commit-tag` bullet dropped, the proof recorded in the commit, since `run.py` restores only `runtime/src` and `runtime/tests`: the two `#[test]` functions tasks 19 to 21's commit added that no `KILLED` line names (`.ductus/docs/agents/developing-ductus.md` §Proving a test fails, 2026-12-04)
 
 - **Done when**: both merge arms and the two tests pass and fail without their rules, every new mutant is killed, and the change is landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change before task 17's push
+
+## 24. Weigh 022's review observations on 083's attribution code
+
+- [ ] `runtime/src/primitives/commit_attribution.rs` — `Attributor::new` reads and parses the working tree's configuration on each construction (`commit_tag::working_tree`), and `compute-review-scope` builds two, so each call reads it twice: measured, then fixed or waived with the measurement (022's review, 2026-12-04, unmeasured)
+- [ ] `runtime/src/primitives/commit_attribution.rs` — `read_tag` and `template_in` return `None` both where the spec reads no tag (a summary that is no UTF-8 text, a walked commit's malformed template) and where the template does not match, so a caller cannot tell the two apart (`QUAL-CLAIM-001`, low confidence, 022's review, 2026-12-04): fixed, or waived with the reason
+
+- **Done when**: each observation is fixed, or waived with its reason written on the task
+
+## 25. Correct the two doc slips 022's review found in 083's text
+
+- [ ] `framework/commands/review.md` — the Inputs bullet `[review] commit-tag` names only `compute-review-scope` and `check-unreviewed-code`, says a malformed template "halts the scope" and omits a value that is not a string, where `docs/configuration.md` and `framework/bootstrap/ductus.md`'s comment (as 022's review corrected it) say it halts each check that attributes commits at the configuration it ends at (022's review, 2026-12-04)
+- [ ] `runtime/src/primitives/spec_ownership.rs` — `of_specs`'s `# Errors` names `InvalidPath`, `Io` and `Git`, but its `Attributor::new` also returns `Toml` and `InvalidCommitTag` from `commit_tag::working_tree` (022's review, 2026-12-04)
+
+- **Done when**: both are corrected, the runtime one landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change with task 24's fixes

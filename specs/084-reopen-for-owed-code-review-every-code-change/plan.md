@@ -289,5 +289,5 @@ Each spec in `cross-spec-impact:` gains a back-link to this spec in its `spec.md
 - **067:** `review-state-drift` read through the shared helper, and task consistency blocking a repeated number, not an order.
 - **078:** its four loop primitives and its round directory take the project subject.
 - **079:** AC5, AC15, AC25 and the retirement.
-- **081:** AC10 and AC13.
+- **081:** AC13 and AC14, under which a review record's `unread` credits no path no spec claims; spec 083 states whose change a commit is.
 - **083:** the unclaimed-commit count staying while unclaimed code leaves open specs' scopes.
