@@ -1,5 +1,5 @@
 ---
-next-task: 23
+next-task: 24
 ---
 
 # 083 — Commit attribution Tasks
@@ -40,7 +40,7 @@ Tasks 19, 20 and 21 land as one commit carrying all three tasks' ticks: task 19'
 
 ## 17. Disposition out-of-spec finding: the code the tag rule leaves owed, then the push
 
-Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code paths (`check-unreviewed-code`, release build of tasks 11 and 12, 2026-12-03), and the operator chose, 2026-12-04, to fix them by a `/ductus:review` of each spec, its record committed. That choice was made for the tree-only rule. The emulation in `spec.md`'s Motivation gives the tag rule one path, 079's deleted `docs/developing-ductus.md`, and 079 is `in-progress` since `28c909bb4`, so its own review reads it. Ask the operator again for whatever the measurement reports beyond that. The commits of tasks 11 to 13, the clarification and this spec's rename stay unpushed until it passes: the pre-push hook (`[review] unreviewed-push = "block"`) refuses them while it reports code, and is never bypassed. Run it right after tasks 19 to 21 land, since each unpushed runtime commit widens the conflict another session's pushes meet.
+Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code paths (`check-unreviewed-code`, release build of tasks 11 and 12, 2026-12-03), and the operator chose, 2026-12-04, to fix them by a `/ductus:review` of each spec, its record committed. That choice was made for the tree-only rule. The emulation in `spec.md`'s Motivation gives the tag rule one path, 079's deleted `docs/developing-ductus.md`, and 079 is `in-progress` since `28c909bb4`, so its own review reads it. Ask the operator again for whatever the measurement reports beyond that. The commits of tasks 11 to 13, the clarification and this spec's rename stay unpushed until it passes: the pre-push hook (`[review] unreviewed-push = "block"`) refuses them while it reports code, and is never bypassed. Run it right after tasks 19 to 21 land, since each unpushed runtime commit widens the conflict another session's pushes meet. Task 23 lands before the push. The rebase meets `origin/main` past `b9e25a96`, `b0affa60` and `dc43271a`: `runtime/CHANGELOG.md`'s Unreleased intro was edited on both sides, and `dc43271a` changed `scripts/mutation/run.py`, which now runs each filter once on the unmutated tree first, and `.ductus/docs/agents/developing-ductus.md`, so re-read §Landing a runtime change and re-run `run.py --check` on every list after it.
 
 - [ ] `check-unreviewed-code` with the release build of task 21's commit at `HEAD`: each `done` spec it reports owing code, and the project record, disposed of as the operator decides, asked one spec at a time
 - [ ] Rebase onto `origin/main`, the landing checks of `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change on the rebased tree, then the push gated on `git log --oneline origin/main..HEAD` in the same command, and every workflow run on the pushed head read
@@ -87,3 +87,10 @@ The session working 079 agreed, 2026-12-04, that this sweep's 079 passages (AC6,
 - [ ] `runtime/src/primitives/derive_boundary.rs` — the boundary starts at `first_commit_for_prefix` of the directory's current name, so after 083's rename in `84cc33749` it holds only `specs/063-oversized-artifacts-warn-with-a-fix/**`, `specs/083-commit-attribution/**` and `specs/084-reopen-for-owed-code-review-every-code-change/**`, none of the `runtime/`, `docs/` or `framework/` zones tasks 11 to 13 changed under the old slug, where `check-stuck` and `compute-review-scope` find a spec through history by its number (found by `/ductus:implement`'s setup, 2026-12-04)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 23. A merge's tag, and the two new tests no mutant names (AC24, AC27, AC29)
+
+- [ ] `runtime/src/primitives/commit_attribution.rs`: a merge touching no spec directory whose own path no plan alone gives reads its tag, and one touching a spec directory reads none, each a fixture with a taggable subject, and a mutant in `scripts/mutation/scope-attribution.py` reading no tag on the merge branch of `Attributor::claims` (spec Edge Cases, *A squash merge on the host*; task 20's first subtask). Every merge fixture of `3aa2ebfde` carries an untaggable subject or no path, so that branch's tag is unproven (083's advisor read, 2026-12-04)
+- [ ] `a_tag_gives_its_spec_a_path_no_plan_lists` named by a killed mutant's tests, and `the_review_commands_inputs_name_every_review_key` proven to fail with `framework/commands/review.md`'s `commit-tag` bullet dropped, the proof recorded in the commit, since `run.py` restores only `runtime/src` and `runtime/tests`: the two `#[test]` functions `3aa2ebfde` added that no `KILLED` line names (`.ductus/docs/agents/developing-ductus.md` §Proving a test fails, 2026-12-04)
+
+- **Done when**: both merge arms and the two tests pass and fail without their rules, every new mutant is killed, and the change is landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change before task 17's push
