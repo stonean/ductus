@@ -13,7 +13,7 @@ The rename moved this directory's first commit to the rename's own, `sweep(083):
 - [ ] `runtime/src/primitives/commit_tag.rs`: `Template::parse`, refusing the three malformed forms with the setting, the value, the file and the accepted form, the default `{kind}({spec}){message}`, and `Template::tag`, per the plan's "Reading the tag"
 - [ ] `commit-tag` in `RuleReview` and among `runtime/src/schema/config_keys.rs`'s `[review]` keys, validated by `CodeRule::strict` and `Attributor::new` and not by `Attributor::at_tree`, and read leniently for each walked commit by `Attributor`'s memo keyed by configuration blob id, with `code_rule::config_in` shared
 - [ ] AC24's cases and AC25's fixture (a template set after a commit leaves it read by the default; a malformed one halts at the tree a primitive ends at and reads no tag in a walked commit's, a `--since` walk included), each proven to fail without its rule (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
-- [ ] AC29: `docs/configuration.md`'s `## [review]`, `framework/bootstrap/ductus.md` §Project Configuration and `framework/commands/review.md`'s Inputs name `commit-tag`, `runtime/tests/config_unknown_keys.rs` reads it as known, and the registry tests fail when either document omits it; the bootstrap edit's Layout-derived rows of `framework/bootstrap/ductus.md` §Derived values are walked and a scratch-adopter run made per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push
+- [ ] AC29: `docs/configuration.md`'s `## [review]`, `framework/bootstrap/ductus.md` §Project Configuration and `framework/commands/review.md`'s Inputs name `commit-tag`, `runtime/tests/config_unknown_keys.rs` reads it as known, the registry tests fail when either document omits it, and a new test in `runtime/src/schema/config_keys.rs` fails when `framework/commands/review.md`'s Inputs omits a `[review]` key the registry holds (the agent's recommendation, adopted by the operator, 2026-12-04); the bootstrap edit's Layout-derived rows of `framework/bootstrap/ductus.md` §Derived values are walked and a scratch-adopter run made per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push
 
 - **Done when**: AC24, AC25 and AC29's tests pass and fail without their rules, landed per `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change with every new mutant killed, and the scratch adopter's run is reported in the commit.
 
@@ -36,15 +36,6 @@ The rename moved this directory's first commit to the rename's own, `sweep(083):
 
 - **Done when**: AC28's fixture passes and fails without its rule, and `COMPUTE_REVIEW_SCOPE` says a fold brings a tag's paths.
 
-## 16. Measure the switch before it ships
-
-Compares the tag rule's release build with the build of the parent of task 11's commit, the released rule's, each sha substituted from git when it runs; the emulation in `spec.md`'s Motivation gives the expected figures. Take each figure at a pushed commit (`.ductus/docs/agents/developing-ductus.md` §Measuring a run's cost), so this runs after task 17's push or in a worktree of the pushed parent with the change applied.
-
-- [ ] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
-- [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
-
-- **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
-
 ## 17. Disposition out-of-spec finding: the code the tag rule leaves owed, then the push
 
 Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code paths (`check-unreviewed-code`, release build of tasks 11 and 12, 2026-12-03), and the operator chose, 2026-12-04, to fix them by a `/ductus:review` of each spec, its record committed. That choice was made for the tree-only rule. The emulation in `spec.md`'s Motivation gives the tag rule one path, 079's deleted `docs/developing-ductus.md`, and 079 is `in-progress` since `28c909bb4`, so its own review reads it. Ask the operator again for whatever the measurement reports beyond that. The commits of tasks 11 to 13, the clarification and this spec's rename stay unpushed until it passes: the pre-push hook (`[review] unreviewed-push = "block"`) refuses them while it reports code, and is never bypassed. Run it right after tasks 19 to 21 land, since each unpushed runtime commit widens the conflict another session's pushes meet.
@@ -53,6 +44,15 @@ Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code path
 - [ ] Rebase onto `origin/main`, the landing checks of `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change on the rebased tree, then the push gated on `git log --oneline origin/main..HEAD` in the same command, and every workflow run on the pushed head read
 
 - **Done when**: the pre-push hook passes unbypassed, every workflow run on the pushed head is read and green, and each reported spec's disposition is written on this task.
+
+## 16. Measure the switch before it ships
+
+Compares the tag rule's release build with the build of the parent of task 11's commit, the released rule's, each sha substituted from git when it runs; the emulation in `spec.md`'s Motivation gives the expected figures. Take each figure at a pushed commit (`.ductus/docs/agents/developing-ductus.md` §Measuring a run's cost), so this runs after task 17's push.
+
+- [ ] Release builds of the change and of its parent run `compute-review-scope` for each spec below `done` and `check-unreviewed-code` at the change's commit; the commit landing this states, per spec, the paths that moved into or out of its scope and the paths newly owed to the project record
+- [ ] `check-unreviewed-code --since` over the 150 first-parent commits to the change's parent, one run of each release build in a scratch clone, timed; the figures go in the commit and the plan's Cost
+
+- **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
 
 ## 14. 083 alone states the rule (AC22)
 
@@ -65,6 +65,8 @@ Tasks 11 to 13's tree-only rule owed seven `done` specs a review of 30 code path
 - **Done when**: no criterion outside 083 states whose change a commit is, and `grep -rn "081's AC9\|081's AC10"` over the live artifacts finds only decision records.
 
 ## 15. Every current text states the tag rule or points at 083 (AC30)
+
+The session working 079 agreed, 2026-12-04, that this sweep's 079 passages (AC6, its two signposts, Edge Cases *Unusual commits* and *A fold*) are not its task 44's, so this sweep may go first; it messages before starting its tasks 44 or 45. Cite 079's AC31 and AC32, never its deleted AC2 and AC17. The rename's title edit already changed the signposts of 020, 051, 066, 079, 081, 084 and 086 by more than a token, so their analyses read them as changed, as this sweep's edits to them will.
 
 - [ ] Read whole and sweep by meaning 079's, 081's, 084's and 086's `spec.md` and `plan.md`, 079's agreed with the session working its task 44 and made on the file as it then stands, with the other sites the plan's "The sweep" lists: `framework/reference/implement.md` step 8, `framework/reference/review.md` §Window and coverage, the signposts of 020, 051 and 066, and 066's data model on `commits-unclaimed`
 - [ ] 019's and 022's signposts link back to 083 for `[review] commit-tag`

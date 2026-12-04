@@ -48,7 +48,7 @@ A fold from below `done` brings the upstream spec, beside the commits its stagin
 
 ### The setting's documentation
 
-`[review] commit-tag` gets a bullet in `docs/configuration.md`'s `## [review]`, a commented example with its prose comment in `framework/bootstrap/ductus.md` §Project Configuration, as `unreviewed-push` and `exempt-paths` have, and a row in `framework/commands/review.md`'s Inputs (AC29). The registry tests `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` in `runtime/src/schema/config_keys.rs` fail when either document omits a key the registry holds. 019 owns `docs/configuration.md` and 022 the registry, so each gets a signpost linking back to 083, the link `check-review-gate`'s cross-spec-impact check reads.
+`[review] commit-tag` gets a bullet in `docs/configuration.md`'s `## [review]`, a commented example with its prose comment in `framework/bootstrap/ductus.md` §Project Configuration, as `unreviewed-push` and `exempt-paths` have, and a row in `framework/commands/review.md`'s Inputs (AC29). The registry tests `the_configuration_doc_documents_the_registry` and `the_installer_documents_the_registry` in `runtime/src/schema/config_keys.rs` fail when either document omits a key the registry holds, and a third, added beside them, fails when `framework/commands/review.md`'s Inputs omits one of its `[review]` keys, all three of which Inputs names today (the agent's recommendation, adopted by the operator, 2026-12-04). 019 owns `docs/configuration.md` and 022 the registry, so each gets a signpost linking back to 083, the link `check-review-gate`'s cross-spec-impact check reads.
 
 ### One home for the rule
 
