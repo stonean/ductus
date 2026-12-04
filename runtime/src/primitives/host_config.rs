@@ -25,16 +25,17 @@
 //! rest of Claude Code's protected set — the directories and files it never
 //! auto-approves a write under or to, beyond the agent config directories
 //! ([`PROTECTED_DIRS`], [`PROTECTED_FILES`]). No `/ductus` row is written under
-//! any of them, so a destination there is refused outright. The six writers
+//! any of them, so a destination there is refused outright. The seven writers
 //! that reach a destination a caller supplies now go through the check:
 //! `apply-manifest`, `enforce-manifest` and `merge-managed-block` (already,
 //! for the config directories), `append-task` and `create-scenario` (their
-//! feature path), and `merge-permissions` through [`check_no_protected`], the
-//! protected set alone, since it writes `settings.local.json` under a config
-//! directory legitimately. `.githooks` is deliberately not in the set: it is
-//! ductus's own hook directory, not one the host protects, so an agent writes
-//! it with its own tools without a prompt and a ductus write there bypasses
-//! none (022's plan, Agent reach, the task-20 residual).
+//! feature path), and `merge-permissions` and `merge-status-hook` through
+//! [`check_no_protected`], the protected set alone, since each writes a
+//! settings file under a config directory legitimately. `.githooks` is
+//! deliberately not in the set: it is ductus's own hook directory, not one
+//! the host protects, so an agent writes it with its own tools without a
+//! prompt and a ductus write there bypasses none (022's plan, Agent reach, the
+//! task-20 residual).
 //!
 //! The project, for this check, is the outermost git work tree that holds
 //! the working directory, or the working directory itself when no work tree

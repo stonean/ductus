@@ -223,7 +223,8 @@ fn skip_outward_links(
 }
 
 /// The families that read the spec's and its siblings' text: link-adjacent
-/// drift, both path-existence families, and the integrity families.
+/// drift, both path-existence families, line-number citations, and the
+/// integrity families.
 fn check_text_families(
     findings: &mut Vec<ArtifactFinding>,
     skipped: &mut Vec<SkippedTarget>,
@@ -1178,7 +1179,7 @@ fn check_review_drift(
     }
 }
 
-/// (d3) A `done` spec holding an unchecked box: `done` says the work is complete, and the
+/// (d5) A `done` spec holding an unchecked box: `done` says the work is complete, and the
 /// gate holds it short of that, so one here got past the gate or arrived after it. No
 /// grandfather rule, as a record's absence says nothing about this (spec 079).
 fn check_unchecked_boxes(

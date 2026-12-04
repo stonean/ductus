@@ -1727,8 +1727,8 @@ fn main() -> ExitCode {
         Command::GateConfirm(args) => {
             // The CLI binding is the subprocess-interpreter surface: emit the
             // gate-confirm envelope on stdout, then read one gate-response
-            // line from stdin. The MCP surface routes prompts via the host
-            // instead and is wired up in task 6.
+            // line from stdin. The MCP surface returns the prompt payload to
+            // the host instead (`mcp::server`'s `gate_confirm`).
             let request_id = primitives::gate_confirm::fresh_request_id();
             let stdin = io::stdin();
             let mut reader = stdin.lock();

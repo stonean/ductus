@@ -1,32 +1,19 @@
 ---
 spec: 081-reviews-and-checks-follow-what-changed
-last-run: 2026-12-04T01:31:42Z
-reviewed-against: 35a0d8e4557f4cd88bdda3eb41a3c2ed56b3ce83
-diff-base: f5a58d0a597e890cc32fc16211c79c6d6050b8fa
+last-run: 2026-12-04T03:05:21Z
+reviewed-against: 728534f6b5f6fe56a1fc10c978db5c2ef57e9d28
+diff-base: c906f7e4123e1e6efe82609c2d87041e42cd473c
 must-violations: 0
 should-violations: 0
-low-confidence: 0
-examined: 26
-scope: 39
-unread:
-  - framework/bootstrap/ductus.md
-  - runtime/CHANGELOG.md
-  - runtime/src/main.rs
-  - runtime/src/primitives/apply_manifest.rs
-  - runtime/src/primitives/check_artifacts.rs
-  - runtime/src/primitives/compute_review_scope.rs
-  - runtime/src/primitives/discover_rule_files.rs
-  - runtime/src/primitives/host_config.rs
-  - runtime/src/primitives/mod.rs
-  - runtime/src/schema/descriptions.rs
-  - runtime/src/schema/primitives.rs
-  - scripts/mutation/destination-checks.py
-  - scripts/mutation/scope-attribution.py
-excluded: 696
+low-confidence: 2
+examined: 21
+scope: 21
+unread: []
+excluded: 2
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 1
-re-reads: 1
+fix-rounds: 2
+re-reads: 2
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
@@ -68,9 +55,9 @@ criteria-verdicts:
     digest: d1db7d54e96ffb3bd2bd1335ee845309905a2e3259f1d22a3ae5cfa9883fe127
 blocking: false
 dispositions:
-  fixed: 16
+  fixed: 10
   deferred: 0
-  waived: 16
+  waived: 26
   undispositioned: 0
 decisions:
   - key: "other — on a run with an empty `diff-base` (a spec never `in-progress`), `write-review` refuses every non-empty `unread` as outside the scope, though `compute-review-scope` returns the plan entries as that scope (`scope: [src/a.rs]`, fixture repo3): the message tells the host to list only entries compute returned, and the entry is one. `resolve_scope` returns `BTreeSet::new()` for the empty base before any scope is derived, while its own doc says that scope still holds a first review's plan entries. AC12 refuses \"an entry the run's scope does not hold\"; this one is held. — `runtime/src/primitives/write_review.rs:828-831`"
@@ -148,11 +135,6 @@ decisions:
     reason: no project writes such a path; the effect would be one extra annotation line in a CI log
     decided-at: 2026-12-04T01:29:22Z
     decided-by: rule
-  - key: other — a path trees leave out differently is counted under the first class or entry met, newest commit first, which can be an entry the ending configuration no longer holds — `runtime/src/primitives/code_rule.rs`
-    outcome: waived
-    reason: the rule spec 081's Edge Cases, both descriptions and the `LeftOut` doc state; the counts still sum to the paths exempted
-    decided-at: 2026-12-04T01:29:22Z
-    decided-by: rule
   - key: other — `leave_out`, `divide` and `records_hand_on` pass positional tuples, `Divided` among them, where a named struct would read plainer — `runtime/src/primitives/compute_review_scope.rs`
     outcome: waived
     reason: the module's existing style; a struct adds no behavior
@@ -188,17 +170,97 @@ decisions:
     reason: each statement is required by a criterion (AC4, AC11, AC15) and the description is canonical; pipeline machinery, waived per AGENTS.md
     decided-at: 2026-12-04T01:29:22Z
     decided-by: rule
+  - key: bug — body-path-existence reads a transition marker inside the cited path's own name (`scripts/remove-old.sh`) as a non-assertion and skips the line, so a stale citation of such a path is never flagged — `runtime/src/primitives/check_artifacts.rs`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: matching markers over the whole line, code spans included, is 067's and 045's recorded behavior, so the fix is a change to it and not mechanical; the line is recorded as a `not-a-live-claim` skip, never hidden"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: convention — `write_atomic_bytes` and `write_new_atomic` repeat the stage-a-tempfile sequence, differing only in how they persist — `runtime/src/primitives/mod.rs`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: extracting a helper is a refactor of 022's write path adding no behavior"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — `apply_substitutions`' doc, its test's name and 022's apply-manifest scenario say substitution is non-recursive, while the code applies keys in order to the running text, so a value naming a later key's placeholder is substituted again, as the test pins — `runtime/src/primitives/apply_manifest.rs`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: which side is right is 022's contract decision, not a mechanical edit; the trigger, a project description naming `{project}`, is improbable, and 081 changed neither"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — `report_unwritable`, `report_refused` and `report_refused_sizes` repeat `io::warn`'s drop-on-failure stderr write — `runtime/src/main.rs`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: a refactor of 067's and 087's reporters adding no behavior"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — `apply-manifest`'s `run` counts actions through a match whose catch-all no action reaches, so a seventh action would go uncounted — `runtime/src/primitives/apply_manifest.rs`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: the arm is what lets a match on `&str` compile, and `process_entry` returns only the six constants; an enum is a refactor of 022's apply-manifest adding no behavior"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: convention — `AGENTS.md`'s sentence on 083's ownership of commit attribution reads (adopted by the operator, 2026-12-03), where §recommendations words an adopted recommendation as the agent's recommendation, adopted by the operator, DATE — `AGENTS.md`
+    outcome: waived
+    reason: the full wording takes AGENTS.md 17 bytes past `scripts/lint-governing-size.sh`'s 39,000-byte ceiling, so the fix needs a cut elsewhere, a judgment and not mechanical; 083's Resolved Question records the full attribution, and 083's session owns the sentence
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: perf — the installer procedure, 169,725 bytes that every `/ductus` run loads, carries decision history git keeps (an incident account, run IDs, a placeholder history) — `framework/bootstrap/ductus.md`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: trimming the installer's claims is a judgment for the bootstrap specs, not mechanical, and the window did not grow it"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: convention — M175 and M176 inject a hand copy of `judge_names` older than its protected-file checks, so each mutant removes more than its name says — `scripts/mutation/destination-checks.py`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: the intended test still kills both, run in a clone this run, so the list proves what it names; refreshing 022's mutant text changes no verdict"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — 41 of `destination-checks.py`'s 159 mutations repeat a runtime helper as a string literal, 48% of the file — `scripts/mutation/destination-checks.py`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: `run.py` reads literals only, by design; a shared helper table is a change to the mutation-list format adding no behavior"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: convention — `**` in an exempt or plan entry matches one or more path segments, never none, so `src/**/*.rs` does not name `src/a.rs` — `runtime/src/primitives/compute_review_scope.rs`
+    outcome: waived
+    reason: "`docs/configuration.md` states `**` matches across segments, the direction keeps a path reviewed, never skipped, and the matcher is 079's plan matcher, which 081's Resolved Question adopted for AC16"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — the blob-to-frontmatter read and the `spec.md` status read each repeat in `compute_review_scope.rs` — `runtime/src/primitives/compute_review_scope.rs`
+    outcome: waived
+    reason: "an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: a refactor across 066's, 079's and 084's helpers adding no behavior"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: perf — `compute` runs two working-tree diffs that each scan untracked files — `runtime/src/primitives/compute_review_scope.rs`
+    outcome: waived
+    reason: "no measured cost: the part measured nothing, and the scan is over the operator's own work tree once per call"
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — 081's spec states the ending-configuration counting rule in Edge Cases alone, not in AC15, AC16 or a Resolved Question — `specs/081-reviews-and-checks-follow-what-changed/spec.md`
+    outcome: waived
+    reason: Edge Cases is where the spec states the rule, with the decision attributed there; AC15 and AC16 hold as written, and a criterion for it would add a requirement nobody asked for
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — the 0.42.0 Removed entry gives the tool count as 71 → 69, where the tags' `runtime-tools.txt` lists 54 → 53, `check-step-references` having joined unlisted — `runtime/CHANGELOG.md`
+    outcome: waived
+    reason: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entry is history and changes no behavior
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — the 0.46.0 Added entry says only the first half of the write-analysis record and its gate left a trace before it, though 0.44.0 shipped both — `runtime/CHANGELOG.md`
+    outcome: waived
+    reason: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entry is history and changes no behavior
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
+  - key: other — the 0.60.0 Changed entry says the release ships 310 rules, the count at `79cd59a3`, where `ductus-v0.60.0` ships 308 after the same release's Removed entry — `runtime/CHANGELOG.md`
+    outcome: waived
+    reason: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entry is history and changes no behavior
+    decided-at: 2026-12-04T03:05:21Z
+    decided-by: rule
 ---
 
 # Review — 081-reviews-and-checks-follow-what-changed
 
 ## Summary
 
-Reviewed 081's change since its last review ended at `f5a58d0a` (`base-source: last-review`), read at `35a0d8e4` with this run's fixes uncommitted: AC15's installer-written paths and AC16's `[[review.exempt-paths]]` (`a56c7fa9`, `176aa024`, `924e3f14`, `64055cac`, `35a0d8e4`), and the six entries the last record left unread. Read depth was the agent's recommendation, adopted by the operator, 2026-12-03: four passes parts, each running all five passes over all five loaded rule files read whole (232,248 bytes), read every in-scope file up to 95 KB, and `runtime/src/primitives/check_unreviewed_code.rs`, whole, and the 13 larger entries at 081's own hunks with their enclosing items, so those 13 are in `unread`: `framework/bootstrap/ductus.md`, `runtime/CHANGELOG.md`, `runtime/src/main.rs`, `runtime/src/primitives/apply_manifest.rs`, `runtime/src/primitives/check_artifacts.rs`, `runtime/src/primitives/compute_review_scope.rs`, `runtime/src/primitives/discover_rule_files.rs`, `runtime/src/primitives/host_config.rs`, `runtime/src/primitives/mod.rs`, `runtime/src/schema/descriptions.rs`, `runtime/src/schema/primitives.rs`, `scripts/mutation/destination-checks.py` and `scripts/mutation/scope-attribution.py`; `examined` counts the other 26 of the 39 entries, the 40 `compute-review-scope` returned less this record, which the run writes and does not count. The two `deleted` paths, `docs/developing-ductus.md` and `runtime/tests/golden/derive-generators/refs-wrong-root-rejected.md`, were deleted by 087's and 030's commits, and no pass could read them. One SHOULD finding, `CFG-ENV-012` at `CodeRule::strict` (a misspelt `[pinned]` key or exempt-entry field silently ignored), was fixed in the run: both strict builds now name each unknown key in `[host]`, `[pinned]` and `[review]` on stderr. Four broken contracts were fixed in the run: the module doc's working-tree inputs (AC15), a path counted under two entries across trees (Edge Cases), and a first review's held files and a fold's brought paths judged by the ending configuration rather than by their commits' trees (AC15); each fix's test was shown to fail under its mutant, and the whole `cargo test` passed (4,307 tests). All 16 criteria were judged met on the fixed tree, AC15 after its fix, each driven on fixtures with the release binary built from it. The reuse pass read `specs/system.md`; no `specs/errors.md` exists.
+Reviewed 081's change since its last review ended at `c906f7e4` (`base-source: last-review`), read at `728534f6` with this run's fixes uncommitted: `728534f6`'s `LeftOut::prefer` (the owner's decision on a path commits' trees leave out differently), `AGENTS.md` as 083's `7bf94773` and `ee10ad83` left it, 081's `analysis.md` from `bc7b3197`, and the 13 entries the last record left unread. Read depth was the agent's recommendation, adopted by the operator, 2026-12-03: all 21 entries whole, divided among 13 passes parts (`runtime/CHANGELOG.md` over three, `runtime/src/schema/primitives.rs` over two), each running all five passes over all five loaded rule files read to their last line (232,248 bytes), so `examined` is 21 of 21 and `unread` is empty; two criteria parts judged every criterion. Within those whole reads, what went unchecked: of `runtime/src/schema/descriptions.rs`'s 60 descriptions, three (`COMPUTE_REVIEW_SCOPE`, `CHECK_UNREVIEWED_CODE`, `DISCOVER_RULE_FILES`) were checked against code; the changelog's released entries were checked against tags only where a count could be, and none before 0.28.0; the parts reading `compute_review_scope.rs`, `main.rs` and `apply_manifest.rs` were refused a fixture shell and judged by reading; one changelog part did not read the review reference's pass sections; of the two mutation lists' 459 mutants, M175 and M176 were run and every anchor checked. `728534f6`'s own mutants, M63 to M66, were run in a clone and each killed. No MUST or SHOULD finding; two low-confidence SHOULDs in `check_artifacts.rs`, on 067's and 045's code. Ten observations were chores fixed in the run, all documentation: the result field docs, `docs/configuration.md` and `COMPUTE_REVIEW_SCOPE`, which `728534f6`'s sweep or an earlier change left stale, and doc drift in other specs' code; 16 were waived by the rule and ten matched stored decisions; none is a broken contract. The whole `cargo test` passed on the fixed tree, 4,310 tests with 2 ignored; its first run failed one, `no_primitive_description_states_a_bounded_lists_emptiness_by_the_list`, on this run's own wording of a lists-file doc, which the second fix round restated by the count. All 16 criteria were judged met, AC9 to AC16 by both criteria parts, driven on fixtures with the release binary built from `728534f6` and by their unit tests. The reuse pass read `specs/system.md`; no `specs/errors.md` exists. Out of scope and recorded nowhere: 084's `data-model.md` rows for `installed-path-count` and `exempt-paths`, and 022's `plan.md` count of the writers the destination check covers, carry claims this run fixed in the code; `scripts/audit/run-all.sh`'s header names Family 3's gap and not Family 19's; `scripts/mutation/run.py` reads a filter that matches no test as survived; `runtime/src/host.rs` keeps two config-directory literals, a stored decision; and 079's Resolved Question on attribution still sends a multi-spec commit's unplanned path to the spec named first.
 
-1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+2 fix round(s): 2 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-46 of 470 commits in the window left a path to no spec.
+0 of 4 commits in the window left a path to no spec.
 
 16 of 16 acceptance criteria judged met.
 
@@ -212,7 +274,23 @@ Reviewed 081's change since its last review ended at `f5a58d0a` (`base-source: l
 
 ## Low-confidence findings
 
-*None.*
+### LOW-CONFIDENCE: QUAL-CLAIM-001 — A spec with scenarios and no tasks.md reads clean with no scenario-consistency skip
+
+- **File**: `runtime/src/primitives/check_artifacts.rs:825-827`
+- **Site**: check_scenario_consistency
+- **Rule**: A result that reports a clean, empty, or in-sync state SHOULD distinguish *examined the subject and found nothing* from *could not examine the subject*.
+- **Finding**: When tasks.md is absent the function returns before examining any scenario and records nothing, so at draft or clarified status the result is clean with an empty skipped list over scenarios the family never examined; its other branch, an unreadable history, records a no-readable-state skip per scenario. 067's scenario scenario-consistency-reads-tasks-history says the family does not run without tasks.md, so the silence is documented, hence low confidence.
+- **Auto-fixable**: no
+- **Suggested fix**: Record a scenario-consistency no-readable-state skip per scenario when tasks.md is absent, and change 067's scenario text in the same edit.
+
+### LOW-CONFIDENCE: QUAL-TEST-001 — The test's prose carries no tell and its fixture changes no section, so it passes whatever the family does with a changed section
+
+- **File**: `runtime/src/primitives/check_artifacts.rs:5038-5049`
+- **Site**: a_changed_section_behind_a_working_link_is_not_flagged
+- **Rule**: A test SHOULD fail when the behavior it names is removed or broken. A test that passes whether or not the code under test behaves as named SHOULD NOT be added or counted as coverage.
+- **Finding**: The sentence 'See the note in [tasks](tasks.md) about the retry budget.' holds none of the six tells and seed_for_drift changes no cited section, so the family's tell-free path and a section-checking one give the same empty result. The test records a non-goal, an absence no implementation can remove, hence low confidence.
+- **Auto-fixable**: no
+- **Suggested fix**: Give the prose a tell the cited file's state would contradict were the section read, so the test separates the non-goal from a section check.
 
 ## Waived findings
 
@@ -224,57 +302,61 @@ Reviewed 081's change since its last review ended at `f5a58d0a` (`base-source: l
 
 ## Acceptance criteria
 
-- AC1 — met: `runtime/src/primitives/compute_review_scope.rs` owes_a_review/criteria_owing; driven on fixtures: scenario-only and data-model-only reopenings report review-owed false, an unticked or unjudged ticked criterion, open-findings or no dispositions owes one; test `a_reopening_that_changed_code_owes_a_review_and_a_contract_edit_does_not` [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC2 — met: driven `check-review-gate`: a scenario-only reopening (and one with a stale reviewed-digest) blocks only on not-analyzed, never a review check, while a `src/c.rs` change blocks on review-owed; test `a_contract_change_since_the_review_holds_done_only_on_the_analysis` in `runtime/src/primitives/check_review_gate.rs` [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC3 — met: `ductus check-review-freshness` is an unrecognized subcommand; `scripts/audit/run-all.sh` registers Family 18 then 20 with no 19; `mcp__ductus__check-review-freshness` is in `RETIRED_ALLOW` of `runtime/src/primitives/merge_permissions.rs`, held equal to `framework/bootstrap/configure/claude.md` step 4 by `the_retired_set_is_configure_claudes_step_4` (merge-permissions itself not driven: the sandbox denied writing a settings fixture) [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC4 — met: `framework/constitution.md` §grounding rule 'Pick a change's checks by its blast radius' states review reads code, analyze the artifacts, and no build/test/lint/CI for a confined change; `framework/reference/review.md` says a changed contract owes an analysis and the digest decides no staleness [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC5 — met: `specs/079-review-and-analysis-work-converges/spec.md` holds the 081 Signpost, the Resolved Questions on scenario edits and on attribution naming spec 081, and AC6's named-commit and several-claimants clauses citing (081) [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC6 — met: `.github/workflows/framework-checks.yml` and `generators.yml` key `runtime/target` on `hashFiles` of the runtime sources, touch sources back on a cache hit and echo that a miss compiles; `runtime.yml` filters list `specs/066-audit-records-and-the-completion-gate/data-model.md` (read by `runtime/src/primitives/write_analysis.rs`) and no other spec path; the sources hold one `include_str!` (`runtime/src/primitives/shipped_rule_ids.txt`, under the hashed tree), no `include_bytes!`, no `runtime/build.rs`; `AGENTS.md` local-checks rule asks no build for artifacts [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC7 — met: the behavior lives in the runtime (`runtime/src/primitives/compute_review_scope.rs`, its compiled description), `framework/constitution.md`, `framework/reference/review.md` and `framework/bootstrap/ductus.md`; the only repo-only surfaces are CI cache keys and the `AGENTS.md` local-checks rule, which are this repository's CI, not pipeline behavior; the release itself is the owner's step [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC8 — met: driven on fixtures: `.ductus/`, `AGENTS.md`, `CLAUDE.md`, `specs/inbox.md`, committed or uncommitted, and a deleted scenario owe no review; `docs/guide.md`, `sub/AGENTS.md`, `README.md` do; same under `[paths] specs-root = "reqs"` (`specs/x.md` is code) and in a project in repository subdirectory `proj`; tests `a_configured_spec_root_is_the_artifact_root`, `a_subdirectory_project_reads_its_artifacts_from_the_project_root` [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC9 — met: driven: `feat(001): ...` touching `src/a.rs` and `specs/002-y/plan.md` puts `src/a.rs` in 001's scope and only `specs/002-y/plan.md` in 002's (002 excludes `src/a.rs`); `feat(001, 002)` gives both specs the code; tests `a_subject_naming_none_leaves_each_claimants_directory_to_it`, `a_named_commits_code_goes_to_every_named_spec_whatever_the_plans_list` [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC10 — met: driven: an unnamed `feat: implement` touching no spec directory leaves `src/u.rs` in `excluded` of both specs and owes no review; with 002's plan listing `src/p.rs`, only 002 holds it; a commit touching 002's directory is attributed by 079's rule (002 holds `src/u.rs`, 001 excludes it); test `a_code_commit_naming_no_spec_leaves_an_open_specs_scope` [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC11 — met: `COMPUTE_REVIEW_SCOPE` in `runtime/src/schema/descriptions.rs` (printed by `compute-review-scope --help`) states the three-way claim, the attribution rule and the artifact set; `framework/reference/review.md` §Window and coverage states both [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC12 — met: driven `write-review` on a fixture: `--unread-json []` writes `unread: []`, `["src/a.rs"]` records it, an entry outside the scope is refused ('src/zzz.rs is not in the run's scope'), no flag writes no `unread`; `framework/commands/review.md` step 11 passes it; `framework/constitution.md` record table, `specs/020-code-review/data-model.md` and `specs/066-audit-records-and-the-completion-gate/data-model.md` list it [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC13 — met: driven: an unnamed commit touching no spec directory leaves `src/x.rs` out of 001's scope into `excluded` and owes no review with another spec's record stating unread `[]`, naming it, nothing, or a skipped pass, and with none; one of 001's own later commits brings it back (`a_later_change_of_the_specs_own_brings_an_unclaimed_path_back`); a DELETED such path leaves scope and owes no review but is listed in `deleted`, not `excluded`, which AC13 does not distinguish (existing behavior, see observations) [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC14 — met: `another_specs_record_neither_keeps_nor_credits_an_unclaimed_path` in `runtime/src/primitives/compute_review_scope.rs` exists, loops the four record shapes the criterion lists and asserts excluded, out of scope and no review owed; the same four shapes driven on the release binary give scope [] and src/x.rs excluded [re-judged 2026-12-03 on the rebuilt binary over the uncommitted fixes: same result]
-- AC15 — met: all clauses met on the fixed tree: `runtime/src/primitives/installed_paths.rs` set, `runtime/src/primitives/code_rule.rs` per-tree rule, `check_unreviewed_code.rs` module doc now names all four working-tree inputs; parity test `installed_paths::tests::the_set_is_the_manifests_update_destinations` fails again in my patched clone with a set entry removed and with an added manifest row
-- AC16 — met: all clauses met on the fixed tree: `runtime/src/primitives/code_rule.rs` `exempt_entries`/`CodeRule::classify`, `runtime/src/main.rs` `unreviewed_code_lines`; nine malformed shapes still halt with entry, field and file, an earlier commit's exempts nothing, a path two trees exempt under different entries is now counted once (fixture fh: one count of 1; test `a_path_two_trees_exempt_under_different_entries_is_counted_once`)
+- AC1 — met: compute_review_scope.rs compute's owed rule over is_project_artifact and the criteria check; tests a_reopening_that_changed_code_owes_a_review_and_a_contract_edit_does_not and an_artifact_only_window_owes_a_review_while_a_criterion_is_unjudged pass; driven: scenario, data model, AGENTS.md, CLAUDE.md and .ductus edits owe no review, src/code.rs and an unticked or unjudged criterion owe one before done
+- AC2 — met: check_review_gate.rs: driven, a contract-only window blocks at not-analyzed with no review check, and adding src/code.rs blocks at review-owed naming it; no review-is-stale check remains in runtime/src
+- AC3 — met: check-review-freshness is no subcommand and absent from --help; scripts/audit/run-all.sh goes from Family 18 to 20; RETIRED_ALLOW in merge_permissions.rs holds its entry, and merge-permissions --revoke and --canonical each removed it when driven
+- AC4 — met: framework/constitution.md's grounding rule 'Pick a change's checks by its blast radius' states review for code and analyze for the artifacts; framework/reference/review.md says a contract edit owes an analysis and stales no review
+- AC5 — met: specs/079-review-and-analysis-work-converges/spec.md holds the signpost to 081, the Resolved Questions on scenario edits and on attribution citing 081, and AC6's clauses for a named and a multi-spec commit
+- AC6 — met: runtime.yml's paths hold no artifact path but the data model a test reads; framework-checks.yml and generators.yml key runtime-cache on Cargo.lock, Cargo.toml, rust-toolchain.toml and runtime/src/** and echo the miss line; artifact-only pushes ee10ad83 and bc7b3197 rebuilt in 0-4 s from cache and runtime.yml did not run
+- AC7 — met: 081's behavior lives in the runtime (compute_review_scope.rs, code_rule.rs, installed_paths.rs, check_unreviewed_code.rs, check_review_gate.rs), the constitution, the review reference, the installer and the Unreleased entry; the cache key is this repository's own CI
+- AC8 — met: is_project_artifact with the configured root; tests a_configured_spec_root_is_the_artifact_root and a_subdirectory_project_reads_its_artifacts_from_the_project_root pass; driven with specs-root reqs and with a project in a subdirectory
+- AC9 — met: compute_review_scope.rs named-commit attribution; tests a_named_commits_code_goes_to_every_spec_it_names and a_spec_claiming_a_named_commit_only_by_its_directory_reviews_only_that_directory pass; driven: a feat(001) or fix(002) commit's code goes to the named spec, and the spec claiming it by directory reads that directory only
+- AC10 — met: split_changes and commit_attribution.rs; tests a_code_commit_naming_no_spec_leaves_an_open_specs_scope and a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects pass; driven: an unnamed commit's unplanned path leaves both specs' scope into excluded (commits-unclaimed 1) and its planned path goes to that plan's spec
+- AC11 — met: COMPUTE_REVIEW_SCOPE states the three claims, the plan rule, the project record, the artifact set and the AC15 and AC16 classes with the prefer rule; framework/reference/review.md §Window and coverage states the attribution rule and the artifact set
+- AC12 — met: write_review.rs render_unread and refuse_unread_outside_the_scope; tests unread_is_written_whenever_the_run_states_it and an_unread_entry_outside_the_scope_is_refused pass; framework/commands/review.md step 11 passes unread, and the constitution's record table and 020's and 066's data models list it
+- AC13 — met: test another_specs_record_neither_keeps_nor_credits_an_unclaimed_path passes; driven: a path in no plan, named by no subject and touching no spec directory, leaves every open spec's scope into excluded and owes them no review
+- AC14 — met: another_specs_record_neither_keeps_nor_credits_an_unclaimed_path loops over the four records the criterion lists (unread naming the path, unread empty, skipped passes, no unread), asserting excluded and not in scope, and passes
+- AC15 — met: installed_paths.rs is_installer_written over SHARED, CLAUDE_STYLE, PI and AGENT_LAYOUTS with pinned_match; tests the_set_is_the_manifests_update_destinations, a_pinned_hook_stays_code and a_deleted_installer_path_owes_no_review pass; driven on both primitives: unpinned installer paths left out and counted, others and pinned ones code, each commit judged by its own tree; check_unreviewed_code.rs's module doc names its four working-tree inputs
+- AC16 — met: code_rule.rs exempt_entries, classify and LeftOut with MIN_REASON_LEN 16; tests each_malformed_entry_halts_naming_the_entry_the_field_and_the_file, a_pin_or_an_entry_added_after_a_commit_reaches_none_of_its_paths, prefer_moves_a_path_to_the_ending_rules_class_or_entry and both call sites' a_path_trees_leave_out_differently tests pass; driven on both primitives, a path two trees exempt differently counted once under the ending configuration's entry
 
 ## Observations
 
-- bug — `check-unreviewed-code`'s module doc named two working-tree inputs, leaving out `[artifacts] read-size-bytes`, which `bound` reads through `bounded_lists::place`, and the checkout directory's name `{project}` falls back to (AC15) — `runtime/src/primitives/check_unreviewed_code.rs` (breaks the spec's contract) — **fixed** (decided by the rule)
-- bug — one path commits' trees left out under two `[[review.exempt-paths]]` entries, or as installer-written in one and exempt in another, was counted under each, so `exempt-paths` summed past the paths exempted (Edge Case `A path several rules leave out`); `LeftOut::leaves_out` and `join` now note a path once — `runtime/src/primitives/code_rule.rs` (breaks the spec's contract) — **fixed** (decided by the rule)
-- bug — a first review judged the files its spec's commits changed by the working tree's rule, so a later unpin or entry dropped a file an earlier commit held as code and a later pin re-added one it left out (AC15, Resolved Question on which tree); `spec_ownership`'s walk now judges each by its changing commit's tree — `runtime/src/primitives/compute_review_scope.rs` (breaks the spec's contract) — **fixed** (decided by the rule)
-- bug — a staging spec's fold-brought paths were judged by the configuration a primitive ends at, not by the commits that brought them, so a later unpin carried a pinned hook's edit out of review (AC15); `FoldTest::brought` now judges each by its bringing commit's tree — `runtime/src/primitives/check_unreviewed_code.rs` (breaks the spec's contract) — **fixed** (decided by the rule)
-- convention — the registry's reader comments for `[host] project` and `[pinned]` did not name `CodeRule`, which reads both — `runtime/src/schema/config_keys.rs` — **fixed** (decided by the rule)
-- convention — `the_registry_recognizes_every_key_this_reader_reads`, `a_configured_spec_roots_commit_is_read_through_its_own_tree`, `a_project_holding_a_wildcard_is_matched_as_its_text`, `an_update_row_the_set_lacks_is_a_disagreement` and `a_pinned_path_an_entry_names_is_left_out_by_the_entry` were named by no mutant; M50 to M53 added and M22's filter extended, each killed — `scripts/mutation/reviews-follow-what-changed.py` — **fixed** (decided by the rule)
-- convention — M56's filter named two integration tests M56 alone cannot fail, since `LeftOut::join` also dedupes; M62 removes both guards and is killed by them — `scripts/mutation/reviews-follow-what-changed.py` — **fixed** (decided by the rule)
-- convention — the block counting a fold's brought installer-written and exempt paths had no test or mutant; it is replaced by per-commit judgement under `a_folds_brought_paths_are_judged_by_the_commits_that_brought_them` and M55 — `runtime/src/primitives/check_unreviewed_code.rs` — **fixed** (decided by the rule)
-- perf — a `done` spec with a fold in its window walked the fold's history twice, once for code and once for left-out paths; one `FoldTest::brought` call now serves both — `runtime/src/primitives/check_unreviewed_code.rs` — **fixed** (decided by the rule)
-- convention — a test's doc comment said the read size moves three lists where four move — `runtime/src/primitives/check_unreviewed_code.rs` — **fixed** (decided by the rule)
-- convention — 081's Unreleased entry said two result fields where each primitive gains three, and read as if `exempt-paths-count` moves to `lists-file` — `runtime/CHANGELOG.md` — **fixed** (decided by the rule)
-- convention — both `installed_path_count` docs said every counted path is a changed one in `excluded`, though a plan entry, a held file or a brought path is counted and listed in neither — `runtime/src/schema/primitives.rs` — **fixed** (decided by the rule)
-- convention — 081's plan stated the constitution's and 066's data model's sizes with no commit, and said two result fields where there are three — `specs/081-reviews-and-checks-follow-what-changed/plan.md` — **fixed** (decided by the rule)
-- convention — 081's spec rejected an option for embedding about 490 KB of framework sources, a figure with no method that the installer's sources do not reproduce; restated as 523,008 bytes at `0ad25064` with its method — `specs/081-reviews-and-checks-follow-what-changed/spec.md` — **fixed** (decided by the rule)
-- convention — §Window and coverage said an installer-written or exempt path goes into `excluded`, though a deleted one stays in `deleted` — `framework/reference/review.md` — **fixed** (decided by the rule)
-- convention — 086's mutant M7 built `Owned` with two fields, which no longer compiles now that it has four, so it could prove nothing; it now builds one through `Gathered::owned`, and is killed — `scripts/mutation/spec-ownership-086.py` — **fixed** (decided by the rule)
-- other — `AGENT_CONFIG_DIRS` repeats `AGENT_LAYOUTS`' first column and `CONFIG_DIRS` in `host_config.rs` is a bare alias of it — `runtime/src/host.rs` — **waived**: a mutant-killed registry test holds the two in step; merging them is a refactor of 022's registry surface adding no behavior (decided by the rule)
-- other — `LeftOut::keeps` tests `is_project_artifact` and then `classify` tests it again — `runtime/src/primitives/code_rule.rs` — **waived**: no behavior or measurable cost; the early test only says an artifact is never noted (decided by the rule)
-- other — the commit that adds a pin or an exempt entry is judged by its own tree, so it can leave its own paths out — `runtime/src/primitives/code_rule.rs` — **waived**: spec 081's Edge Cases record this as decided: an entry reaches no commit before its own (decided by the rule)
-- other — `CodeRule::at_tree` names an unknown key against the working tree's configuration path even when the key came from an older `--at` tree — `runtime/src/primitives/code_rule.rs` — **waived**: chosen so a key both hold is named once; the code comment states it, and the warning still names the key and the file name (decided by the rule)
-- other — a path an `in-progress` sibling's share holds is dropped before it is noted, so `check-unreviewed-code`'s `installed-path-count` can be smaller than `compute-review-scope`'s for it — `runtime/src/primitives/check_unreviewed_code.rs` — **waived**: each result counts what it left out by AC15; a path a sibling's gate reviews is not left out by this check (decided by the rule)
-- other — an exempt entry's `path` holding ` was not examined: ` would match the second `sed` pattern of `adopter-generators.yml`'s unreviewed-code step — `runtime/src/main.rs` — **waived**: no project writes such a path; the effect would be one extra annotation line in a CI log (decided by the rule)
-- other — a path trees leave out differently is counted under the first class or entry met, newest commit first, which can be an entry the ending configuration no longer holds — `runtime/src/primitives/code_rule.rs` — **waived**: the rule spec 081's Edge Cases, both descriptions and the `LeftOut` doc state; the counts still sum to the paths exempted (decided by the rule)
-- other — `leave_out`, `divide` and `records_hand_on` pass positional tuples, `Divided` among them, where a named struct would read plainer — `runtime/src/primitives/compute_review_scope.rs` — **waived**: the module's existing style; a struct adds no behavior (decided by the rule)
-- perf — `installed_paths::installed` rebuilds each entry's placeholder strings on every call — `runtime/src/primitives/installed_paths.rs` — **waived**: no measured cost: a few short string replacements per path, over a window's own paths only (decided by the rule)
-- other — `runtime/tests/mcp.rs` asserts nothing of `installed-path-count` or `exempt-paths` on a `compute-review-scope` result — `runtime/tests/mcp.rs` — **waived**: `runtime/tests/result_sizes.rs` and the unit tests pin both, and the MCP schema is generated from the same result type (decided by the rule)
-- other — `spec_ownership`'s walk keeps a path whose commit's rule cannot be read as code — `runtime/src/primitives/spec_ownership.rs` — **waived**: it can only widen what a first review reads, and the module doc states it (decided by the rule)
-- other — 081's `analysis.md` is stale against the reopened spec: every digest differs and two cites name a plan heading that is gone — `specs/081-reviews-and-checks-follow-what-changed/analysis.md` — **waived**: `/ductus:analyze` regenerates the record after this review, as the gate requires (decided by the rule)
-- convention — 081's plan Affected Files omits files its commits changed, `host_config.rs`, `bounded_lists.rs` and six mutation lists among them — `specs/081-reviews-and-checks-follow-what-changed/plan.md` — **waived**: the plan template says the table need not be exhaustive, and each of those commits names 081, which attributes the files (decided by the rule)
-- convention — the artifact set and AC15's rule are restated in the constitution, the review reference, both descriptions, `docs/configuration.md`, the installer, and 081's spec and plan — `framework/reference/review.md` — **waived**: each statement is required by a criterion (AC4, AC11, AC15) and the description is canonical; pipeline machinery, waived per AGENTS.md (decided by the rule)
-- other — `--unread-json` hydration is pinned by no test, as the sibling `--*-json` flags are not — `runtime/src/main.rs` — **waived**: verified by driving the built binary; the sibling write-review flags have no hydration test either, so a pin here is a new test surface, not a fix to 081's code (decided by the rule)
-- other — a deleted path an unclaimed commit changed leaves the scope and owes no review, but is listed in `deleted`, not `excluded`, as AC13's wording reads — `runtime/src/primitives/compute_review_scope.rs` — **waived**: A deletion has nothing to read and was never listed in `excluded` under 079 either; the gate's answer (no review owed) is the one AC13 asks for, so only the sentence's reach is loose. Observation about the pipeline's machinery, not a break of what the criterion protects. (decided by the rule)
+- convention — the field docs of `installed-path-count` and `exempt-paths` on both results, and `ExemptPathCount`'s `count`, did not say that a path commits' trees leave out differently is counted under the ending configuration's class or entry (728534f6's sweep missed them) — `runtime/src/schema/primitives.rs` — **fixed** (decided by the rule)
+- convention — `docs/configuration.md`'s `[[review.exempt-paths]]` paragraph named only a path two entries exempt, not one a commit's tree left out as installer-written and another's by an entry, which `LeftOut::prefer` also moves — `docs/configuration.md` — **fixed** (decided by the rule)
+- convention — `compute`'s `# Errors` doc omitted `ShallowHistory`, `Toml`, `InvalidExemptPath` and the error `criterion_verdicts::owing_in` returns — `runtime/src/primitives/compute_review_scope.rs` — **fixed** (decided by the rule)
+- convention — COMPUTE_REVIEW_SCOPE said what the scope leaves out is in excluded, and `ReviewScope::left_out` called its paths changed ones, though a brought path, a held file or a plan entry AC15 or AC16 leaves out is in neither list, as the result's field doc says — `runtime/src/schema/descriptions.rs` — **fixed** (decided by the rule)
+- convention — two checks in `check_artifacts.rs` are both labelled (d3), and `check_text_families`' doc omits the line-number citations family it runs — `runtime/src/primitives/check_artifacts.rs` — **fixed** (decided by the rule)
+- convention — `CheckReviewGateResult`'s doc named two of the three lists the file form moves, omitting `analyze-stale-paths` — `runtime/src/schema/primitives.rs` — **fixed** (decided by the rule)
+- convention — `bound`'s doc and `DiscoverRuleFilesResult`'s `lists-file` doc named only `reusable` and `judge` of the five verdict lists the file form moves — `runtime/src/primitives/discover_rule_files.rs` — **fixed** (decided by the rule)
+- convention — DISCOVER_RULE_FILES named `selected` twice in its file-form sentence, and its `absent at zero` read as every count's though it is `unreadable-count`'s alone — `runtime/src/schema/descriptions.rs` — **fixed** (decided by the rule)
+- convention — `host_config.rs`'s module doc counted six writers through the destination check, omitting `merge-status-hook`'s `check_no_protected` — `runtime/src/primitives/host_config.rs` — **fixed** (decided by the rule)
+- convention — `main.rs`'s `gate-confirm` arm said the MCP surface is wired up in task 6, a point-in-time claim the server's `gate_confirm` long since made false — `runtime/src/main.rs` — **fixed** (decided by the rule)
+- bug — body-path-existence reads a transition marker inside the cited path's own name (`scripts/remove-old.sh`) as a non-assertion and skips the line, so a stale citation of such a path is never flagged — `runtime/src/primitives/check_artifacts.rs` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: matching markers over the whole line, code spans included, is 067's and 045's recorded behavior, so the fix is a change to it and not mechanical; the line is recorded as a `not-a-live-claim` skip, never hidden (decided by the rule)
+- convention — `write_atomic_bytes` and `write_new_atomic` repeat the stage-a-tempfile sequence, differing only in how they persist — `runtime/src/primitives/mod.rs` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: extracting a helper is a refactor of 022's write path adding no behavior (decided by the rule)
+- other — `apply_substitutions`' doc, its test's name and 022's apply-manifest scenario say substitution is non-recursive, while the code applies keys in order to the running text, so a value naming a later key's placeholder is substituted again, as the test pins — `runtime/src/primitives/apply_manifest.rs` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: which side is right is 022's contract decision, not a mechanical edit; the trigger, a project description naming `{project}`, is improbable, and 081 changed neither (decided by the rule)
+- other — `report_unwritable`, `report_refused` and `report_refused_sizes` repeat `io::warn`'s drop-on-failure stderr write — `runtime/src/main.rs` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: a refactor of 067's and 087's reporters adding no behavior (decided by the rule)
+- other — `apply-manifest`'s `run` counts actions through a match whose catch-all no action reaches, so a seventh action would go uncounted — `runtime/src/primitives/apply_manifest.rs` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: the arm is what lets a match on `&str` compile, and `process_entry` returns only the six constants; an enum is a refactor of 022's apply-manifest adding no behavior (decided by the rule)
+- convention — `AGENTS.md`'s sentence on 083's ownership of commit attribution reads (adopted by the operator, 2026-12-03), where §recommendations words an adopted recommendation as the agent's recommendation, adopted by the operator, DATE — `AGENTS.md` — **waived**: the full wording takes AGENTS.md 17 bytes past `scripts/lint-governing-size.sh`'s 39,000-byte ceiling, so the fix needs a cut elsewhere, a judgment and not mechanical; 083's Resolved Question records the full attribution, and 083's session owns the sentence (decided by the rule)
+- perf — the installer procedure, 169,725 bytes that every `/ductus` run loads, carries decision history git keeps (an incident account, run IDs, a placeholder history) — `framework/bootstrap/ductus.md` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: trimming the installer's claims is a judgment for the bootstrap specs, not mechanical, and the window did not grow it (decided by the rule)
+- convention — M175 and M176 inject a hand copy of `judge_names` older than its protected-file checks, so each mutant removes more than its name says — `scripts/mutation/destination-checks.py` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: the intended test still kills both, run in a clone this run, so the list proves what it names; refreshing 022's mutant text changes no verdict (decided by the rule)
+- other — 41 of `destination-checks.py`'s 159 mutations repeat a runtime helper as a string literal, 48% of the file — `scripts/mutation/destination-checks.py` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: `run.py` reads literals only, by design; a shared helper table is a change to the mutation-list format adding no behavior (decided by the rule)
+- convention — `**` in an exempt or plan entry matches one or more path segments, never none, so `src/**/*.rs` does not name `src/a.rs` — `runtime/src/primitives/compute_review_scope.rs` — **waived**: `docs/configuration.md` states `**` matches across segments, the direction keeps a path reviewed, never skipped, and the matcher is 079's plan matcher, which 081's Resolved Question adopted for AC16 (decided by the rule)
+- other — the blob-to-frontmatter read and the `spec.md` status read each repeat in `compute_review_scope.rs` — `runtime/src/primitives/compute_review_scope.rs` — **waived**: an observation about the pipeline's own machinery made while reviewing framework work, waived per AGENTS.md: a refactor across 066's, 079's and 084's helpers adding no behavior (decided by the rule)
+- perf — `compute` runs two working-tree diffs that each scan untracked files — `runtime/src/primitives/compute_review_scope.rs` — **waived**: no measured cost: the part measured nothing, and the scan is over the operator's own work tree once per call (decided by the rule)
+- other — 081's spec states the ending-configuration counting rule in Edge Cases alone, not in AC15, AC16 or a Resolved Question — `specs/081-reviews-and-checks-follow-what-changed/spec.md` — **waived**: Edge Cases is where the spec states the rule, with the decision attributed there; AC15 and AC16 hold as written, and a criterion for it would add a requirement nobody asked for (decided by the rule)
+- other — the 0.42.0 Removed entry gives the tool count as 71 → 69, where the tags' `runtime-tools.txt` lists 54 → 53, `check-step-references` having joined unlisted — `runtime/CHANGELOG.md` — **waived**: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entry is history and changes no behavior (decided by the rule)
+- other — the 0.46.0 Added entry says only the first half of the write-analysis record and its gate left a trace before it, though 0.44.0 shipped both — `runtime/CHANGELOG.md` — **waived**: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entry is history and changes no behavior (decided by the rule)
+- other — the 0.60.0 Changed entry says the release ships 310 rules, the count at `79cd59a3`, where `ductus-v0.60.0` ships 308 after the same release's Removed entry — `runtime/CHANGELOG.md` — **waived**: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entry is history and changes no behavior (decided by the rule)
+- other — a credited path the window deleted stays in `deleted` and is not listed in `excluded` — `runtime/src/primitives/compute_review_scope.rs` — **waived**: A deletion has nothing to read and was never listed in `excluded` under 079 either; the gate's answer (no review owed) is the one AC13 asks for, so only the sentence's reach is loose. Observation about the pipeline's machinery, not a break of what the criterion protects. (decided by the rule)
+- other — no test pins `--unread-json` hydration or that a run's two writes carry one `unread` — `runtime/src/main.rs` — **waived**: verified by driving the built binary; the sibling write-review flags have no hydration test either, so a pin here is a new test surface, not a fix to 081's code (decided by the rule)
+- other — `LeftOut::keeps` tests `is_project_artifact` before `classify` tests it again — `runtime/src/primitives/code_rule.rs` — **waived**: no behavior or measurable cost; the early test only says an artifact is never noted (decided by the rule)
+- other — the commit adding a pin or an exempt entry is judged by its own tree, so it can leave its own paths out — `runtime/src/primitives/code_rule.rs` — **waived**: spec 081's Edge Cases record this as decided: an entry reaches no commit before its own (decided by the rule)
+- other — `CodeRule::at_tree` names an unknown key against the working tree's configuration path, whatever tree it came from — `runtime/src/primitives/code_rule.rs` — **waived**: chosen so a key both hold is named once; the code comment states it, and the warning still names the key and the file name (decided by the rule)
+- other — a path an in-progress sibling's share holds is dropped before it is noted, so the check's `installed-path-count` can be smaller than compute-review-scope's — `runtime/src/primitives/check_unreviewed_code.rs` — **waived**: each result counts what it left out by AC15; a path a sibling's gate reviews is not left out by this check (decided by the rule)
+- other — an exempt entry's `path` holding ` was not examined: ` would match the CI step's second `sed` pattern — `runtime/src/main.rs` — **waived**: no project writes such a path; the effect would be one extra annotation line in a CI log (decided by the rule)
+- other — `leave_out`, `divide` and `records_hand_on` pass positional tuples where a named struct would read plainer — `runtime/src/primitives/compute_review_scope.rs` — **waived**: the module's existing style; a struct adds no behavior (decided by the rule)
+- other — 081's `analysis.md` predates 728534f6's edits to the spec and plan, so its digests are stale — `specs/081-reviews-and-checks-follow-what-changed/analysis.md` — **waived**: `/ductus:analyze` regenerates the record after this review, as the gate requires (decided by the rule)
+- convention — 081's plan Affected Files omits files its commits changed, `host_config.rs` among them — `specs/081-reviews-and-checks-follow-what-changed/plan.md` — **waived**: the plan template says the table need not be exhaustive, and each of those commits names 081, which attributes the files (decided by the rule)
 
 ## Skipped passes
 
@@ -282,702 +364,8 @@ Reviewed 081's change since its last review ended at `f5a58d0a` (`base-source: l
 
 ## Excluded from scope
 
-- `.claude/commands/ductus/amend.md`
-- `.claude/commands/ductus/analyze.md`
-- `.claude/commands/ductus/clarify.md`
-- `.claude/commands/ductus/configure.md`
-- `.claude/commands/ductus/fold.md`
-- `.claude/commands/ductus/help.md`
-- `.claude/commands/ductus/implement.md`
-- `.claude/commands/ductus/link.md`
-- `.claude/commands/ductus/log.md`
-- `.claude/commands/ductus/plan.md`
-- `.claude/commands/ductus/prune.md`
-- `.claude/commands/ductus/review.md`
-- `.claude/commands/ductus/target.md`
-- `.ductus/reference/analyze.md`
-- `.ductus/reference/audit.md`
-- `.ductus/reference/clarify.md`
-- `.ductus/reference/fold.md`
-- `.ductus/reference/implement.md`
-- `.ductus/reference/plan.md`
-- `.ductus/reference/prune.md`
-- `.gitattributes`
-- `.githooks/pre-commit`
-- `.github/workflows/framework-checks.yml`
-- `.github/workflows/generators.yml`
-- `.github/workflows/runtime-currency.yml`
-- `.github/workflows/runtime-release.yml`
-- `.github/workflows/runtime.yml`
-- `.pi/prompts/ductus-amend.md`
-- `.pi/prompts/ductus-analyze.md`
-- `.pi/prompts/ductus-clarify.md`
-- `.pi/prompts/ductus-fold.md`
-- `.pi/prompts/ductus-help.md`
-- `.pi/prompts/ductus-link.md`
-- `.pi/prompts/ductus-log.md`
-- `.pi/prompts/ductus-plan.md`
-- `.pi/prompts/ductus-prune.md`
-- `.pi/prompts/ductus-review.md`
-- `.pi/prompts/ductus-target.md`
-- `AGENTS.md`
-- `README.md`
-- `docs/analyze.md`
-- `docs/cross-service-references.md`
-- `docs/rules.md`
-- `docs/runtime.md`
-- `docs/slash-commands.md`
-- `framework/bootstrap/configure/claude.md`
-- `framework/bootstrap/ductus-procedure.md`
-- `framework/bootstrap/govern.md`
-- `framework/bootstrap/hooks/ductus-pre-commit`
-- `framework/commands/amend.md`
-- `framework/commands/analyze.md`
-- `framework/commands/clarify.md`
-- `framework/commands/fold.md`
-- `framework/commands/help.md`
-- `framework/commands/link.md`
-- `framework/commands/log.md`
-- `framework/commands/plan.md`
-- `framework/commands/prune.md`
-- `framework/commands/review.md`
-- `framework/commands/target.md`
-- `framework/migrations.toml`
-- `framework/migrations/criterion-label-backfill.md`
-- `framework/migrations/ductus-rename.md`
-- `framework/migrations/report-project-file-links-into-docs.md`
-- `framework/migrations/section-digest-backfill.md`
-- `framework/reference/analyze.md`
-- `framework/reference/audit.md`
-- `framework/reference/clarify.md`
-- `framework/reference/fold.md`
-- `framework/reference/implement.md`
-- `framework/reference/plan.md`
-- `framework/reference/prune.md`
-- `framework/rules/observability-backend.md`
-- `framework/rules/security-backend.md`
-- `framework/runtime-tools.txt`
-- `framework/templates/ci/adopter-generators.yml`
-- `install.sh`
-- `runtime/Cargo.lock`
-- `runtime/Cargo.toml`
-- `runtime/README.md`
-- `runtime/legacy-prose-commands.txt`
-- `runtime/rust-toolchain.toml`
-- `runtime/src/interpreter/analyze_tally.rs`
-- `runtime/src/interpreter/mod.rs`
-- `runtime/src/interpreter/payload.rs`
-- `runtime/src/interpreter/stops.rs`
-- `runtime/src/mcp/server.rs`
-- `runtime/src/parser/mod.rs`
-- `runtime/src/primitives/analyze_subjects.rs`
-- `runtime/src/primitives/append_question.rs`
-- `runtime/src/primitives/append_task.rs`
-- `runtime/src/primitives/backfill_section_digest.rs`
-- `runtime/src/primitives/check_artifact_size.rs`
-- `runtime/src/primitives/check_audit_records.rs`
-- `runtime/src/primitives/check_corpus_links.rs`
-- `runtime/src/primitives/check_departures.rs`
-- `runtime/src/primitives/check_orphaned_references.rs`
-- `runtime/src/primitives/check_owed_work.rs`
-- `runtime/src/primitives/check_review_gate.rs`
-- `runtime/src/primitives/check_rule_ids.rs`
-- `runtime/src/primitives/check_step_references.rs`
-- `runtime/src/primitives/check_stuck.rs`
-- `runtime/src/primitives/commit_attribution.rs`
-- `runtime/src/primitives/create_scenario.rs`
-- `runtime/src/primitives/criterion_verdicts.rs`
-- `runtime/src/primitives/dashboard.rs`
-- `runtime/src/primitives/derive_references.rs`
-- `runtime/src/primitives/diff_cross_spec.rs`
-- `runtime/src/primitives/fix_rounds.rs`
-- `runtime/src/primitives/guarded.rs`
-- `runtime/src/primitives/inbox_standing.rs`
-- `runtime/src/primitives/invalidate_review.rs`
-- `runtime/src/primitives/mechanical_sweep.rs`
-- `runtime/src/primitives/pipeline_view.rs`
-- `runtime/src/primitives/process_decisions.rs`
-- `runtime/src/primitives/process_waivers.rs`
-- `runtime/src/primitives/project_parts.rs`
-- `runtime/src/primitives/prune_project.rs`
-- `runtime/src/primitives/prune_project/moves.rs`
-- `runtime/src/primitives/prune_review.rs`
-- `runtime/src/primitives/read_spec.rs`
-- `runtime/src/primitives/register_service.rs`
-- `runtime/src/primitives/relocate_audit_records.rs`
-- `runtime/src/primitives/resolve_anchor.rs`
-- `runtime/src/primitives/resolve_constitutions.rs`
-- `runtime/src/primitives/resolve_references.rs`
-- `runtime/src/primitives/review_subject.rs`
-- `runtime/src/primitives/rule_sections.rs`
-- `runtime/src/primitives/rule_verdicts.rs`
-- `runtime/src/primitives/write_analysis.rs`
-- `runtime/src/primitives/write_review.rs`
-- `runtime/src/primitives/write_review/departure_waivers.rs`
-- `runtime/src/primitives/write_review/project_record.rs`
-- `runtime/src/schema/extensions.rs`
-- `runtime/src/schema/paths.rs`
-- `runtime/src/schema/registry.rs`
-- `runtime/src/session.rs`
-- `runtime/tests/check_artifact_size_cli.rs`
-- `runtime/tests/check_audit_records_cli.rs`
-- `runtime/tests/check_unreviewed_code_cli.rs`
-- `runtime/tests/common/mod.rs`
-- `runtime/tests/crlf_preservation.rs`
-- `runtime/tests/cross_service.rs`
-- `runtime/tests/derive_references_golden.rs`
-- `runtime/tests/exec_subprocess.rs`
-- `runtime/tests/fixtures/cross-service-basic/checkouts/api/specs/003-user/scenarios/edge.md`
-- `runtime/tests/fixtures/cross-service-basic/specs/002-targets/spec.md`
-- `runtime/tests/fixtures/implement-basic/.govern.session.toml`
-- `runtime/tests/fixtures/implement-basic/stdin.jsonl`
-- `runtime/tests/fixtures/plan-basic/.govern.session.toml`
-- `runtime/tests/fixtures/review-basic/specs/007-review/plan.md`
-- `runtime/tests/fixtures/review-basic/specs/007-review/spec.md`
-- `runtime/tests/fixtures/specify-basic/.govern.session.toml`
-- `runtime/tests/golden/cross-service-targets.jsonl`
-- `runtime/tests/golden/derive-generators/refs-branch-refs.md`
-- `runtime/tests/golden/derive-generators/refs-directory-link.md`
-- `runtime/tests/golden/derive-generators/refs-mistyped-file.md`
-- `runtime/tests/golden/derive-generators/refs-no-feature-dir.md`
-- `runtime/tests/golden/derive-generators/refs-scenario-link.md`
-- `runtime/tests/golden/derive-generators/refs-unreachable-anchored-only.md`
-- `runtime/tests/golden/derive-generators/refs-wrong-root-harvested.md`
-- `runtime/tests/golden/implement-basic.jsonl`
-- `runtime/tests/golden/plan-basic.jsonl`
-- `runtime/tests/golden/specify-basic.jsonl`
-- `runtime/tests/mechanical_sweep_parity.rs`
-- `runtime/tests/parity.rs`
-- `runtime/tests/size_hook.rs`
-- `runtime/tests/walker.rs`
-- `scripts/analyze/analyze_lib.py`
-- `scripts/analyze/briefs.py`
-- `scripts/analyze/check.py`
-- `scripts/analyze/combine.py`
-- `scripts/analyze/detect.py`
-- `scripts/analyze/record.py`
-- `scripts/analyze/scenario-brief.md`
-- `scripts/analyze/split.py`
-- `scripts/analyze/step15-brief.md`
-- `scripts/audit/README.md`
-- `scripts/audit/check-zero.sh`
-- `scripts/audit/cross-doc-consistency.sh`
-- `scripts/audit/permission-wildcard-position.sh`
-- `scripts/audit/promotion-coverage.sh`
-- `scripts/audit/run-all.sh`
-- `scripts/audit/shipped-anchor-resolution.sh`
-- `scripts/audit/step-reference-integrity.sh`
-- `scripts/audit/transitional-bootstrap-parity.sh`
-- `scripts/check-runtime-currency.sh`
-- `scripts/install-hooks.sh`
-- `scripts/lint-governing-size.sh`
-- `scripts/lint-release-ordering.sh`
-- `scripts/lint-tool-coverage.sh`
-- `scripts/mutation/artifact-size-bounded.py`
-- `scripts/mutation/audit-records-085.py`
-- `scripts/mutation/clarify-scenario-questions-046.py`
-- `scripts/mutation/commit-counts.py`
-- `scripts/mutation/compare-and-set-041.py`
-- `scripts/mutation/config-key-lists-bounded.py`
-- `scripts/mutation/create-scenario-exclusive.py`
-- `scripts/mutation/criteria-in-review-066.py`
-- `scripts/mutation/criterion-sweep-066.py`
-- `scripts/mutation/cross-service-references.py`
-- `scripts/mutation/departure-waivers.py`
-- `scripts/mutation/disabled-rule-files-in-analysis-025.py`
-- `scripts/mutation/exec-arguments.py`
-- `scripts/mutation/exec-clarify-branches-022.py`
-- `scripts/mutation/exec-command-bindings-022.py`
-- `scripts/mutation/exec-implement-stops-022.py`
-- `scripts/mutation/gate-body-questions-066.py`
-- `scripts/mutation/loop-inputs-screened.py`
-- `scripts/mutation/outcomes-outside-the-scope-086.py`
-- `scripts/mutation/owed-at-084.py`
-- `scripts/mutation/owner-reviews-067.py`
-- `scripts/mutation/process-decisions-results-bounded.py`
-- `scripts/mutation/process-decisions-retained.py`
-- `scripts/mutation/project-parts-087.py`
-- `scripts/mutation/prune-project-containment.py`
-- `scripts/mutation/prune-project.py`
-- `scripts/mutation/prune-review-086.py`
-- `scripts/mutation/reference-and-rule-reads.py`
-- `scripts/mutation/register-service-extension-022.py`
-- `scripts/mutation/resolve-constitutions-size.py`
-- `scripts/mutation/review-022-fixes-2026-11-19.py`
-- `scripts/mutation/review-022-since-1a71b69f.py`
-- `scripts/mutation/review-022-since-24497bf7.py`
-- `scripts/mutation/review-022-task-41.py`
-- `scripts/mutation/review-022-task-42.py`
-- `scripts/mutation/review-drops-unowned-086.py`
-- `scripts/mutation/review-scope-cells-and-deletions.py`
-- `scripts/mutation/rule-files-left-to-analysis-020.py`
-- `scripts/mutation/rule-judgments-088.py`
-- `scripts/mutation/rule-verdicts-converge.py`
-- `scripts/mutation/run.py`
-- `scripts/mutation/scope-results-bounded.py`
-- `scripts/mutation/status-count-084.py`
-- `scripts/mutation/stderr-warnings-022.py`
-- `scripts/mutation/unreadable-scenario-paths-046.py`
-- `scripts/mutation/waivers-bounded.py`
-- `scripts/stale-literals.sh`
-- `scripts/tests/test-analyze-scripts.py`
-- `scripts/tests/test-audit-record-gate.sh`
-- `scripts/tests/test-check-runtime-currency.sh`
-- `scripts/tests/test-done-spec-owed-work.sh`
-- `scripts/tests/test-lint-governing-size.sh`
-- `scripts/tests/test-lint-release-ordering.sh`
-- `scripts/tests/test-pre-commit-staging.sh`
-- `scripts/tests/test-stale-literals.sh`
-- `scripts/tests/test-transitional-bootstrap-parity.sh`
-- `specs/000-slash-commands/analysis.md`
-- `specs/000-slash-commands/plan.md`
-- `specs/000-slash-commands/review.md`
-- `specs/000-slash-commands/scenarios/a-done-stop-says-the-request-is-not-built.md`
-- `specs/000-slash-commands/scenarios/command-autocomplete-summary.md`
-- `specs/000-slash-commands/scenarios/criterion-route-after-draft.md`
-- `specs/000-slash-commands/scenarios/implement-stops-below-planned.md`
-- `specs/000-slash-commands/scenarios/scenario-without-task-visibility.md`
-- `specs/000-slash-commands/scenarios/target-clear-flag.md`
-- `specs/000-slash-commands/spec.md`
-- `specs/000-slash-commands/tasks.md`
-- `specs/002-project-scaffolding/analysis.md`
-- `specs/002-project-scaffolding/plan.md`
-- `specs/002-project-scaffolding/spec.md`
-- `specs/003-bootstrap-automation/analysis.md`
-- `specs/003-bootstrap-automation/plan.md`
-- `specs/003-bootstrap-automation/review.md`
-- `specs/003-bootstrap-automation/spec.md`
-- `specs/003-bootstrap-automation/tasks.md`
-- `specs/006-bug-workflow/spec.md`
-- `specs/007-govern-workflow/plan.md`
-- `specs/007-govern-workflow/spec.md`
-- `specs/007-govern-workflow/tasks.md`
-- `specs/008-security-rules/analysis.md`
-- `specs/008-security-rules/plan.md`
-- `specs/008-security-rules/review.md`
-- `specs/008-security-rules/scenarios/a-statement-carries-one-obligation-keyword.md`
-- `specs/008-security-rules/scenarios/be-err-001-flags-what-its-statement-requires.md`
-- `specs/008-security-rules/spec.md`
-- `specs/008-security-rules/tasks.md`
-- `specs/009-scenario-targeting/analysis.md`
-- `specs/009-scenario-targeting/plan.md`
-- `specs/009-scenario-targeting/review.md`
-- `specs/009-scenario-targeting/spec.md`
-- `specs/010-agent-autonomy/plan.md`
-- `specs/010-agent-autonomy/spec.md`
-- `specs/011-brownfield-process/spec.md`
-- `specs/012-multi-agent-govern/review.md`
-- `specs/012-multi-agent-govern/scenarios/settings-template-bash-allowlist.md`
-- `specs/012-multi-agent-govern/spec.md`
-- `specs/012-multi-agent-govern/tasks.md`
-- `specs/013-text-first-artifacts/plan.md`
-- `specs/013-text-first-artifacts/scenarios/criterion-identifiers.md`
-- `specs/013-text-first-artifacts/spec.md`
-- `specs/014-reclarify-backedge/analysis.md`
-- `specs/014-reclarify-backedge/plan.md`
-- `specs/014-reclarify-backedge/review.md`
-- `specs/014-reclarify-backedge/scenarios/reopen-after-informal-edits.md`
-- `specs/014-reclarify-backedge/spec.md`
-- `specs/015-tarball-fetch/spec.md`
-- `specs/015-tarball-fetch/tasks.md`
-- `specs/016-cross-cutting-rules/plan.md`
-- `specs/016-cross-cutting-rules/review.md`
-- `specs/016-cross-cutting-rules/spec.md`
-- `specs/017-derive-dont-ask/analysis.md`
-- `specs/017-derive-dont-ask/data-model.md`
-- `specs/017-derive-dont-ask/plan.md`
-- `specs/017-derive-dont-ask/review.md`
-- `specs/017-derive-dont-ask/scenarios/a-path-list-commit-leaves-the-shared-index-current.md`
-- `specs/017-derive-dont-ask/scenarios/a-secret-at-rest-is-flagged-in-every-project-shape.md`
-- `specs/017-derive-dont-ask/scenarios/tracked-specs-not-worktree.md`
-- `specs/017-derive-dont-ask/spec.md`
-- `specs/017-derive-dont-ask/tasks.md`
-- `specs/018-adopter-owned-pre-commit/plan.md`
-- `specs/018-adopter-owned-pre-commit/review.md`
-- `specs/018-adopter-owned-pre-commit/spec.md`
-- `specs/019-config-decisions/analysis.md`
-- `specs/019-config-decisions/data-model.md`
-- `specs/019-config-decisions/plan.md`
-- `specs/019-config-decisions/review.md`
-- `specs/019-config-decisions/scenarios/an-unknown-config-key-is-named.md`
-- `specs/019-config-decisions/spec.md`
-- `specs/019-config-decisions/tasks.md`
-- `specs/020-code-review/analysis.md`
-- `specs/020-code-review/data-model.md`
-- `specs/020-code-review/plan.md`
-- `specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md`
-- `specs/020-code-review/scenarios/waiver-expiry.md`
-- `specs/020-code-review/spec.md`
-- `specs/020-code-review/tasks.md`
-- `specs/021-runtime-boundary/plan.md`
-- `specs/021-runtime-boundary/review.md`
-- `specs/021-runtime-boundary/spec.md`
-- `specs/022-deterministic-runtime/analysis.md`
-- `specs/022-deterministic-runtime/data-model.md`
-- `specs/022-deterministic-runtime/plan.md`
-- `specs/022-deterministic-runtime/review.md`
-- `specs/022-deterministic-runtime/scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md`
-- `specs/022-deterministic-runtime/scenarios/append-primitive-marker-normalization.md`
-- `specs/022-deterministic-runtime/scenarios/ask-consolidation.md`
-- `specs/022-deterministic-runtime/scenarios/commands-dir-parameterization.md`
-- `specs/022-deterministic-runtime/scenarios/coverage-expansion-primitives.md`
-- `specs/022-deterministic-runtime/scenarios/coverage-residue-cleanup.md`
-- `specs/022-deterministic-runtime/scenarios/exec-analyze-derives-its-list-seeds.md`
-- `specs/022-deterministic-runtime/scenarios/exec-clarify-asks-each-open-question.md`
-- `specs/022-deterministic-runtime/scenarios/govern-bootstrap.md`
-- `specs/022-deterministic-runtime/scenarios/implement-completion-gate.md`
-- `specs/022-deterministic-runtime/scenarios/link-registration-is-an-extension-point.md`
-- `specs/022-deterministic-runtime/scenarios/parser-nested-list-continuation.md`
-- `specs/022-deterministic-runtime/scenarios/parser-walker-conventions.md`
-- `specs/022-deterministic-runtime/scenarios/resolve-references-cli-exec-wiring.md`
-- `specs/022-deterministic-runtime/scenarios/review-exec-wiring.md`
-- `specs/022-deterministic-runtime/scenarios/review-runtime-acceleration.md`
-- `specs/022-deterministic-runtime/scenarios/review-scope-parse-fidelity.md`
-- `specs/022-deterministic-runtime/scenarios/routing-ranks-by-claimed-path.md`
-- `specs/022-deterministic-runtime/scenarios/runtime-review-019-hardening.md`
-- `specs/022-deterministic-runtime/scenarios/scaffolding-primitives.md`
-- `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md`
-- `specs/022-deterministic-runtime/scenarios/specify-routes-before-scaffolding.md`
-- `specs/022-deterministic-runtime/scenarios/the-pi-command-candidate.md`
-- `specs/022-deterministic-runtime/scenarios/write-boundary-path-normalization.md`
-- `specs/022-deterministic-runtime/scenarios/write-session-primitive.md`
-- `specs/022-deterministic-runtime/spec.md`
-- `specs/022-deterministic-runtime/tasks.md`
-- `specs/023-govern-refinement/plan.md`
-- `specs/023-govern-refinement/review.md`
-- `specs/023-govern-refinement/scenarios/configure-inert-write-path-entries.md`
-- `specs/023-govern-refinement/scenarios/configure-permission-pattern-safety.md`
-- `specs/023-govern-refinement/scenarios/configure-retires-formerly-canonical-entries.md`
-- `specs/023-govern-refinement/scenarios/living-specs.md`
-- `specs/023-govern-refinement/spec.md`
-- `specs/023-govern-refinement/tasks.md`
-- `specs/024-rule-loader/plan.md`
-- `specs/024-rule-loader/review.md`
-- `specs/024-rule-loader/spec.md`
-- `specs/025-rule-opt-out/analysis.md`
-- `specs/025-rule-opt-out/plan.md`
-- `specs/025-rule-opt-out/review.md`
-- `specs/025-rule-opt-out/scenarios/a-malformed-disabled-entry-fails-fast.md`
-- `specs/025-rule-opt-out/spec.md`
-- `specs/025-rule-opt-out/tasks.md`
-- `specs/026-framework-self-audit/analysis.md`
-- `specs/026-framework-self-audit/plan.md`
-- `specs/026-framework-self-audit/scenarios/audit-ci-hard-gate.md`
-- `specs/026-framework-self-audit/scenarios/family-18-marker-list-parity.md`
-- `specs/026-framework-self-audit/scenarios/family-27-done-spec-unchecked-criteria.md`
-- `specs/026-framework-self-audit/scenarios/family-28-audit-family-registry-parity.md`
-- `specs/026-framework-self-audit/scenarios/family-34-step-reference-integrity.md`
-- `specs/026-framework-self-audit/scenarios/family-39-shipped-anchor-resolution.md`
-- `specs/026-framework-self-audit/scenarios/family-40-deprecated-rules-are-removed-on-time.md`
-- `specs/026-framework-self-audit/spec.md`
-- `specs/026-framework-self-audit/tasks.md`
-- `specs/027-bootstrap-migration-registry/analysis.md`
-- `specs/027-bootstrap-migration-registry/plan.md`
-- `specs/027-bootstrap-migration-registry/review.md`
-- `specs/027-bootstrap-migration-registry/scenarios/migration-chain-reference-integrity.md`
-- `specs/027-bootstrap-migration-registry/spec.md`
-- `specs/027-bootstrap-migration-registry/tasks.md`
-- `specs/029-bootstrap-runtime-autowire/plan.md`
-- `specs/029-bootstrap-runtime-autowire/review.md`
-- `specs/029-bootstrap-runtime-autowire/scenarios/archive-fetch-direct-codeload.md`
-- `specs/029-bootstrap-runtime-autowire/scenarios/project-inputs-asked-once.md`
-- `specs/029-bootstrap-runtime-autowire/scenarios/runtime-probe-parity-audit.md`
-- `specs/029-bootstrap-runtime-autowire/scenarios/state-a-deterministic-path-forcing.md`
-- `specs/029-bootstrap-runtime-autowire/spec.md`
-- `specs/029-bootstrap-runtime-autowire/tasks.md`
-- `specs/030-cross-service-references/analysis.md`
-- `specs/030-cross-service-references/data-model.md`
-- `specs/030-cross-service-references/plan.md`
-- `specs/030-cross-service-references/review.md`
-- `specs/030-cross-service-references/scenarios/malformed-and-scenario-links-are-reported.md`
-- `specs/030-cross-service-references/scenarios/referenced-service-spec-root.md`
-- `specs/030-cross-service-references/scenarios/registration-writes-through-a-primitive.md`
-- `specs/030-cross-service-references/scenarios/unreachable-services-keep-their-entries.md`
-- `specs/030-cross-service-references/spec.md`
-- `specs/030-cross-service-references/tasks.md`
-- `specs/033-rule-surface-setting/plan.md`
-- `specs/033-rule-surface-setting/review.md`
-- `specs/033-rule-surface-setting/spec.md`
-- `specs/034-performance-backend-rules/review.md`
-- `specs/034-performance-backend-rules/spec.md`
-- `specs/035-groom-session-target/plan.md`
-- `specs/035-groom-session-target/review.md`
-- `specs/036-quality-cross-rules/analysis.md`
-- `specs/036-quality-cross-rules/review.md`
-- `specs/037-observability-backend-rules/analysis.md`
-- `specs/037-observability-backend-rules/plan.md`
-- `specs/037-observability-backend-rules/review.md`
-- `specs/037-observability-backend-rules/spec.md`
-- `specs/037-observability-backend-rules/tasks.md`
-- `specs/038-concurrency-backend-rules/review.md`
-- `specs/038-concurrency-backend-rules/spec.md`
-- `specs/038-concurrency-backend-rules/tasks.md`
-- `specs/039-reliability-backend-rules/plan.md`
-- `specs/039-reliability-backend-rules/review.md`
-- `specs/039-reliability-backend-rules/spec.md`
-- `specs/039-reliability-backend-rules/tasks.md`
-- `specs/040-configurable-specs-dir/analysis.md`
-- `specs/040-configurable-specs-dir/plan.md`
-- `specs/040-configurable-specs-dir/scenarios/command-prose-resolves-spec-root.md`
-- `specs/040-configurable-specs-dir/spec.md`
-- `specs/041-task-pruning/data-model.md`
-- `specs/041-task-pruning/plan.md`
-- `specs/041-task-pruning/review.md`
-- `specs/041-task-pruning/scenarios/prune-reduces-the-spec-directory.md`
-- `specs/041-task-pruning/scenarios/prune-walks-the-project-files.md`
-- `specs/041-task-pruning/spec.md`
-- `specs/041-task-pruning/tasks.md`
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/analysis.md`
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/plan.md`
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/review.md`
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/spec.md`
-- `specs/043-workflows-sunset/analysis.md`
-- `specs/043-workflows-sunset/plan.md`
-- `specs/043-workflows-sunset/review.md`
-- `specs/043-workflows-sunset/spec.md`
-- `specs/044-relocate-constitution-under-govern-directory/plan.md`
-- `specs/045-decision-state-drift-detection/data-model.md`
-- `specs/045-decision-state-drift-detection/plan.md`
-- `specs/045-decision-state-drift-detection/review.md`
-- `specs/045-decision-state-drift-detection/spec.md`
-- `specs/046-scenario-open-question-visibility/analysis.md`
-- `specs/046-scenario-open-question-visibility/plan.md`
-- `specs/046-scenario-open-question-visibility/review.md`
-- `specs/046-scenario-open-question-visibility/spec.md`
-- `specs/046-scenario-open-question-visibility/tasks.md`
-- `specs/047-analyze-findings-durability/plan.md`
-- `specs/047-analyze-findings-durability/review.md`
-- `specs/047-analyze-findings-durability/scenarios/analyze-record-freshness.md`
-- `specs/047-analyze-findings-durability/scenarios/analyze-run-durability.md`
-- `specs/047-analyze-findings-durability/spec.md`
-- `specs/048-govern-acquired-runtime/analysis.md`
-- `specs/048-govern-acquired-runtime/data-model.md`
-- `specs/048-govern-acquired-runtime/plan.md`
-- `specs/048-govern-acquired-runtime/review.md`
-- `specs/048-govern-acquired-runtime/scenarios/fetch-archive-reads-its-proxy-once.md`
-- `specs/048-govern-acquired-runtime/scenarios/pin-is-readable-when-acquisition-needs-it.md`
-- `specs/048-govern-acquired-runtime/scenarios/pointer-follows-the-store.md`
-- `specs/048-govern-acquired-runtime/scenarios/release-halves-publish-together.md`
-- `specs/048-govern-acquired-runtime/spec.md`
-- `specs/048-govern-acquired-runtime/tasks.md`
-- `specs/049-rename-govern-to-ductus/analysis.md`
-- `specs/049-rename-govern-to-ductus/plan.md`
-- `specs/049-rename-govern-to-ductus/review.md`
-- `specs/049-rename-govern-to-ductus/spec.md`
-- `specs/049-rename-govern-to-ductus/tasks.md`
-- `specs/050-constitution/analysis.md`
-- `specs/050-constitution/plan.md`
-- `specs/050-constitution/review.md`
-- `specs/050-constitution/scenarios/a-canonical-source-is-pointed-at-not-copied.md`
-- `specs/050-constitution/scenarios/a-decision-is-attributed-to-whoever-made-it.md`
-- `specs/050-constitution/scenarios/a-declared-cross-spec-impact-gates-done.md`
-- `specs/050-constitution/scenarios/a-hand-off-prompt-carries-the-closing-line.md`
-- `specs/050-constitution/scenarios/a-primitive-is-probed-in-a-local-clone.md`
-- `specs/050-constitution/scenarios/a-retired-filename-leaves-a-decision-record.md`
-- `specs/050-constitution/scenarios/adopter-practices-classified-for-promotion.md`
-- `specs/050-constitution/scenarios/artifacts-are-as-short-as-their-required-content.md`
-- `specs/050-constitution/scenarios/findings-route-by-scope.md`
-- `specs/050-constitution/scenarios/knowledge-routes-by-population-not-by-kind.md`
-- `specs/050-constitution/scenarios/reports-end-with-the-remaining-work.md`
-- `specs/050-constitution/spec.md`
-- `specs/050-constitution/tasks.md`
-- `specs/051-branch-scoped-spec-numbering/plan.md`
-- `specs/051-branch-scoped-spec-numbering/scenarios/a-fold-owed-to-another-tree-does-not-hold-done.md`
-- `specs/051-branch-scoped-spec-numbering/scenarios/a-pending-fold-never-holds-done.md`
-- `specs/051-branch-scoped-spec-numbering/scenarios/fold-target-checked-before-the-rewrite.md`
-- `specs/051-branch-scoped-spec-numbering/spec.md`
-- `specs/051-branch-scoped-spec-numbering/tasks.md`
-- `specs/052-spec-supersession-and-consolidation/analysis.md`
-- `specs/052-spec-supersession-and-consolidation/review.md`
-- `specs/052-spec-supersession-and-consolidation/scenarios/stranded-session-after-removal.md`
-- `specs/052-spec-supersession-and-consolidation/tasks.md`
-- `specs/054-remove-supersession/plan.md`
-- `specs/054-remove-supersession/review.md`
-- `specs/054-remove-supersession/spec.md`
-- `specs/055-shared-constitution/data-model.md`
-- `specs/055-shared-constitution/plan.md`
-- `specs/055-shared-constitution/review.md`
-- `specs/055-shared-constitution/spec.md`
-- `specs/055-shared-constitution/tasks.md`
-- `specs/056-bootstrap-archive-boundary-split/analysis.md`
-- `specs/056-bootstrap-archive-boundary-split/plan.md`
-- `specs/056-bootstrap-archive-boundary-split/review.md`
-- `specs/056-bootstrap-archive-boundary-split/scenarios/the-walker-places-every-archive-half-section.md`
-- `specs/056-bootstrap-archive-boundary-split/spec.md`
-- `specs/056-bootstrap-archive-boundary-split/tasks.md`
-- `specs/057-analyze-artifact-and-record-relocation/analysis.md`
-- `specs/057-analyze-artifact-and-record-relocation/data-model.md`
-- `specs/057-analyze-artifact-and-record-relocation/plan.md`
-- `specs/057-analyze-artifact-and-record-relocation/spec.md`
-- `specs/057-analyze-artifact-and-record-relocation/tasks.md`
-- `specs/058-findings-route-at-discovery/analysis.md`
-- `specs/058-findings-route-at-discovery/plan.md`
-- `specs/058-findings-route-at-discovery/review.md`
-- `specs/058-findings-route-at-discovery/scenarios/findings-cost-in-proportion-to-risk.md`
-- `specs/058-findings-route-at-discovery/spec.md`
-- `specs/059-project-in-a-repository-subdirectory/plan.md`
-- `specs/059-project-in-a-repository-subdirectory/review.md`
-- `specs/059-project-in-a-repository-subdirectory/spec.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/analysis.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/plan.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/review.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/spec.md`
-- `specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md`
-- `specs/061-updates-track-the-latest-release-tag/analysis.md`
-- `specs/061-updates-track-the-latest-release-tag/plan.md`
-- `specs/061-updates-track-the-latest-release-tag/review.md`
-- `specs/061-updates-track-the-latest-release-tag/spec.md`
-- `specs/062-concurrent-session-targets/plan.md`
-- `specs/062-concurrent-session-targets/review.md`
-- `specs/062-concurrent-session-targets/spec.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/analysis.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/data-model.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/scenarios/an-invalid-threshold-fails-fast.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/scenarios/project-files-are-measured.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/spec.md`
-- `specs/063-oversized-artifacts-warn-with-a-fix/tasks.md`
-- `specs/064-pi-host-support/analysis.md`
-- `specs/064-pi-host-support/plan.md`
-- `specs/064-pi-host-support/scenarios/the-bridge-closes-its-server-at-shutdown.md`
-- `specs/064-pi-host-support/spec.md`
-- `specs/064-pi-host-support/tasks.md`
-- `specs/065-configurable-source-repository/plan.md`
-- `specs/065-configurable-source-repository/spec.md`
-- `specs/066-audit-records-and-the-completion-gate/analysis.md`
-- `specs/066-audit-records-and-the-completion-gate/data-model.md`
-- `specs/066-audit-records-and-the-completion-gate/plan.md`
-- `specs/066-audit-records-and-the-completion-gate/review.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-multi-number-renumber-is-one-rewrite.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-renamed-file-contributes-its-rewrites.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-review-states-what-it-read.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-supplied-summary-carries-the-loops-account.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/an-empty-scope-flag-does-not-decide-the-denominator.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/criteria-are-verified-in-review.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/freshness-results-have-a-bounded-size.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-base-includes-the-transition-commit.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-includes-uncommitted-work.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-plan-affected-table-format.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-staleness-on-done-specs.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/scope-results-have-a-bounded-size.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/the-cross-spec-impact-gate.md`
-- `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md`
-- `specs/066-audit-records-and-the-completion-gate/spec.md`
-- `specs/066-audit-records-and-the-completion-gate/tasks.md`
-- `specs/067-analyze-and-audit-checks/analysis.md`
-- `specs/067-analyze-and-audit-checks/data-model.md`
-- `specs/067-analyze-and-audit-checks/plan.md`
-- `specs/067-analyze-and-audit-checks/review.md`
-- `specs/067-analyze-and-audit-checks/scenarios/adopter-generator-promotion.md`
-- `specs/067-analyze-and-audit-checks/scenarios/anchor-reference-kinds.md`
-- `specs/067-analyze-and-audit-checks/scenarios/derive-references-unstaged-drift-is-reported.md`
-- `specs/067-analyze-and-audit-checks/scenarios/derive-unparseable-frontmatter-is-reported.md`
-- `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-check.md`
-- `specs/067-analyze-and-audit-checks/scenarios/sibling-symlink-trust-boundary.md`
-- `specs/067-analyze-and-audit-checks/scenarios/traverse-deps-cycle-check.md`
-- `specs/067-analyze-and-audit-checks/spec.md`
-- `specs/067-analyze-and-audit-checks/tasks.md`
-- `specs/068-api-backend-rules/analysis.md`
-- `specs/068-api-backend-rules/review.md`
-- `specs/068-api-backend-rules/spec.md`
-- `specs/068-api-backend-rules/tasks.md`
-- `specs/069-accessibility-frontend-rules/review.md`
-- `specs/069-accessibility-frontend-rules/spec.md`
-- `specs/069-accessibility-frontend-rules/tasks.md`
-- `specs/070-performance-frontend-rules/analysis.md`
-- `specs/070-performance-frontend-rules/review.md`
-- `specs/070-performance-frontend-rules/spec.md`
-- `specs/071-command-reference-split/plan.md`
-- `specs/071-command-reference-split/review.md`
-- `specs/071-command-reference-split/spec.md`
-- `specs/071-command-reference-split/tasks.md`
-- `specs/072-governing-documents-stay-within-one-read/plan.md`
-- `specs/072-governing-documents-stay-within-one-read/spec.md`
-- `specs/073-decided-rule-departures-are-recorded/plan.md`
-- `specs/073-decided-rule-departures-are-recorded/review.md`
-- `specs/073-decided-rule-departures-are-recorded/spec.md`
-- `specs/073-decided-rule-departures-are-recorded/tasks.md`
-- `specs/075-agents-md-holds-what-every-session-needs/analysis.md`
-- `specs/075-agents-md-holds-what-every-session-needs/plan.md`
-- `specs/075-agents-md-holds-what-every-session-needs/review.md`
-- `specs/075-agents-md-holds-what-every-session-needs/spec.md`
-- `specs/075-agents-md-holds-what-every-session-needs/tasks.md`
-- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/analysis.md`
-- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/plan.md`
-- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/spec.md`
-- `specs/077-security-cross-rules/data-model.md`
-- `specs/077-security-cross-rules/plan.md`
-- `specs/077-security-cross-rules/spec.md`
-- `specs/077-security-cross-rules/tasks.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/analysis.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/review.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md`
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/tasks.md`
-- `specs/079-review-and-analysis-work-converges/data-model.md`
-- `specs/079-review-and-analysis-work-converges/plan.md`
-- `specs/079-review-and-analysis-work-converges/research.md`
-- `specs/079-review-and-analysis-work-converges/review.md`
-- `specs/079-review-and-analysis-work-converges/spec.md`
-- `specs/079-review-and-analysis-work-converges/tasks.md`
-- `specs/080-deterministic-runtime-efficiency/analysis.md`
-- `specs/080-deterministic-runtime-efficiency/data-model.md`
-- `specs/080-deterministic-runtime-efficiency/plan.md`
-- `specs/080-deterministic-runtime-efficiency/research.md`
-- `specs/080-deterministic-runtime-efficiency/review.md`
-- `specs/080-deterministic-runtime-efficiency/spec.md`
-- `specs/080-deterministic-runtime-efficiency/tasks.md`
-- `specs/082-rule-assessments-converge-across-runs/data-model.md`
-- `specs/082-rule-assessments-converge-across-runs/plan.md`
-- `specs/082-rule-assessments-converge-across-runs/spec.md`
-- `specs/082-rule-assessments-converge-across-runs/tasks.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/analysis.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/plan.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/review.md`
 - `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/spec.md`
-- `specs/083-commits-are-attributed-to-specs-without-a-subject-convention/tasks.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/analysis.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/review.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/scenarios/review-owed-on-a-done-spec.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/scenarios/uncommitted-paths-in-another-specs-directory.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`
-- `specs/084-reopen-for-owed-code-review-every-code-change/tasks.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/analysis.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/data-model.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/review.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/spec.md`
-- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/tasks.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/analysis.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/plan.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/review.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/spec.md`
-- `specs/086-review-records-hold-only-what-their-scope-judged/tasks.md`
-- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/analysis.md`
-- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md`
-- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/review.md`
-- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md`
-- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/tasks.md`
-- `specs/088-rule-judgments-cost-only-what-changed/analysis.md`
-- `specs/088-rule-judgments-cost-only-what-changed/data-model.md`
-- `specs/088-rule-judgments-cost-only-what-changed/plan.md`
-- `specs/088-rule-judgments-cost-only-what-changed/review.md`
-- `specs/088-rule-judgments-cost-only-what-changed/spec.md`
-- `specs/088-rule-judgments-cost-only-what-changed/tasks.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/analysis.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/plan.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/review.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/spec.md`
-- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/tasks.md`
-- `specs/README.md`
-- `specs/inbox.md`
-- `specs/review.md`
-- `version`
 
 ## Unexamined governance
 

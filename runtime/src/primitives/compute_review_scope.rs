@@ -152,7 +152,9 @@ pub(crate) struct ReviewScope {
     pub(crate) ownership: Option<OwnershipState>,
     /// See [`ComputeReviewScopeResult::ownership_reason`].
     pub(crate) ownership_reason: Option<String>,
-    /// The changed paths the scope left out by AC15 and AC16 (spec 081), which
+    /// The paths the scope left out by AC15 and AC16 (spec 081): a window's
+    /// changed paths, which `excluded` lists too, and a brought path, a held
+    /// file or a plan entry, which it does not, all of which
     /// [`ComputeReviewScopeResult::installed_path_count`] and
     /// [`ComputeReviewScopeResult::exempt_paths`] count.
     pub(crate) left_out: LeftOut,
@@ -193,9 +195,13 @@ impl WindowCommits {
 /// root, or when the feature directory, or a link inside it, resolves outside
 /// the project, [`PrimitiveError::FeatureNotFound`] when the feature directory is
 /// absent, [`PrimitiveError::Io`] when `plan.md` exists but cannot be read,
-/// or [`PrimitiveError::Git`] for any libgit2 failure (repo discovery,
+/// [`PrimitiveError::Git`] for any libgit2 failure (repo discovery,
 /// including a project no work tree contains, revparse of `--since`,
-/// tree/diff lookup).
+/// tree/diff lookup), [`PrimitiveError::ShallowHistory`] when a shallow
+/// clone's history cannot place the window or a fold's commits, the errors
+/// [`CodeRule::working_tree`] returns for the working tree's configuration
+/// ([`PrimitiveError::Toml`], [`PrimitiveError::InvalidExemptPath`]), and the
+/// error `criterion_verdicts::owing_in` returns for a `spec.md` it cannot read.
 pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ReviewScope> {
     let layout = paths::Paths::load(repo)?;
     super::validate_feature_argument(repo, &layout.specs_root, &args.feature)?;

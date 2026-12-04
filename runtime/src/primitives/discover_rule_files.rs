@@ -226,7 +226,8 @@ pub(crate) fn compute(
 /// inline while it fits, and past it with `selected` and `notices`, under `all` its
 /// `disabled`, with `rules` its
 /// `rule-files` and a non-empty `unreadable`, and with `verdicts` its
-/// `reusable` and `judge`, in the file it names and only their counts inline
+/// `reusable`, `judge`, `rejudge`, `changed-sections` and `rejudged-files`,
+/// in the file it names and only their counts inline
 /// (`bounded_lists::place`; spec 080, AC7, and 022 task 32 for `notices`, a
 /// line per unknown config key, and `unreadable`, from 080's analysis).
 fn bound(repo: &Path, result: &mut DiscoverRuleFilesResult, notices: Vec<String>) -> Result<()> {

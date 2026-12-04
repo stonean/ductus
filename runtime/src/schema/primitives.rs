@@ -863,8 +863,10 @@ pub struct DiscoverRuleFilesResult {
     /// since 022 task 32).
     pub form: ListsForm,
     /// In the file form, the file holding `selected` and `notices`, under
-    /// `all` `disabled`, with `rules` its `rule-files`, and with `verdicts`
-    /// its `reusable` and `judge` lists, whole, from the project root.
+    /// `all` `disabled`, with `rules` its `rule-files` (and `unreadable` when
+    /// `unreadable-count` is above zero), and with `verdicts` its `reusable`,
+    /// `judge`, `rejudge`, `changed-sections` and `rejudged-files` lists,
+    /// whole, from the project root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
     /// With `all`, `rules` and `feature`: which stored rule verdicts a run
@@ -1426,7 +1428,10 @@ pub struct ComputeReviewScopeResult {
     /// brought or changed it, and an uncommitted path or a first review's plan
     /// entry by the working tree's. One the window changed is in `excluded`, or
     /// in `deleted` when gone; a brought path, a held file or a plan entry is in
-    /// neither. Each is counted once.
+    /// neither. Each is counted once: one those configurations leave out
+    /// differently is counted here when the working tree's holds it
+    /// installer-written, under an `exempt-paths` entry when the working tree's
+    /// exempts it, and else as it was first met (spec 081, Edge Cases).
     pub installed_path_count: usize,
     /// Each `[[review.exempt-paths]]` entry that left such a path out, with how
     /// many (spec 081, AC16): the working tree's entries in file order, then any
@@ -7408,7 +7413,10 @@ pub struct ExemptPathCount {
     /// The entry's `path`, as written.
     pub path: String,
     /// The paths it left out, each counted once, by the first entry in file
-    /// order that names it.
+    /// order that names it; one commits' trees leave out differently is counted
+    /// by the class or entry of the configuration the result ends at (the
+    /// working tree's, or `at`'s) when that configuration also leaves it out,
+    /// else by the first it was met under (spec 081, Edge Cases).
     pub count: usize,
 }
 
@@ -7448,7 +7456,10 @@ pub struct CheckUnreviewedCodeResult {
     /// check left out of the code it reports because the installer writes them
     /// with `update` strategy and `[pinned] files` does not list them, each
     /// judged by the configuration of the commit that changed or brought it
-    /// (spec 081, AC15). Each is counted once.
+    /// (spec 081, AC15). Each is counted once: one those configurations leave
+    /// out differently is counted here when `at`'s configuration holds it
+    /// installer-written, under an `exempt-paths` entry when `at`'s exempts it,
+    /// and else as it was first met (spec 081, Edge Cases).
     pub installed_path_count: usize,
     /// Each `[[review.exempt-paths]]` entry that left such a path out, with how
     /// many (spec 081, AC16): the entries of `at`'s configuration in file
@@ -8202,8 +8213,8 @@ impl Default for RecordFreshness {
 /// Result for `check-review-gate`. A blocked gate is a domain outcome — the
 /// host halts with `message` and does not propose the in-progress → done
 /// transition; it is never an operational error. Inline up to `[artifacts]
-/// read-size-bytes`, and past it with `violations` and `cross-spec-impact` in
-/// the file `lists-file` names (spec 080, AC7).
+/// read-size-bytes`, and past it with `violations`, `cross-spec-impact` and
+/// `analyze-stale-paths` in the file `lists-file` names (spec 080, AC7).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct CheckReviewGateResult {
