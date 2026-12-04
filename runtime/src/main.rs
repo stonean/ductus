@@ -517,6 +517,13 @@ fn unreviewed_code_blocks(r: &CheckUnreviewedCodeResult) -> bool {
 /// operator can attribute that code (spec 083, AC17).
 const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone listed it under Affected Files when the commit was made";
 
+/// The namespace a report names the project's installed commands in, the
+/// `[host] project` `pipeline_view` reads. A host configuration that cannot be
+/// read leaves the placeholder.
+fn host_project(repo: &std::path::Path) -> String {
+    ductus::host::Host::load(repo).map_or_else(|_| "{project}".to_string(), |host| host.project)
+}
+
 /// The stderr report of `check-unreviewed-code`: one line per subject with its
 /// counts, one per path, after the code no spec claims how a commit is claimed
 /// (spec 083, AC17), and one per subject not examined with its reason, and under
@@ -817,16 +824,17 @@ fn size_check_blocks(result: &CheckArtifactSizeResult) -> bool {
 /// could not be measured, for which the commit is blocked as well. Read from
 /// [`check_artifact_size::whole`](primitives::check_artifact_size::whole)'s
 /// result, before it is bounded, so every one is named whatever the form.
-fn report_refused_sizes(result: &CheckArtifactSizeResult) {
+fn report_refused_sizes(result: &CheckArtifactSizeResult, project: &str) {
     let mut stderr = io::stderr().lock();
-    for line in refused_size_lines(result) {
+    for line in refused_size_lines(result, project) {
         let _ = writeln!(stderr, "{line}");
     }
 }
 
 /// The lines [`report_refused_sizes`] writes, each committed path and reason
-/// escaped as `display_text` does (`BE-INPUT-011`).
-fn refused_size_lines(result: &CheckArtifactSizeResult) -> Vec<String> {
+/// escaped as `display_text` does (`BE-INPUT-011`), a project file's fix
+/// naming the prune command installed in the namespace `project` (spec 063).
+fn refused_size_lines(result: &CheckArtifactSizeResult, project: &str) -> Vec<String> {
     let Some(half) = &result.project else {
         return Vec::new();
     };
@@ -841,12 +849,13 @@ fn refused_size_lines(result: &CheckArtifactSizeResult) -> Vec<String> {
         if file.refused == Some(true) {
             lines.push(format!(
                 "check-artifact-size: {} is {} bytes staged ({}), over the {}-byte read size \
-                 ([artifacts] read-size-bytes). Run /prune --project to move its entries to their homes. \
+                 ([artifacts] read-size-bytes). Run /{}:prune --project to move its entries to their homes. \
                  `git commit --no-verify` bypasses this deliberately.",
                 display_text(&file.path),
                 file.bytes.unwrap_or_default(),
                 head(file.head_bytes),
-                result.threshold.bytes
+                result.threshold.bytes,
+                display_text(project)
             ));
         }
     }
@@ -1668,11 +1677,7 @@ fn main() -> ExitCode {
             // hook's reader sees it (spec 084, AC8).
             let found = primitives::check_unreviewed_code::compute(&args, &repo);
             if let Ok(found) = &found {
-                // The namespace `pipeline_view` names commands in. A host
-                // configuration that cannot be read leaves the placeholder.
-                let project = ductus::host::Host::load(&repo)
-                    .map_or_else(|_| "{project}".to_string(), |host| host.project);
-                for line in unreviewed_code_lines(found, &project) {
+                for line in unreviewed_code_lines(found, &host_project(&repo)) {
                     warn(format_args!("{line}"));
                 }
             }
@@ -1690,7 +1695,7 @@ fn main() -> ExitCode {
                 // is bounded.
                 let whole = primitives::check_artifact_size::whole(&args, &repo);
                 if let Ok(result) = &whole {
-                    report_refused_sizes(result);
+                    report_refused_sizes(result, &host_project(&repo));
                 }
                 let outcome = whole.and_then(|result| {
                     primitives::check_artifact_size::bound(&args, &repo, result)
@@ -2402,13 +2407,57 @@ mod tests {
                 "skipped-count": 1
             }))
             .unwrap();
-        let lines = refused_size_lines(&result);
+        let lines = refused_size_lines(&result, "ductus");
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert!(clean(&lines), "{lines:?}");
         assert!(
             lines[0].matches(shown).count() == 2,
             "path and reason both escaped: {}",
             lines[0]
+        );
+    }
+
+    /// A refused project file's fix is the prune command installed in the
+    /// project's namespace, never a bare `/prune`, which no agent layout
+    /// installs, and a `[host] project` holding a control character cannot
+    /// forge a line (spec 063, task 18; `BE-INPUT-011`).
+    #[test]
+    fn a_refused_project_file_names_the_projects_prune_command() {
+        let result: ductus::schema::primitives::CheckArtifactSizeResult =
+            serde_json::from_value(serde_json::json!({
+                "threshold": { "bytes": 100, "source": "default" },
+                "examined": 1,
+                "project-files": [{
+                    "path": "AGENTS.md",
+                    "kind": "agents",
+                    "state": "measured",
+                    "bytes": 151,
+                    "head-bytes": 150,
+                    "refused": true
+                }],
+                "refused": ["AGENTS.md"],
+                "refused-count": 1
+            }))
+            .unwrap();
+        let lines = refused_size_lines(&result, "acme");
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].contains("Run /acme:prune --project to move its entries"),
+            "{}",
+            lines[0]
+        );
+
+        let hostile = refused_size_lines(&result, "acme\n\u{1b}[31mforged");
+        assert_eq!(hostile.len(), 1, "{hostile:?}");
+        assert!(
+            !hostile[0].chars().any(char::is_control),
+            "raw control character in {:?}",
+            hostile[0]
+        );
+        assert!(
+            hostile[0].contains("/acme\\u000A\\u001B[31mforged:prune --project"),
+            "{}",
+            hostile[0]
         );
     }
 

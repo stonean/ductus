@@ -18,14 +18,14 @@ use git2::{IndexAddOption, Repository, Signature};
 mod common;
 use common::ductus_command;
 
-/// A repository at `dir` holding a 100-byte read size and an `AGENTS.md` of
-/// `committed` bytes, committed.
+/// A repository at `dir` holding a 100-byte read size, the project `acme`, and
+/// an `AGENTS.md` of `committed` bytes, committed.
 fn fixture(dir: &Path, committed: usize) -> Repository {
     let repository = Repository::init(dir).unwrap();
     fs::create_dir_all(dir.join(".ductus")).unwrap();
     fs::write(
         dir.join(".ductus/config.toml"),
-        "[artifacts]\nread-size-bytes = 100\n",
+        "[host]\nproject = \"acme\"\n\n[artifacts]\nread-size-bytes = 100\n",
     )
     .unwrap();
     fs::write(dir.join("AGENTS.md"), "x".repeat(committed)).unwrap();
@@ -41,12 +41,12 @@ fn fixture(dir: &Path, committed: usize) -> Repository {
     repository
 }
 
-/// Set the read size in the working tree's config, which the check reads from
-/// disk whatever the index holds.
+/// Set the read size in the working tree's config, beside the project, which
+/// the check reads from disk whatever the index holds.
 fn read_size(dir: &Path, bytes: usize) {
     fs::write(
         dir.join(".ductus/config.toml"),
-        format!("[artifacts]\nread-size-bytes = {bytes}\n"),
+        format!("[host]\nproject = \"acme\"\n\n[artifacts]\nread-size-bytes = {bytes}\n"),
     )
     .unwrap();
 }
@@ -79,7 +79,7 @@ fn a_refused_file_exits_1_and_names_its_path_size_limit_and_fix() {
     stage_agents(&repository, tmp.path(), 151);
     let (code, stdout, stderr) = run(tmp.path(), &["--project-files", "--staged"]);
     assert_eq!(code, Some(1), "{stderr}");
-    for named in ["AGENTS.md", "151", "100-byte", "/prune --project"] {
+    for named in ["AGENTS.md", "151", "100-byte", "/acme:prune --project"] {
         assert!(stderr.contains(named), "{named} not in: {stderr}");
     }
     // The result is still printed, so a caller reading JSON sees the same.
@@ -98,7 +98,7 @@ fn a_refused_file_exits_1_in_the_inline_form() {
     stage_agents(&repository, tmp.path(), 2000);
     let (code, stdout, stderr) = run(tmp.path(), &["--project-files", "--staged"]);
     assert_eq!(code, Some(1), "{stderr}");
-    for named in ["AGENTS.md", "2000", "1500-byte", "/prune --project"] {
+    for named in ["AGENTS.md", "2000", "1500-byte", "/acme:prune --project"] {
         assert!(stderr.contains(named), "{named} not in: {stderr}");
     }
     let result: serde_json::Value = serde_json::from_str(&stdout).unwrap();

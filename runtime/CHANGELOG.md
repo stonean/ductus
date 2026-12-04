@@ -75,6 +75,11 @@ carries as a minor bump.
   `../outside/a.rs` was added to `scope` with no containment check, though a
   path built from committed text is screened before it is listed (022's plan
   §Path arguments). `plan-affected` still reports what the plan says.
+- **The staged size refusal names the project's prune command (spec 063).**
+  The pre-commit hook's `check-artifact-size --staged` told an author whose
+  project file grew past the read size to run `/prune --project`, a command no
+  agent layout installs. It now names `/{project}:prune --project` in the
+  project's namespace, `[host] project`, shown escaped (`BE-INPUT-011`).
 
 ## [0.67.1] — 2026-12-03
 

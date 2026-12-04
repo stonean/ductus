@@ -314,22 +314,22 @@ MUTATIONS = [
     (
         'M43 the block report names the namespace placeholder',
         'src/main.rs',
-        '                display_text(project)\n',
-        '                "{project}"\n',
+        'instead",\n                display_text(project)\n',
+        'instead",\n                "{project}"\n',
         '--test check_unreviewed_code_cli the_block_report_names_the_projects_own_review_command',
     ),
     (
         'M44 the CLI reads no namespace for the block report',
         'src/main.rs',
-        '.map_or_else(|_| "{project}".to_string(), |host| host.project);',
-        '.map_or_else(|_| "{project}".to_string(), |_| "{project}".to_string());',
+        '.map_or_else(|_| "{project}".to_string(), |host| host.project)\n}',
+        '.map_or_else(|_| "{project}".to_string(), |_| "{project}".to_string())\n}',
         '--test check_unreviewed_code_cli the_block_report_names_the_projects_own_review_command',
     ),
     (
         'M45 a namespace that cannot be read is reported as the default one',
         'src/main.rs',
-        '.map_or_else(|_| "{project}".to_string(), |host| host.project);',
-        '.map_or_else(|_| "ductus".to_string(), |host| host.project);',
+        '.map_or_else(|_| "{project}".to_string(), |host| host.project)\n}',
+        '.map_or_else(|_| "ductus".to_string(), |host| host.project)\n}',
         '--test check_unreviewed_code_cli the_block_report_keeps_the_placeholder_when_the_namespace_cannot_be_read',
     ),
     (
@@ -383,8 +383,8 @@ MUTATIONS = [
     (
         'M52 the block report writes the committed project raw',
         'src/main.rs',
-        '                display_text(project)\n',
-        '                project\n',
+        'instead",\n                display_text(project)\n',
+        'instead",\n                project\n',
         '--bin ductus the_unreviewed_code_report_escapes_a_hostile_path_and_subject',
     ),
 ]

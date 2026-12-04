@@ -43,10 +43,10 @@
 #      directly under .ductus/docs/agents/, system/, events/ or errors/)
 #      already over `[artifacts] read-size-bytes`, or adds one over it, naming
 #      the file, its staged and HEAD sizes, the limit and its fix:
-#      `/prune --project` for a project file, a split into sibling parts for a
-#      part. A shrink, an unchanged file and a deletion pass, so a project
-#      already over the limit can still commit its way down (specs 075 and
-#      087). It exits non-zero on a file it refused or could not read, for the
+#      `/{project}:prune --project` for a project file, a split into sibling
+#      parts for a part. A shrink, an unchanged file and a deletion pass, so a
+#      project already over the limit can still commit its way down (specs 075
+#      and 087). It exits non-zero on a file it refused or could not read, for the
 #      same reason step 3 does, and is read-only, so it follows step 3 under
 #      the same ordering argument.
 #

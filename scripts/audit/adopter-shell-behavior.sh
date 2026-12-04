@@ -542,9 +542,9 @@ run_project_file_case() {
           "run check-artifact-size --project-files --staged after the re-stage block, so its exit stops the commit"
       else
         case "$out" in
-          *"/prune --project"*) ;;
+          *":prune --project"*) ;;
           *) emit "framework/bootstrap/hooks/ductus-pre-commit" \
-               "$name: the refusal did not name /prune --project: ${out:-<no output>}" \
+               "$name: the refusal did not name the project's /{project}:prune --project: ${out:-<no output>}" \
                "let the primitive's stderr through; it names the file, sizes, limit and fix" ;;
         esac
       fi
