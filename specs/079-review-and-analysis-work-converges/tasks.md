@@ -8,6 +8,10 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 44. AC31 and AC32 hold in every home of the disposition rule
 
+083's re-plan sweeps this spec's `spec.md` for attribution claims (AC6, its two signposts, and Edge Cases *A fold* and *Unusual commits*), passages this task does not edit. Pull before editing `spec.md`, and tell the session working 083 first; whichever change lands second rebases onto the other (agreed between the two sessions, 2026-12-04).
+
+Until this task lands, a review or analysis applies AC31 and AC32 over the shipped commands' older rule, by the operator's decision of 2026-12-04, as 063's review of that day did: a real bug goes to the operator, and the rule waives only an observation showing no bug.
+
 - [ ] Settle first what a real bug gets under `ductus exec`, which has no operator: today a gating finding there is recorded undispositioned and blocks
 - [ ] `write-review`'s `open-findings` and `check-review-gate` (066's code) release `done` for a real bug the operator recorded as an external work item, a gating finding's included, with tests that fail when the release is removed
 - [ ] `runtime/tests/review_command.rs`'s gate-confirm test admits a real bug's deferral (AC32)
