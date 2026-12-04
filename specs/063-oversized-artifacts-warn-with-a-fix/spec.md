@@ -12,7 +12,7 @@ The pipeline warns when a spec artifact is larger than an agent can read in one 
 
 An agent's file reader returned only part of a large file. Claude Code's Read returned a partial first page once a file passed 25,000 tokens; the cap counted tokens, not lines (measured 2026-09-28 against this repository's plan markdown: a 727-line, ~54 KB file came back as a partial first page, while 2,500 short lines read whole).
 
-`/implement` read the spec, plan, tasks and targeted scenario once, at setup (`framework/commands/implement.md`, Progressive context loading). An adopter's 2,200-line `plan.md` was therefore never read in full by that read, and whether the rest was read depended on the agent choosing to page through it. That is the failure §grounding names in *A partial read is not a read*, and nothing enforced the rule: no command reported an artifact's size, so the first sign of an oversized file was a decision made from part of it.
+`/implement` read the spec, plan, tasks and targeted scenario once, at setup (`framework/commands/implement.md`, Progressive context loading). An adopter's 2,200-line `plan.md` (an adopter's report, groomed from the inbox on 2026-10-04) was therefore never read in full by that read, and whether the rest was read depended on the agent choosing to page through it. That is the failure §grounding names in *A partial read is not a read*, and nothing enforced the rule: no command reported an artifact's size, so the first sign of an oversized file was a decision made from part of it.
 
 The fixes that existed were not named anywhere a reader met the problem. Each depended on which file had grown and on the spec's status: pruning a spent `tasks.md` with [/prune](../041-task-pruning/spec.md), splitting or trimming the spec, promoting a scenario to its own spec (§scenario-promotion). Some of them reopened a `done` spec and some did not.
 
@@ -85,7 +85,7 @@ A waived warning stays waived while its file keeps the read-page count it had wh
 These gaps remain after a warning, and each is its own change:
 
 - **Splitting a spec.** No command splits one, though splitting is the main fix for an oversized `spec.md`, `plan.md` or `data-model.md`.
-- **Moving existing spec content into a scenario.** `/amend` records only new input, and its scenario route appends an implement task for behavior that is already built.
+- **Moving existing spec content into a scenario.** `/amend` records only new input, and its scenario route appends an implement task for behavior that is already built (`framework/commands/amend.md`, Record the input).
 - **Reading a plan by section.** A large plan that really is one concern has no fix but paging or a waiver.
 
 > **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
