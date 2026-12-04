@@ -5,7 +5,8 @@
 # registered below. Aggregates findings to stdout under per-family headers
 # and exits 1 when any family (or check-zero) produced findings.
 # Family numbers are stable identifiers: Family 3 (registry equivalence)
-# was retired with the workflows feature (spec 043), leaving a gap.
+# was retired with the workflows feature (spec 043), and Family 19 (review
+# freshness) with spec 081, each leaving a gap.
 #
 # This script IS the implementation of `/audit`. The framework/commands/
 # audit.md slash-command file is documentation that invokes this
