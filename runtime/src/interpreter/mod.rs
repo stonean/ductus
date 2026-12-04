@@ -6201,6 +6201,9 @@ mod tests {
         for path in &siblings {
             write(&tmp.path().join(path), "x\n");
         }
+        // The commit is 001-x's by its directory, as `/implement` commits a task's work with
+        // its tick (spec 083, AC20).
+        write(&tmp.path().join("specs/001-x/tasks.md"), "- [x] work\n");
         commit_all(&repository, "feat(001): work");
         write(
             &tmp.path().join(".ductus/config.toml"),

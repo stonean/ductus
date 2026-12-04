@@ -515,7 +515,7 @@ fn unreviewed_code_blocks(r: &CheckUnreviewedCodeResult) -> bool {
 
 /// How a commit is claimed, which the report of code no spec claims states so an
 /// operator can attribute that code (spec 083, AC17).
-const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone listed it under Affected Files when the commit was made";
+const HOW_A_COMMIT_IS_CLAIMED: &str = "a commit is a spec's when it touches the spec's directory, whatever its message says, a commit several specs' directories claim giving its code to each spec whose `tasks.md` box it checks, and a path of a commit touching no spec directory is the spec's, below `done`, whose plan alone listed it under Affected Files when the commit was made";
 
 /// The namespace a report names the project's installed commands in, the
 /// `[host] project`, which `dashboard` reads for `pipeline_view`. A host configuration that cannot be
@@ -2066,7 +2066,7 @@ mod tests {
                 "check-unreviewed-code:   src/gone.rs (deleted)",
                 "check-unreviewed-code: code no spec claims: 1 path(s) changed by 1 commit(s) after cccccccc with no committed review",
                 "check-unreviewed-code:   src/u.rs",
-                "check-unreviewed-code: a commit is a spec's when its subject's leading `kind(scope)` names the spec or it touches the spec's directory, and a path of a commit claimed neither way is the spec's, below `done`, whose plan alone listed it under Affected Files when the commit was made",
+                "check-unreviewed-code: a commit is a spec's when it touches the spec's directory, whatever its message says, a commit several specs' directories claim giving its code to each spec whose `tasks.md` box it checks, and a path of a commit touching no spec directory is the spec's, below `done`, whose plan alone listed it under Affected Files when the commit was made",
                 "check-unreviewed-code: 003-c was not examined: its record does not parse",
                 "check-unreviewed-code: review it (`/acme:review` on each spec, `--project` for code no spec claims) and commit the record, or set `[review] unreviewed-push = \"warn\"` to be warned instead",
             ]

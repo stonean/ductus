@@ -42,11 +42,11 @@ MUTATIONS = [
         'M4 a merge claims what it changed itself',
         'src/primitives/commit_attribution.rs',
         [
-            '        if commit.parent_count() > 1 {\n            let planned = if touched.is_empty() {',
+            '        if commit.parent_count() > 1 {\n            return Ok(CommitClaims {',
             '        if commit.parent_count() > 1 {\n            return Ok(Vec::new());',
         ],
         [
-            '        if false {\n            let planned = if touched.is_empty() {',
+            '        if false {\n            return Ok(CommitClaims {',
             '        if false {\n            return Ok(Vec::new());',
         ],
         'primitives::spec_ownership::tests::a_merge_touching_the_specs_directory_gives_it_nothing',

@@ -788,11 +788,12 @@ fn descriptions_hold_the_review_gate_details_066_points_at() {
     assert!(missing.is_empty(), "missing {missing:?}");
 }
 
-/// Both primitives that attribute a commit state every way one is claimed: its
-/// subject's leading `kind(scope)`, a spec directory it touches, and the plan of
-/// the one spec below `done` listing a path, as the commit's own tree holds the
-/// plans, the paths a fold below `done` brings by a staging plan, and the
-/// paths a plan gave a spec `done` since (spec 083, AC17, AC18 and AC19).
+/// Both primitives that attribute a commit state every way one is claimed: a spec
+/// directory it touches, the box it checks in a claimant's `tasks.md`, and the
+/// plan of the one spec below `done` listing a path, as the commit's own tree
+/// holds the plans, the paths a fold below `done` brings by a staging plan, and
+/// the paths a plan gave a spec `done` since, and neither reads a message (spec
+/// 083, AC17, AC18, AC19 and AC20).
 #[test]
 fn descriptions_state_every_way_a_commit_is_claimed() {
     let held = [
@@ -810,11 +811,15 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
         ),
         (
             descriptions::COMPUTE_REVIEW_SCOPE,
-            "it belongs to each spec whose number its subject's leading kind(scope) names and to each whose directory it touches, and a commit belonging to no spec either way gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, the plan of a spec done then giving none (spec 083, AC17), the specs, their statuses and their plans read as the commit's own tree holds them, so a later plan edit moves none of its paths (AC19)",
+            "A commit is claimed without reading its message (spec 083, AC20): it belongs to each spec whose directory it touches, and a commit touching no spec directory gives each path it changed that the plan of exactly one spec below done lists under Affected Files to that spec, the plan of a spec done then giving none (spec 083, AC17), the specs, their statuses and their plans read as the commit's own tree holds them, so a later plan edit moves none of its paths (AC19)",
+        ),
+        (
+            descriptions::COMPUTE_REVIEW_SCOPE,
+            "of a commit several specs' directories claim that checks a box, a `- [ ]` line of a claimant's tasks.md becoming `- [x]`, in this spec's tasks.md, every path outside the other claimants' directories, and of one checking a box only in others' only those in this spec's directory (spec 083, AC20)",
         ),
         (
             descriptions::CHECK_UNREVIEWED_CODE,
-            "by each spec its subject's leading kind(scope) names and each whose directory it touches, and, for a commit claimed neither way, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
+            "its message read for nothing: by each spec whose directory it touches, a commit several specs' directories claim giving its code to each spec in whose tasks.md it checks a box (spec 083, AC20), and, for a commit touching no spec directory, path by path by the one spec below done whose plan alone lists the path under Affected Files, so a spec done then is given no such path (spec 083, AC17), as the commit's own tree holds the specs and their plans, so a later plan edit moves none (AC19)",
         ),
     ];
     let missing: Vec<_> = held
@@ -823,6 +828,17 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
         .map(|(_, detail)| detail)
         .collect();
     assert!(missing.is_empty(), "missing {missing:?}");
+    for description in [
+        descriptions::COMPUTE_REVIEW_SCOPE,
+        descriptions::CHECK_UNREVIEWED_CODE,
+    ] {
+        for retired in ["kind(scope)", "subject names", "naming it"] {
+            assert!(
+                !description.contains(retired),
+                "a description still attributes a commit by its message: {retired}"
+            );
+        }
+    }
 }
 
 /// The manifest names each primitive the server does not serve on a
@@ -1590,11 +1606,15 @@ fn over_the_read_size(n: usize) -> tempfile::TempDir {
     write("specs/002-y/spec.md", &spec("planned"));
     commit("plan");
     write("specs/001-x/spec.md", &spec("in-progress"));
+    write("specs/001-x/tasks.md", "- [ ] work\n");
     commit("begin");
     for i in 0..n {
         write(&format!("src/f{i}.rs"), &format!("fn f{i}() {{}}\n"));
         write(&format!("specs/002-y/scenarios/s{i}.md"), "x\n");
     }
+    // The work touches 002-y's directory too, and checks 001-x's box, so 001-x
+    // takes every path outside 002-y's directory (spec 083, AC20).
+    write("specs/001-x/tasks.md", "- [x] work\n");
     commit("feat(001): work");
     write(
         ".ductus/config.toml",
@@ -1637,7 +1657,7 @@ async fn a_scope_past_the_read_size_reaches_the_host_through_its_list_file_via_m
         SMALL_READ_SIZE,
         &["scope", "modified-since", "plan-affected"],
     );
-    // `begin` touches 001-x's directory and `feat(001): work` names it.
+    // `begin` touches 001-x's directory and `feat(001): work` checks its box.
     assert_eq!(obj["commits-examined"], 2, "{obj:?}");
     assert_eq!(obj["commits-unclaimed"], 0, "{obj:?}");
     let scope = lists["scope"].as_array().unwrap();

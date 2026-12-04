@@ -211,9 +211,9 @@ pub(crate) struct UnclaimedCode {
 /// The code no spec claims that the commits after `start`, up to `at`, changed.
 ///
 /// A commit belongs to the project by [`project_share`], the rule a review's
-/// scope leaves it out of an open spec by. The specs that may claim one by its
-/// subject or a directory are those `at`'s tree holds, and a plan gives a path
-/// as the walked commit's own tree holds it (spec 083, AC19). Code is what the
+/// scope leaves it out of an open spec by. A spec claims one by a directory it
+/// touches, whatever its message says, and a plan gives a path as the walked
+/// commit's own tree holds it (spec 083, AC19 and AC20). Code is what the
 /// walked commit's own tree's rule calls code ([`CommitRules`]): no path among
 /// the project's artifacts, so the record itself is never among them, and no
 /// unpinned path the installer writes or path an exempt entry names, which are
@@ -686,31 +686,17 @@ pub fn bound(repo: &Path, found: Unreviewed) -> Result<CheckUnreviewedCodeResult
 
 /// Each commit's claims, attributed once per walk of `since`: a `done` spec's
 /// window and the project's overlap, and so do the windows of neighbouring
-/// commits. A claim's claimants depend on which specs the tree holds, so the memo
-/// is kept only while that list is the same; its `planned` is read from the
-/// commit's own tree (spec 083, AC19), the same under every list.
+/// commits. A claim reads only the commit's own tree and its parent's, its
+/// directories, checked boxes and `planned` alike (spec 083, AC19 and AC20), so
+/// one memo serves every commit the walk checks at, whatever specs each holds.
 #[derive(Default)]
 struct ClaimsMemo {
-    specs: Vec<String>,
     claims: HashMap<Oid, CommitClaims>,
-    /// [`Attributor::may_claim`] by commit, which reads no spec list.
+    /// [`Attributor::may_claim`] by commit.
     may_claim: HashMap<Oid, std::rc::Rc<Vec<FeatureForm>>>,
 }
 
 impl ClaimsMemo {
-    /// Forget claims made under another list of specs.
-    fn for_specs(&mut self, attributor: &Attributor<'_>) {
-        let specs: Vec<String> = attributor
-            .specs()
-            .iter()
-            .map(|(_, directory)| directory.clone())
-            .collect();
-        if specs != self.specs {
-            self.specs = specs;
-            self.claims.clear();
-        }
-    }
-
     fn may_claim(
         &mut self,
         attributor: &Attributor<'_>,
@@ -765,7 +751,6 @@ fn check_at(
     let repository = &project.repository;
     let tree = at.tree()?;
     let attributor = Attributor::at_tree(project, repo, specs_root, &tree)?;
-    memo.for_specs(&attributor);
     let mut specs = Vec::new();
     for (form, directory) in attributor.specs() {
         let spec = project.to_git(&format!("{specs_root}/{directory}/spec.md"));
@@ -1042,6 +1027,43 @@ mod tests {
         commit_all(repository, subject)
     }
 
+    /// Write `file` and commit it with a box checked in `specs/{dir}/tasks.md`, as
+    /// `/ductus:implement` commits a task's code with its tick: the commit is that
+    /// spec's by its directory, whatever `subject` says (spec 083, AC20).
+    fn change_in(
+        root: &Path,
+        repository: &Repository,
+        file: &str,
+        dir: &str,
+        subject: &str,
+    ) -> Oid {
+        let tasks = root.join(format!("specs/{dir}/tasks.md"));
+        let held = std::fs::read_to_string(&tasks).unwrap_or_default();
+        write(&tasks, &format!("{held}- [x] {subject}\n"));
+        write(&root.join(file), &format!("{subject}\n"));
+        commit_all(repository, subject)
+    }
+
+    /// Write `file` and commit it with a line added to `notes.md` in each of
+    /// `dirs`, no box checked: the commit is each of those specs' by its
+    /// directory, whatever `subject` says, and with no box it is divided by the
+    /// plans (spec 083, AC20).
+    fn change_touching(
+        root: &Path,
+        repository: &Repository,
+        file: &str,
+        dirs: &[&str],
+        subject: &str,
+    ) -> Oid {
+        for dir in dirs {
+            let notes = root.join(format!("specs/{dir}/notes.md"));
+            let held = std::fs::read_to_string(&notes).unwrap_or_default();
+            write(&notes, &format!("{held}{subject}\n"));
+        }
+        write(&root.join(file), &format!("{subject}\n"));
+        commit_all(repository, subject)
+    }
+
     /// Seed the project record and commit it with `hooks/pre-push`, as an
     /// install commits its seed with the files it brought.
     fn install(root: &Path, repository: &Repository) -> Oid {
@@ -1150,7 +1172,13 @@ mod tests {
         let repository = project_with_a_spec(tmp.path());
         install(tmp.path(), &repository);
         change(tmp.path(), &repository, "src/unclaimed.rs", "chore: tidy");
-        change(tmp.path(), &repository, "src/claimed.rs", "fix(001): a bug");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/claimed.rs",
+            "001-a",
+            "fix(001): a bug",
+        );
         change(
             tmp.path(),
             &repository,
@@ -1352,7 +1380,7 @@ mod tests {
             &spec("in-progress"),
             "status(002): start",
         );
-        change(root, repository, "src/b.rs", "feat(002): its code");
+        change_in(root, repository, "src/b.rs", "002-b", "feat(002): its code");
         let reviewed = put(
             root,
             repository,
@@ -1399,8 +1427,20 @@ mod tests {
         assert_eq!(check(tmp.path()).state(), UnreviewedState::None);
         assert_eq!(check(tmp.path()).examined, 2, "002-b and the project");
 
-        change(tmp.path(), &repository, "src/b2.rs", "fix(002): while done");
-        change(tmp.path(), &repository, "src/a.rs", "fix(001): in hand");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/a.rs",
+            "001-a",
+            "fix(001): in hand",
+        );
         change(tmp.path(), &repository, "src/u.rs", "chore: nobody's");
         let found = check(tmp.path());
         assert_eq!(found.state(), UnreviewedState::Found);
@@ -1435,7 +1475,13 @@ mod tests {
         let repository = project_with_a_spec(tmp.path());
         let added = install(tmp.path(), &repository);
         a_done_spec(tmp.path(), &repository);
-        change(tmp.path(), &repository, "src/b2.rs", "fix(002): while done");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
         change(tmp.path(), &repository, "src/u.rs", "chore: nobody's");
         std::fs::remove_file(tmp.path().join("src/u.rs")).unwrap();
         commit_all(&repository, "chore: remove it");
@@ -1477,10 +1523,11 @@ mod tests {
             &spec("in-progress"),
             "status(002): start",
         );
-        change(
+        change_in(
             tmp.path(),
             &repository,
             "src/before.rs",
+            "002-b",
             "feat(002): before",
         );
         let done = put(
@@ -1491,7 +1538,13 @@ mod tests {
             "status(002): done",
         );
         assert_eq!(check(tmp.path()).state(), UnreviewedState::None);
-        change(tmp.path(), &repository, "src/after.rs", "fix(002): after");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/after.rs",
+            "002-b",
+            "fix(002): after",
+        );
         let found = check(tmp.path());
         assert_eq!(found.done_specs.len(), 1);
         assert_eq!(found.done_specs[0].window_start, done.to_string());
@@ -1514,7 +1567,13 @@ mod tests {
             &spec("in-progress"),
             "status(002): start",
         );
-        change(tmp.path(), &repository, "src/b.rs", "feat(002): its code");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b.rs",
+            "002-b",
+            "feat(002): its code",
+        );
         put(
             tmp.path(),
             &repository,
@@ -1541,7 +1600,13 @@ mod tests {
             &spec("in-progress"),
             "status(002): reopen",
         );
-        change(tmp.path(), &repository, "src/b3.rs", "feat(002): more");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b3.rs",
+            "002-b",
+            "feat(002): more",
+        );
         put(
             tmp.path(),
             &repository,
@@ -1570,17 +1635,19 @@ mod tests {
             &spec("planned"),
             "spec(003): add",
         );
-        change(
+        change_touching(
             tmp.path(),
             &repository,
             "src/open.rs",
+            &["001-a", "002-b"],
             "fix(001, 002): both",
         );
         assert_eq!(check(tmp.path()).state(), UnreviewedState::None);
-        change(
+        change_touching(
             tmp.path(),
             &repository,
             "src/planned.rs",
+            &["002-b", "003-c"],
             "fix(002, 003): both",
         );
         let found = check(tmp.path());
@@ -1594,10 +1661,11 @@ mod tests {
             &spec("done"),
             "status(001): done",
         );
-        change(
+        change_touching(
             tmp.path(),
             &repository,
             "src/two.rs",
+            &["001-a", "002-b"],
             "fix(001, 002): two done",
         );
         let found = check(tmp.path());
@@ -1618,7 +1686,7 @@ mod tests {
         );
     }
 
-    /// A `done` spec's share of a commit naming no spec is its plan's, read from
+    /// A `done` spec's share of a commit touching no box of its own is its plan's, read from
     /// the commit's tree, and a deletion is reported apart.
     #[test]
     fn a_done_specs_share_reads_the_plans_the_commit_holds_and_sets_a_deletion_apart() {
@@ -1633,7 +1701,7 @@ mod tests {
             "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `src/planned.rs` | Edit |\n",
             "plan(002): affected files",
         );
-        // One commit naming no spec, touching both specs' directories: 002's
+        // One commit checking no box, touching both specs' directories: 002's
         // plan names `src/planned.rs`, so it is 002's alone, and the unplanned
         // path is every claimant's, the `in-progress` 001 among them.
         write(&tmp.path().join("specs/001-a/notes.md"), "a\n");
@@ -1645,7 +1713,9 @@ mod tests {
         assert_eq!(found.done_specs.len(), 1);
         assert_eq!(found.done_specs[0].paths, ["src/planned.rs"]);
 
+        // A commit touching only 002's directory is 002's, whatever its plan lists.
         std::fs::remove_file(tmp.path().join("src/planned.rs")).unwrap();
+        write(&tmp.path().join("specs/002-b/notes.md"), "removed\n");
         commit_all(&repository, "fix(002): remove it");
         let found = check(tmp.path());
         assert_eq!(found.done_specs[0].paths, [] as [&str; 0]);
@@ -1704,6 +1774,105 @@ mod tests {
         assert_eq!(found.unclaimed, unclaimed);
     }
 
+    /// Spec 021, open with one task to do, and 030 and 040, each `done` after a
+    /// review, with plans listing `src/code.rs`; then one commit checking 021's box,
+    /// changing that code and editing the `spec.md` of 030 and 040, under `message`.
+    fn a_tick_sweeping_two_done_specs(message: &str) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, repository) = (tmp.path(), Repository::init(tmp.path()).unwrap());
+        put(
+            root,
+            &repository,
+            "specs/021-a/spec.md",
+            &spec("in-progress"),
+            "spec(021): start",
+        );
+        put(
+            root,
+            &repository,
+            "specs/021-a/tasks.md",
+            "## 1. Work\n\n- [ ] do it\n",
+            "tasks(021)",
+        );
+        install(root, &repository);
+        let plan = "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `src/code.rs` | Edit |\n";
+        for feature in ["030-b", "040-c"] {
+            write(
+                &root.join(format!("specs/{feature}/spec.md")),
+                &spec("in-progress"),
+            );
+            put(
+                root,
+                &repository,
+                &format!("specs/{feature}/plan.md"),
+                plan,
+                "start",
+            );
+            change(root, &repository, "src/code.rs", "its code");
+            put(
+                root,
+                &repository,
+                &format!("specs/{feature}/review.md"),
+                &clean_record(feature, "2026-11-01T00:00:00Z"),
+                "review",
+            );
+            put(
+                root,
+                &repository,
+                &format!("specs/{feature}/spec.md"),
+                &spec("done"),
+                "done",
+            );
+        }
+        write(
+            &root.join("specs/021-a/tasks.md"),
+            "## 1. Work\n\n- [x] do it\n",
+        );
+        write(&root.join("src/code.rs"), "fn swept() {}\n");
+        for feature in ["030-b", "040-c"] {
+            write(
+                &root.join(format!("specs/{feature}/spec.md")),
+                &format!("{}A corrected reference.\n", spec("done")),
+            );
+        }
+        commit_all(&repository, message);
+        tmp
+    }
+
+    /// A commit checking a box of 021 gives 021 every path outside the other
+    /// claimants' directories, and the two `done` specs it only swept their own
+    /// directories, whatever its message names, so neither `done` spec owes a
+    /// review of the code their plans list (spec 083, AC20).
+    #[test]
+    fn a_commit_checking_a_box_gives_its_spec_the_code_of_a_sweep_whatever_its_message() {
+        for message in ["x", "feat(021): x", "fix(030): x"] {
+            let tmp = a_tick_sweeping_two_done_specs(message);
+            let args = crate::schema::primitives::ComputeReviewScopeArgs {
+                feature: "021-a".into(),
+                since: None,
+            };
+            let scope = crate::primitives::compute_review_scope::compute(&args, tmp.path())
+                .unwrap()
+                .scope;
+            for path in ["src/code.rs", "specs/021-a/tasks.md"] {
+                assert!(
+                    scope.iter().any(|held| held == path),
+                    "{message}: {path} {scope:?}"
+                );
+            }
+            for path in ["specs/030-b/spec.md", "specs/040-c/spec.md"] {
+                assert!(
+                    !scope.iter().any(|held| held == path),
+                    "{message}: {path} {scope:?}"
+                );
+            }
+            let found = check(tmp.path());
+            assert_eq!(found.examined, 3, "{message}: 030, 040 and the project");
+            assert_eq!(found.done_specs, [], "{message}");
+            assert_eq!(found.state(), UnreviewedState::None, "{message}");
+        }
+    }
+
     /// The check at a commit reads that commit alone: moving `HEAD` and the disk
     /// on every source it reads changes nothing it says there.
     #[test]
@@ -1723,7 +1892,13 @@ mod tests {
         write(&tmp.path().join("specs/002-b/notes.md"), "b\n");
         write(&tmp.path().join("src/planned.rs"), "fn p() {}\n");
         commit_all(&repository, "both specs' notes and code");
-        change(tmp.path(), &repository, "src/b2.rs", "fix(002): while done");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
         let x = change(tmp.path(), &repository, "src/u.rs", "chore: nobody's");
         let at_x = check(tmp.path());
         assert_eq!(at_x.done_specs.len(), 1);
@@ -1787,7 +1962,13 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_a_spec(tmp.path());
         a_done_spec(tmp.path(), &repository);
-        change(tmp.path(), &repository, "src/b2.rs", "fix(002): while done");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
         change(tmp.path(), &repository, "src/u.rs", "chore: nobody's");
         let found = check(tmp.path());
         assert_eq!(found.state(), UnreviewedState::NotExamined);
@@ -1833,7 +2014,13 @@ mod tests {
         let repository = project_with_a_spec(&origin);
         install(&origin, &repository);
         a_done_spec(&origin, &repository);
-        change(&origin, &repository, "src/b2.rs", "fix(002): while done");
+        change_in(
+            &origin,
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
         let clone = tmp.path().join("clone");
         let status = std::process::Command::new("git")
             .args(["clone", "--quiet", "--depth", "1"])
@@ -1939,15 +2126,22 @@ mod tests {
                 &staging("in-progress"),
                 "spec: staging",
             );
-            change(
+            change_in(
                 tmp.path(),
                 &repository,
                 "src/t.rs",
+                "1234.1-foo",
                 "feat(1234.1): its code",
             );
             // A staging commit that brought only a project artifact gives the
             // upstream spec no path, so it is not among the commits counted.
-            change(tmp.path(), &repository, "AGENTS.md", "docs(1234.1): a note");
+            change_in(
+                tmp.path(),
+                &repository,
+                "AGENTS.md",
+                "1234.1-foo",
+                "docs(1234.1): a note",
+            );
             if status != "in-progress" {
                 put(
                     tmp.path(),
@@ -2009,11 +2203,11 @@ mod tests {
     }
 
     /// The seed, then a staging spec folding into the `done` 002-b at `status`
-    /// with a commit naming it alone (`src/t.rs`), and from `done` one after its
-    /// review (`src/while_done.rs`); then the fold, 002's review after it, and a
-    /// commit naming the staging spec (`src/late.rs`). Who reports what before the
-    /// fold, after it, and after that last commit.
-    fn fold_with_named_only_commits(status: &str) -> [Vec<(String, Vec<String>)>; 3] {
+    /// with a commit touching its directory (`src/t.rs`), and from `done` one after
+    /// its review (`src/while_done.rs`); then the fold, 002's review after it, and
+    /// a commit naming the staging spec in its message alone (`src/late.rs`). Who
+    /// reports what before the fold, after it, and after that last commit.
+    fn fold_with_a_commit_naming_it_alone(status: &str) -> [Vec<(String, Vec<String>)>; 3] {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let repository = project_with_a_spec(root);
@@ -2027,7 +2221,13 @@ mod tests {
             &staging("in-progress"),
             "spec: staging",
         );
-        change(root, &repository, "src/t.rs", "feat(1234.1): its code");
+        change_in(
+            root,
+            &repository,
+            "src/t.rs",
+            "1234.1-foo",
+            "feat(1234.1): its code",
+        );
         if status == "done" {
             let record = clean_record("1234.1-foo", "2026-11-04T00:00:00Z");
             put(
@@ -2038,10 +2238,11 @@ mod tests {
                 "review(1234.1)",
             );
             put(root, &repository, spec, &staging(status), "status(1234.1)");
-            change(
+            change_in(
                 root,
                 &repository,
                 "src/while_done.rs",
+                "1234.1-foo",
                 "fix(1234.1): after review",
             );
         }
@@ -2066,48 +2267,37 @@ mod tests {
         [before, after, reporters(&check(root))]
     }
 
-    /// A staging spec's commits that name it without touching its directory are
-    /// the project's to review once a fold removes it, the seed before them: no
-    /// spec the tree holds claims them. So the project's entry reports, beside
-    /// what a fold below `done` brought its upstream, the code the staging spec's
-    /// own review read, and is the only one reporting what it changed after that
-    /// review and a commit naming it after the fold.
+    /// A commit that only names a staging spec, touching no spec directory, is
+    /// the project's to review: the message attributes nothing (spec 083, AC20).
+    /// So the project's entry reports `src/late.rs`, committed naming the staging
+    /// spec after the fold, beside what a fold below `done` brought its upstream,
+    /// the code committed touching the staging directory.
     #[test]
-    fn a_folded_staging_specs_named_only_commits_are_the_projects_to_review() {
+    fn a_commit_naming_a_folded_staging_spec_but_not_its_directory_is_the_projects_to_review() {
         let entry = |who: &str, paths: &[&str]| (who.to_string(), strings(paths));
-        let [before, after, late] = fold_with_named_only_commits("in-progress");
+        let [before, after, late] = fold_with_a_commit_naming_it_alone("in-progress");
         assert_eq!(before, [], "before a fold below `done`");
         assert_eq!(
             after,
-            [
-                entry("002-b", &["src/t.rs"]),
-                entry("unclaimed", &["src/t.rs"])
-            ],
-            "after a fold below `done`"
+            [entry("002-b", &["src/t.rs"])],
+            "after a fold below `done`: the commit touching its directory is brought"
         );
         assert_eq!(
             late,
-            [entry("unclaimed", &["src/late.rs", "src/t.rs"])],
-            "after 002's review and a commit naming the folded spec"
+            [entry("unclaimed", &["src/late.rs"])],
+            "after 002's review and a commit naming the folded spec alone"
         );
-        let [before, after, late] = fold_with_named_only_commits("done");
+        let [before, after, late] = fold_with_a_commit_naming_it_alone("done");
         assert_eq!(before, [entry("1234.1-foo", &["src/while_done.rs"])]);
-        assert_eq!(
-            after,
-            [entry("unclaimed", &["src/t.rs", "src/while_done.rs"])],
-            "after a fold from `done`"
-        );
+        assert_eq!(after, [], "after a fold from `done`");
         assert_eq!(
             late,
-            [entry(
-                "unclaimed",
-                &["src/late.rs", "src/t.rs", "src/while_done.rs"]
-            )],
-            "after 002's review and a commit naming the folded spec"
+            [entry("unclaimed", &["src/late.rs"])],
+            "after 002's review and a commit naming the folded spec alone"
         );
     }
 
-    /// A commit naming no spec changes `src/early.rs` before a staging spec folding
+    /// A commit touching no spec directory changes `src/early.rs` before a staging spec folding
     /// into the `done` 002-b is there, and `src/p.rs` while it is, both listed by
     /// its plan alone; a project review then reads the window, `src/early.rs`, which
     /// no plan gave when it changed, and not `src/p.rs`, the staging spec's, and the
@@ -2172,7 +2362,7 @@ mod tests {
     }
 
     /// A fold below `done` brings its upstream the path its staging plan alone gave
-    /// a commit naming no spec, which the project review before the fold left out,
+    /// a commit touching no spec directory, which the project review before the fold left out,
     /// so a `done` upstream reports it, and not the one changed before the staging
     /// spec was there, which the project review read; from `done`, the staging
     /// spec's own review read it, and the fold brings nothing (spec 083, AC18).
@@ -2208,7 +2398,7 @@ mod tests {
             .scope
     }
 
-    /// A commit naming no spec changes `src/p.rs`, and a project review reads the
+    /// A commit touching no spec directory changes `src/p.rs`, and a project review reads the
     /// window; then `edit` changes the plans. Who reports what, and 001-a's scope.
     fn plan_edit_after_a_review(
         edit: &dyn Fn(&Path, &Repository),
@@ -2433,7 +2623,13 @@ mod tests {
         commit_all(&repository, "spec(001): add");
         let added = install(&project, &repository);
         let reviewed = a_done_spec(&project, &repository);
-        change(&project, &repository, "src/b2.rs", "fix(002): while done");
+        change_in(
+            &project,
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
         change(&project, &repository, "src/u.rs", "chore: nobody's");
         change(
             tmp.path(),
@@ -2677,7 +2873,13 @@ mod tests {
             "# no frontmatter\n",
             "spec(003): damaged",
         );
-        change(tmp.path(), &repository, "src/b2.rs", "fix(002): while done");
+        change_in(
+            tmp.path(),
+            &repository,
+            "src/b2.rs",
+            "002-b",
+            "fix(002): while done",
+        );
         change(tmp.path(), &repository, "src/u.rs", "chore: nobody's");
         let inline = run(&CheckUnreviewedCodeArgs::default(), tmp.path()).unwrap();
         assert_eq!(inline.form, ListsForm::Inline);
@@ -2963,6 +3165,7 @@ mod tests {
                 &staging("in-progress"),
                 "spec: staging",
             );
+            write(&root.join("specs/1234.1-foo/tasks.md"), "- [x] its code\n");
             write(&root.join("src/t.rs"), "fn t() {}\n");
             write(&root.join(hook), "x\n");
             commit_all(&repository, "feat(1234.1): its code");
@@ -3072,23 +3275,26 @@ mod tests {
         configure(root, &repository, "", "chore: configure");
         install(root, &repository);
         a_done_spec(root, &repository);
-        change(
+        change_in(
             root,
             &repository,
             "src/generated/old.rs",
+            "002-b",
             "fix(002): before the entry",
         );
-        change(
+        change_in(
             root,
             &repository,
             ".claude/commands/acme/x.md",
+            "002-b",
             "fix(002): a command copy",
         );
         configure(root, &repository, GENERATED, "chore: exempt generated code");
-        change(
+        change_in(
             root,
             &repository,
             "src/generated/new.rs",
+            "002-b",
             "fix(002): generated",
         );
         let found = check(root);

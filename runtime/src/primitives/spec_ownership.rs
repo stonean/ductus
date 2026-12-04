@@ -8,8 +8,8 @@
 //!
 //! One walk of `HEAD`'s history answers for any number of specs. A commit is
 //! diffed only when [`Attributor::may_give`] passes it for a spec asked about:
-//! [`Attributor::may_claim`] names the spec, or names no spec on disk, so the
-//! commit may have no claimant and give a path by a plan (spec 083, AC17).
+//! [`Attributor::may_claim`] names the spec, or names no spec on disk, as a commit
+//! with no claimant, which may give a path by a plan (spec 083, AC17), does.
 //! `may_claim` names every spec [`Attributor::claims`] would, without a diff, so a
 //! walk over one spec gives it what a walk over every spec does. [`Attributor::belongs_to`]
 //! would not: it compares the spec directory's tree id, which a commit that only
@@ -451,6 +451,22 @@ mod tests {
         commit_all(repository, subject)
     }
 
+    /// A commit that is `feature`'s by its directory (spec 083, AC20): it writes
+    /// `file` and adds a checked box to the spec's `tasks.md`, as
+    /// `/ductus:implement` commits a task's code with its tick.
+    fn change_with_tick(
+        root: &Path,
+        repository: &Repository,
+        feature: &str,
+        file: &str,
+        subject: &str,
+    ) -> Oid {
+        let tasks = root.join("specs").join(feature).join("tasks.md");
+        let held = std::fs::read_to_string(&tasks).unwrap_or_default();
+        write(&tasks, &format!("{held}- [x] {subject}\n"));
+        change(root, repository, file, subject)
+    }
+
     fn owned(root: &Path, feature: &str) -> Owned {
         let project = ProjectRepository::discover(root).unwrap();
         match of_spec(&project, root, "specs", feature).unwrap() {
@@ -482,13 +498,26 @@ mod tests {
         assert!(owned.changed().is_empty());
     }
 
-    /// A file a commit attributed to the spec changed belongs: by its subject's
-    /// scope, and by touching its directory alone.
+    /// A file a commit attributed to the spec changed belongs, and only by the
+    /// commit touching the spec's directory: a subject naming the spec on a commit
+    /// that touches none of its files gives it nothing (spec 083, AC20).
     #[test]
     fn a_file_a_commit_attributed_to_the_spec_changed_belongs() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = two_specs(tmp.path());
-        change(tmp.path(), &repository, "src/named.rs", "fix(012): named");
+        change_with_tick(
+            tmp.path(),
+            &repository,
+            "012-a",
+            "src/named.rs",
+            "fix(012): named",
+        );
+        change(
+            tmp.path(),
+            &repository,
+            "src/message_only.rs",
+            "fix(012): names the spec only",
+        );
         write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
         change(
             tmp.path(),
@@ -500,6 +529,11 @@ mod tests {
         assert!(owned.belongs("src/named.rs"), "{:?}", owned.changed());
         assert!(owned.belongs("src/touched.rs"), "{:?}", owned.changed());
         assert!(owned.belongs("specs/012-a/notes.md"));
+        assert!(
+            !owned.belongs("src/message_only.rs"),
+            "a subject names no spec: {:?}",
+            owned.changed()
+        );
     }
 
     /// A file only an unclaimed commit changed does not belong, nor one only
@@ -516,7 +550,10 @@ mod tests {
         change(tmp.path(), &repository, "src/theirs.rs", "touches both");
         let owned = owned(tmp.path(), "012-a");
         assert!(!owned.belongs("src/tidy.rs"), "an unclaimed commit's");
-        assert!(!owned.belongs("src/other.rs"), "a commit naming 034");
+        assert!(
+            !owned.belongs("src/other.rs"),
+            "a commit whose subject names 034 and touches no spec directory"
+        );
         assert!(!owned.belongs("src/theirs.rs"), "034's plan's share");
         assert!(
             !owned.belongs("specs/034-b/notes.md"),
@@ -560,9 +597,10 @@ mod tests {
         let repository = two_specs(tmp.path());
         let main_tip = repository.head().unwrap().target().unwrap();
         let main_ref = repository.head().unwrap().name().unwrap().to_string();
-        let branch = change(
+        let branch = change_with_tick(
             tmp.path(),
             &repository,
+            "012-a",
             "src/branch.rs",
             "feat(012): branch",
         );
@@ -633,8 +671,8 @@ mod tests {
     fn a_shallow_history_and_an_unrecognized_directory_are_not_examined() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = two_specs(tmp.path());
-        let cut = change(tmp.path(), &repository, "src/a.rs", "fix(012): a");
-        change(tmp.path(), &repository, "src/b.rs", "fix(012): b");
+        let cut = change_with_tick(tmp.path(), &repository, "012-a", "src/a.rs", "fix(012): a");
+        change_with_tick(tmp.path(), &repository, "012-a", "src/b.rs", "fix(012): b");
         assert!(owned(tmp.path(), "012-a").belongs("src/b.rs"));
         std::fs::write(tmp.path().join(".git/shallow"), format!("{cut}\n")).unwrap();
         let reason = not_examined(tmp.path(), "012-a");
@@ -652,14 +690,23 @@ mod tests {
     fn one_walk_over_two_specs_gives_each_its_own_answer() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = two_specs(tmp.path());
-        change(tmp.path(), &repository, "src/mine.rs", "fix(012): mine");
-        change(tmp.path(), &repository, "src/other.rs", "fix(034): theirs");
-        change(
+        change_with_tick(
             tmp.path(),
             &repository,
-            "src/both.rs",
-            "fix(012, 034): both",
+            "012-a",
+            "src/mine.rs",
+            "fix(012): mine",
         );
+        change_with_tick(
+            tmp.path(),
+            &repository,
+            "034-b",
+            "src/other.rs",
+            "fix(034): theirs",
+        );
+        write(&tmp.path().join("specs/012-a/both.md"), "b\n");
+        write(&tmp.path().join("specs/034-b/both.md"), "b\n");
+        change(tmp.path(), &repository, "src/both.rs", "touches both first");
         write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
         write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
         change(tmp.path(), &repository, "src/theirs.rs", "touches both");

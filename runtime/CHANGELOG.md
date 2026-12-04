@@ -4,9 +4,14 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
-Additive by `BE-COMPAT-001`: three result fields on each of two primitives,
-three optional fields on `writeSpecBody`'s request, one configuration key, and
-one error that only a project writing that key can meet. Narrowing what is code is a behavior change, which a pre-1.0 release
+Breaking within major version zero by `BE-COMPAT-001`: commit attribution
+reads no commit message (spec 083), so for the same history an open spec's
+`scope`, `excluded`, `review-owed` and `commits-unclaimed`, and
+`check-unreviewed-code`'s report, change, though no field is added, removed
+or retyped. Otherwise additive: three result fields on each of two
+primitives, three optional fields on `writeSpecBody`'s request, one
+configuration key, and one error that only a project writing that key can
+meet. Narrowing what is code is a behavior change, which a pre-1.0 release
 carries as a minor bump.
 
 ### Added
@@ -41,6 +46,20 @@ carries as a minor bump.
 
 ### Changed
 
+- **Attribution reads no commit message (spec 083, AC20).** A commit belongs
+  to each spec whose directory it touches, whoever made it and whatever its
+  message says: a subject's leading `kind(scope)`, `fix(022): x` among them,
+  names no spec. Of a commit several specs' directories claim, each spec in
+  whose `tasks.md` it checks a box, a `- [ ]` line becoming `- [x]`, takes
+  every path outside the other claimants' directories, and each other
+  claimant only its own directory's paths; a commit checking none keeps the
+  division by plans. A commit touching no spec directory is attributed by
+  the plans alone (AC17), else left to the project record's review (spec
+  084), so code a message alone gave a spec now goes to the spec whose plan
+  lists it or to the project record, whenever the commit was made.
+  `compute-review-scope`, `check-unreviewed-code`, a fix round's re-read,
+  `diff-cross-spec` and a first review's ownership all read the one rule,
+  and `check-unreviewed-code`'s report of code no spec claims states it.
 - **Each commit is judged by its own tree's configuration (spec 081).**
   `[host] project`, `[pinned] files` and the exempt entries are read from each
   walked commit's own tree, and from the working tree for an uncommitted path,

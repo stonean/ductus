@@ -379,10 +379,15 @@ mod tests {
             "---\nstatus: in-progress\ndependencies: []\n---\n\n# X\n",
         );
         let base = commit_all(&repository, "status(001): planned -> in-progress").to_string();
+        // Each commit is the spec's by its directory, as `/ductus:implement`
+        // commits a task's code with its tick (spec 083, AC20).
+        let tasks = tmp.path().join("specs/001-x/tasks.md");
         write(&tmp.path().join("src/a.rs"), "fn a() {}\n");
+        write(&tasks, "- [x] a\n");
         let head = commit_all(&repository, "feat(001): a").to_string();
         // Another session's commit for this spec lands mid-review.
         write(&tmp.path().join("src/c.rs"), "fn c() {}\n");
+        write(&tasks, "- [x] a\n- [x] c\n");
         let landed = commit_all(&repository, "feat(001): c").to_string();
         let args = |against: &str| WriteReviewArgs {
             feature: Some("001-x".into()),

@@ -121,6 +121,51 @@ pub(crate) fn unchecked_lines(content: &str) -> BTreeMap<&str, usize> {
     lines
 }
 
+/// Each checked checkbox line of `content`, `[x]` or `[X]`, outside fenced blocks and HTML
+/// comments, counted by its text as [`unchecked_lines`] keys it unchecked, so one box keys the
+/// same text checked or not.
+pub(crate) fn checked_lines(content: &str) -> BTreeMap<String, usize> {
+    let mut skip = SkipScanner::default();
+    let mut lines = BTreeMap::new();
+    for line in content.lines().filter(|line| !skip.skip(line)) {
+        if let Some((_bracket, marker)) = checkbox::find_checkbox_line(line)
+            && line.as_bytes()[marker] != b' '
+        {
+            let mut unchecked = line.to_string();
+            unchecked.replace_range(marker..=marker, " ");
+            *lines.entry(unchecked.trim().to_string()).or_insert(0) += 1;
+        }
+    }
+    lines
+}
+
+/// Whether `now` checks a box `before` held unchecked, each the `tasks.md` texts one spec's
+/// directories hold, counted together: a box line's text, its marker aside, is unchecked
+/// fewer times and checked more times in `now` than in `before` (spec 083, AC20). A box added
+/// already checked, and one only moved, re-indented or reworded, checks nothing.
+pub(crate) fn checks_a_box(now: &[String], before: &[String]) -> bool {
+    let count = |texts: &[String]| {
+        let mut unchecked: BTreeMap<String, usize> = BTreeMap::new();
+        let mut checked: BTreeMap<String, usize> = BTreeMap::new();
+        for text in texts {
+            for (line, times) in unchecked_lines(text) {
+                *unchecked.entry(line.to_string()).or_insert(0) += times;
+            }
+            for (line, times) in checked_lines(text) {
+                *checked.entry(line).or_insert(0) += times;
+            }
+        }
+        (unchecked, checked)
+    };
+    let (unchecked_before, checked_before) = count(before);
+    let (unchecked_now, checked_now) = count(now);
+    let times = |lines: &BTreeMap<String, usize>, line: &str| lines.get(line).copied().unwrap_or(0);
+    unchecked_before.iter().any(|(line, &times_before)| {
+        times(&unchecked_now, line) < times_before
+            && times(&checked_now, line) > times(&checked_before, line)
+    })
+}
+
 /// Whether `now` adds an unchecked checkbox to `head`: holds an unchecked checkbox line
 /// more times than `head` does. A line moved, re-indented or under a renamed task adds
 /// nothing; a line added, reworded or unticked does.

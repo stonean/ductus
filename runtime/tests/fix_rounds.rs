@@ -434,6 +434,11 @@ fn a_project_reviews_rounds_leave_out_its_record_and_what_a_spec_claims() {
     assert_eq!(round.kind, RoundKind::Empty, "{round:?}");
 
     write(&dir.join("src/landed.rs"), "fn landed() {}\n");
+    // A checked box in its `tasks.md` makes the landing the spec's (spec 083, AC20).
+    write(
+        &dir.join("specs").join(FEATURE).join("tasks.md"),
+        "- [x] land it\n",
+    );
     commit(&repository, "feat(001): a spec's landing");
     write(&dir.join("src/unclaimed.rs"), "fn unclaimed() {}\n");
     commit(&repository, "chore: a landing no spec claims");
@@ -445,7 +450,11 @@ fn a_project_reviews_rounds_leave_out_its_record_and_what_a_spec_claims() {
         round.paths.as_deref().unwrap(),
         ["src/a.rs", "src/unclaimed.rs"]
     );
-    assert_eq!(round.excluded.as_deref().unwrap(), ["src/landed.rs"]);
+    // The spec's landing is its own whole, its checked box among it.
+    assert_eq!(
+        round.excluded.as_deref().unwrap(),
+        ["specs/001-widget/tasks.md", "src/landed.rs"]
+    );
     assert_eq!(round.exempt.as_deref().unwrap(), [] as [String; 0]);
     let brief_rel = round.brief.as_ref().unwrap();
     assert!(

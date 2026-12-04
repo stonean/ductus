@@ -1,15 +1,13 @@
 //! Whose change a commit is: the one answer the review window and scope, a fix
 //! round's paths and `diff-cross-spec` share (spec 079, AC6).
 //!
-//! A commit belongs to each spec whose directory it touches and each spec its
-//! subject's scope names. Both tests are needed: 35 commits since 2026-10-01
-//! name a spec without touching a spec directory, and 30 touch one without
-//! naming any. A project whose subjects name no spec has no
-//! [`CommitClaims::named`], and AC6 then gives an unplanned path outside the
-//! other claimants' directories to every claimant. A named commit's code is the
-//! named specs' to review (spec 081). A commit claimed neither way gives each
-//! path the plan of exactly one spec below `done` names to that spec, path by
-//! path, and leaves the rest to no spec (spec 083, AC17), the specs, their
+//! A commit belongs to each spec whose directory it touches, and its message
+//! attributes nothing (spec 083, AC20). Of a commit several specs' directories
+//! claim, each spec in whose `tasks.md` it checks a box,
+//! [`CommitClaims::marked`], takes its code, and with none checked each claimant
+//! takes its own plan's paths and the unplanned ones. A commit no directory
+//! claims gives each path the plan of exactly one spec below `done` names to that
+//! spec, path by path, and leaves the rest to no spec (AC17), the specs, their
 //! statuses and their plans read as the commit's own tree holds them, so a later
 //! edit to a plan moves none of its paths (AC19).
 //!
@@ -24,8 +22,8 @@
 //! attribution rule of its own before this one.
 //! Feature identity is [`FeatureForm`], never the directory's name, so a spec
 //! whose slug changed is still one spec, and every form is recognized by
-//! [`parse_feature_dir`], the corpus's single membership rule. A number with no
-//! spec on disk claims nothing unless the commit touches that spec's directory,
+//! [`parse_feature_dir`], the corpus's single membership rule. A commit touching
+//! a spec's directory claims for it whether or not the spec is still on disk,
 //! which is how a retired spec's commits stay its own.
 
 use std::cell::RefCell;
@@ -39,6 +37,7 @@ use crate::primitives::check_stuck::spec_root_listing;
 use crate::primitives::compute_review_scope::{
     PlanEntries, project_diff_options, project_paths, read_plan_affected,
 };
+use crate::primitives::read_tasks::checks_a_box;
 use crate::primitives::{
     FeatureForm, ProjectRepository, Result, blob_text, frontmatter_status, leaves_project,
     list_feature_dirs, parse_affected_files, parse_feature_dir, spec_feature_slug,
@@ -47,12 +46,13 @@ use crate::primitives::{
 /// What one commit contributes to a window, and who it belongs to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct CommitClaims {
-    /// Each spec the commit belongs to, subject-named first and in subject
-    /// order. Empty for a merge and for a commit no spec claims.
+    /// Each spec whose directory the commit touches, in path order. Empty for a
+    /// merge and for a commit no spec claims.
     pub(crate) claimants: Vec<FeatureForm>,
-    /// Each spec the subject's scope names, in subject order, which review the
-    /// commit's code (spec 081). Empty when the subject names no spec.
-    pub(crate) named: Vec<FeatureForm>,
+    /// Of a commit with two or more claimants, each in whose `tasks.md` the commit
+    /// checks a box, which reviews the commit's code (spec 083, AC20). Empty for a
+    /// commit with one claimant or none, and for one checking no box.
+    pub(crate) marked: Vec<FeatureForm>,
     /// The paths the commit changed, from the project root and sorted: against
     /// its parent, against nothing for a root commit, and for a merge only
     /// those differing from every parent. A path outside the project is left
@@ -67,8 +67,8 @@ pub(crate) struct CommitClaims {
 }
 
 impl CommitClaims {
-    /// Whether `form` is one of the specs the commit belongs to, by its subject
-    /// or a directory it touches.
+    /// Whether `form` is one of the specs the commit belongs to, by a directory it
+    /// touches.
     pub(crate) fn is_claimed_by(&self, form: &FeatureForm) -> bool {
         self.claimants.contains(form)
     }
@@ -116,8 +116,8 @@ pub(crate) struct Attributor<'a> {
     /// The project root, which the spec directories and their plans are read from.
     repo: &'a Path,
     specs_root: &'a str,
-    /// The specs its source holds with their directories, the only ones a
-    /// subject alone can claim for.
+    /// The specs its source holds with their directories: where another
+    /// claimant's files lie, and which specs a staging spec's fold left.
     known: Vec<(FeatureForm, String)>,
     /// The commit's tree the specs and their plans are read from, or `None` for
     /// the working tree.
@@ -336,69 +336,112 @@ impl<'a> Attributor<'a> {
             .map(|(_, directory)| directory.as_str())
     }
 
-    /// Who `commit` belongs to, and the paths it contributes: each spec its
-    /// subject's leading `kind(scope)` names and each whose directory it touches,
-    /// and, for a commit claimed neither way, each path one plan alone names, as
-    /// the commit's own tree holds the plans, which is that plan's spec's (spec
-    /// 083, AC17 and AC19). A merge claims nothing, and gives a path by a plan only
-    /// when it touches no spec directory.
+    /// Who `commit` belongs to, and the paths it contributes: each spec whose
+    /// directory it touches, whatever its message says, with those in whose
+    /// `tasks.md` it checks a box when it touches two or more (spec 083, AC20),
+    /// and, for a commit touching none, each path one plan alone names, as the
+    /// commit's own tree holds the plans, which is that plan's spec's (AC17 and
+    /// AC19). A merge claims nothing, and gives a path by a plan only when it
+    /// touches no spec directory.
     ///
     /// # Errors
     ///
     /// [`crate::primitives::PrimitiveError::Git`] when a tree or a diff cannot
     /// be read, so a commit that could not be attributed never reads as one no
-    /// spec claims.
+    /// spec claims or one checking no box.
     pub(crate) fn claims(&self, commit: &Commit<'_>) -> Result<CommitClaims> {
         let paths = self.own_paths(commit)?;
-        let touched: Vec<FeatureForm> = paths
+        let mut touched: Vec<FeatureForm> = Vec::new();
+        for form in paths
             .iter()
             .filter_map(|path| spec_feature_slug(path, self.specs_root))
             .filter_map(|slug| parse_feature_dir(&slug))
-            .collect();
+        {
+            if !touched.contains(&form) {
+                touched.push(form);
+            }
+        }
+        let planned = if touched.is_empty() {
+            self.planned(commit, &paths)?
+        } else {
+            BTreeMap::new()
+        };
         if commit.parent_count() > 1 {
-            let planned = if touched.is_empty() {
-                self.planned(commit, &paths)?
-            } else {
-                BTreeMap::new()
-            };
             return Ok(CommitClaims {
                 paths,
                 planned,
                 ..CommitClaims::default()
             });
         }
-        // A subject that is not UTF-8 names nothing, so the commit is still
-        // claimed by the directories it touches.
-        let subject = commit.summary().ok().flatten().unwrap_or_default();
-        let named: Vec<FeatureForm> = subject_scope_forms(subject)
-            .into_iter()
-            .filter(|form| self.directory_of(form).is_some() || touched.contains(form))
-            .collect();
-        let mut claimants: Vec<FeatureForm> = Vec::new();
-        for form in named.iter().cloned().chain(touched) {
-            if !claimants.contains(&form) {
-                claimants.push(form);
-            }
-        }
-        // No claimant means no subject named a spec on disk and no spec
-        // directory was touched.
-        let planned = if claimants.is_empty() {
-            self.planned(commit, &paths)?
+        // One claimant takes every path, whatever it checks.
+        let marked = if touched.len() > 1 {
+            self.marked(commit, &paths)?
         } else {
-            BTreeMap::new()
+            Vec::new()
         };
         Ok(CommitClaims {
-            claimants,
-            named,
+            claimants: touched,
+            marked,
             paths,
             planned,
         })
     }
 
+    /// Each spec in whose `tasks.md` `commit` checks a box, of the `tasks.md` files
+    /// directly under a spec directory among its `paths`, each as the commit's
+    /// parent's tree and its own hold it, a spec's directories counted together so
+    /// a renamed slug is one spec (spec 083, AC20). A file a tree does not hold, or
+    /// holds as no UTF-8 text, holds no box, so a root commit checks none.
+    ///
+    /// # Errors
+    ///
+    /// [`crate::primitives::PrimitiveError::Git`] when a tree or a blob cannot be
+    /// read.
+    fn marked(&self, commit: &Commit<'_>, paths: &[String]) -> Result<Vec<FeatureForm>> {
+        let repository = &self.project.repository;
+        let tree = commit.tree()?;
+        let parent = commit
+            .parents()
+            .next()
+            .map(|parent| parent.tree())
+            .transpose()?;
+        let mut tasks: Vec<(FeatureForm, Vec<String>, Vec<String>)> = Vec::new();
+        for path in paths {
+            let Some(slug) = spec_feature_slug(path, self.specs_root) else {
+                continue;
+            };
+            let Some(form) = parse_feature_dir(&slug) else {
+                continue;
+            };
+            if *path != format!("{}/{slug}/tasks.md", self.specs_root) {
+                continue;
+            }
+            let git_path = self.project.to_git(path);
+            let now = blob_text(repository, &tree, &git_path)?.unwrap_or_default();
+            let before = match &parent {
+                Some(parent) => blob_text(repository, parent, &git_path)?.unwrap_or_default(),
+                None => String::new(),
+            };
+            match tasks.iter_mut().find(|(held, _, _)| *held == form) {
+                Some((_, nows, befores)) => {
+                    nows.push(now);
+                    befores.push(before);
+                }
+                None => tasks.push((form, vec![now], vec![before])),
+            }
+        }
+        Ok(tasks
+            .into_iter()
+            .filter(|(_, now, before)| checks_a_box(now, before))
+            .map(|(form, _, _)| form)
+            .collect())
+    }
+
     /// Whether a commit, for which [`Self::may_claim`] gave `may_claim`, may give
-    /// the spec `form` a path: it may name the spec, or it names no spec the source holds,
-    /// so it may have no claimant and give a path by a plan (spec 083, AC17). A
-    /// walk skips the diff of a commit this answers `false` for.
+    /// the spec `form` a path: it may claim the spec, or it may claim no spec the
+    /// source holds, as a commit with no claimant, which may give a path by a plan
+    /// (spec 083, AC17), does. A walk skips the diff of a commit this answers
+    /// `false` for.
     pub(crate) fn may_give(&self, may_claim: &[FeatureForm], form: &FeatureForm) -> bool {
         may_claim.contains(form)
             || !may_claim
@@ -406,11 +449,10 @@ impl<'a> Attributor<'a> {
                 .any(|claimant| self.directory_of(claimant).is_some())
     }
 
-    /// Every spec [`Self::claims`] could name a claimant of `commit`, and possibly
-    /// more, found without a diff: each its subject's scope names, and each of
-    /// whose directories the commit's tree and its parent's hold differently. A
-    /// walk asking after one spec skips the diff of a commit this leaves it out
-    /// of; a merge claims nothing.
+    /// Every spec [`Self::claims`] could name a claimant of `commit`, found without
+    /// a diff: each of whose directories the commit's tree and its parent's hold
+    /// differently. A walk asking after one spec skips the diff of a commit this
+    /// leaves it out of; a merge claims nothing.
     ///
     /// # Errors
     ///
@@ -419,8 +461,7 @@ impl<'a> Attributor<'a> {
         if commit.parent_count() > 1 {
             return Ok(Vec::new());
         }
-        let subject = commit.summary().ok().flatten().unwrap_or_default();
-        let mut forms = subject_scope_forms(subject);
+        let mut forms: Vec<FeatureForm> = Vec::new();
         let repository = &self.project.repository;
         let root = self.project.to_git(self.specs_root);
         let own = spec_root_listing(repository, &commit.tree()?, &root);
@@ -445,16 +486,9 @@ impl<'a> Attributor<'a> {
     }
 
     /// Whether `commit` belongs to the spec `form`, whose directory may be gone from
-    /// disk, or held another slug then: it touched that directory, or its subject's
-    /// scope names the spec. [`Self::claims`] answers only for a spec on disk, since a
-    /// number in a subject may be anything; a caller naming a spec it read from
-    /// history has no such doubt. The tree's entry answers without a diff, as a
-    /// caller walks all of history.
+    /// disk, or held another slug then: it touched that directory. The tree's entry
+    /// answers without a diff, as a caller walks all of history.
     pub(crate) fn belongs_to(&self, commit: &Commit<'_>, form: &FeatureForm) -> Result<bool> {
-        let subject = commit.summary().ok().flatten().unwrap_or_default();
-        if subject_scope_forms(subject).contains(form) {
-            return Ok(true);
-        }
         let root = self.project.to_git(self.specs_root);
         // By its number, since a spec whose slug changed is still one spec.
         let entry = |tree: &Tree<'_>| {
@@ -513,13 +547,12 @@ impl<'a> Attributor<'a> {
 /// only other specs claim gives it nothing. Of a commit the spec claims, alone or
 /// with others, a path in another claimant's directory is that claimant's, whose
 /// own review reads it: a groom commit routing scenarios to many specs would
-/// otherwise put every one of them in each claimant's scope (owner, 2026-11-08). A
-/// subject naming specs gives its code to the specs it names, and a spec that
-/// claims the commit only by touching its directory takes that directory's files
-/// and nothing else (spec 081). A subject naming none keeps 079's rule, since an
-/// adopter's subjects usually name no spec and a plan need not list every file:
-/// alone, every path is this spec's, and with other claimants each takes its own
-/// plan's paths and the unplanned ones.
+/// otherwise put every one of them in each claimant's scope (owner, 2026-11-08).
+/// Alone, every other path is this spec's. With other claimants, a commit checking
+/// a box in some of their `tasks.md` gives its code to each spec it checks one of,
+/// and a claimant it checks none of takes its directory's files and nothing else
+/// (spec 083, AC20); a commit checking none keeps 079's rule, each claimant taking
+/// its own plan's paths and the unplanned ones.
 pub(crate) struct SpecShare<'a> {
     attributor: &'a Attributor<'a>,
     form: &'a FeatureForm,
@@ -570,8 +603,8 @@ impl<'a> SpecShare<'a> {
             .filter_map(|claimant| self.attributor.directory_of(claimant))
             .map(|directory| format!("{specs_root}/{directory}/"))
             .collect();
-        let named_here = claims.named.contains(self.form);
-        if claims.named.is_empty() {
+        let marked_here = claims.marked.contains(self.form);
+        if claims.marked.is_empty() {
             for claimant in &claims.claimants {
                 if let Some(directory) = self.attributor.directory_of(claimant)
                     && !self.plans.contains_key(directory)
@@ -586,7 +619,7 @@ impl<'a> SpecShare<'a> {
             let anothers = others_directories
                 .iter()
                 .any(|prefix| path.starts_with(prefix.as_str()));
-            let by_subject = if claims.named.is_empty() {
+            let by_share = if claims.marked.is_empty() {
                 let unplanned = !claims
                     .claimants
                     .iter()
@@ -595,9 +628,9 @@ impl<'a> SpecShare<'a> {
                     .any(|plan| plan.names(&path));
                 self.own_plan.names(&path) || (unplanned && !anothers)
             } else {
-                named_here && !anothers
+                marked_here && !anothers
             };
-            if path.starts_with(&self.own_prefix) || by_subject {
+            if path.starts_with(&self.own_prefix) || by_share {
                 own.push(path);
             } else {
                 others.push(path);
@@ -605,38 +638,6 @@ impl<'a> SpecShare<'a> {
         }
         Ok((own, others))
     }
-}
-
-/// The specs a subject's leading parenthesised scope names, in subject order
-/// and without regard to whether they exist: `fix(022, 066): …`, and the shapes
-/// the history also holds, `docs(agents, 063): …`, `fix(022 analyze): …`,
-/// `impl(077) task 8: …` and `review+analyze(059): …`. No colon is required,
-/// since at `d62e72f3` that loses 50 commits' claims. Only the scope is read, so
-/// a number in the subject's prose claims nothing, and a later clause's scope
-/// is not read either: 2 of 822 commits since 2026-10-01 have one naming more.
-fn subject_scope_forms(subject: &str) -> Vec<FeatureForm> {
-    let Some((kind, rest)) = subject.split_once('(') else {
-        return Vec::new();
-    };
-    let Some((scope, _)) = rest.split_once(')') else {
-        return Vec::new();
-    };
-    if kind.is_empty() || kind.contains(char::is_whitespace) {
-        return Vec::new();
-    }
-    scope
-        .split(',')
-        .filter_map(|token| token.split_whitespace().next())
-        .filter_map(scope_token_form)
-        .collect()
-}
-
-/// The spec a scope token names: the part of a directory's name before its
-/// slug, `079` or `1234.1`, or the whole name. [`parse_feature_dir`] decides,
-/// given a placeholder slug, so a scope and a directory cannot disagree about
-/// what a number or an identifier may look like.
-fn scope_token_form(token: &str) -> Option<FeatureForm> {
-    parse_feature_dir(&format!("{token}-x"))
 }
 
 #[cfg(test)]
@@ -689,11 +690,15 @@ mod tests {
             project_share(unclaimed),
             (vec!["src/lib.rs".to_string()], Vec::new())
         );
-        let claimed = claims_for(tmp.path(), &repository, "src/lib.rs", "fix(012): a bug");
+        write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
+        let claimed = claims_for(tmp.path(), &repository, "src/lib.rs", "chore: claimed");
         assert!(!claimed.is_unclaimed());
         assert_eq!(
             project_share(claimed),
-            (Vec::new(), vec!["src/lib.rs".to_string()])
+            (
+                Vec::new(),
+                vec!["specs/012-a/notes.md".to_string(), "src/lib.rs".to_string()]
+            )
         );
         let empty = CommitClaims::default();
         assert!(!empty.is_unclaimed());
@@ -787,7 +792,8 @@ mod tests {
         assert!(!only_planned.is_unclaimed());
         assert_eq!(project_share(only_planned).0, Vec::<String>::new());
 
-        let claimed = claims_for(tmp.path(), &repository, "src/one.rs", "fix(034): x");
+        write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
+        let claimed = claims_for(tmp.path(), &repository, "src/one.rs", "fix(012): x");
         assert_eq!(claimed.planned, BTreeMap::new());
         assert!(!claimed.gives_to(&seq(12)));
     }
@@ -871,8 +877,9 @@ mod tests {
 
     /// `may_claim` names every claimant `claims` does, so a walk that skips the
     /// diff of a commit it leaves a spec out of loses none of that spec's: by a
-    /// subject, by a directory touched, added or removed, and for a root commit;
-    /// a merge and a commit touching no spec directory name none.
+    /// directory touched, added or removed, and for a root commit, whatever the
+    /// message names; a merge and a commit touching no spec directory name none, a
+    /// message naming a spec among them.
     #[test]
     fn may_claim_names_every_claimant_without_a_diff() {
         let tmp = tempfile::tempdir().unwrap();
@@ -904,15 +911,11 @@ mod tests {
             named.push(may);
         }
         assert_eq!(named[0], [seq(12), seq(34)], "the root commit adds both");
-        assert!(named[1].is_empty(), "no subject scope, no spec directory");
-        assert_eq!(named[2], [seq(12)]);
+        assert!(named[1].is_empty(), "no spec directory");
+        assert!(named[2].is_empty(), "a message names no spec");
         assert_eq!(named[3], [seq(34)]);
-        assert_eq!(named[4], [seq(12), seq(56)]);
-        assert_eq!(
-            named[5],
-            [seq(999)],
-            "more than `claims` names, never fewer"
-        );
+        assert_eq!(named[4], [seq(56)], "only the directory it adds");
+        assert!(named[5].is_empty(), "a message names no spec");
         assert_eq!(named[6], [seq(56)]);
     }
 
@@ -959,7 +962,7 @@ mod tests {
     }
 
     #[test]
-    fn a_directory_touch_claims_with_no_subject_scope() {
+    fn a_directory_touch_claims() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         let claims = claims_for(
@@ -969,22 +972,33 @@ mod tests {
             "chore: tidy",
         );
         assert_eq!(claims.claimants, vec![seq(12)]);
-        assert_eq!(claims.named.first(), None);
         assert_eq!(claims.paths, vec!["specs/012-a/plan.md".to_string()]);
     }
 
+    /// No message names a spec, a leading `kind(scope)` or a work-item form, for a
+    /// spec on disk or none, so a commit touching no spec directory has no claimant
+    /// whatever it says, and its every path counts (spec 083, AC20).
     #[test]
-    fn a_subject_scope_claims_with_no_directory_touch() {
+    fn a_message_naming_a_spec_claims_nothing() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
-        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "fix(012): a bug");
-        assert_eq!(claims.claimants, vec![seq(12)]);
-        assert_eq!(claims.named.first(), Some(&seq(12)));
-        assert_eq!(claims.paths, vec!["src/lib.rs".to_string()]);
+        for subject in [
+            "fix(012): a bug",
+            "fix(034, 012): both",
+            "123 - 012: x",
+            "fix(999): a bug",
+        ] {
+            let claims = claims_for(tmp.path(), &repository, "src/lib.rs", subject);
+            assert_eq!(claims.claimants, Vec::<FeatureForm>::new(), "{subject}");
+            assert_eq!(claims.paths, vec!["src/lib.rs".to_string()], "{subject}");
+            assert!(claims.is_unclaimed(), "{subject}");
+        }
     }
 
+    /// A message naming one spec claims nothing beside the directory the commit
+    /// touches, which claims alone (spec 083, AC20).
     #[test]
-    fn a_scope_and_a_directory_touch_each_claim_and_the_named_spec_stays_first() {
+    fn a_directory_touch_claims_whatever_the_message_names() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         let claims = claims_for(
@@ -993,45 +1007,162 @@ mod tests {
             "specs/034-b/plan.md",
             "fix(012): a bug",
         );
-        assert_eq!(claims.claimants, vec![seq(12), seq(34)]);
-        assert_eq!(claims.named.first(), Some(&seq(12)));
-        // Only the subject names a spec; touching a directory claims without naming.
-        assert_eq!(claims.named, vec![seq(12)]);
+        assert_eq!(claims.claimants, vec![seq(34)]);
         assert!(claims.is_claimed_by(&seq(34)));
-        assert!(!claims.is_claimed_by(&seq(56)));
+        assert!(!claims.is_claimed_by(&seq(12)));
     }
 
     #[test]
-    fn a_spec_both_named_and_touched_is_claimed_once() {
+    fn a_spec_touched_twice_is_claimed_once() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
+        write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
         let claims = claims_for(
             tmp.path(),
             &repository,
             "specs/012-a/plan.md",
-            "fix(012): a bug",
+            "chore: tidy",
         );
         assert_eq!(claims.claimants, vec![seq(12)]);
     }
 
-    #[test]
-    fn a_subject_naming_several_specs_keeps_the_first_named() {
-        let tmp = tempfile::tempdir().unwrap();
-        let repository = project_with_two_specs(tmp.path());
-        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "fix(034, 012): both");
-        assert_eq!(claims.claimants, vec![seq(34), seq(12)]);
-        assert_eq!(claims.named.first(), Some(&seq(34)));
-        assert_eq!(claims.named, vec![seq(34), seq(12)]);
+    /// Write `tasks` to the spec `directory`'s `tasks.md`.
+    fn tasks(root: &Path, directory: &str, tasks: &str) {
+        write(&root.join(format!("specs/{directory}/tasks.md")), tasks);
     }
 
+    /// Specs 012 and 034 on disk, each with a task of two boxes to do.
+    fn two_specs_with_tasks(root: &Path) -> Repository {
+        let repository = project_with_two_specs(root);
+        for directory in ["012-a", "034-b"] {
+            tasks(root, directory, "## 1. Work\n\n- [ ] one\n- [ ] two\n");
+        }
+        commit_all(&repository, "chore: tasks");
+        repository
+    }
+
+    /// Of a commit two specs' directories claim, each in whose `tasks.md` it checks a
+    /// box is marked, `[x]` and `[X]` alike, under any heading, and one whose
+    /// directory it touches otherwise is not (spec 083, AC20).
     #[test]
-    fn a_number_no_spec_has_claims_nothing_and_the_commit_counts_whole() {
+    fn a_commit_two_specs_claim_marks_each_whose_box_it_checks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = two_specs_with_tasks(tmp.path());
+        tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n- [ ] two\n");
+        write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
+        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "fix(034): x");
+        assert_eq!(claims.claimants, vec![seq(12), seq(34)]);
+        assert_eq!(claims.marked, vec![seq(12)]);
+
+        tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n- [X] two\n");
+        tasks(tmp.path(), "034-b", "# Notes\n\n- [x] one\n- [ ] two\n");
+        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "chore: x");
+        assert_eq!(claims.marked, vec![seq(12), seq(34)]);
+    }
+
+    /// A commit one spec's directory alone claims marks nothing, whatever it checks,
+    /// since that spec takes every path (spec 083, AC20).
+    #[test]
+    fn a_commit_one_spec_claims_marks_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = two_specs_with_tasks(tmp.path());
+        tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n- [ ] two\n");
+        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "chore: x");
+        assert_eq!(claims.claimants, vec![seq(12)]);
+        assert_eq!(claims.marked, Vec::<FeatureForm>::new());
+    }
+
+    /// A box added already checked beside its unchecked twin, one reworded as it is
+    /// checked, one moved into a fenced block or an HTML comment as it is checked, a
+    /// box unchecked, a criterion ticked in `spec.md`, and a `tasks.md` the commit
+    /// holds as no UTF-8 text mark nothing (spec 083, AC20).
+    #[test]
+    fn a_box_added_checked_reworded_hidden_or_outside_tasks_marks_nothing() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
-        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "fix(999): a bug");
-        assert_eq!(claims.claimants, Vec::<FeatureForm>::new());
-        assert_eq!(claims.named.first(), None);
-        assert_eq!(claims.paths, vec!["src/lib.rs".to_string()]);
+        tasks(
+            tmp.path(),
+            "012-a",
+            "## 1. Work\n\n- [ ] one\n- [ ] two\n- [ ] three\n- [x] done\n",
+        );
+        write(
+            &tmp.path().join("specs/012-a/spec.md"),
+            "## Acceptance Criteria\n\n- [ ] AC1: a criterion\n",
+        );
+        commit_all(&repository, "chore: tasks");
+        let marks = |body: &str, subject: &str| {
+            tasks(tmp.path(), "012-a", body);
+            write(&tmp.path().join("specs/034-b/notes.md"), subject);
+            claims_for(tmp.path(), &repository, "src/lib.rs", subject).marked
+        };
+        let none = Vec::<FeatureForm>::new();
+        assert_eq!(
+            marks(
+                "## 1. Work\n\n- [ ] one\n- [x] one\n- [ ] two\n- [ ] three\n- [ ] done\n",
+                "added checked beside its twin, one unchecked"
+            ),
+            none
+        );
+        assert_eq!(
+            marks(
+                "## 1. Work\n\n- [x] one, reworded\n- [ ] two\n- [ ] three\n- [ ] done\n",
+                "reworded"
+            ),
+            none
+        );
+        assert_eq!(
+            marks(
+                "## 1. Work\n\n- [x] one, reworded\n- [ ] three\n- [ ] done\n\n```\n- [x] two\n```\n\n<!--\n- [x] done\n-->\n",
+                "moved into a fence and a comment"
+            ),
+            none
+        );
+        write(
+            &tmp.path().join("specs/012-a/spec.md"),
+            "## Acceptance Criteria\n\n- [x] AC1: a criterion\n",
+        );
+        write(&tmp.path().join("specs/034-b/notes.md"), "a criterion");
+        let ticked = claims_for(tmp.path(), &repository, "src/lib.rs", "a criterion ticked");
+        assert_eq!(ticked.claimants, vec![seq(12), seq(34)]);
+        assert_eq!(ticked.marked, none);
+        std::fs::write(
+            tmp.path().join("specs/012-a/tasks.md"),
+            b"\xff\xfe\n- [x] three\n- [ ] done\n",
+        )
+        .unwrap();
+        write(&tmp.path().join("specs/034-b/notes.md"), "no text");
+        write(&tmp.path().join("src/lib.rs"), "no text");
+        let oid = commit_all(&repository, "no text");
+        assert_eq!(attribute(tmp.path(), oid).marked, none);
+    }
+
+    /// A spec whose slug a commit renames, checking a box as it moves, is one spec
+    /// marked once; a root commit holds no box to check (spec 083, AC20).
+    #[test]
+    fn a_box_checked_across_a_rename_marks_its_spec_and_a_root_commit_marks_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = two_specs_with_tasks(tmp.path());
+        std::fs::remove_dir_all(tmp.path().join("specs/012-a")).unwrap();
+        write(&tmp.path().join("specs/012-renamed/spec.md"), "a\n");
+        tasks(
+            tmp.path(),
+            "012-renamed",
+            "## 1. Work\n\n- [x] one\n- [ ] two\n",
+        );
+        write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
+        let claims = claims_for(tmp.path(), &repository, "src/lib.rs", "chore: rename");
+        assert_eq!(claims.claimants, vec![seq(12), seq(34)]);
+        assert_eq!(claims.marked, vec![seq(12)]);
+
+        let root = tempfile::tempdir().unwrap();
+        let repository = Repository::init(root.path()).unwrap();
+        for directory in ["012-a", "034-b"] {
+            tasks(root.path(), directory, "- [x] one\n");
+        }
+        let oid = commit_all(&repository, "chore: first");
+        let claims = attribute(root.path(), oid);
+        assert_eq!(claims.claimants, vec![seq(12), seq(34)]);
+        assert_eq!(claims.marked, Vec::<FeatureForm>::new());
     }
 
     fn belongs(root: &Path, oid: Oid, form: &FeatureForm) -> bool {
@@ -1043,10 +1174,10 @@ mod tests {
             .unwrap()
     }
 
-    /// A subject's number claims nothing for a spec gone from disk, and a caller naming
-    /// that spec from history still gets its answer, by the subject or the directory.
+    /// A caller naming a spec gone from disk, read from history, gets its answer by
+    /// the directory alone: a message naming the spec makes no commit its own.
     #[test]
-    fn a_commit_belongs_to_a_spec_gone_from_disk_by_its_subject_or_its_directory() {
+    fn a_commit_belongs_to_a_spec_gone_from_disk_by_its_directory_alone() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         let form = FeatureForm::BranchScoped {
@@ -1063,22 +1194,21 @@ mod tests {
         let removal = commit_all(&repository, "chore: naming nothing either");
 
         assert!(belongs(tmp.path(), touching, &form));
-        assert!(belongs(tmp.path(), named, &form));
+        assert!(!belongs(tmp.path(), named, &form));
         assert!(!belongs(tmp.path(), neither, &form));
         assert!(belongs(tmp.path(), removal, &form));
     }
 
     #[test]
-    fn a_retired_specs_directory_still_claims_though_its_number_alone_would_not() {
+    fn a_retired_specs_directory_still_claims() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         write(&tmp.path().join("specs/056-gone/spec.md"), "gone\n");
-        let oid = commit_all(&repository, "fix(056): before it was retired");
+        let oid = commit_all(&repository, "chore: before it was retired");
         std::fs::remove_dir_all(tmp.path().join("specs/056-gone")).unwrap();
 
         let claims = attribute(tmp.path(), oid);
         assert_eq!(claims.claimants, vec![seq(56)]);
-        assert_eq!(claims.named.first(), Some(&seq(56)));
     }
 
     #[test]
@@ -1089,7 +1219,7 @@ mod tests {
             tmp.path(),
             &repository,
             "specs/012-old-name/notes.md",
-            "fix(012): under its old name",
+            "chore: under its old name",
         );
         assert_eq!(claims.claimants, vec![seq(12)]);
     }
@@ -1256,7 +1386,7 @@ mod tests {
     }
 
     #[test]
-    fn a_branch_scoped_spec_claims_by_directory_and_by_scope() {
+    fn a_branch_scoped_spec_claims_by_directory_and_not_by_a_message() {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         write(&tmp.path().join("specs/1234.1-story/spec.md"), "s\n");
@@ -1273,11 +1403,9 @@ mod tests {
             "chore: tidy",
         );
         assert_eq!(by_directory.claimants, vec![form.clone()]);
-        assert_eq!(by_directory.named.first(), None);
 
-        let by_scope = claims_for(tmp.path(), &repository, "src/lib.rs", "feat(1234.1): work");
-        assert_eq!(by_scope.claimants, vec![form.clone()]);
-        assert_eq!(by_scope.named.first(), Some(&form));
+        let by_message = claims_for(tmp.path(), &repository, "src/lib.rs", "feat(1234.1): work");
+        assert_eq!(by_message.claimants, Vec::<FeatureForm>::new());
     }
 
     #[test]
@@ -1296,42 +1424,6 @@ mod tests {
                 ".ductus/config.toml".to_string(),
                 "specs/012-a/spec.md".to_string()
             ]
-        );
-    }
-
-    #[test]
-    fn a_scope_token_is_a_number_a_branch_id_or_a_directory_and_nothing_else() {
-        let numbers = subject_scope_forms;
-        let none: Vec<FeatureForm> = Vec::new();
-        assert_eq!(numbers("fix(022, 066): x"), vec![seq(22), seq(66)]);
-        assert_eq!(numbers("docs(agents, 063): x"), vec![seq(63)]);
-        assert_eq!(numbers("fix(022 analyze): x"), vec![seq(22)]);
-        assert_eq!(numbers("feat(022)!: x"), vec![seq(22)]);
-        assert_eq!(numbers("impl(077) task 8 round 6"), vec![seq(77)]);
-        assert_eq!(numbers("review+analyze(059): x"), vec![seq(59)]);
-        assert_eq!(
-            numbers("review(058, 013), analyze(058, 013): x"),
-            vec![seq(58), seq(13)]
-        );
-        assert_eq!(numbers("fix(022-deterministic-runtime): x"), vec![seq(22)]);
-        assert_eq!(numbers("fix(1000): x"), vec![seq(1000)]);
-
-        // A scope with no spec in it, or a number outside the scope.
-        assert_eq!(numbers("chore: no scope, 022"), none);
-        assert_eq!(numbers("docs(agents): x"), none);
-        assert_eq!(numbers("fix(runtime): 022"), none);
-        // Too short to be a spec number, as parse_feature_dir has it.
-        assert_eq!(numbers("fix(22): x"), none);
-        assert_eq!(numbers("fix(0079): x"), none);
-        // Only a subject's leading word can carry a scope, and a later clause
-        // does not add to it.
-        assert_eq!(numbers("Merge branch 'story' (022): x"), none);
-        assert_eq!(numbers("Revert \"fix(022): x\""), none);
-        assert_eq!(numbers("(022): x"), none);
-        assert_eq!(numbers("agents: rules; tasks(022): x"), none);
-        assert_eq!(
-            numbers("impl(013) task 25, impl(058) task 2"),
-            vec![seq(13)]
         );
     }
 

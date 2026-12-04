@@ -3744,14 +3744,33 @@ mod tests {
         );
     }
 
-    /// A spec with a committed transition, then a commit another spec claims
-    /// and one this spec claims. Returns the transition's parent.
+    /// A plan whose Affected Files list `file`.
+    fn plan_listing(file: &str) -> String {
+        format!(
+            "## Affected Files\n\n| File | Action | Purpose |\n| --- | --- | --- |\n\
+             | `{file}` | Modify | p |\n"
+        )
+    }
+
+    /// A spec with a committed transition, then a commit that gives another spec
+    /// a path and one that gives this spec one. Each commit touches no spec
+    /// directory, so each path is its spec's by the plan, committed before the
+    /// window, that lists it (spec 083, AC17); a subject names no spec. Returns
+    /// the transition's parent.
     fn repo_with_another_specs_commit(tmp: &TempDir) -> String {
         use crate::primitives::git_fixture::{commit_all, write};
         let repository = git2::Repository::init(tmp.path()).unwrap();
         let spec = |status: &str| format!("---\nstatus: {status}\ndependencies: []\n---\n\n# X\n");
         write(&tmp.path().join("specs/001-x/spec.md"), &spec("planned"));
         write(&tmp.path().join("specs/002-y/spec.md"), &spec("planned"));
+        write(
+            &tmp.path().join("specs/001-x/plan.md"),
+            &plan_listing("src/mine.rs"),
+        );
+        write(
+            &tmp.path().join("specs/002-y/plan.md"),
+            &plan_listing("src/other.rs"),
+        );
         let parent = commit_all(&repository, "chore: seed");
         write(
             &tmp.path().join("specs/001-x/spec.md"),
@@ -3779,10 +3798,11 @@ mod tests {
         args.diff_base = parent;
         let out = run(&args, tmp.path()).unwrap();
 
-        // The transition's spec.md and this spec's one file: the other's left.
-        assert_eq!(out.scope, 2);
+        // The spec's spec.md and plan.md and the one file its plan gave it: the
+        // file the other spec's plan gave that spec is left.
+        assert_eq!(out.scope, 3);
         let report = review_md(&tmp, "001-x");
-        assert!(report.contains("\nscope: 2\n"), "{report}");
+        assert!(report.contains("\nscope: 3\n"), "{report}");
         assert!(report.contains("\nexcluded: 1\n"), "{report}");
         // The result states the record's count (066 scenario
         // `a-write-result-states-what-it-wrote`).
@@ -3923,8 +3943,9 @@ mod tests {
 
     /// What the scope holds is accepted: an observation at `file:line` in it, one naming no
     /// file, and a finding on a file a first review's plan pattern names though no commit in
-    /// the window gave it the spec (spec 086, AC1). Another spec's commit changes the file,
-    /// since one no spec claims would give it to the one plan naming it (spec 083, AC17).
+    /// the window gave it the spec (spec 086, AC1). Another spec's commit changes the file, by
+    /// touching its directory, since one no spec claims would give it to the one plan naming it
+    /// (spec 083, AC17).
     #[test]
     fn an_outcome_the_scope_holds_is_accepted() {
         use crate::primitives::git_fixture::{commit_all, write};
@@ -3932,6 +3953,10 @@ mod tests {
         let parent = repo_with_another_specs_commit(&tmp);
         let repository = git2::Repository::open(tmp.path()).unwrap();
         write(&tmp.path().join("src/lib/planned.rs"), "fn p() {}\n");
+        write(
+            &tmp.path().join("specs/002-y/tasks.md"),
+            "- [x] planned.rs\n",
+        );
         commit_all(&repository, "feat(002): another spec's");
         write(
             &tmp.path().join("specs/001-x/plan.md"),

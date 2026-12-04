@@ -1,10 +1,8 @@
 """Mutation list for spec 081: the project's artifacts owe no review
 (`is_project_artifact` in `runtime/src/primitives/mod.rs`, read by
-`compute_review_scope.rs`'s owed rule), and a commit whose subject names a spec
-has its code reviewed by the specs it names (`CommitClaims::named` in
-`commit_attribution.rs`, `attribute_window` in `compute_review_scope.rs`),
-while a commit naming no spec that touches spec directories keeps 079's
-attribution.
+`compute_review_scope.rs`'s owed rule). Whose change a commit is is 083's,
+and its mutations are in `scripts/mutation/scope-attribution.py` and
+`scripts/mutation/commit-counts.py`.
 
 Each mutation removes the behavior one new or rewritten unit test names, and
 its filter selects that test. The owed-rule and attribution mutations 079's
@@ -81,41 +79,6 @@ MUTATIONS = [
         'compute_review_scope::tests::a_stale_digest_puts_its_contract_in_scope_and_owes_no_review compute_review_scope::tests::a_stale_digest_whose_contract_is_gone_owes_no_review compute_review_scope::tests::a_contract_changed_before_the_window_joins_the_scope',
     ),
     # -- attribution of a named commit --------------------------------------
-    (
-        'M9 the subject names no spec',
-        'src/primitives/commit_attribution.rs',
-        '            named,\n            paths,',
-        '            named: Vec::new(),\n            paths,',
-        'commit_attribution::tests',
-    ),
-    (
-        'M10 a named commit is attributed as one naming none',
-        'src/primitives/commit_attribution.rs',
-        'let by_subject = if claims.named.is_empty() {',
-        'let by_subject = if true {',
-        'compute_review_scope::tests::a_named_commits_code_goes_to_every_named_spec_whatever_the_plans_list compute_review_scope::tests::a_spec_claiming_a_named_commit_only_by_its_directory_reviews_only_that_directory',
-    ),
-    (
-        'M11 a spec claiming a named commit by its directory takes its code',
-        'src/primitives/commit_attribution.rs',
-        '                named_here && !anothers\n',
-        '                !anothers\n',
-        'compute_review_scope::tests::a_spec_claiming_a_named_commit_only_by_its_directory_reviews_only_that_directory',
-    ),
-    (
-        "M12 a named spec takes another claimant's directory",
-        'src/primitives/commit_attribution.rs',
-        '                named_here && !anothers\n',
-        '                named_here\n',
-        'compute_review_scope::tests::a_subject_naming_none_leaves_each_claimants_directory_to_it compute_review_scope::tests::a_path_in_another_specs_directory_owes_no_review',
-    ),
-    (
-        'M13 only the first named spec takes the code',
-        'src/primitives/commit_attribution.rs',
-        'let named_here = claims.named.contains(self.form);',
-        'let named_here = claims.named.first() == Some(self.form);',
-        'compute_review_scope::tests::a_named_commits_code_goes_to_every_spec_it_names compute_review_scope::tests::a_named_commits_code_goes_to_every_named_spec_whatever_the_plans_list',
-    ),
     # -- the gate reads the owed rule ------------------------------------------
     (
         'M15 a contract edit owes a review at the gate',

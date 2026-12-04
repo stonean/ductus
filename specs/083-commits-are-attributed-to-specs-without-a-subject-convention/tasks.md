@@ -8,13 +8,13 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 11. Attribution reads no message, and the checked box decides a multi-spec commit (AC20)
 
-- [ ] Delete `subject_scope_forms`, `scope_token_form` and `CommitClaims::named`; `claims`, `may_claim` and `belongs_to` read directories only, per the plan's "Retiring the message"
-- [ ] `CommitClaims::marked` for a commit with two or more claimants, its checked lines counted by a helper beside `unchecked_lines` in `runtime/src/primitives/read_tasks.rs`, and `SpecShare::split` reading it, per the plan's "The checked box"
-- [ ] Rewrite each test that fails once no message is read to assert the directory and box rule, in `runtime/src/primitives/commit_attribution.rs`, `compute_review_scope.rs`, `check_unreviewed_code.rs`, `spec_ownership.rs`, `diff_cross_spec.rs` and `runtime/tests/fix_rounds.rs`
-- [ ] AC20's fixtures: one commit checking a box of spec 021, changing code and editing the `spec.md` of two `done` specs whose plans list that code, under `x`, `feat(021): x` and `fix(030): x`, gives 021 every path outside those directories and `check-unreviewed-code` reports neither `done` spec; a commit checking a box in each of two specs gives each a path neither plan lists; a code-only commit under `feat(021): x` touching no spec directory gives 021 no path its plan does not list; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
-- [ ] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` name no message, and `runtime/tests/mcp.rs` pins it
-- [ ] Anchors the change moved in `scripts/mutation/reviews-follow-what-changed.py` and `scripts/mutation/unreviewed-code-084.py`
-- [ ] `runtime/CHANGELOG.md` unreleased entry, breaking within 0.x
+- [x] Delete `subject_scope_forms`, `scope_token_form` and `CommitClaims::named`; `claims`, `may_claim` and `belongs_to` read directories only, per the plan's "Retiring the message"
+- [x] `CommitClaims::marked` for a commit with two or more claimants, its checked lines counted by a helper beside `unchecked_lines` in `runtime/src/primitives/read_tasks.rs`, and `SpecShare::split` reading it, per the plan's "The checked box"
+- [x] Rewrite each test that fails once no message is read to assert the directory and box rule, in `runtime/src/primitives/commit_attribution.rs`, `compute_review_scope.rs`, `check_unreviewed_code.rs`, `spec_ownership.rs`, `diff_cross_spec.rs` and `runtime/tests/fix_rounds.rs`
+- [x] AC20's fixtures: one commit checking a box of spec 021, changing code and editing the `spec.md` of two `done` specs whose plans list that code, under `x`, `feat(021): x` and `fix(030): x`, gives 021 every path outside those directories and `check-unreviewed-code` reports neither `done` spec; a commit checking a box in each of two specs gives each a path neither plan lists; a code-only commit under `feat(021): x` touching no spec directory gives 021 no path its plan does not list; each proven to fail with its rule removed (`QUAL-TEST-001`), with mutants in `scripts/mutation/scope-attribution.py`
+- [x] `HOW_A_COMMIT_IS_CLAIMED`, `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` name no message, and `runtime/tests/mcp.rs` pins it
+- [x] Anchors the change moved in `scripts/mutation/reviews-follow-what-changed.py` and `scripts/mutation/unreviewed-code-084.py`
+- [x] `runtime/CHANGELOG.md` unreleased entry, breaking within 0.x
 
 - **Done when**: AC20's fixtures pass and fail without their rules, no code under `runtime/src/primitives/commit_attribution.rs` reads a commit's summary, and the descriptions and the CLI report state attribution without a message.
 

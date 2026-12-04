@@ -459,7 +459,16 @@ mod tests {
         commit_all(&repository, subject);
     }
 
-    /// `specs/002-y` exists, so a subject's scope can name it.
+    /// Commit `file` with `subject` on `HEAD`, and a checked box in `specs/{spec}/tasks.md`:
+    /// the commit is that spec's by its directory, whatever its subject says (spec 083, AC20).
+    fn commit_for(tmp: &tempfile::TempDir, spec: &str, file: &str, subject: &str) {
+        let tasks = tmp.path().join("specs").join(spec).join("tasks.md");
+        let held = fs::read_to_string(&tasks).unwrap_or_default();
+        write(&tasks, &format!("{held}- [x] {subject}\n"));
+        commit_file(tmp, file, subject);
+    }
+
+    /// `specs/002-y` exists, so a commit can touch its directory.
     fn fixture_with_a_sibling() -> tempfile::TempDir {
         let tmp = fixture();
         let repository = Repository::discover(tmp.path()).unwrap();
@@ -477,13 +486,16 @@ mod tests {
     fn only_another_specs_commit_leaves_the_round_with_nothing_to_re_read() {
         let tmp = fixture_with_a_sibling();
         let base = start(&tmp);
-        commit_file(&tmp, "src/other.rs", "feat(002): its landing");
+        commit_for(&tmp, "002-y", "src/other.rs", "feat(002): its landing");
 
         let result = brief(&tmp, &base).unwrap();
         assert_eq!(result.kind, RoundKind::Exempt);
         assert_eq!(result.paths.as_deref().unwrap(), [] as [&str; 0]);
-        assert_eq!(result.excluded.as_deref().unwrap(), ["src/other.rs"]);
-        assert_eq!(result.excluded_count, 1);
+        assert_eq!(
+            result.excluded.as_deref().unwrap(),
+            ["specs/002-y/tasks.md", "src/other.rs"]
+        );
+        assert_eq!(result.excluded_count, 2);
         assert!(result.snapshot.is_some());
     }
 
@@ -491,13 +503,16 @@ mod tests {
     fn another_specs_commit_leaves_a_round_that_also_holds_a_fix() {
         let tmp = fixture_with_a_sibling();
         let base = start(&tmp);
-        commit_file(&tmp, "src/other.rs", "feat(002): its landing");
+        commit_for(&tmp, "002-y", "src/other.rs", "feat(002): its landing");
         write(&tmp.path().join("src/a.rs"), "fn a() { let _ = 1; }\n");
 
         let result = brief(&tmp, &base).unwrap();
         assert_eq!(result.kind, RoundKind::ReRead);
         assert_eq!(result.paths.as_deref().unwrap(), ["src/a.rs"]);
-        assert_eq!(result.excluded.as_deref().unwrap(), ["src/other.rs"]);
+        assert_eq!(
+            result.excluded.as_deref().unwrap(),
+            ["specs/002-y/tasks.md", "src/other.rs"]
+        );
     }
 
     /// A commit no spec claims is the project review's to read, as in the review's
@@ -513,19 +528,40 @@ mod tests {
         assert_eq!(result.excluded.as_deref().unwrap(), ["src/a.rs"]);
     }
 
-    /// A commit this spec claims stays in the round, as does a multi-spec commit
-    /// naming this spec.
+    /// A commit touching this spec's directory stays in the round, as does one touching
+    /// both directories that checks a box in this spec's `tasks.md` alone (spec 083, AC20):
+    /// the subject names nothing.
     #[test]
     fn a_commit_this_spec_claims_stays_in_the_round() {
-        for subject in ["fix(001): a fix", "fix(002, 001): a fix"] {
-            let tmp = fixture_with_a_sibling();
-            let base = start(&tmp);
-            commit_file(&tmp, "src/a.rs", subject);
+        let tmp = fixture_with_a_sibling();
+        let base = start(&tmp);
+        commit_for(&tmp, "001-x", "src/a.rs", "fix(002): a fix");
+        let result = brief(&tmp, &base).unwrap();
+        assert_eq!(result.paths.as_deref().unwrap(), ["src/a.rs"]);
+        assert_eq!(result.excluded.as_deref().unwrap(), [] as [&str; 0]);
 
-            let result = brief(&tmp, &base).unwrap();
-            assert_eq!(result.paths.as_deref().unwrap(), ["src/a.rs"], "{subject}");
-            assert_eq!(result.excluded.as_deref().unwrap(), [] as [&str; 0]);
+        let tmp = fixture_with_a_sibling();
+        for spec in ["001-x", "002-y"] {
+            write(
+                &tmp.path().join("specs").join(spec).join("tasks.md"),
+                "- [ ] a box\n",
+            );
         }
+        let repository = Repository::discover(tmp.path()).unwrap();
+        commit_all(&repository, "chore: tasks");
+        let base = start(&tmp);
+        write(&tmp.path().join("specs/001-x/tasks.md"), "- [x] a box\n");
+        write(
+            &tmp.path().join("specs/002-y/tasks.md"),
+            "- [ ] a box\n- [ ] more\n",
+        );
+        commit_file(&tmp, "src/a.rs", "fix(002): a fix");
+        let result = brief(&tmp, &base).unwrap();
+        assert_eq!(result.paths.as_deref().unwrap(), ["src/a.rs"]);
+        assert_eq!(
+            result.excluded.as_deref().unwrap(),
+            ["specs/002-y/tasks.md"]
+        );
     }
 
     /// One commit of another spec's and one of this spec's on the same path.
@@ -533,12 +569,20 @@ mod tests {
     fn a_path_a_commit_of_this_spec_also_changed_stays_in_the_round() {
         let tmp = fixture_with_a_sibling();
         let base = start(&tmp);
-        commit_file(&tmp, "src/shared.rs", "feat(002): its change");
-        commit_file(&tmp, "src/shared.rs", "fix(001): this spec's change");
+        commit_for(&tmp, "002-y", "src/shared.rs", "feat(002): its change");
+        commit_for(
+            &tmp,
+            "001-x",
+            "src/shared.rs",
+            "fix(001): this spec's change",
+        );
 
         let result = brief(&tmp, &base).unwrap();
         assert_eq!(result.paths.as_deref().unwrap(), ["src/shared.rs"]);
-        assert_eq!(result.excluded.as_deref().unwrap(), [] as [&str; 0]);
+        assert_eq!(
+            result.excluded.as_deref().unwrap(),
+            ["specs/002-y/tasks.md"]
+        );
     }
 
     /// An uncommitted edit on top of another spec's commit, at the new snapshot,

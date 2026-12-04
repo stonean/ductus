@@ -1524,7 +1524,7 @@ impl FoldTest<'_> {
     }
 
     /// The paths of every commit each spec in `folded` claimed, by touching its
-    /// directory or naming it, from all of `tip`'s history, and of every other
+    /// directory, from all of `tip`'s history, and of every other
     /// commit there, each path the spec's plan alone gave it, as the commit's own
     /// tree held the plans (spec 083, AC18 and AC19), since a project review run
     /// while the spec held such a path left it out. Each path is outside the spec
@@ -1897,6 +1897,11 @@ mod tests {
         let sha = commit_all(&repo, "chore: begin");
         write(&tmp.path().join("src/a.rs"), "fn a() {}\n");
         write(&tmp.path().join("src/b.rs"), "fn b() {}\n");
+        // The commit is 001-x's by its directory: it checks a task's box (spec 083, AC20).
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] implement\n",
+        );
         commit_all(&repo, "feat(001): implement");
         (tmp, sha)
     }
@@ -2643,6 +2648,24 @@ mod tests {
         commit_all(repo, subject)
     }
 
+    /// A commit of `file` that also appends a checked box to `specs/{dir}/tasks.md`,
+    /// as `/ductus:implement` commits a task's code with its tick. The commit is
+    /// `dir`'s by its directory whatever its subject says (spec 083, AC20); the
+    /// box is added already checked, so it marks nothing and owes nothing.
+    fn change_with_tick(
+        tmp: &tempfile::TempDir,
+        repo: &Repository,
+        dir: &str,
+        file: &str,
+        subject: &str,
+    ) -> String {
+        write(&tmp.path().join(file), &format!("{subject}\n"));
+        let tasks = tmp.path().join(format!("specs/{dir}/tasks.md"));
+        let held = fs::read_to_string(&tasks).unwrap_or_default();
+        write(&tasks, &format!("{held}- [x] {subject}\n"));
+        commit_all(repo, subject)
+    }
+
     fn x(tmp: &tempfile::TempDir) -> ReviewScope {
         compute(&args("001-x", None), tmp.path()).unwrap()
     }
@@ -2667,15 +2690,30 @@ mod tests {
     #[test]
     fn a_review_in_the_reopening_moves_the_start_to_its_commit() {
         let (tmp, repo, _) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/before.rs", "feat(001): before the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/before.rs",
+            "feat(001): before the review",
+        );
         let review = commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
-        change(&tmp, &repo, "src/after.rs", "feat(001): after the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/after.rs",
+            "feat(001): after the review",
+        );
 
         let scope = x(&tmp);
         assert_eq!(scope.diff_base, review);
         assert_eq!(scope.base_source, BaseSource::LastReview);
-        assert_eq!(scope.modified_since, ["src/after.rs"]);
-        assert_eq!(scope.scope, ["src/after.rs"]);
+        assert_eq!(
+            scope.modified_since,
+            ["specs/001-x/tasks.md", "src/after.rs"]
+        );
+        assert_eq!(scope.scope, ["specs/001-x/tasks.md", "src/after.rs"]);
     }
 
     #[test]
@@ -2690,7 +2728,7 @@ mod tests {
     }
 
     /// 001-x reviewed, set `done`, and its code changed while `done` by a commit
-    /// naming it. Returns the commit finishing the review.
+    /// that checks one of its task boxes. Returns the commit finishing the review.
     fn changed_while_done() -> (tempfile::TempDir, Repository, String) {
         let tmp = tempfile::tempdir().unwrap();
         let repo = Repository::init(tmp.path()).unwrap();
@@ -2699,11 +2737,23 @@ mod tests {
             &spec("in-progress"),
         );
         commit_all(&repo, "status(001): start");
-        change(&tmp, &repo, "src/read.rs", "feat(001): before the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/read.rs",
+            "feat(001): before the review",
+        );
         let review = commit_record(&tmp, &repo, DISPOSITIONS, "2026-10-01T00:00:00Z");
         write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
         commit_all(&repo, "status(001): done");
-        change(&tmp, &repo, "src/while_done.rs", "fix(001): while done");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/while_done.rs",
+            "fix(001): while done",
+        );
         (tmp, repo, review)
     }
 
@@ -2718,7 +2768,13 @@ mod tests {
             &spec("in-progress"),
         );
         commit_all(&repo, "status(001): reopen");
-        change(&tmp, &repo, "src/new.rs", "feat(001): after the reopen");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/new.rs",
+            "feat(001): after the reopen",
+        );
 
         let scope = x(&tmp);
         assert_eq!(scope.diff_base, review);
@@ -2768,17 +2824,32 @@ mod tests {
         let spec_path = tmp.path().join("specs/001-x/spec.md");
         write(&spec_path, &spec("in-progress"));
         commit_all(&repo, "status(001): start");
-        change(&tmp, &repo, "src/before.rs", "feat(001): before done");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/before.rs",
+            "feat(001): before done",
+        );
         write(&spec_path, &spec("done"));
         write(&tmp.path().join("src/with.rs"), "fn with() {}\n");
         let done = commit_all(&repo, "feat(001): done, with its last code");
-        change(&tmp, &repo, "docs/note.md", "docs(001): still done");
-        change(&tmp, &repo, "src/after.rs", "fix(001): after done");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "docs/note.md",
+            "docs(001): still done",
+        );
+        change_with_tick(&tmp, &repo, "001-x", "src/after.rs", "fix(001): after done");
 
         let scope = x(&tmp);
         assert_eq!(scope.diff_base, done);
         assert_eq!(scope.base_source, BaseSource::ReachedDone);
-        assert_eq!(scope.modified_since, ["docs/note.md", "src/after.rs"]);
+        assert_eq!(
+            scope.modified_since,
+            ["docs/note.md", "specs/001-x/tasks.md", "src/after.rs"]
+        );
         assert!(scope.owed_by.iter().any(|path| path == "src/after.rs"));
     }
 
@@ -2825,7 +2896,7 @@ mod tests {
     #[test]
     fn a_done_spec_whose_only_run_stopped_early_keeps_the_reopenings_start() {
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/a.rs", "feat(001): the code");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
         let stopped = format!("{DISPOSITIONS}budget-stop: true\n");
         commit_record(&tmp, &repo, &stopped, "2026-11-01T00:00:00Z");
         write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
@@ -2893,7 +2964,7 @@ mod tests {
     /// A record the gate holds, with the code it read committed before it.
     fn reviewed_with(fields: &str) -> (ReviewScope, String) {
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/a.rs", "feat(001): the code");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
         commit_record(&tmp, &repo, fields, "2026-11-01T00:00:00Z");
         (x(&tmp), parent)
     }
@@ -2936,7 +3007,7 @@ mod tests {
                 "---\nspec: 001-x\nlast-run: 2026-11-01T00:00:00Z\n{counts}{DISPOSITIONS}---\n"
             );
             let (tmp, repo, parent) = two_specs(&[], &[]);
-            change(&tmp, &repo, "src/a.rs", "feat(001): the code");
+            change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
             write(&tmp.path().join("specs/001-x/review.md"), &held);
             commit_all(&repo, "review(001)");
             let scope = x(&tmp);
@@ -2962,10 +3033,17 @@ mod tests {
     /// with the record, and `src/task.rs` after it. Returns the reopen's base too.
     fn reviewed_against(fields: &str) -> (tempfile::TempDir, Repository, String, String) {
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/read.rs", "feat(001): read cleanly");
-        change(
+        change_with_tick(
             &tmp,
             &repo,
+            "001-x",
+            "src/read.rs",
+            "feat(001): read cleanly",
+        );
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
             "src/finding.rs",
             "feat(001): holds the finding",
         );
@@ -2976,7 +3054,7 @@ mod tests {
         );
         write(&tmp.path().join("src/fix.rs"), "fn fix() {}\n");
         commit_all(&repo, "review(001)");
-        change(&tmp, &repo, "src/task.rs", "feat(001): task 1");
+        change_with_tick(&tmp, &repo, "001-x", "src/task.rs", "feat(001): task 1");
         (tmp, repo, parent, against)
     }
 
@@ -3058,7 +3136,13 @@ mod tests {
         }
         // One with no `reviewed-against` cannot say where its passes read up to.
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/read.rs", "feat(001): read cleanly");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/read.rs",
+            "feat(001): read cleanly",
+        );
         write(
             &tmp.path().join("specs/001-x/review.md"),
             &record_against(
@@ -3132,7 +3216,13 @@ mod tests {
     #[test]
     fn a_held_record_read_up_to_a_commit_that_is_gone_moves_no_start() {
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/read.rs", "feat(001): read cleanly");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/read.rs",
+            "feat(001): read cleanly",
+        );
         write(
             &tmp.path().join("specs/001-x/review.md"),
             &record_against(
@@ -3168,7 +3258,7 @@ mod tests {
             (scope.diff_base, scope.base_source),
             (finished, BaseSource::LastReview)
         );
-        assert_eq!(scope.scope, ["src/task.rs"]);
+        assert_eq!(scope.scope, ["specs/001-x/tasks.md", "src/task.rs"]);
     }
 
     /// What a clean record left unread joins the next review's scope, though the window
@@ -3379,7 +3469,13 @@ mod tests {
     fn a_held_run_falls_back_to_the_last_finished_one() {
         let (tmp, repo, _) = two_specs(&[], &[]);
         let finished = commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
-        change(&tmp, &repo, "src/a.rs", "feat(001): between the runs");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/a.rs",
+            "feat(001): between the runs",
+        );
         let held = format!("{DISPOSITIONS}should-violations: 1\n");
         commit_record(&tmp, &repo, &held, "2026-11-02T00:00:00Z");
         let scope = x(&tmp);
@@ -3393,7 +3489,7 @@ mod tests {
     fn clearing_a_held_count_by_hand_is_no_run() {
         let (tmp, repo, parent) = two_specs(&[], &[]);
         let run_at = "2026-11-01T00:00:00Z";
-        change(&tmp, &repo, "src/a.rs", "feat(001): the code");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
         let held = format!("{DISPOSITIONS}should-violations: 1\n");
         commit_record(&tmp, &repo, &held, run_at);
         commit_record(&tmp, &repo, DISPOSITIONS, run_at);
@@ -3419,7 +3515,7 @@ mod tests {
             &spec("in-progress"),
         );
         commit_all(repo, "status(001): reopen");
-        change(tmp, repo, "src/a.rs", "feat(001): the code");
+        change_with_tick(tmp, repo, "001-x", "src/a.rs", "feat(001): the code");
         for status in ["draft", "clarified", "planned"] {
             write(&tmp.path().join("specs/001-x/spec.md"), &spec(status));
             commit_all(repo, "status(001): back");
@@ -3467,7 +3563,13 @@ mod tests {
     fn a_stopped_run_falls_back_to_the_last_finished_one() {
         let (tmp, repo, _) = two_specs(&[], &[]);
         let finished = commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
-        change(&tmp, &repo, "src/a.rs", "feat(001): between the runs");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/a.rs",
+            "feat(001): between the runs",
+        );
         let stopped = format!("{DISPOSITIONS}budget-stop: true\n");
         commit_record(&tmp, &repo, &stopped, "2026-11-02T00:00:00Z");
 
@@ -3517,7 +3619,13 @@ mod tests {
             ),
         );
         commit_all(&repo, "review(001)");
-        change(&tmp, &repo, "src/after.rs", "feat(001): after that run");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/after.rs",
+            "feat(001): after that run",
+        );
         write(
             &tmp.path().join("specs/001-x/spec.md"),
             &spec("in-progress"),
@@ -3557,9 +3665,15 @@ mod tests {
     fn a_merge_carrying_a_finished_run_does_not_move_the_start() {
         let (tmp, repo, _) = two_specs(&[], &[]);
         let main_tip = repo.head().unwrap().peel_to_commit().unwrap();
-        change(&tmp, &repo, "src/a.rs", "feat(001): the work");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the work");
         let review = commit_record(&tmp, &repo, DISPOSITIONS, "2026-10-01T00:00:00Z");
-        change(&tmp, &repo, "src/b.rs", "fix(001): after the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/b.rs",
+            "fix(001): after the review",
+        );
         let branch_tip = repo.head().unwrap().peel_to_commit().unwrap();
         let signature = git2::Signature::now("Test", "test@example.com").unwrap();
         let merge = repo
@@ -3634,7 +3748,7 @@ mod tests {
         let (tmp, repo, _) = two_specs(&[], &[]);
         let run_at = "2026-11-01T00:00:00Z";
         let finished = commit_record(&tmp, &repo, DISPOSITIONS, run_at);
-        change(&tmp, &repo, "src/a.rs", "feat(001): after the run");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): after the run");
         let edited = format!("{DISPOSITIONS}low-confidence: 1\n");
         commit_record(&tmp, &repo, &edited, run_at);
 
@@ -3678,7 +3792,13 @@ mod tests {
     #[test]
     fn a_rename_keeps_the_window_and_the_code_before_it() {
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/a.rs", "feat(001): before the rename");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/a.rs",
+            "feat(001): before the rename",
+        );
         rename_x(&tmp, &repo);
 
         let scope = compute(&args("001-renamed", None), tmp.path()).unwrap();
@@ -3693,10 +3813,16 @@ mod tests {
     #[test]
     fn a_rename_after_a_review_does_not_move_the_start() {
         let (tmp, repo, _) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/a.rs", "feat(001): reviewed");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): reviewed");
         let run_at = "2026-11-01T00:00:00Z";
         let review = commit_record(&tmp, &repo, DISPOSITIONS, run_at);
-        change(&tmp, &repo, "src/b.rs", "feat(001): after the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/b.rs",
+            "feat(001): after the review",
+        );
         fs::rename(
             tmp.path().join("specs/001-x"),
             tmp.path().join("specs/001-renamed"),
@@ -3721,11 +3847,18 @@ mod tests {
         let (tmp, repo, _) = two_specs(&[], &[]);
         let first_run = "2026-11-01T00:00:00Z";
         let first = commit_record(&tmp, &repo, DISPOSITIONS, first_run);
-        change(&tmp, &repo, "src/between.rs", "feat(001): between the runs");
-        commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-02T00:00:00Z");
-        change(
+        change_with_tick(
             &tmp,
             &repo,
+            "001-x",
+            "src/between.rs",
+            "feat(001): between the runs",
+        );
+        commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-02T00:00:00Z");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
             "src/after.rs",
             "feat(001): after the second run",
         );
@@ -3977,8 +4110,8 @@ mod tests {
     }
 
     /// Commit a staging spec at `status` declaring `target`, with `src/s.rs` in a
-    /// commit touching its directory and naming no spec, and `src/t.rs` in one naming
-    /// it and touching nothing else, as `claims` then sees each once it is gone.
+    /// commit touching its directory, and `src/t.rs` in another that checks a box in
+    /// its `tasks.md`, as `claims` then sees each once it is gone.
     fn stage(tmp: &tempfile::TempDir, repo: &Repository, status: &str, target: Option<&str>) {
         let staged = tmp.path().join("specs/1234.1-foo/spec.md");
         write(&staged, &staging_spec("in-progress", target));
@@ -3986,7 +4119,13 @@ mod tests {
         write(&tmp.path().join("specs/1234.1-foo/tasks.md"), "- [x] t\n");
         write(&tmp.path().join("src/s.rs"), "fn s() {}\n");
         commit_all(repo, "feat: its directory and its code");
-        change(tmp, repo, "src/t.rs", "feat(1234.1): its code alone");
+        change_with_tick(
+            tmp,
+            repo,
+            "1234.1-foo",
+            "src/t.rs",
+            "feat(1234.1): its code alone",
+        );
         if status != "in-progress" {
             write(&staged, &staging_spec(status, target));
             commit_all(repo, "status(1234.1)");
@@ -4071,8 +4210,8 @@ mod tests {
 
     /// The flip to `done` lies in this window and changed the staging spec's
     /// `spec.md` from below `done`, so only the commit removing it may count as a fold.
-    /// `src/t.rs` names a spec gone from disk, so it reads as no spec's, and leaves the
-    /// scope too (spec 084, AC6).
+    /// `src/t.rs` checks a box in a staging directory gone from disk, so it reads as no
+    /// spec's, and leaves the scope too (spec 084, AC6).
     #[test]
     fn a_fold_from_done_leaves_a_window_spanning_its_commits_excluding_them() {
         let (tmp, repo, _) = two_specs(&[], &[]);
@@ -4098,8 +4237,8 @@ mod tests {
     }
 
     /// A staging spec folding into the `done` 001-x, its plan listing `src/p.rs` and
-    /// `src/early.rs`, beside 002-y's listing `src/y.rs`. A commit naming no spec
-    /// changes `src/early.rs` before the staging spec is there, and another changes
+    /// `src/early.rs`, beside 002-y's listing `src/y.rs`. A commit touching no spec
+    /// directory changes `src/early.rs` before the staging spec is there, and another changes
     /// `src/p.rs` and `src/y.rs` while it is; then a project review, the staging spec
     /// set to `status`, and the fold, committed when `commit_fold`. 001-x's scope
     /// after it.
@@ -4153,7 +4292,7 @@ mod tests {
     }
 
     /// A fold below `done` brings the path its staging plan alone gave a commit
-    /// naming no spec, which the project review between it and the fold left out,
+    /// touching no spec directory, which the project review between it and the fold left out,
     /// as that commit's tree held the plans: not a path another open plan gave, and
     /// not one changed before the staging spec was there, which no plan gave then
     /// and the project review read (spec 083, AC18 and AC19).
@@ -4336,6 +4475,7 @@ mod tests {
         write(&project.join("src/s.rs"), "fn s() {}\n");
         git_fixture::commit_all(&repo, "feat: its directory and its code");
         write(&project.join("src/t.rs"), "fn t() {}\n");
+        write(&project.join("specs/1234.1-foo/tasks.md"), "- [x] t\n");
         git_fixture::commit_all(&repo, "feat(1234.1): its code alone");
         fs::remove_dir_all(project.join("specs/1234.1-foo")).unwrap();
         write(&upstream, &spec("in-progress"));
@@ -4411,10 +4551,17 @@ mod tests {
     #[test]
     fn a_path_another_specs_commit_also_changed_stays_in_scope() {
         let (tmp, repo) = reviewed_beside(&[], &[]);
-        change(&tmp, &repo, "src/shared.rs", "feat(002): its change");
-        change(
+        change_with_tick(
             &tmp,
             &repo,
+            "002-y",
+            "src/shared.rs",
+            "feat(002): its change",
+        );
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
             "src/shared.rs",
             "feat(001): this spec's change",
         );
@@ -4425,7 +4572,8 @@ mod tests {
         assert!(!scope.excluded.contains("src/shared.rs"));
     }
 
-    /// A commit no spec claims, one naming a number no spec has among them, leaves
+    /// A commit no spec claims, one whose subject names a number no spec has among
+    /// them, leaves
     /// every open spec's scope for the project record's review (spec 084, AC6).
     #[test]
     fn an_unclaimed_commit_leaves_every_window() {
@@ -4458,10 +4606,10 @@ mod tests {
     fn the_window_counts_its_commits_and_those_no_spec_claimed() {
         let (tmp, repo, _) = two_specs(&[], &[]);
         change(&tmp, &repo, "src/unclaimed.rs", "chore: lint cleanup");
-        change(&tmp, &repo, "src/named.rs", "fix(001): a bug");
+        change_with_tick(&tmp, &repo, "001-x", "src/named.rs", "fix(001): a bug");
         change(&tmp, &repo, "specs/002-y/notes.md", "chore: y's notes");
 
-        // The reopening's status commit, the chore, the named fix and 002-y's own.
+        // The reopening's status commit, the chore, the ticked fix and 002-y's own.
         let counts = WindowCommits {
             examined: 4,
             unclaimed: 1,
@@ -4480,7 +4628,7 @@ mod tests {
     #[test]
     fn a_window_whose_commits_are_all_claimed_reports_zero_unclaimed() {
         let (tmp, repo, _) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/named.rs", "fix(001): a bug");
+        change_with_tick(&tmp, &repo, "001-x", "src/named.rs", "fix(001): a bug");
 
         let counts = WindowCommits {
             examined: 2,
@@ -4539,8 +4687,14 @@ mod tests {
         let (tmp, repo, _) = two_specs(&[], &[]);
         let main_ref = repo.head().unwrap().name().unwrap().to_string();
         let base = repo.head().unwrap().target().unwrap();
-        let branch =
-            Oid::from_str(&change(&tmp, &repo, "src/a.rs", "fix(001): on a branch")).unwrap();
+        let branch = Oid::from_str(&change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/a.rs",
+            "fix(001): on a branch",
+        ))
+        .unwrap();
         let mut checkout = git2::build::CheckoutBuilder::new();
         checkout.force().remove_untracked(true);
         repo.set_head_detached(base).unwrap();
@@ -4548,7 +4702,7 @@ mod tests {
         repo.reference(&main_ref, base, true, "rewind main")
             .unwrap();
         repo.set_head(&main_ref).unwrap();
-        change(&tmp, &repo, "src/b.rs", "fix(001): on main");
+        change_with_tick(&tmp, &repo, "001-x", "src/b.rs", "fix(001): on main");
         write(&tmp.path().join("src/a.rs"), "fix(001): on a branch\n");
         let mut index = repo.index().unwrap();
         index
@@ -4663,7 +4817,66 @@ mod tests {
         }
     }
 
-    /// A subject naming no spec keeps 079's plan rule: a path one claimant's plan lists
+    /// A commit checking a box in each of two specs gives each of them a code path
+    /// neither plan lists (spec 083, AC20).
+    #[test]
+    fn a_commit_checking_a_box_in_two_specs_gives_each_its_code() {
+        let (tmp, repo) = two_open_specs();
+        write(&tmp.path().join("src/lib.rs"), "fn new() {}\n");
+        for dir in ["022-a", "034-b"] {
+            write(
+                &tmp.path().join(format!("specs/{dir}/tasks.md")),
+                "## 1. Work\n\n- [x] do it\n",
+            );
+        }
+        commit_all(&repo, "chore: x");
+
+        for feature in ["022-a", "034-b"] {
+            let scope = compute(&args(feature, None), tmp.path()).unwrap();
+            assert!(has(&scope, "src/lib.rs"), "{feature}: {:?}", scope.scope);
+        }
+    }
+
+    /// Of a commit checking a box of 022 and touching 034's directory, 034 reviews
+    /// only its directory's files, whatever the message names (spec 083, AC20).
+    #[test]
+    fn a_claimant_whose_box_a_commit_does_not_check_takes_only_its_directory() {
+        for message in ["chore: x", "fix(034): x"] {
+            let (tmp, repo) = two_open_specs();
+            write(&tmp.path().join("src/lib.rs"), "fn new() {}\n");
+            write(
+                &tmp.path().join("specs/022-a/tasks.md"),
+                "## 1. Work\n\n- [x] do it\n",
+            );
+            write(&tmp.path().join("specs/034-b/notes.md"), "a reference\n");
+            commit_all(&repo, message);
+
+            let own = compute(&args("022-a", None), tmp.path()).unwrap();
+            let other = compute(&args("034-b", None), tmp.path()).unwrap();
+            assert!(has(&own, "src/lib.rs"), "{message}: {:?}", own.scope);
+            assert!(!has(&own, "specs/034-b/notes.md"), "{message}");
+            assert!(!has(&other, "src/lib.rs"), "{message}: {:?}", other.scope);
+            assert!(other.excluded.contains("src/lib.rs"), "{message}");
+            assert!(has(&other, "specs/034-b/notes.md"), "{message}");
+        }
+    }
+
+    /// A code-only commit touching no spec directory gives the spec whose plan lists a
+    /// path that path alone, though its subject names the spec (spec 083, AC20).
+    #[test]
+    fn a_message_naming_a_spec_gives_it_no_path_its_plan_does_not_list() {
+        let (tmp, repo, _) = two_specs(&["src/listed.rs"], &[]);
+        write(&tmp.path().join("src/listed.rs"), "fn l() {}\n");
+        write(&tmp.path().join("src/other.rs"), "fn o() {}\n");
+        commit_all(&repo, "feat(001): x");
+
+        let scope = x(&tmp);
+        assert!(has(&scope, "src/listed.rs"), "{:?}", scope.scope);
+        assert!(!has(&scope, "src/other.rs"), "{:?}", scope.scope);
+        assert!(scope.excluded.contains("src/other.rs"));
+    }
+
+    /// With no box checked, 079's plan rule stands: a path one claimant's plan lists
     /// is that claimant's, and the other claimant's scope leaves it out.
     #[test]
     fn a_planned_path_of_an_unnamed_multi_spec_commit_goes_to_the_plan_naming_it() {
@@ -4679,30 +4892,30 @@ mod tests {
         assert!(scope_y.excluded.contains("src/x.rs"));
     }
 
-    /// A named commit's code is each named spec's to review, in whatever order the
-    /// subject names them (spec 081).
-    #[test]
-    fn a_named_commits_code_goes_to_every_spec_it_names() {
-        let (tmp, repo, _) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/first.rs", "feat(001, 002): both");
-        change(&tmp, &repo, "src/second.rs", "feat(002, 001): both");
-
-        for scope in [x(&tmp), y(&tmp)] {
-            for path in ["src/first.rs", "src/second.rs"] {
-                assert!(has(&scope, path), "{path}: {:?}", scope.scope);
-                assert!(!scope.excluded.contains(path), "{path}");
-            }
+    /// Commit an unchecked box in each `dirs` spec's `tasks.md`, so a later commit can
+    /// check it.
+    fn seed_open_boxes(tmp: &tempfile::TempDir, repo: &Repository, dirs: &[&str]) {
+        for dir in dirs {
+            write(
+                &tmp.path().join(format!("specs/{dir}/tasks.md")),
+                "- [ ] do it\n",
+            );
         }
+        commit_all(repo, "tasks: open boxes");
     }
 
-    /// A spec that claims a named commit only by touching its directory reviews that
-    /// directory's files, even a code path its own plan lists (spec 081).
+    /// A spec whose box the commit does not check reviews only its own directory's
+    /// files, even a code path its own plan lists, when another claimant's box is
+    /// checked, whatever the subject names (spec 083, AC20).
     #[test]
-    fn a_spec_claiming_a_named_commit_only_by_its_directory_reviews_only_that_directory() {
+    fn a_claimant_whose_box_a_commit_does_not_check_reviews_only_its_directory_whatever_its_plan_lists()
+     {
         let (tmp, repo, _) = two_specs(&["src/code.rs"], &[]);
+        seed_open_boxes(&tmp, &repo, &["002-y"]);
         write(&tmp.path().join("specs/001-x/notes.md"), "x\n");
+        write(&tmp.path().join("specs/002-y/tasks.md"), "- [x] do it\n");
         write(&tmp.path().join("src/code.rs"), "fn c() {}\n");
-        commit_all(&repo, "fix(002): touches 001's notes");
+        commit_all(&repo, "fix(001): touches 001's notes");
 
         let (scope_x, scope_y) = (x(&tmp), y(&tmp));
         assert!(has(&scope_x, "specs/001-x/notes.md"), "{:?}", scope_x.scope);
@@ -4769,14 +4982,21 @@ mod tests {
         assert!(scope_x.excluded.contains("specs/002-y/scenarios/c.md"));
     }
 
-    /// A spec the subject names reviews the commit's code whichever plan lists it
-    /// (spec 081).
+    /// A commit checking a box in each of two specs gives each the commit's code
+    /// whichever plan lists it, outside the other's directory (spec 083, AC20).
     #[test]
-    fn a_named_commits_code_goes_to_every_named_spec_whatever_the_plans_list() {
+    fn a_commit_checking_a_box_in_two_specs_gives_each_its_code_whatever_the_plans_list() {
         let (tmp, repo, _) = two_specs(&["src/x.rs"], &["src/y.rs"]);
+        seed_open_boxes(&tmp, &repo, &["001-x", "002-y"]);
+        for dir in ["001-x", "002-y"] {
+            write(
+                &tmp.path().join(format!("specs/{dir}/tasks.md")),
+                "- [x] do it\n",
+            );
+        }
         write(&tmp.path().join("src/x.rs"), "fn x() {}\n");
         write(&tmp.path().join("src/y.rs"), "fn y() {}\n");
-        commit_all(&repo, "feat(001, 002): both");
+        commit_all(&repo, "chore: both");
 
         for scope in [x(&tmp), y(&tmp)] {
             assert!(has(&scope, "src/x.rs"), "{:?}", scope.scope);
@@ -4784,7 +5004,7 @@ mod tests {
         }
     }
 
-    /// The spec's own directory is its own whatever the subject names first.
+    /// The spec's own directory is its own, whatever its subject names and in what order.
     #[test]
     fn a_multi_spec_commit_gives_each_spec_its_own_directory() {
         let (tmp, repo, _) = two_specs(&[], &[]);
@@ -4802,9 +5022,9 @@ mod tests {
     fn since_moves_only_the_start_and_the_scope_rule_still_applies() {
         let (tmp, repo, _) = two_specs(&[], &[]);
         commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
-        let start = change(&tmp, &repo, "src/before.rs", "feat(001): before");
-        change(&tmp, &repo, "src/other.rs", "feat(002): its work");
-        change(&tmp, &repo, "src/mine.rs", "feat(001): this spec");
+        let start = change_with_tick(&tmp, &repo, "001-x", "src/before.rs", "feat(001): before");
+        change_with_tick(&tmp, &repo, "002-y", "src/other.rs", "feat(002): its work");
+        change_with_tick(&tmp, &repo, "001-x", "src/mine.rs", "feat(001): this spec");
 
         let scope = compute(&args("001-x", Some(&start)), tmp.path()).unwrap();
         assert_eq!(scope.diff_base, start);
@@ -4942,7 +5162,13 @@ mod tests {
     #[test]
     fn an_uncommitted_edit_to_a_path_this_specs_commit_changed_stays_in_scope() {
         let (tmp, repo) = reviewed_beside(&[], &["src/shared.rs"]);
-        change(&tmp, &repo, "src/shared.rs", "feat(001): its own change");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/shared.rs",
+            "feat(001): its own change",
+        );
         write(&tmp.path().join("src/shared.rs"), "fn edited() {}\n");
 
         let scope = x(&tmp);
@@ -5195,9 +5421,17 @@ mod tests {
         for file in ["src/early.rs", "src/shared.rs", "src/gone.rs"] {
             write(&tmp.path().join(file), "fn early() {}\n");
         }
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] early work\n",
+        );
         commit_all(&repo, "feat(001): early work");
-        change(&tmp, &repo, "src/theirs.rs", "feat(002): its work");
+        change_with_tick(&tmp, &repo, "002-y", "src/theirs.rs", "feat(002): its work");
         fs::remove_file(tmp.path().join("src/gone.rs")).unwrap();
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] early work\n- [x] drop gone\n",
+        );
         commit_all(&repo, "fix(001): drop gone");
         write(
             &tmp.path().join("specs/001-x/spec.md"),
@@ -5213,7 +5447,13 @@ mod tests {
     #[test]
     fn a_first_review_reads_each_file_the_specs_commits_changed() {
         let (tmp, repo, _) = owned_before_the_window(&[]);
-        change(&tmp, &repo, "src/shared.rs", "feat(002): its change");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "002-y",
+            "src/shared.rs",
+            "feat(002): its change",
+        );
 
         let scope = x(&tmp);
         for path in ["src/early.rs", "src/shared.rs", "src/planned.rs"] {
@@ -5244,7 +5484,13 @@ mod tests {
         );
 
         commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
-        change(&tmp, &repo, "src/later.rs", "feat(001): the second pass");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/later.rs",
+            "feat(001): the second pass",
+        );
         let scope = x(&tmp);
         assert!(!has(&scope, "src/early.rs"), "{:?}", scope.scope);
         assert!(has(&scope, "src/later.rs"), "{:?}", scope.scope);
@@ -5309,7 +5555,13 @@ mod tests {
     #[test]
     fn a_plan_file_only_another_specs_commit_changed_moves_to_that_spec() {
         let (tmp, repo, _) = two_specs(&["src/planned.rs"], &[]);
-        change(&tmp, &repo, "src/planned.rs", "feat(002): its change");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "002-y",
+            "src/planned.rs",
+            "feat(002): its change",
+        );
 
         let scope = x(&tmp);
         assert!(!has(&scope, "src/planned.rs"), "{:?}", scope.scope);
@@ -5449,8 +5701,8 @@ mod tests {
     }
 
     /// 001-x at `status` with `criteria`, its record carrying `fields` committed beside
-    /// it unless `fields` is `None`, then `src/a.rs` written by a commit naming 001 or
-    /// left uncommitted, as `code` says (084 scenario `review-owed-on-a-done-spec`).
+    /// it unless `fields` is `None`, then `src/a.rs` written by a commit checking a box of
+    /// 001's `tasks.md` or left uncommitted, as `code` says (084 scenario `review-owed-on-a-done-spec`).
     fn owed_at_with(
         status: &str,
         criteria: &str,
@@ -5474,6 +5726,8 @@ mod tests {
             write(&tmp.path().join("src/a.rs"), "fn a() {}\n");
         }
         if matches!(code, Code::Committed) {
+            // The commit is 001-x's by its directory: it checks a task's box (spec 083, AC20).
+            write(&tmp.path().join("specs/001-x/tasks.md"), "- [x] the code\n");
             commit_all(&repo, "fix(001): the code");
         }
         tmp
@@ -5912,7 +6166,7 @@ mod tests {
     #[test]
     fn a_record_reverted_away_starts_at_the_reopen() {
         let (tmp, repo, parent) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/a.rs", "feat(001): the work");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the work");
         commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
         fs::remove_file(tmp.path().join("specs/001-x/review.md")).unwrap();
         commit_all(&repo, "revert: the run");
@@ -6026,9 +6280,21 @@ mod tests {
     #[test]
     fn a_changed_path_holding_a_brace_names_only_itself() {
         let (tmp, repo, _) = two_specs(&[], &[]);
-        change(&tmp, &repo, "src/a.rs", "feat(001): before the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/a.rs",
+            "feat(001): before the review",
+        );
         commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
-        change(&tmp, &repo, "src/{a}.rs", "feat(001): after the review");
+        change_with_tick(
+            &tmp,
+            &repo,
+            "001-x",
+            "src/{a}.rs",
+            "feat(001): after the review",
+        );
 
         let scope = RunScope::resolve(Some("001-x"), None, tmp.path());
         assert_eq!(scope.why_unread("src/{a}.rs", tmp.path()), None);
@@ -6302,15 +6568,15 @@ mod tests {
         let (tmp, repo, _) = two_specs(&[], &[]);
         commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
         change(&tmp, &repo, "src/x.rs", "chore: pin a tool");
-        change(&tmp, &repo, "src/x.rs", "fix(001): pin it again");
+        change_with_tick(&tmp, &repo, "001-x", "src/x.rs", "fix(001): pin it again");
         let scope = x(&tmp);
         assert!(has(&scope, "src/x.rs"), "{:?}", scope.scope);
         assert!(scope.review_owed);
     }
 
     /// Another spec's directory is that spec's change, whether a multi-spec commit
-    /// or uncommitted work put it in the window: a named commit leaves the path to that
-    /// spec (spec 081), and uncommitted work there leaves too (spec 084, AC23).
+    /// or uncommitted work put it in the window: a multi-spec commit leaves the path to that
+    /// spec's directory (spec 081), and uncommitted work there leaves too (spec 084, AC23).
     #[test]
     fn a_path_in_another_specs_directory_owes_no_review() {
         for edit in ["specs/002-y/analysis.md", "specs/002-y/scenarios/z.md"] {
@@ -6439,7 +6705,7 @@ mod tests {
     }
 
     /// Another claimant's `plan.md` that is a link leaving the project is not
-    /// read to decide whose a path of an unnamed commit is: the path is
+    /// read to decide whose a path of a commit checking no box is: the path is
     /// unplanned there, and goes to every claimant (`BE-INPUT-004`; 022
     /// task 42).
     #[cfg(unix)]
@@ -6476,7 +6742,7 @@ mod tests {
 
     /// 001-x, `done` with a clean record carrying `fields`, reopened by `steps`: each
     /// a configuration after `[host] project = "acme"` and a path, written and
-    /// committed under a subject naming 001.
+    /// committed with a checked box in 001's `tasks.md`.
     fn reopened_under(fields: &str, steps: &[(&str, &str)]) -> (tempfile::TempDir, ReviewScope) {
         let tmp = tempfile::tempdir().unwrap();
         let repo = Repository::init(tmp.path()).unwrap();
@@ -6497,6 +6763,10 @@ mod tests {
                 &format!("{ACME}{config}"),
             );
             write(&tmp.path().join(path), &format!("edit {i}\n"));
+            // Each step is 001-x's by its directory: it checks a task's box (spec 083, AC20).
+            let tasks = tmp.path().join("specs/001-x/tasks.md");
+            let held = fs::read_to_string(&tasks).unwrap_or_default();
+            write(&tasks, &format!("{held}- [x] step {i}\n"));
             commit_all(&repo, &format!("feat(001): step {i}"));
         }
         let scope = x(&tmp);
@@ -6780,7 +7050,13 @@ mod tests {
                 &staging_spec("in-progress", Some("001-x")),
             );
             commit_all(&repo, "spec: staging");
-            change(&tmp, &repo, hook, "feat(1234.1): the hook edited");
+            change_with_tick(
+                &tmp,
+                &repo,
+                "1234.1-foo",
+                hook,
+                "feat(1234.1): the hook edited",
+            );
             write(
                 &tmp.path().join(".ductus/config.toml"),
                 &format!("{ACME}{after}"),

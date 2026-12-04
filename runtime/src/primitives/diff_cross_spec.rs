@@ -434,6 +434,7 @@ mod tests {
             &project.join("specs/inbox.md"),
             "# Inbox\n\n- a logged todo\n",
         );
+        write(&project.join("specs/020-demo/tasks.md"), "- [x] 1\n");
         git_fixture::commit_all(&repo, "feat(020): implement");
 
         let result = compute(&args("020-demo"), &project).unwrap();
@@ -468,6 +469,7 @@ mod tests {
             &project.join("specs/007-sibling/spec.md"),
             "---\nstatus: done\n---\n\n# 007\n\nNew criterion.\n",
         );
+        write(&project.join("specs/020-demo/tasks.md"), "- [x] 1\n");
         commit_all(&repo, "feat(020): implement");
 
         let result = compute(&args("020-demo"), &project).unwrap();
@@ -540,6 +542,10 @@ mod tests {
         write(
             &tmp.path().join("governance/inbox.md"),
             "# Inbox\n\n- captured under the custom root\n",
+        );
+        write(
+            &tmp.path().join("governance/020-demo/tasks.md"),
+            "- [x] 1\n",
         );
         commit_all(&repo, "feat(020): work");
         let result = compute(&args("020-demo"), tmp.path()).unwrap();
@@ -633,6 +639,17 @@ mod tests {
         commit_all(repo, subject);
     }
 
+    /// A commit that is 020-demo's by its directory (spec 083, AC20): it
+    /// writes `file` and adds a checked box to 020-demo's `tasks.md`, as
+    /// `/ductus:implement` commits a task's work with its tick.
+    fn touch_claimed(tmp: &tempfile::TempDir, repo: &Repository, file: &str, subject: &str) {
+        write(&tmp.path().join(file), &format!("{subject}\n"));
+        let tasks = tmp.path().join("specs/020-demo/tasks.md");
+        let held = std::fs::read_to_string(&tasks).unwrap_or_default();
+        write(&tasks, &format!("{held}- [x] {subject}\n"));
+        commit_all(repo, subject);
+    }
+
     #[test]
     fn the_window_starts_at_the_transition_parent() {
         let (tmp, _repo, parent) = in_progress();
@@ -644,7 +661,7 @@ mod tests {
     #[test]
     fn a_reopen_leaves_an_earlier_windows_sibling_changes_out() {
         let (tmp, repo, _) = in_progress();
-        touch(
+        touch_claimed(
             &tmp,
             &repo,
             "specs/007-sibling/old.md",
@@ -657,7 +674,7 @@ mod tests {
             &spec("in-progress"),
         );
         commit_all(&repo, "status(020): reopen");
-        touch(
+        touch_claimed(
             &tmp,
             &repo,
             "specs/007-sibling/new.md",
@@ -693,8 +710,11 @@ mod tests {
         assert_eq!(result.cross_spec_paths, [] as [String; 0]);
     }
 
+    /// A commit belongs to the spec by its directory alone: a subject naming
+    /// 020 on a commit touching only 007 is no impact of 020's, nor is a
+    /// two-spec subject (spec 083, AC20).
     #[test]
-    fn a_commit_belonging_to_the_spec_counts_as_its_impact() {
+    fn a_commit_belonging_to_the_spec_by_its_directory_counts_as_its_impact() {
         let (tmp, repo, _) = in_progress();
         touch(
             &tmp,
@@ -715,11 +735,8 @@ mod tests {
         let result = compute(&args("020-demo"), tmp.path()).unwrap();
         assert_eq!(
             result.cross_spec_paths,
-            [
-                "specs/007-sibling/by_directory.md",
-                "specs/007-sibling/by_name.md",
-                "specs/007-sibling/shared.md"
-            ]
+            ["specs/007-sibling/by_directory.md"],
+            "only the commit touching 020-demo's own directory is its impact; a subject names nothing"
         );
     }
 
@@ -756,7 +773,7 @@ mod tests {
     #[test]
     fn a_trip_through_draft_keeps_the_impact_made_before_it() {
         let (tmp, repo, parent) = in_progress();
-        touch(
+        touch_claimed(
             &tmp,
             &repo,
             "specs/007-sibling/before.md",
@@ -779,7 +796,7 @@ mod tests {
         commit_all(&repo, "chore: seed");
         write(&tmp.path().join("specs/020-demo/spec.md"), &spec("planned"));
         let first = commit_all(&repo, "plan(020): a plan").to_string();
-        touch(
+        touch_claimed(
             &tmp,
             &repo,
             "specs/007-sibling/a.md",

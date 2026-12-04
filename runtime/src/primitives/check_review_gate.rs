@@ -2402,6 +2402,13 @@ mod tests {
 
         fs::create_dir_all(tmp.path().join("src")).unwrap();
         fs::write(tmp.path().join("src/code.rs"), "fn code() {}\n").unwrap();
+        // The commit is 007's by its directory, as `/implement` commits a task's code with
+        // its tick (spec 083, AC20).
+        fs::write(
+            tmp.path().join("specs/007-gate/tasks.md"),
+            "- [x] the code\n",
+        )
+        .unwrap();
         git_commit_all(tmp.path(), "fix(007): change the code");
         let result = run_with_lint(&args(), tmp.path(), clean_lint).unwrap();
         assert_eq!(

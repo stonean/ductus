@@ -652,6 +652,8 @@ mod tests {
         );
         commit_all(&repo, "review(001): an earlier run");
         write(&tmp.path().join("src/new.rs"), "fn new() {}\n");
+        // The commit is 001-x's by its directory (spec 083, AC20): it touches `tasks.md`.
+        write(&tmp.path().join("specs/001-x/tasks.md"), "- [x] new\n");
         commit_all(&repo, "feat(001): new");
         let decisions: String = keys.iter().map(|key| waived(key)).collect();
         write(

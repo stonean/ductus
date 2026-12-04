@@ -256,30 +256,35 @@ fn head_of(dir: &std::path::Path) -> String {
         .to_string()
 }
 
-#[test]
-fn review_primitive_results_thread_into_perform_review_and_write_review() {
-    let tmp = tempfile::tempdir().unwrap();
-    let repo = Repository::init(tmp.path()).unwrap();
+/// History: 001-x goes planned → in-progress, then a source file is added with a
+/// task's box checked, so it is the spec's (spec 083, AC20) — the review scope.
+/// The diff base, returned, is the **parent** of the transition commit, so the
+/// transition itself is inside the window (scenario
+/// `review-base-includes-the-transition-commit`); the rule file lands in that
+/// parent commit, which is therefore the boundary rather than a member of the
+/// window.
+fn a_spec_with_implemented_code(root: &Path) -> String {
+    let repo = Repository::init(root).unwrap();
     let spec = |status: &str| format!("---\nstatus: {status}\ndependencies: []\n---\n\n# X\n");
-    let spec_path = tmp.path().join("specs/001-x/spec.md");
-
-    // History: 001-x goes planned → in-progress, then a source file is added —
-    // the review scope. The diff base is the **parent** of the transition
-    // commit, so the transition itself is inside the window (scenario
-    // `review-base-includes-the-transition-commit`); the rule file lands in
-    // that parent commit, which is therefore the boundary rather than a member
-    // of the window.
+    let spec_path = root.join("specs/001-x/spec.md");
     write_file(&spec_path, &spec("planned"));
     write_file(
-        &tmp.path().join("framework/rules/security-backend.md"),
+        &root.join("framework/rules/security-backend.md"),
         "# Security\n\n- **SEC-BE-001**: no secrets in logs.\n",
     );
     let diff_base = commit_all(&repo, "feat: plan");
     write_file(&spec_path, &spec("in-progress"));
     commit_all(&repo, "chore: begin");
-    write_file(&tmp.path().join("src/a.rs"), "fn a() {}\n");
-    // Named for the spec: code no spec claims is in no spec's scope (spec 084).
+    write_file(&root.join("src/a.rs"), "fn a() {}\n");
+    write_file(&root.join("specs/001-x/tasks.md"), "- [x] x\n");
     commit_all(&repo, "feat(001): implement");
+    diff_base
+}
+
+#[test]
+fn review_primitive_results_thread_into_perform_review_and_write_review() {
+    let tmp = tempfile::tempdir().unwrap();
+    let diff_base = a_spec_with_implemented_code(tmp.path());
 
     let procedure = Procedure {
         command: "review".into(),
@@ -1256,6 +1261,7 @@ fn over_the_read_size(n: usize) -> tempfile::TempDir {
         &tmp.path().join("specs/001-x/spec.md"),
         &spec("in-progress"),
     );
+    write_file(&tmp.path().join("specs/001-x/tasks.md"), "- [ ] work\n");
     commit_all(&repo, "begin");
     for i in 0..n {
         write_file(
@@ -1267,6 +1273,9 @@ fn over_the_read_size(n: usize) -> tempfile::TempDir {
             "x\n",
         );
     }
+    // The work touches 002-y's directory too, and checks 001-x's box, so 001-x
+    // takes every path outside 002-y's directory (spec 083, AC20).
+    write_file(&tmp.path().join("specs/001-x/tasks.md"), "- [x] work\n");
     commit_all(&repo, "feat(001): work");
     write_file(
         &tmp.path().join(".ductus/config.toml"),

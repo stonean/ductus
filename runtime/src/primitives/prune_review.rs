@@ -956,7 +956,7 @@ mod tests {
 
     /// A repository with `src/foreign.rs`, `src/other.rs` and `src/planned.rs` from a
     /// commit no spec claims; spec 001-x, whose plan names `src/planned.rs` and whose own
-    /// commit added `src/own.rs`; spec 002-y with no record; and 001-x's record holding
+    /// commit, touching its directory, added `src/own.rs`; spec 002-y with no record; and 001-x's record holding
     /// `text`, uncommitted.
     fn project(text: &str) -> tempfile::TempDir {
         let tmp = tempfile::tempdir().unwrap();
@@ -979,6 +979,8 @@ mod tests {
         );
         commit_all(&repository, "chore: seed");
         write(&root.join("src/own.rs"), "fn own() {}\n");
+        // The commit is 001-x's by its directory (spec 083, AC20): it touches the spec's `tasks.md`.
+        write(&root.join("specs/001-x/tasks.md"), "- [x] own\n");
         commit_all(&repository, "feat(001): own");
         write(&root.join(RECORD), text);
         tmp
@@ -1081,8 +1083,8 @@ mod tests {
 
     /// AC5: a preview names each decision and waiver anchor on a file that does not belong
     /// to the spec and counts each line still naming its path's claimants, and writes
-    /// nothing; an entry on a file the plan names, one on a file a commit attributed to the
-    /// spec changed, and one on a deleted file stay (AC4).
+    /// nothing; an entry on a file the plan names, one on a file a commit touching the
+    /// spec's directory changed, and one on a deleted file stay (AC4).
     #[test]
     fn a_preview_names_each_entry_on_a_file_that_does_not_belong_and_writes_nothing() {
         let tmp = project(&full_record());
@@ -1323,6 +1325,11 @@ mod tests {
         let confirmed = digest(tmp.path());
         let repository = git2::Repository::open(tmp.path()).unwrap();
         write(&tmp.path().join("src/foreign.rs"), "fn changed() {}\n");
+        // The commit is 001-x's by its directory (spec 083, AC20).
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] own\n- [x] foreign\n",
+        );
         commit_all(&repository, "fix(001): foreign");
         let error = summary(&apply(&confirmed), tmp.path()).unwrap_err();
         assert!(

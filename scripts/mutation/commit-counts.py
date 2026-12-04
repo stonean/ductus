@@ -126,7 +126,7 @@ MUTATIONS = [
     (
         'M17 no plan gives a path of a commit no spec claims',
         'src/primitives/commit_attribution.rs',
-        '        let planned = if claimants.is_empty() {',
+        '        let planned = if touched.is_empty() {',
         '        let planned = if false {',
         'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
     ),
@@ -175,15 +175,15 @@ MUTATIONS = [
     (
         'M25 a merge gives no path by a plan',
         'src/primitives/commit_attribution.rs',
-        '            let planned = if touched.is_empty() {',
-        '            let planned = if false {',
+        '            return Ok(CommitClaims {\n                paths,\n                planned,\n',
+        '            return Ok(CommitClaims {\n                paths,\n                planned: BTreeMap::new(),\n',
         'commit_attribution::tests::a_merges_own_path_one_plan_lists_is_that_specs',
     ),
     (
         'M26 a merge touching a spec directory gives a path by a plan',
         'src/primitives/commit_attribution.rs',
-        '            let planned = if touched.is_empty() {',
-        '            let planned = if true {',
+        '        let planned = if touched.is_empty() {',
+        '        let planned = if touched.is_empty() || commit.parent_count() > 1 {',
         'commit_attribution::tests::a_merge_touching_a_spec_directory_gives_no_path_by_a_plan',
     ),
     (
