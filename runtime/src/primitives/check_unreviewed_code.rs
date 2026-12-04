@@ -1768,6 +1768,13 @@ mod tests {
     /// spec's plan lists is not counted (spec 083, AC17).
     #[test]
     fn a_path_an_open_specs_plan_alone_lists_is_not_unclaimed() {
+        for message in ["chore: a change", "fix(002): a change"] {
+            a_path_an_open_specs_plan_alone_lists_is_not_unclaimed_under(message);
+        }
+    }
+
+    /// The fixture of [`a_path_an_open_specs_plan_alone_lists_is_not_unclaimed`], its commits made under `message`.
+    fn a_path_an_open_specs_plan_alone_lists_is_not_unclaimed_under(message: &str) {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_a_spec(tmp.path());
         let added = install(tmp.path(), &repository);
@@ -1794,7 +1801,7 @@ mod tests {
         for file in ["src/one.rs", "src/done.rs", "src/none.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
-        commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        commit_all(&repository, message);
         let unclaimed = Some(UnreviewedUnclaimed {
             window_start: added.to_string(),
             paths: strings(&["src/done.rs", "src/none.rs"]),
@@ -1806,7 +1813,7 @@ mod tests {
         assert_eq!(found.unclaimed, unclaimed);
 
         write(&tmp.path().join("src/one.rs"), "fn again() {}\n");
-        commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        commit_all(&repository, message);
         let found = check(tmp.path());
         assert_eq!(found.done_specs, []);
         assert_eq!(found.unclaimed, unclaimed);
@@ -2350,18 +2357,13 @@ mod tests {
     /// no plan gave when it changed, and not `src/p.rs`, the staging spec's, and the
     /// staging spec, its own review recorded first when `status` is `done`, is
     /// folded. Who reports what after the fold.
-    fn fold_with_a_planned_commit(status: &str) -> Vec<(String, Vec<String>)> {
+    fn fold_with_a_planned_commit(status: &str, message: &str) -> Vec<(String, Vec<String>)> {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let repository = project_with_a_spec(root);
         a_done_spec(root, &repository);
         let added = install(root, &repository);
-        change(
-            root,
-            &repository,
-            "src/early.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
+        change(root, &repository, "src/early.rs", message);
         let spec = "specs/1234.1-foo/spec.md";
         put(
             root,
@@ -2378,12 +2380,7 @@ mod tests {
              | `src/p.rs` | Edit |\n| `src/early.rs` | Edit |\n",
             "plan: staging",
         );
-        change(
-            root,
-            &repository,
-            "src/p.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
+        change(root, &repository, "src/p.rs", message);
         assert_eq!(
             reporters(&check(root)),
             [("unclaimed".to_string(), strings(&["src/early.rs"]))],
@@ -2415,11 +2412,14 @@ mod tests {
     /// spec's own review read it, and the fold brings nothing (spec 083, AC18).
     #[test]
     fn a_path_a_staging_plan_gave_is_reported_under_the_upstream_a_fold_below_done_reached() {
-        assert_eq!(
-            fold_with_a_planned_commit("in-progress"),
-            [("002-b".to_string(), strings(&["src/p.rs"]))]
-        );
-        assert_eq!(fold_with_a_planned_commit("done"), []);
+        for message in ["chore: a change", "feat(1234.1): a change"] {
+            assert_eq!(
+                fold_with_a_planned_commit("in-progress", message),
+                [("002-b".to_string(), strings(&["src/p.rs"]))],
+                "{message}"
+            );
+            assert_eq!(fold_with_a_planned_commit("done", message), [], "{message}");
+        }
     }
 
     /// A plan's `Affected Files` listing `rows`.
@@ -2449,6 +2449,7 @@ mod tests {
     /// window; then `edit` changes the plans. Who reports what, and 001-a's scope.
     fn plan_edit_after_a_review(
         edit: &dyn Fn(&Path, &Repository),
+        message: &str,
     ) -> (Vec<(String, Vec<String>)>, Vec<String>) {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
@@ -2468,12 +2469,7 @@ mod tests {
             &plan_listing(&["src/p.rs"]),
             "plan(001): list p",
         );
-        change(
-            root,
-            &repository,
-            "src/p.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
+        change(root, &repository, "src/p.rs", message);
         review(root, &repository, added, Vec::new());
         commit_all(&repository, "review: the project");
         edit(root, &repository);
@@ -2488,27 +2484,40 @@ mod tests {
     /// review and is not owed it again.
     #[test]
     fn a_later_plan_edit_moves_no_path_of_an_earlier_commit() {
+        for message in ["chore: a change", "feat(001): a change"] {
+            a_later_plan_edit_moves_no_path_of_an_earlier_commit_under(message);
+        }
+    }
+
+    /// The fixture of [`a_later_plan_edit_moves_no_path_of_an_earlier_commit`], its commits made under `message`.
+    fn a_later_plan_edit_moves_no_path_of_an_earlier_commit_under(message: &str) {
         let has_p = |scope: &[String]| scope.iter().any(|path| path == "src/p.rs");
-        let (reported, scope) = plan_edit_after_a_review(&|root, repository| {
-            put(
-                root,
-                repository,
-                "specs/001-a/plan.md",
-                &plan_listing(&["src/other.rs"]),
-                "plan(001): drop p",
-            );
-        });
+        let (reported, scope) = plan_edit_after_a_review(
+            &|root, repository| {
+                put(
+                    root,
+                    repository,
+                    "specs/001-a/plan.md",
+                    &plan_listing(&["src/other.rs"]),
+                    "plan(001): drop p",
+                );
+            },
+            message,
+        );
         assert_eq!(reported, [], "the plan dropped it");
         assert!(has_p(&scope), "the plan dropped it: {scope:?}");
-        let (reported, scope) = plan_edit_after_a_review(&|root, repository| {
-            put(
-                root,
-                repository,
-                "specs/003-c/plan.md",
-                &plan_listing(&["src/p.rs"]),
-                "plan(003): list p too",
-            );
-        });
+        let (reported, scope) = plan_edit_after_a_review(
+            &|root, repository| {
+                put(
+                    root,
+                    repository,
+                    "specs/003-c/plan.md",
+                    &plan_listing(&["src/p.rs"]),
+                    "plan(003): list p too",
+                );
+            },
+            message,
+        );
         assert_eq!(reported, [], "a second plan lists it");
         assert!(has_p(&scope), "a second plan lists it: {scope:?}");
 
@@ -2516,12 +2525,7 @@ mod tests {
         let root = tmp.path();
         let repository = project_with_a_spec(root);
         install(root, &repository);
-        change(
-            root,
-            &repository,
-            "src/p.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
+        change(root, &repository, "src/p.rs", message);
         let unclaimed = reporters(&check(root));
         assert_eq!(
             unclaimed,
@@ -2552,7 +2556,10 @@ mod tests {
     /// plan lists is made while 001-a was below `done` but after that review: on one
     /// line of history, or on `main` while a branch reviewed 001-a and set it
     /// `done`, then merged. Who reports what, and 001-a's scope.
-    fn done_after_a_planned_commit(merged: bool) -> (Vec<(String, Vec<String>)>, Vec<String>) {
+    fn done_after_a_planned_commit(
+        merged: bool,
+        message: &str,
+    ) -> (Vec<(String, Vec<String>)>, Vec<String>) {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let repository = project_with_a_spec(root);
@@ -2573,12 +2580,7 @@ mod tests {
                 &review,
                 "review(001)",
             );
-            change(
-                root,
-                &repository,
-                "src/p.rs",
-                "PROJ-42 fix foo for spec 101",
-            );
+            change(root, &repository, "src/p.rs", message);
             put(
                 root,
                 &repository,
@@ -2612,12 +2614,7 @@ mod tests {
             .reference(&main_ref, main_tip, true, "rewind main")
             .unwrap();
         repository.set_head(&main_ref).unwrap();
-        change(
-            root,
-            &repository,
-            "src/p.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
+        change(root, &repository, "src/p.rs", message);
         write(&root.join("specs/001-a/review.md"), &review);
         write(&root.join("specs/001-a/spec.md"), &spec("done"));
         let mut index = repository.index().unwrap();
@@ -2647,16 +2644,21 @@ mod tests {
     /// under it, never left to no report (spec 083, AC19).
     #[test]
     fn a_path_a_plan_gave_a_spec_done_since_is_reported_under_it() {
-        for merged in [false, true] {
-            let (reported, scope) = done_after_a_planned_commit(merged);
+        for (merged, message) in [
+            (false, "chore: a change"),
+            (true, "chore: a change"),
+            (false, "feat(001): a change"),
+            (true, "feat(001): a change"),
+        ] {
+            let (reported, scope) = done_after_a_planned_commit(merged, message);
             assert_eq!(
                 reported,
                 [("001-a".to_string(), strings(&["src/p.rs"]))],
-                "merged: {merged}"
+                "merged: {merged}, {message}"
             );
             assert!(
                 scope.iter().any(|path| path == "src/p.rs"),
-                "merged: {merged}: {scope:?}"
+                "merged: {merged}, {message}: {scope:?}"
             );
         }
     }

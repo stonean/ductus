@@ -4242,7 +4242,7 @@ mod tests {
     /// `src/p.rs` and `src/y.rs` while it is; then a project review, the staging spec
     /// set to `status`, and the fold, committed when `commit_fold`. 001-x's scope
     /// after it.
-    fn fold_with_a_planned_commit(status: &str, commit_fold: bool) -> ReviewScope {
+    fn fold_with_a_planned_commit(status: &str, commit_fold: bool, message: &str) -> ReviewScope {
         let (tmp, repo, _) = two_specs(&[], &["src/y.rs"]);
         write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
         commit_all(&repo, "status(001): done");
@@ -4255,7 +4255,7 @@ mod tests {
         )
         .unwrap();
         let seed = commit_all(&repo, "chore: seed the project record");
-        change(&tmp, &repo, "src/early.rs", "PROJ-42 fix foo for spec 101");
+        change(&tmp, &repo, "src/early.rs", message);
         stage(&tmp, &repo, "in-progress", Some("001-x"));
         write(
             &tmp.path().join("specs/1234.1-foo/plan.md"),
@@ -4264,7 +4264,7 @@ mod tests {
         commit_all(&repo, "plan: staging");
         write(&tmp.path().join("src/p.rs"), "fn p() {}\n");
         write(&tmp.path().join("src/y.rs"), "fn y() {}\n");
-        let planned = commit_all(&repo, "PROJ-42 fix foo for spec 101");
+        let planned = commit_all(&repo, message);
         crate::primitives::write_review::run(
             &crate::schema::primitives::WriteReviewArgs {
                 reviewed_at: "2026-11-24T00:00:00Z".into(),
@@ -4298,8 +4298,13 @@ mod tests {
     /// and the project review read (spec 083, AC18 and AC19).
     #[test]
     fn a_fold_below_done_brings_the_paths_its_staging_plan_gave() {
-        for commit_fold in [true, false] {
-            let scope = fold_with_a_planned_commit("in-progress", commit_fold);
+        for (commit_fold, message) in [
+            (true, "chore: a change"),
+            (false, "chore: a change"),
+            (true, "feat(1234.1): a change"),
+            (false, "feat(1234.1): a change"),
+        ] {
+            let scope = fold_with_a_planned_commit("in-progress", commit_fold, message);
             for path in ["src/p.rs", "src/s.rs"] {
                 assert!(has(&scope, path), "{commit_fold} {path}: {:?}", scope.scope);
             }
@@ -4317,9 +4322,11 @@ mod tests {
     /// fold brings none of it.
     #[test]
     fn a_fold_from_done_brings_no_path_its_staging_plan_gave() {
-        let scope = fold_with_a_planned_commit("done", true);
-        for path in ["src/p.rs", "src/early.rs", "src/s.rs"] {
-            assert!(!has(&scope, path), "{path}: {:?}", scope.scope);
+        for message in ["chore: a change", "feat(1234.1): a change"] {
+            let scope = fold_with_a_planned_commit("done", true, message);
+            for path in ["src/p.rs", "src/early.rs", "src/s.rs"] {
+                assert!(!has(&scope, path), "{message} {path}: {:?}", scope.scope);
+            }
         }
     }
 
@@ -4643,12 +4650,19 @@ mod tests {
     /// every path one plan alone lists, by a pattern here, is not (spec 083, AC17).
     #[test]
     fn a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects() {
+        for message in ["chore: a change", "feat(002): a change"] {
+            a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects_under(message);
+        }
+    }
+
+    /// The fixture of [`a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects`], its commits made under `message`.
+    fn a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects_under(message: &str) {
         let (tmp, repo, _) =
             two_specs(&["src/one.rs", "src/both.rs", "src/x/**"], &["src/both.rs"]);
         for file in ["src/one.rs", "src/none.rs", "src/both.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
-        commit_all(&repo, "PROJ-42 fix foo for spec 101");
+        commit_all(&repo, message);
 
         let (scope_x, scope_y) = (x(&tmp), y(&tmp));
         assert!(has(&scope_x, "src/one.rs"), "{:?}", scope_x.scope);
@@ -4669,7 +4683,7 @@ mod tests {
         assert_eq!(scope_x.commits, Some(counts));
 
         write(&tmp.path().join("src/x/deep.rs"), "fn x() {}\n");
-        commit_all(&repo, "PROJ-42 fix foo for spec 101");
+        commit_all(&repo, message);
         let scope_x = x(&tmp);
         assert!(has(&scope_x, "src/x/deep.rs"), "{:?}", scope_x.scope);
         let counts = WindowCommits {

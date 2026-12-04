@@ -294,8 +294,9 @@ fn commit_paths(repository: &Repository, subject: &str) {
         .unwrap();
 }
 
-/// Spec 079: another spec's landing between rounds leaves the loop, without the
-/// host reporting anything, and a path a fix also touched stays in it.
+/// Spec 079: another spec's landing between rounds, a commit checking a box of its
+/// own, leaves the loop, without the host reporting anything, and a path a fix also
+/// touched stays in it.
 #[test]
 fn another_specs_commit_between_rounds_leaves_the_round() {
     let tmp = tempfile::tempdir().unwrap();
@@ -320,6 +321,8 @@ fn another_specs_commit_between_rounds_leaves_the_round() {
 
     write(&dir.join("src/landed.rs"), "fn landed() {}\n");
     write(&dir.join("src/both.rs"), "fn landed() {}\n");
+    // A checked box in 002's `tasks.md` makes the landing 002's (spec 083, AC20).
+    write(&dir.join("specs/002-y/tasks.md"), "- [x] land it\n");
     commit(&repository, "feat(002): another session's landing");
     write(&dir.join("src/both.rs"), "fn fixed_on_top() {}\n");
     write(&dir.join("src/a.rs"), "fn a() -> u8 { 11 }\n");
@@ -327,7 +330,10 @@ fn another_specs_commit_between_rounds_leaves_the_round() {
     let round = brief(dir, &start);
     assert_eq!(round.kind, RoundKind::ReRead, "{round:?}");
     assert_eq!(round.paths.as_deref().unwrap(), ["src/a.rs", "src/both.rs"]);
-    assert_eq!(round.excluded.as_deref().unwrap(), ["src/landed.rs"]);
+    assert_eq!(
+        round.excluded.as_deref().unwrap(),
+        ["specs/002-y/tasks.md", "src/landed.rs"]
+    );
     let text = fs::read_to_string(dir.join(round.brief.as_ref().unwrap())).unwrap();
     assert!(!text.contains("src/landed.rs"), "{text}");
 
@@ -341,16 +347,73 @@ fn another_specs_commit_between_rounds_leaves_the_round() {
     );
     write(&dir.join("src/a.rs"), "fn a() -> u8 { 12 }\n");
     write(&dir.join("src/landed_later.rs"), "fn later() {}\n");
+    write(
+        &dir.join("specs/002-y/tasks.md"),
+        "- [x] land it\n- [x] again\n",
+    );
     repository
         .index()
         .and_then(|mut index| {
             index.add_path(Path::new("src/landed_later.rs"))?;
+            index.add_path(Path::new("specs/002-y/tasks.md"))?;
             index.write()
         })
         .unwrap();
     commit_paths(&repository, "feat(002): a later landing");
     let checked = check(dir, &start);
     assert_eq!(checked.verdict, PrescriptionVerdict::Matched, "{checked:?}");
+}
+
+/// Spec 083's limitation: a review's fix committed mid-round under a message naming
+/// the spec, touching no spec directory and listed by no plan, is no spec's, since no
+/// message attributes a commit (AC20). So it leaves the spec's round, which keeps a
+/// commit no spec claims only for a path the spec's plan lists, and the project
+/// record's round holds it, so no path goes unread.
+#[test]
+fn a_fix_committed_mid_round_naming_the_spec_leaves_its_round_for_the_projects() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let repository = fixture(dir);
+    commit(&repository, "chore: the tree the reviews start from");
+    let start_of = |feature: Option<&str>| {
+        start_fix_rounds::run(
+            &StartFixRoundsArgs {
+                feature: feature.map(str::to_string),
+            },
+            dir,
+        )
+        .unwrap()
+        .base
+    };
+    let feature_start = start_of(Some(FEATURE));
+    let project_start = start_of(None);
+
+    write(&dir.join("src/a.rs"), "fn a() -> u8 { 11 }\n");
+    commit(
+        &repository,
+        "fix(001): the review's fix, committed mid-round",
+    );
+
+    let round = brief(dir, &feature_start);
+    assert_eq!(
+        round.paths.as_deref().unwrap(),
+        [] as [&str; 0],
+        "{round:?}"
+    );
+    assert_eq!(round.excluded.as_deref().unwrap(), ["src/a.rs"]);
+    let project = brief_re_read::run(
+        &BriefReReadArgs {
+            feature: None,
+            base: project_start,
+        },
+        dir,
+    )
+    .unwrap();
+    assert_eq!(
+        project.paths.as_deref().unwrap(),
+        ["src/a.rs"],
+        "{project:?}"
+    );
 }
 
 /// Spec 079, AC14: a review's first write leaves the mark and its last clears it, and

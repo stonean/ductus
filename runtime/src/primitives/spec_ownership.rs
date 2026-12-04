@@ -568,6 +568,15 @@ mod tests {
     /// no plan does (spec 083, AC17).
     #[test]
     fn a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit() {
+        for message in ["chore: a change", "feat(034): a change"] {
+            a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit_under(message);
+        }
+    }
+
+    /// The fixture of [`a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit`], its commits made under `message`.
+    fn a_file_the_specs_plan_alone_names_is_its_when_no_spec_claims_the_commit_under(
+        message: &str,
+    ) {
         let tmp = tempfile::tempdir().unwrap();
         let repository = two_specs(tmp.path());
         write(
@@ -578,7 +587,7 @@ mod tests {
         commit_all(&repository, "plan(012): affected files");
         write(&tmp.path().join("docs/guide.md"), "g\n");
         write(&tmp.path().join("src/none.rs"), "n\n");
-        commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        commit_all(&repository, message);
         let owned = owned(tmp.path(), "012-a");
         assert!(
             owned.changed().contains("docs/guide.md"),

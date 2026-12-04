@@ -2210,4 +2210,11 @@ MUTATIONS = [
         '            let own = before.clone();',
         'commit_attribution::tests::a_commit_setting_a_spec_done_beside_an_open_one_gives_it_the_code_its_plan_lists',
     ),
+    (
+        "M394 a spec's share of a commit no spec claims takes every path, so a fix naming the spec stays in its round (083, AC20)",
+        'src/primitives/commit_attribution.rs',
+        '                .partition(|path| planned.get(path) == Some(form)));',
+        '                .partition(|_: &String| true));',
+        '--test fix_rounds a_fix_committed_mid_round_naming_the_spec_leaves_its_round_for_the_projects',
+    ),
 ]

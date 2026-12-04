@@ -29,9 +29,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 13. AC17 to AC19 hold with no message read
 
-- [ ] Fixtures for AC17, AC18 and AC19 that named a spec in a subject are rewritten to commit with a message naming no spec and again with one naming a spec, with the same result
-- [ ] AC18's fold brings commits its staging spec claimed by its directory only, and the description says so
-- [ ] A fixture in `runtime/tests/fix_rounds.rs`: a fix committed mid-round under a message naming the spec, touching no spec directory and listed by no plan, leaves the round's re-read and is in the project record's scope, the plan's limitation
+- [x] Fixtures for AC17, AC18 and AC19 that named a spec in a subject are rewritten to commit with a message naming no spec and again with one naming a spec, with the same result
+- [x] AC18's fold brings commits its staging spec claimed by its directory only, and the description says so
+- [x] A fixture in `runtime/tests/fix_rounds.rs`: a fix committed mid-round under a message naming the spec, touching no spec directory and listed by no plan, leaves the round's re-read and is in the project record's scope, the plan's limitation
 
 - **Done when**: AC17, AC18 and AC19's fixtures pass under any message and fail with their rules removed.
 
@@ -62,6 +62,8 @@ Blocked on tasks 11 to 13: it compares their release build with their parent's.
 - **Done when**: the commit records both measurements with their method, and the plan's Cost states the timing.
 
 ## 17. Disposition out-of-spec finding: the new attribution owes seven `done` specs a review of 30 code paths
+
+Fixed by a `/ductus:review` of each spec, its record committed, once tasks 13 to 15 land, so 079's and 020's reviews also judge the criteria and signposts task 14 rewords: the agent's recommendation, adopted by the operator, 2026-12-04. Tasks 11 and 12 are pushed after the last record.
 
 - [ ] `specs/013-text-first-artifacts` — 3 code paths owed a review since `3f8cc1045` (`check-unreviewed-code`, release build of tasks 11 and 12 at `01de646f8`)
 - [ ] `specs/020-code-review` — 8 code paths owed a review since `a641a31e5`

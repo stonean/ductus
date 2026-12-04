@@ -871,6 +871,13 @@ mod tests {
     /// gives nothing by a plan (spec 083, AC17).
     #[test]
     fn a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec() {
+        for message in ["chore: a change", "fix(034): a change"] {
+            a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec_under(message);
+        }
+    }
+
+    /// The fixture of [`a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec`], its commits made under `message`.
+    fn a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec_under(message: &str) {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         status(tmp.path(), "012-a", "in-progress");
@@ -898,7 +905,7 @@ mod tests {
         for file in ["src/one.rs", "src/none.rs", "src/both.rs", "src/unread.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
-        let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        let oid = commit_all(&repository, message);
 
         let claims = attribute(tmp.path(), oid);
         assert_eq!(claims.claimants, []);
@@ -922,12 +929,7 @@ mod tests {
         );
 
         // Every path one plan alone lists: the commit leaves none to no spec.
-        let only_planned = claims_for(
-            tmp.path(),
-            &repository,
-            "src/one.rs",
-            "PROJ-42 fix foo for spec 101",
-        );
+        let only_planned = claims_for(tmp.path(), &repository, "src/one.rs", message);
         assert!(!only_planned.is_unclaimed());
         assert_eq!(project_share(only_planned).0, Vec::<String>::new());
 
@@ -941,6 +943,13 @@ mod tests {
     /// listing a path give that path to it once (spec 083, AC17).
     #[test]
     fn a_spec_two_directories_carry_is_given_a_path_both_its_plans_list() {
+        for message in ["chore: a change", "fix(034): a change"] {
+            a_spec_two_directories_carry_is_given_a_path_both_its_plans_list_under(message);
+        }
+    }
+
+    /// The fixture of [`a_spec_two_directories_carry_is_given_a_path_both_its_plans_list`], its commits made under `message`.
+    fn a_spec_two_directories_carry_is_given_a_path_both_its_plans_list_under(message: &str) {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         for directory in ["012-a", "012-renamed"] {
@@ -952,7 +961,7 @@ mod tests {
         }
         commit_all(&repository, "chore: plans");
         write(&tmp.path().join("src/p.rs"), "fn changed() {}\n");
-        let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        let oid = commit_all(&repository, message);
 
         let claims = attribute(tmp.path(), oid);
         assert_eq!(
@@ -966,6 +975,13 @@ mod tests {
     /// plan still gives its path (spec 083, AC19).
     #[test]
     fn a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing() {
+        for message in ["chore: a change", "fix(034): a change"] {
+            a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing_under(message);
+        }
+    }
+
+    /// The fixture of [`a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing`], its commits made under `message`.
+    fn a_plan_or_spec_that_is_no_text_names_no_path_and_halts_nothing_under(message: &str) {
         let tmp = tempfile::tempdir().unwrap();
         let repository = project_with_two_specs(tmp.path());
         status(tmp.path(), "012-a", "in-progress");
@@ -989,7 +1005,7 @@ mod tests {
         for file in ["src/p.rs", "src/q.rs"] {
             write(&tmp.path().join(file), "fn changed() {}\n");
         }
-        let oid = commit_all(&repository, "PROJ-42 fix foo for spec 101");
+        let oid = commit_all(&repository, message);
 
         let claims = attribute(tmp.path(), oid);
         assert_eq!(
