@@ -37,7 +37,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 14. 083 alone states the rule (AC22)
 
-Blocked on task 13: 079's AC6 points at the rule as 083 states it once the code holds it. Agree the edit to 081 with the session working 081 before making it.
+Blocked on task 13: 079's AC6 points at the rule as 083 states it once the code holds it. Agree the edit to 081 with the session working 081 before making it: at planning 081 was `in-progress`, its review and analysis just recorded by another session (`review(081): 16 of 16 criteria met since f5a58d0a`, `analysis(081): 306 rules judged…`). `/ductus:amend` deletes a criterion only as one a new criterion replaces (its criterion route), so ask the operator which way before editing 081: replace AC9, AC10 and AC13 with one criterion stating AC13's `unread` rule, which lands unticked and owes 081 a review, or correct AC13's text in place, kept ticked, and delete AC9 and AC10 by hand.
 
 - [ ] 079's AC6 keeps the scope composition and points at 083 for whose change a commit is, and its signpost links back
 - [ ] `/ductus:target 081` then `/ductus:amend`: delete AC9 and AC10, and trim AC13 to a review record's `unread` crediting no path
