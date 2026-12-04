@@ -57,9 +57,9 @@ release carries as a minor bump.
 
 ### Changed
 
-- **A commit's tree attributes it first, its tag breaks only the ties the
-  tree leaves, and a `done` spec a commit only swept keeps its directory
-  (spec 083, AC20, AC21 and AC24 to AC28).** 0.67.1 read the spec a
+- **BREAKING: a commit's tree attributes it first, its tag breaks only the
+  ties the tree leaves, and a `done` spec a commit only swept keeps its
+  directory (spec 083, AC20, AC21 and AC24 to AC28).** 0.67.1 read the spec a
   subject's leading `kind(scope)` named before the tree. Now a commit
   belongs to each spec whose directory it touches, whoever made it and
   whatever its message says. Of a commit several specs' directories claim,

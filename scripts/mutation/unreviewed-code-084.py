@@ -1,9 +1,10 @@
 """Mutation list for 084's `check-unreviewed-code` (AC4, AC17): the check at a
 commit (`runtime/src/primitives/check_unreviewed_code.rs`), the `[review]
 unreviewed-push` reader, the `since` count, the sources it reads at that commit
-(`commit_attribution.rs`'s plans and `may_claim`, `check_stuck.rs`'s reopening
-walk and listings scope, `compute_review_scope.rs`'s `base_at`), the CLI's exit
-status and the exec walk's project stop (`src/main.rs`, `src/interpreter/mod.rs`).
+(`commit_attribution.rs`'s plans, `may_claim`, `may_give` and `gives_to`,
+`check_stuck.rs`'s reopening walk and listings scope,
+`compute_review_scope.rs`'s `base_at`), the CLI's exit status and the exec
+walk's project stop (`src/main.rs`, `src/interpreter/mod.rs`).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/unreviewed-code-084.py
 [ID ...]`; see run.py for the format. This file is data, read with

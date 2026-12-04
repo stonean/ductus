@@ -753,8 +753,11 @@ pub enum PrimitiveError {
     /// value is flattened to one line, for the reason [`Self::InvalidReadSize`]
     /// gives (`BE-INPUT-011`).
     #[error(
-        "invalid `[review] commit-tag` in {path}: {value} — {reason}; the template is literal text and `{{name}}` placeholders, `{{spec}}` once, as the default `{{kind}}({{spec}}){{message}}` is; remove the key to use that default",
-        path = .path.display()
+        "invalid `[{section}] {key}` in {path}: {value} — {reason}; the template is literal text and `{{name}}` placeholders, `{{spec}}` once, as the default `{default}` is; remove the key to use that default",
+        path = .path.display(),
+        section = commit_tag::SECTION,
+        key = commit_tag::KEY,
+        default = commit_tag::DEFAULT
     )]
     InvalidCommitTag {
         /// Path of the config file carrying the value.

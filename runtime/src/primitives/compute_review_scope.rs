@@ -199,9 +199,9 @@ impl WindowCommits {
 /// including a project no work tree contains, revparse of `--since`,
 /// tree/diff lookup), [`PrimitiveError::ShallowHistory`] when a shallow
 /// clone's history cannot place the window or a fold's commits, the errors
-/// [`CodeRule::working_tree`] returns for the working tree's configuration
-/// ([`PrimitiveError::Toml`], [`PrimitiveError::InvalidExemptPath`]), and the
-/// error `criterion_verdicts::owing_in` returns for a `spec.md` it cannot read.
+/// [`CodeRule::working_tree`] returns for the working tree's configuration, and
+/// the error `criterion_verdicts::owing_in` returns for a `spec.md` it cannot
+/// read.
 pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ReviewScope> {
     let layout = paths::Paths::load(repo)?;
     super::validate_feature_argument(repo, &layout.specs_root, &args.feature)?;
