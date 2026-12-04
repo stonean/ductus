@@ -50,7 +50,8 @@ carries as a minor bump.
   first review's plan entries, which come with no commit, take the working
   tree's. A walked commit whose configuration does not parse, or holds a
   malformed entry, exempts nothing: its paths are code. A path trees leave out
-  differently is counted once, under the first class or entry it is met under,
+  differently is counted once, under the ending configuration's class or entry
+  when it also leaves the path out and otherwise the first it is met under,
   and the configuration a primitive ends at names each unknown key in
   `[host]`, `[pinned]` and `[review]` on stderr.
 

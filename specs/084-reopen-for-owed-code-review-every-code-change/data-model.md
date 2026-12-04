@@ -53,7 +53,7 @@ Past the read size each form's lists move to the file `lists-file` names, each w
 | `done-specs-count`, `not-examined-count`, `unclaimed-path-count` | integer | The entries in `done-specs` and in `not-examined`, and the paths and deleted paths `unclaimed` holds, in both forms |
 | `examined-count`, `reported-path-count` | integer | How many subjects were read, and how many paths reported, `deleted` ones among them |
 | `installed-path-count` | integer | The paths left out of what is reported because `/ductus` writes them with `update` strategy and `[pinned] files` does not list them, each commit's judged by its own tree's configuration (081, AC15) |
-| `exempt-paths` | list of `{path, count}` | Each `[[review.exempt-paths]]` entry that left a path out, with how many, a path counted once by the first entry in file order that names it (081, AC16) |
+| `exempt-paths` | list of `{path, count}` | Each `[[review.exempt-paths]]` entry that left a path out, with how many, a path counted once by the first entry in file order that names it, and one commits' trees exempt differently by the ending configuration's entry when that configuration names it too (081, AC16) |
 | `exempt-paths-count` | integer | The entries in `exempt-paths`, in both forms |
 | `commits-walked`, `commits-reporting`, `commits-not-examined` | integer, `since` only | First-parent commits from `at` back to `since`, which is left out; those at which the check's state is `found`; and those at which it is `not-examined`, which `commits-reporting` does not count |
 

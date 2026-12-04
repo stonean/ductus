@@ -319,6 +319,7 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, &owed_by));
     // A path the record leaves open or unread was held in scope: it is read, not left out.
     left_out.forget(|path| scope.contains(path));
+    left_out.prefer(&working, &layout.specs_root);
 
     Ok(ReviewScope {
         diff_base,
@@ -6699,6 +6700,30 @@ mod tests {
             counts.iter().map(|entry| entry.count).sum::<usize>(),
             1,
             "{counts:?}"
+        );
+    }
+
+    /// A path commits' trees exempt under different entries is counted under the
+    /// entry of the configuration the result ends at when that configuration also
+    /// exempts it, not under the newest commit's (spec 081, Edge Cases).
+    #[test]
+    fn a_path_trees_leave_out_differently_is_counted_under_the_ending_configurations_entry() {
+        let glob = "[[review.exempt-paths]]\npath = \"src/generated/*.rs\"\nreason = \"rust sources this fixture exempts\"\n";
+        let (_tmp, scope) = reopened_under(
+            DISPOSITIONS,
+            &[
+                (GENERATED, "src/generated/a.rs"),
+                (glob, "src/generated/a.rs"),
+                (GENERATED, "specs/001-x/plan.md"),
+            ],
+        );
+        assert!(scope.excluded.contains("src/generated/a.rs"));
+        assert_eq!(
+            scope.left_out.exempt_counts(),
+            [crate::schema::primitives::ExemptPathCount {
+                path: "src/generated/".into(),
+                count: 1,
+            }]
         );
     }
 

@@ -454,6 +454,35 @@ MUTATIONS = [
         ],
         'compute_review_scope::tests::a_path_two_trees_exempt_under_different_entries_is_counted_once check_unreviewed_code::tests::a_path_two_trees_exempt_under_different_entries_is_counted_once',
     ),
+    # -- a count names the ending configuration's class or entry ------------
+    (
+        "M63 compute-review-scope counts a path under the first entry met",
+        'src/primitives/compute_review_scope.rs',
+        '    left_out.prefer(&working, &layout.specs_root);\n',
+        '',
+        'compute_review_scope::tests::a_path_trees_leave_out_differently_is_counted_under_the_ending_configurations_entry',
+    ),
+    (
+        "M64 check-unreviewed-code counts a path under the first entry met",
+        'src/primitives/check_unreviewed_code.rs',
+        '    checked.left_out.prefer(ends.end, specs_root);\n',
+        '',
+        'check_unreviewed_code::tests::a_path_trees_leave_out_differently_is_counted_under_the_ending_configurations_entry',
+    ),
+    (
+        "M65 prefer leaves a path the ending rule exempts where it was first met",
+        'src/primitives/code_rule.rs',
+        '                PathClass::Exempt(index) => {\n                    self.unnote(&path);\n                    self.entry(&end.exempt[index].path).insert(path);\n                }',
+        '                PathClass::Exempt(index) => {\n                    let _ = index;\n                }',
+        'code_rule::tests::prefer_moves_a_path_to_the_ending_rules_class_or_entry',
+    ),
+    (
+        "M66 prefer leaves a path the ending rule holds installer-written where it was first met",
+        'src/primitives/code_rule.rs',
+        '                PathClass::Installed => {\n                    self.unnote(&path);\n                    self.installed.insert(path);\n                }',
+        '                PathClass::Installed => {}',
+        'code_rule::tests::prefer_moves_a_path_to_the_ending_rules_class_or_entry',
+    ),
     # -- an unknown key in the sections a rule reads is named (CFG-ENV-012) ---
     (
         "M60 the working tree's rule names no unknown key",

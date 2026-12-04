@@ -272,7 +272,9 @@ impl CodeRule {
 /// The paths a result left out of the code it reports by AC15 and AC16, each
 /// counted once: a path is noted under the first class or entry it is met
 /// under, so trees that leave it out differently count it once, and the
-/// per-entry counts sum to the paths exempted (spec 081, Edge Cases).
+/// per-entry counts sum to the paths exempted (spec 081, Edge Cases); then
+/// [`Self::prefer`] moves each the ending configuration also leaves out under
+/// the class or entry that configuration gives it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LeftOut {
     /// Each path AC15 left out.
@@ -327,6 +329,40 @@ impl LeftOut {
     /// Whether `path` is noted here.
     pub(crate) fn holds(&self, path: &str) -> bool {
         self.installed.contains(path) || self.exempt.iter().any(|(_, paths)| paths.contains(path))
+    }
+
+    /// Move each noted path that `end`, the rule of the configuration a result
+    /// ends at, also leaves out under the class or entry `end` gives it, so a
+    /// count names what that configuration holds; a path `end` holds to be code
+    /// keeps the class it was first met under (spec 081, Edge Cases).
+    pub(crate) fn prefer(&mut self, end: &CodeRule, specs_root: &str) {
+        let noted: Vec<String> = self
+            .installed
+            .iter()
+            .chain(self.exempt.iter().flat_map(|(_, paths)| paths))
+            .cloned()
+            .collect();
+        for path in noted {
+            match end.classify(&path, specs_root) {
+                PathClass::Installed => {
+                    self.unnote(&path);
+                    self.installed.insert(path);
+                }
+                PathClass::Exempt(index) => {
+                    self.unnote(&path);
+                    self.entry(&end.exempt[index].path).insert(path);
+                }
+                PathClass::Code | PathClass::Artifact => {}
+            }
+        }
+    }
+
+    /// Note `path` nowhere.
+    fn unnote(&mut self, path: &str) {
+        self.installed.remove(path);
+        for (_, paths) in &mut self.exempt {
+            paths.remove(path);
+        }
     }
 
     /// Keep only the paths `kept` allows.
@@ -677,6 +713,36 @@ mod tests {
             joined.exempt_counts(),
             [count("src/generated/", 1), count("src/generated/*.rs", 1)]
         );
+    }
+
+    /// A noted path the ending rule also leaves out moves under the class or entry
+    /// that rule gives it, and one the ending rule holds to be code keeps the class
+    /// it was first met under (spec 081, Edge Cases).
+    #[test]
+    fn prefer_moves_a_path_to_the_ending_rules_class_or_entry() {
+        let rust = rule(
+            "[[review.exempt-paths]]\npath = \"src/**/*.rs\"\nreason = \"rust sources this fixture exempts\"\n",
+        );
+        let end = rule(&format!("[host]\nproject = \"acme\"\n{ENTRY}"));
+        let hook = ".githooks/ductus-pre-commit";
+        let hook_entry = rule(
+            "[host]\nproject = \"acme\"\n[pinned]\nfiles = [\".githooks/ductus-pre-commit\"]\n\
+             [[review.exempt-paths]]\npath = \".githooks/\"\nreason = \"hooks this fixture exempts by hand\"\n",
+        );
+        let mut left_out = LeftOut::ordered_by(&end);
+        assert!(left_out.leaves_out(&rust, "src/generated/a.rs", "specs"));
+        assert!(left_out.leaves_out(&rust, "src/lib/b.rs", "specs"));
+        assert!(left_out.leaves_out(&hook_entry, hook, "specs"));
+        left_out.prefer(&end, "specs");
+        let count = |path: &str, count: usize| ExemptPathCount {
+            path: path.into(),
+            count,
+        };
+        assert_eq!(
+            left_out.exempt_counts(),
+            [count("src/generated/", 1), count("src/**/*.rs", 1)]
+        );
+        assert_eq!(left_out.installed, [hook.to_owned()].into());
     }
 
     #[test]

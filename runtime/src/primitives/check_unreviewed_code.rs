@@ -851,6 +851,7 @@ fn check_at(
         }),
     }
     checked.forget_reported();
+    checked.left_out.prefer(ends.end, specs_root);
     Ok(checked)
 }
 
@@ -2895,6 +2896,45 @@ mod tests {
         let counts = result.exempt_paths.unwrap();
         assert_eq!(counts.iter().map(|entry| entry.count).sum::<usize>(), 1);
         assert_eq!(result.exempt_paths_count, 1, "{counts:?}");
+    }
+
+    /// A path commits' trees exempt under different entries is counted under the
+    /// entry of `at`'s configuration when it also exempts the path, not under the
+    /// newest commit's (spec 081, Edge Cases).
+    #[test]
+    fn a_path_trees_leave_out_differently_is_counted_under_the_ending_configurations_entry() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(root, &repository, GENERATED, "chore: configure");
+        install(root, &repository);
+        change(root, &repository, "src/generated/a.rs", "chore: generated");
+        configure(
+            root,
+            &repository,
+            "[[review.exempt-paths]]\npath = \"src/generated/*.rs\"\nreason = \"rust sources this fixture exempts\"\n",
+            "chore: the entry narrowed",
+        );
+        change(
+            root,
+            &repository,
+            "src/generated/a.rs",
+            "chore: regenerated",
+        );
+        configure(
+            root,
+            &repository,
+            GENERATED,
+            "chore: the entry widened again",
+        );
+        let result = run(&CheckUnreviewedCodeArgs::default(), root).unwrap();
+        assert_eq!(
+            result.exempt_paths,
+            Some(vec![ExemptPathCount {
+                path: "src/generated/".into(),
+                count: 1,
+            }])
+        );
     }
 
     /// What a staging spec's fold brought is judged by the rule of the commit that
