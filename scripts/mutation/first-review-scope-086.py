@@ -22,22 +22,22 @@ MUTATIONS = [
     (
         "M1 a first review adds no file the spec's commits changed",
         'src/primitives/compute_review_scope.rs',
-        '        hold_in_scope(read.into_iter(), repo, scope, excluded);',
-        '        let _ = (read, repo, &excluded);',
+        '        hold_in_scope(owned.kept().iter(), repo, scope, excluded);',
+        '        let _ = (repo, &excluded);',
         'primitives::compute_review_scope::tests::a_first_review_reads_each_file_the_specs_commits_changed primitives::compute_review_scope::tests::no_in_progress_and_no_since_yields_an_empty_window primitives::compute_review_scope::tests::a_record_with_no_run_is_a_first_review_and_owes_one',
     ),
     (
         'M2 an owned file another spec also changed stays excluded',
         'src/primitives/compute_review_scope.rs',
-        '        hold_in_scope(read.into_iter(), repo, scope, excluded);',
-        '        scope.extend(read.into_iter().filter(|path| repo.join(path).symlink_metadata().is_ok() && !excluded.contains(*path)).cloned());',
+        '        hold_in_scope(owned.kept().iter(), repo, scope, excluded);',
+        '        scope.extend(owned.kept().iter().filter(|path| repo.join(path).symlink_metadata().is_ok() && !excluded.contains(*path)).cloned());',
         'primitives::compute_review_scope::tests::a_first_review_reads_each_file_the_specs_commits_changed primitives::compute_review_scope::tests::a_first_review_reads_an_owned_file_another_open_plan_holds',
     ),
     (
         'M3 an owned file gone from disk joins the scope',
         'src/primitives/compute_review_scope.rs',
-        '        hold_in_scope(read.into_iter(), repo, scope, excluded);',
-        '        hold_in_scope(read.into_iter(), repo, scope, excluded);\n        scope.extend(owned.changed().iter().cloned());',
+        '        hold_in_scope(owned.kept().iter(), repo, scope, excluded);',
+        '        hold_in_scope(owned.kept().iter(), repo, scope, excluded);\n        scope.extend(owned.kept().iter().cloned());',
         'primitives::compute_review_scope::tests::a_first_review_reads_each_file_the_specs_commits_changed',
     ),
     (

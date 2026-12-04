@@ -67,8 +67,8 @@ impl Section {
 /// `the_installer_documents_the_registry` and
 /// `the_configuration_doc_documents_the_registry` hold each to it.
 const SECTIONS: &[Section] = &[
-    // `project`: `Host::load` and `/ductus`. `cli-config-dir`: `Host::load`'s
-    // fallback for a project predating its move to the session file.
+    // `project`: `Host::load`, `CodeRule` and `/ductus`. `cli-config-dir`:
+    // `Host::load`'s fallback for a project predating its move to the session file.
     Section::keys("host", &["project", "cli-config-dir"]),
     // `/ductus` (spec 061).
     Section::keys("source", &["ref"]),
@@ -78,7 +78,7 @@ const SECTIONS: &[Section] = &[
     Section::keys("rules", &["surfaces"]),
     // `Paths::load` and `/ductus` (spec 040).
     Section::keys("paths", &["specs-root"]),
-    // `/ductus`.
+    // `/ductus` and `CodeRule` (spec 081, AC15).
     Section::keys("pinned", &["files"]),
     // `/ductus` and `check-orphaned-references`.
     Section::keys("migrations", &["last_applied"]),

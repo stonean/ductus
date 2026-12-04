@@ -18,12 +18,14 @@
 //! `[pinned] files` and entries read from that tree. The paths so left out are
 //! counted, never reported. `at`'s configuration alone halts the check when it
 //! does not parse or holds a malformed entry; an earlier commit's, under
-//! `since` too, exempts nothing. A staging spec's brought paths come with no
-//! commit, so `at`'s rule judges them.
+//! `since` too, exempts nothing. A staging spec's brought paths are judged by
+//! the rules of the commits that brought them.
 //!
-//! Two inputs are read from the working tree's configuration instead: `[paths]
-//! specs-root`, where the spec directories are, and `[review] unreviewed-push`,
-//! which says what the caller does with the report.
+//! The other inputs are read from the working tree: `[paths] specs-root`, where
+//! the spec directories are; `[review] unreviewed-push`, which says what the
+//! caller does with the report; `[artifacts] read-size-bytes`, past which the
+//! result's lists move to a file (`bound`); and the checkout directory's name,
+//! which stands for `{project}` in a tree holding no `[host] project`.
 //!
 //! A `done` spec's window starts where `compute-review-scope` would start it at
 //! that commit (`compute_review_scope::base_at`), and its share of each commit
@@ -41,7 +43,7 @@ use std::path::Path;
 use git2::{Commit, Oid, Repository, Sort, Tree};
 
 use crate::primitives::check_stuck::{TreeListings, commits_between, tree_entry_id};
-use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut, PathClass};
+use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut};
 use crate::primitives::commit_attribution::{Attributor, CommitClaims, SpecShare, project_share};
 use crate::primitives::compute_review_scope::{
     FoldTest, PlanEntries, ReviewEnd, WindowCommits, base_at, last_review_commit, record_at,
@@ -49,7 +51,7 @@ use crate::primitives::compute_review_scope::{
 use crate::primitives::review_subject::ReviewSubject;
 use crate::primitives::{
     FeatureForm, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE, Result, blob_text,
-    frontmatter_status, read_text,
+    frontmatter_status, is_project_artifact, read_text,
 };
 use crate::schema::primitives::{
     CheckUnreviewedCodeArgs, CheckUnreviewedCodeResult, ListsForm, UnreviewedCodeCounts,
@@ -745,8 +747,8 @@ struct TreeSpec {
 /// The rule of the commit a check ends at, and the walked commits' rules.
 #[derive(Clone, Copy)]
 struct Ends<'a> {
-    /// The rule of the commit the check runs at, which a staging spec's brought
-    /// paths are judged by, since they come with no commit.
+    /// The rule of the commit the check runs at, whose entries' file order the
+    /// counts start in.
     end: &'a CodeRule,
     rules: &'a CommitRules<'a>,
 }
@@ -981,28 +983,23 @@ impl DoneSubject<'_> {
             changed.extend(own);
         }
         let in_tree = |path: &str| holds(self.project, self.tree, path);
-        // Code alone, so a staging commit that brought only artifacts, or only
-        // paths the rule leaves out, gives the spec no path and is not counted
-        // among the commits that did. The paths come with no commit of their
-        // own, so the rule is the one of the commit the check runs at.
-        let end = self.ends.end;
-        let class = |path: &str| end.classify(path, self.specs_root);
-        let code_in_tree = |path: &str| class(path) == PathClass::Code && in_tree(path);
-        let (brought, bringing) = match fold.brought(self.at.id(), &code_in_tree, &folded) {
+        // Each path a fold brought is judged by the rule of the commit that brought
+        // it, as the window's are (spec 081, AC15). Code alone joins, so a staging
+        // commit that brought only artifacts, or only paths its rule leaves out,
+        // gives the spec no path and is not counted among the commits that did.
+        let brought = match fold.brought(self.at.id(), &in_tree, &folded, self.ends.rules) {
             Ok(brought) => brought,
             Err(PrimitiveError::ShallowHistory { .. }) => return Ok(Err(SHALLOW.into())),
             Err(error) => return Err(error),
         };
-        if !folded.is_empty() {
-            let left_in_tree = |path: &str| {
-                matches!(class(path), PathClass::Installed | PathClass::Exempt(_)) && in_tree(path)
-            };
-            for path in fold.brought(self.at.id(), &left_in_tree, &folded)?.0 {
-                left_out.keeps(end, &path, self.specs_root);
-            }
-        }
-        changed.extend(brought);
-        giving.extend(bringing);
+        changed.extend(
+            brought
+                .kept
+                .into_iter()
+                .filter(|path| !is_project_artifact(path, self.specs_root)),
+        );
+        giving.extend(brought.commits);
+        left_out.join(brought.left_out);
         if changed.is_empty() {
             return Ok(Ok(None));
         }
@@ -2664,7 +2661,7 @@ mod tests {
         ));
     }
 
-    /// Past the read size the three lists move to the file the result names, and
+    /// Past the read size the four lists move to the file the result names, and
     /// the state and counts a gate reads stay inline.
     #[test]
     fn past_the_read_size_the_lists_move_to_a_file() {
@@ -2870,6 +2867,85 @@ mod tests {
             }])
         );
         assert_eq!(result.exempt_paths_count, 1);
+    }
+
+    /// One path two commits' trees exempt under different entries is counted once,
+    /// so the per-entry counts sum to the paths exempted (spec 081, Edge Cases).
+    #[test]
+    fn a_path_two_trees_exempt_under_different_entries_is_counted_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let repository = project_with_a_spec(root);
+        configure(root, &repository, GENERATED, "chore: configure");
+        install(root, &repository);
+        change(root, &repository, "src/generated/a.rs", "chore: generated");
+        configure(
+            root,
+            &repository,
+            "[[review.exempt-paths]]\npath = \"src/generated/*.rs\"\nreason = \"rust sources this fixture exempts\"\n",
+            "chore: the entry narrowed",
+        );
+        change(
+            root,
+            &repository,
+            "src/generated/a.rs",
+            "chore: regenerated",
+        );
+        let result = run(&CheckUnreviewedCodeArgs::default(), root).unwrap();
+        let counts = result.exempt_paths.unwrap();
+        assert_eq!(counts.iter().map(|entry| entry.count).sum::<usize>(), 1);
+        assert_eq!(result.exempt_paths_count, 1, "{counts:?}");
+    }
+
+    /// What a staging spec's fold brought is judged by the rule of the commit that
+    /// brought it (spec 081, AC15), as a window's paths are: an unpinned hook it
+    /// brought is counted as left out, and one pinned when it was brought stays code
+    /// after a later unpin, so the unpin carries no edit out of review.
+    #[test]
+    fn a_folds_brought_paths_are_judged_by_the_commits_that_brought_them() {
+        let hook = ".githooks/ductus-pre-commit";
+        for pinned_when_brought in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            let repository = project_with_a_spec(root);
+            let pin = format!("[pinned]\nfiles = [\"{hook}\"]\n");
+            let at_bringing = if pinned_when_brought {
+                pin.as_str()
+            } else {
+                ""
+            };
+            configure(root, &repository, at_bringing, "chore: configure");
+            a_done_spec(root, &repository);
+            put(
+                root,
+                &repository,
+                "specs/1234.1-foo/spec.md",
+                &staging("in-progress"),
+                "spec: staging",
+            );
+            write(&root.join("src/t.rs"), "fn t() {}\n");
+            write(&root.join(hook), "x\n");
+            commit_all(&repository, "feat(1234.1): its code");
+            if pinned_when_brought {
+                configure(root, &repository, "", "chore: unpin the hook");
+            }
+            std::fs::remove_dir_all(root.join("specs/1234.1-foo")).unwrap();
+            commit_all(&repository, "fold 1234.1 into 002");
+            install(root, &repository);
+            let found = check(root);
+            let reported: Vec<Vec<String>> = found
+                .done_specs
+                .iter()
+                .map(|spec| spec.paths.clone())
+                .collect();
+            if pinned_when_brought {
+                assert_eq!(reported, [strings(&[hook, "src/t.rs"])]);
+                assert!(found.left_out.installed.is_empty());
+            } else {
+                assert_eq!(reported, [strings(&["src/t.rs"])]);
+                assert_eq!(found.left_out.installed, [hook.to_owned()].into());
+            }
+        }
     }
 
     #[test]

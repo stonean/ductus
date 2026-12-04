@@ -31,12 +31,19 @@ use super::{
     read_text_if_present,
 };
 use crate::host;
+use crate::schema::config_keys;
 use crate::schema::paths::{self, CONFIG_CHAIN};
 use crate::schema::primitives::ExemptPathCount;
 
 /// The field of a `[[review.exempt-paths]]` entry naming the paths it leaves
 /// out; the shared registry declares it with `reason` (spec 019).
 const PATH: &str = "path";
+
+/// The sections a rule reads, whose unknown keys a strict build names on
+/// stderr, so a misspelt pin or entry field is never silently ignored
+/// (`CFG-ENV-012`). A walked commit's lenient build names none: it is history,
+/// which no edit can correct.
+const RULE_SECTIONS: &[&str] = &["host", "pinned", "review"];
 
 /// One `[[review.exempt-paths]]` entry: the paths it names owe no review.
 #[derive(Clone, Debug)]
@@ -211,6 +218,9 @@ impl CodeRule {
         let (file, name) = paths::resolve_config(repo);
         contained_file(repo, &file)?;
         let text = read_text_if_present(&file)?;
+        if let Some(text) = &text {
+            config_keys::warn_unknown_keys(&file, text, RULE_SECTIONS);
+        }
         Self::strict(text.as_deref(), Path::new(name), repo)
     }
 
@@ -236,6 +246,8 @@ impl CodeRule {
             path: name.into(),
             source: std::io::Error::new(std::io::ErrorKind::InvalidData, error),
         })?;
+        // Named as the working tree's file is, so a key both hold is named once.
+        config_keys::warn_unknown_keys(&repo.join(name), text, RULE_SECTIONS);
         Self::strict(Some(text), Path::new(name), repo)
     }
 
@@ -258,7 +270,9 @@ impl CodeRule {
 }
 
 /// The paths a result left out of the code it reports by AC15 and AC16, each
-/// counted once.
+/// counted once: a path is noted under the first class or entry it is met
+/// under, so trees that leave it out differently count it once, and the
+/// per-entry counts sum to the paths exempted (spec 081, Edge Cases).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LeftOut {
     /// Each path AC15 left out.
@@ -290,16 +304,21 @@ impl LeftOut {
     }
 
     /// Whether AC15 or an entry of `rule` leaves the project path `path` out,
-    /// noting it here when one does. An artifact and code are neither.
+    /// noting it here when one does and it is not noted already. An artifact
+    /// and code are neither.
     pub(crate) fn leaves_out(&mut self, rule: &CodeRule, path: &str, specs_root: &str) -> bool {
         match rule.classify(path, specs_root) {
             PathClass::Code | PathClass::Artifact => false,
             PathClass::Installed => {
-                self.installed.insert(path.to_owned());
+                if !self.holds(path) {
+                    self.installed.insert(path.to_owned());
+                }
                 true
             }
             PathClass::Exempt(index) => {
-                self.entry(&rule.exempt[index].path).insert(path.to_owned());
+                if !self.holds(path) {
+                    self.entry(&rule.exempt[index].path).insert(path.to_owned());
+                }
                 true
             }
         }
@@ -329,11 +348,17 @@ impl LeftOut {
         &mut self.exempt[index].1
     }
 
-    /// Join `other`'s paths to these.
+    /// Join `other`'s paths to these, each path these already hold staying where
+    /// it is.
     pub(crate) fn join(&mut self, other: Self) {
-        self.installed.extend(other.installed);
+        for path in other.installed {
+            if !self.holds(&path) {
+                self.installed.insert(path);
+            }
+        }
         for (entry, paths) in other.exempt {
-            self.entry(&entry).extend(paths);
+            let fresh: Vec<String> = paths.into_iter().filter(|path| !self.holds(path)).collect();
+            self.entry(&entry).extend(fresh);
         }
     }
 
@@ -602,6 +627,56 @@ mod tests {
         );
         assert_eq!(rule.classify("src/lib/b.rs", "specs"), PathClass::Exempt(1));
         assert_eq!(rule.exempt[1].path, "src/**/*.rs");
+    }
+
+    /// A path two trees leave out under different entries, or as installer-written
+    /// in one and exempt in another, is counted once, by the first it is met under,
+    /// and a join keeps it there, so the per-entry counts sum to the paths
+    /// exempted (spec 081, Edge Cases).
+    #[test]
+    fn a_path_two_trees_leave_out_differently_is_counted_once() {
+        let first = rule(ENTRY);
+        let second = rule(
+            "[[review.exempt-paths]]\npath = \"src/generated/*.rs\"\nreason = \"rust sources this fixture exempts\"\n",
+        );
+        let count = |path: &str, count: usize| ExemptPathCount {
+            path: path.into(),
+            count,
+        };
+        let mut left_out = LeftOut::default();
+        assert!(left_out.leaves_out(&first, "src/generated/a.rs", "specs"));
+        assert!(left_out.leaves_out(&second, "src/generated/a.rs", "specs"));
+        assert_eq!(left_out.exempt_counts(), [count("src/generated/", 1)]);
+
+        let unpinned = rule("[host]\nproject = \"acme\"\n");
+        let pinned_and_named = rule(
+            "[host]\nproject = \"acme\"\n[pinned]\nfiles = [\".githooks/ductus-pre-commit\"]\n\
+             [[review.exempt-paths]]\npath = \".githooks/\"\nreason = \"hooks this fixture exempts by hand\"\n",
+        );
+        let hook = ".githooks/ductus-pre-commit";
+        let mut both = LeftOut::default();
+        assert!(both.leaves_out(&unpinned, hook, "specs"));
+        assert!(both.leaves_out(&pinned_and_named, hook, "specs"));
+        assert_eq!(both.installed, [hook.to_owned()].into());
+        assert_eq!(both.exempt_counts(), []);
+        let mut reversed = LeftOut::default();
+        assert!(reversed.leaves_out(&pinned_and_named, hook, "specs"));
+        assert!(reversed.leaves_out(&unpinned, hook, "specs"));
+        assert!(reversed.installed.is_empty());
+        assert_eq!(reversed.exempt_counts(), [count(".githooks/", 1)]);
+        reversed.join(both);
+        assert!(reversed.installed.is_empty());
+
+        let mut joined = LeftOut::default();
+        joined.leaves_out(&first, "src/generated/a.rs", "specs");
+        let mut other = LeftOut::default();
+        other.leaves_out(&second, "src/generated/a.rs", "specs");
+        other.leaves_out(&second, "src/generated/b.rs", "specs");
+        joined.join(other);
+        assert_eq!(
+            joined.exempt_counts(),
+            [count("src/generated/", 1), count("src/generated/*.rs", 1)]
+        );
     }
 
     #[test]

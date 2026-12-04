@@ -39,9 +39,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 14. `check-unreviewed-code` classifies by each commit's rule
 
-- [x] Classify each walked commit's paths by that commit's lenient rule in `unclaimed_code` and the `done` spec share, a fold's brought paths by `at`'s rule, and halt only on `at`'s strict rule, under `--since` too
+- [x] Classify each walked commit's paths by that commit's lenient rule in `unclaimed_code` and the `done` spec share, a fold's brought paths by the rules of the commits that brought them, and halt only on `at`'s strict rule, under `--since` too
 - [x] Add `installed-path-count`, `exempt-paths` and `exempt-paths-count` to `CheckUnreviewedCodeResult`, with `exempt-paths` moving to `lists-file` past the read size, and a CLI report line per entry that left a path out, in `runtime/src/main.rs`
-- [x] Rewrite the module doc of `runtime/src/primitives/check_unreviewed_code.rs` to name `[paths] specs-root` and `[review] unreviewed-push` as its working-tree inputs
+- [x] Rewrite the module doc of `runtime/src/primitives/check_unreviewed_code.rs` to name each input it reads from the working tree
 
 - **Done when**: fixtures prove an unpinned hook or command-file change unreported and a pinned hook's or a `create` destination's reported, a pin added after a commit leaving that commit's path no code, an entry's match left out and a non-match kept, an entry added after a commit leaving that commit's path code, a malformed entry at `at` halting and one in an earlier commit exempting nothing, and a `pi` prompt's deletion left out; `runtime/tests/result_sizes.rs` covers `exempt-paths`; the new CLI line starts with `check-unreviewed-code:` and a single space, never a path line's three-space indent, and holds no `was not examined:`, so neither `sed` pattern in `framework/templates/ci/adopter-generators.yml`'s unreviewed-code step reads it as a path or a subject, and the hooks, which pass stderr through, need no change
 
@@ -50,7 +50,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [x] In `attribute_window`, classify each commit's paths for this spec by that commit's lenient rule; a path every giving commit left out, and not uncommitted code, leaves `scope` for `excluded`
 - [x] Classify uncommitted paths and a first review's plan entries by the working tree's strict rule, keep a path the record leaves open or unread in scope, and add `installed-path-count`, `exempt-paths` and `exempt-paths-count` to the result
 
-- **Done when**: fixtures prove AC15 both ways (an unpinned installer path owes no review and leaves scope, a pinned one owes one), AC16's match, non-match and halt, a path one commit exempts and a later commit's tree does not still owed, an open finding on an exempt path held in scope, and a first review's held files (`first_review_reads`' `hold_in_scope`) classified by the working tree's rule, so an installer-written or exempt path is not re-added; `runtime/tests/result_sizes.rs` covers `exempt-paths`
+- **Done when**: fixtures prove AC15 both ways (an unpinned installer path owes no review and leaves scope, a pinned one owes one), AC16's match, non-match and halt, a path one commit exempts and a later commit's tree does not still owed, an open finding on an exempt path held in scope, and a first review's held files (`first_review_reads`' `hold_in_scope`) classified by the rules of the commits that changed them, so an installer-written or exempt path is not re-added; `runtime/tests/result_sizes.rs` covers `exempt-paths`
 
 ## 16. Descriptions and the changelog
 

@@ -18,6 +18,12 @@
 //! A history the walk cannot read whole, as in a shallow clone, and a directory
 //! [`parse_feature_dir`] does not recognize are not examined, and never read as
 //! owning nothing (`QUAL-CLAIM-001`).
+//!
+//! The walk also judges each path a commit gives a spec by that commit's own tree's
+//! rule ([`CommitRules`]; spec 081, AC15 and AC16), for a first review, which reads
+//! only what some giving commit held as code or an artifact. Whether a path belongs
+//! is not that judgement: [`Owned::belongs`] answers for every path given, and a rule
+//! that cannot be read leaves the path code, never unowned.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +32,7 @@ use std::path::Path;
 use git2::Oid;
 
 use crate::primitives::check_stuck::{TreeListings, history_of};
+use crate::primitives::code_rule::{CommitRules, LeftOut};
 use crate::primitives::commit_attribution::{Attributor, SpecShare};
 use crate::primitives::compute_review_scope::PlanEntries;
 use crate::primitives::{FeatureForm, ProjectRepository, Result, parse_feature_dir};
@@ -39,6 +46,12 @@ pub(crate) struct Owned {
     /// Each path a commit attributed to the spec gave it, from the project root,
     /// whether or not it is still on disk.
     changed: BTreeSet<String>,
+    /// Each path of `changed` some giving commit's own tree's rule did not leave
+    /// out: code or an artifact (spec 081).
+    kept: BTreeSet<String>,
+    /// Each path of `changed` every giving commit's own tree's rule left out, under
+    /// the class or entry it was first met under.
+    left_out: LeftOut,
 }
 
 impl Owned {
@@ -50,8 +63,43 @@ impl Owned {
 
     /// Each path a commit attributed to the spec changed, sorted, whether or not
     /// it is still on disk.
+    #[cfg(test)]
     pub(crate) fn changed(&self) -> &BTreeSet<String> {
         &self.changed
+    }
+
+    /// Each path of [`Self::changed`] some giving commit's own tree held as code or
+    /// an artifact, so a later pin, unpin or entry reclassifies no commit already
+    /// made (spec 081, AC15).
+    pub(crate) fn kept(&self) -> &BTreeSet<String> {
+        &self.kept
+    }
+
+    /// Each path of [`Self::changed`] every giving commit's own tree left out.
+    pub(crate) fn left_out(&self) -> &LeftOut {
+        &self.left_out
+    }
+}
+
+/// What the walk gathers for one spec asked about.
+#[derive(Clone, Default)]
+struct Gathered {
+    changed: BTreeSet<String>,
+    kept: BTreeSet<String>,
+    left_out: LeftOut,
+}
+
+impl Gathered {
+    /// The spec's ownership, from its plan and what the walk gathered.
+    fn owned(mut self, plan: PlanEntries) -> Owned {
+        let kept = &self.kept;
+        self.left_out.retain(|path| !kept.contains(path));
+        Owned {
+            plan,
+            changed: self.changed,
+            kept: self.kept,
+            left_out: self.left_out,
+        }
     }
 }
 
@@ -214,13 +262,19 @@ pub(crate) fn of_spec(
     let _listings = TreeListings::open();
     let attributor = Attributor::new(project, repo, specs_root)?;
     let asked = [(feature, form, attributor.plan_of(feature)?)];
-    let mut changed = [BTreeSet::new()];
-    if let Some(reason) = walk(project, &attributor, &asked, &mut changed)? {
+    let mut gathered = [Gathered::default()];
+    let rules = CommitRules::new(project, repo);
+    if let Some(reason) = walk(
+        project,
+        (&attributor, &rules, specs_root),
+        &asked,
+        &mut gathered,
+    )? {
         return Ok(Ownership::NotExamined { reason });
     }
     let [(_, _, plan)] = asked;
-    let [changed] = changed;
-    Ok(Ownership::Examined(Owned { plan, changed }))
+    let [gathered] = gathered;
+    Ok(Ownership::Examined(gathered.owned(plan)))
 }
 
 /// What each spec directory in `features`, under `specs_root`, owns, keyed by its
@@ -255,14 +309,20 @@ pub(crate) fn of_specs(
     if asked.is_empty() {
         return Ok(owners);
     }
-    let mut changed = vec![BTreeSet::new(); asked.len()];
-    let cut = walk(project, &attributor, &asked, &mut changed)?;
-    for ((feature, _, plan), changed) in asked.into_iter().zip(changed) {
+    let mut gathered = vec![Gathered::default(); asked.len()];
+    let rules = CommitRules::new(project, repo);
+    let cut = walk(
+        project,
+        (&attributor, &rules, specs_root),
+        &asked,
+        &mut gathered,
+    )?;
+    for ((feature, _, plan), gathered) in asked.into_iter().zip(gathered) {
         let ownership = match &cut {
             Some(reason) => Ownership::NotExamined {
                 reason: reason.clone(),
             },
-            None => Ownership::Examined(Owned { plan, changed }),
+            None => Ownership::Examined(gathered.owned(plan)),
         };
         owners.insert(feature.to_string(), ownership);
     }
@@ -279,16 +339,16 @@ fn unrecognized(feature: &str) -> Ownership {
     }
 }
 
-/// Walk every commit `HEAD` reaches once, adding to `changed`, one set per asked
-/// spec in the order asked, the paths [`SpecShare::split`] gives that spec of each
-/// commit that gives it a path (`CommitClaims::gives_to`). Returns why the history
-/// could not be read whole, when it could not: a repository with no commit has
-/// nothing to read and is whole.
+/// Walk every commit `HEAD` reaches once, adding to `gathered`, one per asked spec
+/// in the order asked, the paths [`SpecShare::split`] gives that spec of each commit
+/// that gives it a path (`CommitClaims::gives_to`), each judged by that commit's own
+/// tree's rule under `specs_root`. Returns why the history could not be read whole,
+/// when it could not: a repository with no commit has nothing to read and is whole.
 fn walk(
     project: &ProjectRepository,
-    attributor: &Attributor<'_>,
+    (attributor, rules, specs_root): (&Attributor<'_>, &CommitRules<'_>, &str),
     asked: &[(&str, FeatureForm, PlanEntries)],
-    changed: &mut [BTreeSet<String>],
+    gathered: &mut [Gathered],
 ) -> Result<Option<String>> {
     let repository = &project.repository;
     #[cfg(test)]
@@ -329,7 +389,19 @@ fn walk(
         for (index, (_, form, _)) in asked.iter().enumerate() {
             if claims.gives_to(form) {
                 let (own, _) = shares[index].split(claims.clone())?;
-                changed[index].extend(own);
+                // A rule that cannot be read leaves each path code, so it can only
+                // add to what a first review reads.
+                let rule = commit.tree().ok().and_then(|tree| rules.of(&tree).ok());
+                let spec = &mut gathered[index];
+                for path in &own {
+                    let left = rule
+                        .as_ref()
+                        .is_some_and(|rule| spec.left_out.leaves_out(rule, path, specs_root));
+                    if !left {
+                        spec.kept.insert(path.clone());
+                    }
+                }
+                spec.changed.extend(own);
             }
         }
     }

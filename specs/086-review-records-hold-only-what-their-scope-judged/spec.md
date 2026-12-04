@@ -25,6 +25,8 @@ A spec's `review.md` records the outcomes of its own review's scope, and a later
 - A review with no recorded run reads every file that belongs to the spec, its plan's entries and the files its attributed commits changed, so the list it starts from is derived rather than kept by hand. Affected Files stays the design's expected files.
 - `/{project}:prune` reduces `review.md` between reviews, since under 084 a `done` spec is reviewed only when its code changes: it drops each decision and waiver anchored to a file that does not belong, and rewrites each Excluded from scope entry still carrying the claiming specs written before `ductus-v0.60.0` as its bare path, leaving every other field and section as the run wrote it.
 
+> **Signpost:** [081](../081-reviews-and-checks-follow-what-changed/spec.md)'s AC15 and AC16 leave out of a first review's scope each file that every commit attributed to the spec that changed it held installer-written or exempt by its own tree's configuration, since such a file is no code. The file still belongs to the spec, so a stored decision on it is judged as before.
+
 ## Edge Cases
 
 - An observation that names no file is not refused, since it has no file the scope could hold.

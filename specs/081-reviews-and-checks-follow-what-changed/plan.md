@@ -110,10 +110,11 @@ A `CodeRule`, in a new `runtime/src/primitives/code_rule.rs`, is built from one 
 
 The order counts each path left out once (spec, Edge Cases).
 
-- **Strict and lenient builds.** A strict rule reads the configuration a primitive ends at: `at`'s tree for `check-unreviewed-code`, and the working tree for `compute-review-scope`. There, a file that does not parse, or a malformed entry, halts. A lenient rule reads a walked commit's configuration, found by `paths::resolve_config`'s tiers applied to that commit's tree. There, either fault exempts nothing, so every path outside the artifacts is code. A tree with no configuration has no pins and no entries. Lenient rules are memoized by blob id, as `Attributor` keeps each commit's plans (`runtime/src/primitives/commit_attribution.rs`).
-- **Unchanged inputs.** `[paths] specs-root` and `[review] unreviewed-push` stay read from the working tree.
-- **`check-unreviewed-code`.** It classifies each walked commit's paths by that commit's rule, in `unclaimed_code` and in the `done` spec share. A staging spec's brought paths, which `FoldTest::brought` gives with no commit, are classified by `at`'s rule. Under `--since`, only `at`'s rule is strict.
-- **`compute-review-scope`.** `attribute_window` classifies each commit's paths for this spec by that commit's rule. A path that every commit giving it left out, and that is not uncommitted code, leaves `scope` for `excluded`, as a path the spec does not review (spec, Behavior). Uncommitted paths, a first review's plan entries and the files `first_review_reads` holds in scope are classified by the working tree's rule, so `hold_in_scope` re-adds no installer-written or exempt path. A path the record leaves open or unread stays in scope, since only a review clears it.
+- **Strict and lenient builds.** A strict rule reads the configuration a primitive ends at: `at`'s tree for `check-unreviewed-code`, and the working tree for `compute-review-scope`. There, a file that does not parse, or a malformed entry, halts. A lenient rule reads a walked commit's configuration, found by `paths::resolve_config`'s tiers applied to that commit's tree. There, either fault exempts nothing, so every path outside the artifacts is code. A tree with no configuration has no pins and no entries. Lenient rules are memoized by blob id, as `Attributor` keeps each commit's plans (`runtime/src/primitives/commit_attribution.rs`). A strict build names each unknown key in `[host]`, `[pinned]` and `[review]` on stderr (`CFG-ENV-012`); a lenient one names none, since history cannot be edited.
+- **Counted once.** `LeftOut` notes a path under the first class or entry it is met under, and a join keeps it there, so trees that leave one path out differently count it once.
+- **Unchanged inputs.** `[paths] specs-root`, `[review] unreviewed-push` and `[artifacts] read-size-bytes` stay read from the working tree, and the checkout directory's name stands for `{project}` in a tree with no `[host] project`.
+- **`check-unreviewed-code`.** It classifies each walked commit's paths by that commit's rule, in `unclaimed_code` and in the `done` spec share. A staging spec's brought paths are classified by the rule of each commit `FoldTest::brought` walks, a path some bringing commit held as code joining. Under `--since`, only `at`'s rule is strict.
+- **`compute-review-scope`.** `attribute_window` classifies each commit's paths for this spec by that commit's rule. A path that every commit giving it left out, and that is not uncommitted code, leaves `scope` for `excluded`, as a path the spec does not review (spec, Behavior). Uncommitted paths and a first review's plan entries, which come with no commit, are classified by the working tree's rule. The files `first_review_reads` holds are classified by the commits that changed them, in `spec_ownership`'s walk, and a fold's brought paths by the commits that brought them, so a later pin, unpin or entry neither re-adds a path those commits left out nor drops one they held as code. A path the record leaves open or unread stays in scope, since only a review clears it.
 - **`write-review`.** Its project scope reads `unclaimed_code`, so a project review's scope agrees with the check.
 - **Results.** Both results gain `installed-path-count`, the paths AC15 left out, and `exempt-paths`, one `{path, count}` per entry with a count above zero, in file order. `exempt-paths-count` stays inline, and past the read size `exempt-paths` moves to `lists-file` (`BE-PAYLOAD-001`). `check-unreviewed-code`'s CLI report adds one line per such entry, naming the entry's `path` and its count. The line starts with `check-unreviewed-code:` and a single space, never the three-space indent of a path line, and holds no `was not examined:`, so neither `sed` pattern in `framework/templates/ci/adopter-generators.yml` takes it for a path or a subject. The hooks pass stderr through unparsed.
 
@@ -121,17 +122,17 @@ The order counts each path left out once (spec, Edge Cases).
 
 By `BE-COMPAT-001`, the change is additive:
 
-- Two result fields are added, one configuration key, and one error that only a project writing the key can meet.
+- Three result fields are added to each of the two primitives, with one configuration key and one error that only a project writing the key can meet.
 - Narrowing what is code is a behavior change. A pre-1.0 release carries it as a minor bump, recorded in `runtime/CHANGELOG.md`.
 
 ### The governing text for AC15 and AC16
 
-- **`framework/constitution.md`.** §grounding's blast-radius rule gives unpinned installer-written paths the artifacts' checks. The file is 49,000 bytes (`wc -c`), at the 49,000-byte ceiling `scripts/lint-governing-size.sh` holds it to, so the edit cuts what it adds.
+- **`framework/constitution.md`.** §grounding's blast-radius rule gives unpinned installer-written paths the artifacts' checks. At `176aa024` the file was 49,000 bytes (`wc -c`), at the 49,000-byte ceiling `scripts/lint-governing-size.sh` holds it to, so the edit cuts what it adds.
 - **The installer and the docs.** `framework/bootstrap/ductus.md` §Project Configuration and `docs/configuration.md` say that pinning makes an installer-written file code. They also list `exempt-paths`, and the installer's example block gains a commented entry.
-- **The review reference and descriptions.** `framework/reference/review.md` §Window and coverage, and both primitives' descriptions in `runtime/src/schema/descriptions.rs`, state the rule. `check_unreviewed_code.rs`'s module doc names both working-tree inputs.
+- **The review reference and descriptions.** `framework/reference/review.md` §Window and coverage, and both primitives' descriptions in `runtime/src/schema/descriptions.rs`, state the rule. `check_unreviewed_code.rs`'s module doc names each input it reads from the working tree.
 - **The migration stays as written.** `framework/migrations/project-review-record.md` says the seeding update's hooks and command files owe no review, which stays true under AC15. No line of it calls them code. An edited migration also reaches no adopter who already ran it (`.ductus/docs/agents/developing-ductus.md` §Exercising an installer change without a push).
 - **084.** Its update-commit Edge Case and its seed-window Resolved Question, which rejected counting installed files as artifacts, are corrected and link here. Its data model gains the result fields and the key.
-- **066.** Its data model, at 49,772 bytes, gets only a pointer to 084's for `compute-review-scope`'s two fields.
+- **066.** Its data model, at 49,772 bytes at `176aa024`, gets only a pointer to 084's for `compute-review-scope`'s three fields.
 
 ## Affected Files
 
@@ -143,6 +144,7 @@ By `BE-COMPAT-001`, the change is additive:
 | `runtime/src/primitives/installed_paths.rs` | Create | AC15's set and its parity test |
 | `runtime/src/primitives/code_rule.rs` | Create | One tree's rule, strict and lenient, with tests |
 | `runtime/src/primitives/check_unreviewed_code.rs` | Modify | Per-commit classification, counts, module doc, tests |
+| `runtime/src/primitives/spec_ownership.rs` | Modify | A first review's held files judged by the commits that changed them |
 | `runtime/src/host.rs` | Modify | The `layout` column; the shared default `{project}` |
 | `runtime/src/primitives/apply_manifest.rs` | Modify | `pinned_match` shared |
 | `runtime/src/primitives/discover_rule_files.rs` | Modify | Entry validation shared |
@@ -189,7 +191,6 @@ By `BE-COMPAT-001`, the change is additive:
 - **Reading `framework/bootstrap/ductus.md` at run time.** Rejected. An adopter's tree does not hold it, and the compiled set with its parity test keeps one source.
 - **Keeping AC15's and AC16's paths in scope, as artifacts are kept.** Rejected. Artifacts stay because a review reads changed contracts beside code. An installer-written or exempt path is no contract, so keeping it would have a review run for other code read it anyway.
 - **Classifying by `at`'s rule alone.** Rejected by the spec's tree answer. A later pin, unpin or entry would reclassify history.
-- **Known limitation: a staging spec's brought paths are classified by `at`'s rule**, since `FoldTest::brought` gives them with no commit.
 
 ## Cross-spec impact
 

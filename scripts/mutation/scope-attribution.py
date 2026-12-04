@@ -1099,15 +1099,15 @@ MUTATIONS = [
     (
         'M167 what a fold brought stays excluded',
         'src/primitives/compute_review_scope.rs',
-        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n    let not_its_own',
-        '        scope.insert(path.clone());\n    }\n    let not_its_own',
+        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n    left_out.join(window.folded_left_out.clone());',
+        '        scope.insert(path.clone());\n    }\n    left_out.join(window.folded_left_out.clone());',
         'compute_review_scope::tests::a_fold_below_done_lifts_the_exclusion_in_a_window_spanning_its_commits',
     ),
     (
         'M168 what a fold brought stays out of scope',
         'src/primitives/compute_review_scope.rs',
-        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n    let not_its_own',
-        '        excluded.remove(path);\n    }\n    let not_its_own',
+        '        excluded.remove(path);\n        scope.insert(path.clone());\n    }\n    left_out.join(window.folded_left_out.clone());',
+        '        excluded.remove(path);\n    }\n    left_out.join(window.folded_left_out.clone());',
         'compute_review_scope::tests::a_fold_below_done_brings_its_code_into_a_window_starting_at_the_fold',
     ),
     (

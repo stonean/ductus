@@ -356,8 +356,8 @@ MUTATIONS = [
     (
         'M49 the commits a fold brought are not counted',
         'src/primitives/check_unreviewed_code.rs',
-        '        giving.extend(bringing);\n',
-        '        let _ = bringing;\n',
+        '        giving.extend(brought.commits);\n',
+        '        let _ = brought.commits;\n',
         'check_unreviewed_code::tests::code_a_staging_spec_folded_below_done_brought_is_reported_under_its_upstream',
     ),
     (
@@ -375,9 +375,9 @@ MUTATIONS = [
     ),
     (
         'M51 a fold commit that brought only an artifact is counted',
-        'src/primitives/check_unreviewed_code.rs',
-        'fold.brought(self.at.id(), &code_in_tree, &folded)',
-        'fold.brought(self.at.id(), &in_tree, &folded)',
+        'src/primitives/compute_review_scope.rs',
+        '                    PathClass::Artifact => {\n                        brought.kept.insert(path);',
+        '                    PathClass::Artifact => {\n                        brought.commits.insert(commit.id());\n                        brought.kept.insert(path);',
         'check_unreviewed_code::tests::code_a_staging_spec_folded_below_done_brought_is_reported_under_its_upstream',
     ),
 ]

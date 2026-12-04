@@ -381,7 +381,7 @@ type Divided = (
 
 /// The changed paths divided as [`split_changes`] divides them, less what the rule
 /// leaves out ([`leave_out`]), with what a staging spec folded into this one brought,
-/// which comes with no commit of its own, so the working tree's rule judges it.
+/// judged by the rules of the commits that brought it ([`FoldTest::brought`]).
 fn divide(
     specs_root: &str,
     (modified_since, deleted): (&[String], &BTreeSet<String>),
@@ -400,12 +400,10 @@ fn divide(
         &mut left_out,
     );
     for path in &window.folded_in {
-        if left_out.leaves_out(working, path, specs_root) {
-            continue;
-        }
         excluded.remove(path);
         scope.insert(path.clone());
     }
+    left_out.join(window.folded_left_out.clone());
     let not_its_own = elsewhere.union(&leaving).cloned().collect();
     (scope, excluded, left_out, not_its_own)
 }
@@ -468,8 +466,8 @@ fn first_review_reads(
     (scope, excluded): (&mut BTreeSet<String>, &mut BTreeSet<String>),
     (working, left_out): (&CodeRule, &mut LeftOut),
 ) -> (OwnershipState, Option<String>) {
-    // What the working tree's rule leaves out is not read, so neither a plan entry nor a
-    // file the spec changed re-adds an installer-written or exempt path (spec 081).
+    // A plan entry comes with no commit, so the working tree's rule judges it, and what
+    // that rule leaves out is not read (spec 081).
     for path in plan_affected
         .iter()
         .filter(|path| !deleted.contains(*path) && !excluded.contains(*path))
@@ -478,14 +476,13 @@ fn first_review_reads(
             scope.insert(path.clone());
         }
     }
+    // A file the spec changed is judged by the trees of the commits that changed it, so
+    // a later pin, unpin or entry reclassifies none of them (spec 081, AC15): one some
+    // such commit held as code is read, and one every such commit left out is not.
     let ownership = spec_ownership::of_spec_or_why(project, repo, specs_root, feature);
     if let Ownership::Examined(owned) = &ownership {
-        let read: Vec<&String> = owned
-            .changed()
-            .iter()
-            .filter(|path| !left_out.leaves_out(working, path, specs_root))
-            .collect();
-        hold_in_scope(read.into_iter(), repo, scope, excluded);
+        hold_in_scope(owned.kept().iter(), repo, scope, excluded);
+        left_out.join(owned.left_out().clone());
     }
     ownership.state()
 }
@@ -1324,8 +1321,11 @@ struct WindowClaims {
     /// the project record's review (spec 084, AC6).
     others: BTreeSet<String>,
     /// Paths a staging spec folded into this one below `done` brought, wherever
-    /// the window starts, since no review has read them.
+    /// the window starts, since no review has read them: each some bringing
+    /// commit's own tree's rule did not leave out.
     folded_in: BTreeSet<String>,
+    /// Paths a fold brought that every bringing commit's rule left out.
+    folded_left_out: LeftOut,
     /// The walk's commit counts; `None` when no window was walked.
     commits: Option<WindowCommits>,
     /// Paths of `own` some giving commit's rule did not leave out: code or an artifact.
@@ -1391,7 +1391,9 @@ fn attribute_window(
     }
     let head = repository.head()?.peel_to_commit()?.id();
     let on_disk = |path: &str| still_on_disk(repo, path);
-    window.folded_in = fold.brought(head, &on_disk, &folded)?.0;
+    let brought = fold.brought(head, &on_disk, &folded, rules)?;
+    window.folded_in = brought.kept;
+    window.folded_left_out = brought.left_out;
     Ok(window)
 }
 
@@ -1522,22 +1524,26 @@ impl FoldTest<'_> {
     /// root, which is the artifacts' text, and still there by `holds`, the disk for
     /// a review, since it reads a file, and a commit's tree for a caller reading the
     /// commit alone. A path a commit several specs claimed comes whole, the safe side
-    /// of a rule that reads plans a retired spec no longer has. The commits come
-    /// with them: those holding at least one path returned.
+    /// of a rule that reads plans a retired spec no longer has. Each path is judged
+    /// by the commit's own tree's rule (spec 081, AC15 and AC16), as a review's window
+    /// judges a commit's paths, so a later pin, unpin or entry reclassifies none: one
+    /// some bringing commit held as code or an artifact is kept, and one every bringing
+    /// commit left out is in `left_out`. The commits come with them: those that brought
+    /// a path their rule held as code.
     pub(crate) fn brought(
         &self,
         tip: Oid,
         holds: &dyn Fn(&str) -> bool,
         folded: &[String],
-    ) -> Result<(BTreeSet<String>, BTreeSet<Oid>)> {
-        let mut brought = BTreeSet::new();
-        let mut commits = BTreeSet::new();
+        rules: &CommitRules<'_>,
+    ) -> Result<Brought> {
+        let mut brought = Brought::default();
         let staging: Vec<FeatureForm> = folded
             .iter()
             .filter_map(|directory| parse_feature_dir(directory))
             .collect();
         if staging.is_empty() {
-            return Ok((brought, commits));
+            return Ok(brought);
         }
         let repository = &self.project.repository;
         if repository.is_shallow() {
@@ -1576,13 +1582,42 @@ impl FoldTest<'_> {
                 }
             }
             paths.retain(|path| !path.starts_with(&specs_prefix) && holds(path));
-            if !paths.is_empty() {
-                commits.insert(commit.id());
+            if paths.is_empty() {
+                continue;
             }
-            brought.extend(paths);
+            let bringing = rules.of(&commit.tree()?)?;
+            for path in paths {
+                match bringing.classify(&path, self.specs_root) {
+                    PathClass::Installed | PathClass::Exempt(_) => {
+                        brought
+                            .left_out
+                            .leaves_out(&bringing, &path, self.specs_root);
+                    }
+                    PathClass::Artifact => {
+                        brought.kept.insert(path);
+                    }
+                    PathClass::Code => {
+                        brought.commits.insert(commit.id());
+                        brought.kept.insert(path);
+                    }
+                }
+            }
         }
-        Ok((brought, commits))
+        let kept = &brought.kept;
+        brought.left_out.retain(|path| !kept.contains(path));
+        Ok(brought)
     }
+}
+
+/// What a fold brought its target ([`FoldTest::brought`]).
+#[derive(Default)]
+pub(crate) struct Brought {
+    /// Each path some bringing commit's own tree's rule held as code or an artifact.
+    pub(crate) kept: BTreeSet<String>,
+    /// Each path every bringing commit's rule left out.
+    pub(crate) left_out: LeftOut,
+    /// The commits that brought a path their rule held as code.
+    pub(crate) commits: BTreeSet<Oid>,
 }
 
 /// A plan's `Affected Files` entries, as a test of whether one names a path. An
@@ -6553,11 +6588,11 @@ mod tests {
         assert_eq!(scope.left_out.exempt_counts(), []);
     }
 
-    /// A first review's plan entries and the files the spec's commits changed are
-    /// judged by the working tree's rule, so neither re-adds an installer-written
-    /// or exempt path (spec 081).
+    /// A first review neither re-adds an installer-written or exempt plan entry, which
+    /// the working tree's rule judges, nor a file the spec's commits changed that
+    /// their trees left out (spec 081).
     #[test]
-    fn a_first_reviews_held_files_are_judged_by_the_working_trees_rule() {
+    fn a_first_reviews_held_files_re_add_no_installer_written_or_exempt_path() {
         let tmp = tempfile::tempdir().unwrap();
         let repo = Repository::init(tmp.path()).unwrap();
         write(
@@ -6593,6 +6628,115 @@ mod tests {
                 count: 2,
             }]
         );
+    }
+
+    /// A first review judges each file the spec's commits changed by those commits'
+    /// own trees (spec 081, AC15): a later unpin or entry drops none an earlier
+    /// commit held as code, and a later pin brings back none it left out. Each edit
+    /// lies before the window, so only the first review's held files can read it.
+    #[test]
+    fn a_first_reviews_files_are_judged_by_the_trees_of_the_commits_that_changed_them() {
+        let hook = ".githooks/ductus-pre-commit";
+        let pin = format!("[pinned]\nfiles = [\"{hook}\"]\n");
+        let first_review = |at_edit: &str, after: &str, path: &str| {
+            let tmp = tempfile::tempdir().unwrap();
+            let repo = Repository::init(tmp.path()).unwrap();
+            write(
+                &tmp.path().join(".ductus/config.toml"),
+                &format!("{ACME}{at_edit}"),
+            );
+            write(&tmp.path().join("specs/001-x/spec.md"), &spec("planned"));
+            write(&tmp.path().join(path), "edited\n");
+            commit_all(&repo, "feat(001): an edit while planned");
+            write(
+                &tmp.path().join(".ductus/config.toml"),
+                &format!("{ACME}{after}"),
+            );
+            write(
+                &tmp.path().join("specs/001-x/spec.md"),
+                &spec("in-progress"),
+            );
+            commit_all(&repo, "status(001): start");
+            let scope = x(&tmp);
+            assert!(scope.ownership.is_some(), "a first review");
+            assert!(!scope.modified_since.contains(&path.to_owned()));
+            (tmp, scope)
+        };
+        let (_tmp, unpinned) = first_review(&pin, "", hook);
+        assert!(
+            unpinned.scope.contains(&hook.to_owned()),
+            "{:?}",
+            unpinned.scope
+        );
+        assert_eq!(unpinned.left_out.installed, BTreeSet::new());
+        let (_tmp, pinned) = first_review("", &pin, hook);
+        assert!(
+            !pinned.scope.contains(&hook.to_owned()),
+            "{:?}",
+            pinned.scope
+        );
+        assert_eq!(pinned.left_out.installed, [hook.to_owned()].into());
+        let (_tmp, entry) = first_review("", GENERATED, "src/generated/a.rs");
+        assert_eq!(code_in(&entry), ["src/generated/a.rs"]);
+        assert_eq!(entry.left_out.exempt_counts(), []);
+    }
+
+    /// One path two commits' trees exempt under different entries is counted once,
+    /// so the per-entry counts sum to the paths exempted (spec 081, Edge Cases).
+    #[test]
+    fn a_path_two_trees_exempt_under_different_entries_is_counted_once() {
+        let glob = "[[review.exempt-paths]]\npath = \"src/generated/*.rs\"\nreason = \"rust sources this fixture exempts\"\n";
+        let (_tmp, scope) = reopened_under(
+            DISPOSITIONS,
+            &[
+                (GENERATED, "src/generated/a.rs"),
+                (glob, "src/generated/a.rs"),
+            ],
+        );
+        assert!(scope.excluded.contains("src/generated/a.rs"));
+        let counts = scope.left_out.exempt_counts();
+        assert_eq!(
+            counts.iter().map(|entry| entry.count).sum::<usize>(),
+            1,
+            "{counts:?}"
+        );
+    }
+
+    /// What a fold brought is judged by the rule of the commit that brought it (spec
+    /// 081, AC15): a hook pinned when the staging spec edited it stays code after a
+    /// later unpin, and one unpinned then is left out after a later pin.
+    #[test]
+    fn a_folds_brought_paths_are_judged_by_the_commits_that_brought_them() {
+        let hook = ".githooks/ductus-pre-commit";
+        let pin = format!("[pinned]\nfiles = [\"{hook}\"]\n");
+        let folded = |at_bringing: &str, after: &str| {
+            let (tmp, repo) = done_upstream();
+            write(
+                &tmp.path().join(".ductus/config.toml"),
+                &format!("{ACME}{at_bringing}"),
+            );
+            write(
+                &tmp.path().join("specs/1234.1-foo/spec.md"),
+                &staging_spec("in-progress", Some("001-x")),
+            );
+            commit_all(&repo, "spec: staging");
+            change(&tmp, &repo, hook, "feat(1234.1): the hook edited");
+            write(
+                &tmp.path().join(".ductus/config.toml"),
+                &format!("{ACME}{after}"),
+            );
+            commit_all(&repo, "chore: configure");
+            remove_staging(&tmp, true);
+            commit_all(&repo, "fold(1234.1): into 001-x");
+            let scope = x(&tmp);
+            (tmp, scope)
+        };
+        let (_tmp, unpinned) = folded(&pin, "");
+        assert!(has(&unpinned, hook), "{:?}", unpinned.scope);
+        assert_eq!(unpinned.left_out.installed, BTreeSet::new());
+        let (_tmp, pinned) = folded("", &pin);
+        assert!(!has(&pinned, hook), "{:?}", pinned.scope);
+        assert_eq!(pinned.left_out.installed, [hook.to_owned()].into());
     }
 
     /// A pin or an entry added after a commit reaches no path of that commit: the

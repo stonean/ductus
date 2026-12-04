@@ -1419,11 +1419,14 @@ pub struct ComputeReviewScopeResult {
     pub deleted_count: usize,
     /// Entries in `excluded`, in either form.
     pub excluded_count: usize,
-    /// The changed paths the scope left out, into `excluded`, because the
-    /// installer writes them with `update` strategy and `[pinned] files` does
-    /// not list them, each commit's judged by its own tree's configuration and
-    /// an uncommitted one by the working tree's (spec 081, AC15). Each is
-    /// counted once.
+    /// The paths the scope left out because the installer writes them with
+    /// `update` strategy and `[pinned] files` does not list them (spec 081,
+    /// AC15): a commit's path by its own tree's configuration, a path a fold
+    /// brought or a first review's held file by the trees of the commits that
+    /// brought or changed it, and an uncommitted path or a first review's plan
+    /// entry by the working tree's. One the window changed is in `excluded`, or
+    /// in `deleted` when gone; a brought path, a held file or a plan entry is in
+    /// neither. Each is counted once.
     pub installed_path_count: usize,
     /// Each `[[review.exempt-paths]]` entry that left such a path out, with how
     /// many (spec 081, AC16): the working tree's entries in file order, then any
@@ -7441,10 +7444,11 @@ pub struct CheckUnreviewedCodeResult {
     pub examined_count: usize,
     /// Every path reported, `deleted` ones among them, over all subjects.
     pub reported_path_count: usize,
-    /// The paths a subject's window changed that the check left out of the code
-    /// it reports because the installer writes them with `update` strategy and
-    /// `[pinned] files` does not list them, each commit's judged by its own
-    /// tree's configuration (spec 081, AC15). Each is counted once.
+    /// The paths a subject's window changed, or a fold into it brought, that the
+    /// check left out of the code it reports because the installer writes them
+    /// with `update` strategy and `[pinned] files` does not list them, each
+    /// judged by the configuration of the commit that changed or brought it
+    /// (spec 081, AC15). Each is counted once.
     pub installed_path_count: usize,
     /// Each `[[review.exempt-paths]]` entry that left such a path out, with how
     /// many (spec 081, AC16): the entries of `at`'s configuration in file

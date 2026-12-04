@@ -69,14 +69,14 @@ MUTATIONS = [
         'M7 an unrecognized directory is examined and owns nothing',
         'src/primitives/spec_ownership.rs',
         '    let Some(form) = parse_feature_dir(feature) else {\n        return Ok(unrecognized(feature));\n    };',
-        '    let Some(form) = parse_feature_dir(feature) else {\n        let _ = unrecognized;\n        return Ok(Ownership::Examined(Owned {\n            plan: PlanEntries::new(&[]),\n            changed: BTreeSet::new(),\n        }));\n    };',
+        '    let Some(form) = parse_feature_dir(feature) else {\n        let _ = unrecognized;\n        return Ok(Ownership::Examined(Gathered::default().owned(PlanEntries::new(&[]))));\n    };',
         'primitives::spec_ownership::tests::a_shallow_history_and_an_unrecognized_directory_are_not_examined',
     ),
     (
         'M8 one walk over several specs gives every spec\'s paths to the first',
         'src/primitives/spec_ownership.rs',
-        '                changed[index].extend(own);',
-        '                changed[0].extend(own);',
+        '                let spec = &mut gathered[index];',
+        '                let spec = &mut gathered[0];',
         'primitives::spec_ownership::tests::one_walk_over_two_specs_gives_each_its_own_answer',
     ),
     (

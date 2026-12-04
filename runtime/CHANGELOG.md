@@ -4,7 +4,7 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
-Additive by `BE-COMPAT-001`: two result fields on each of two primitives, one
+Additive by `BE-COMPAT-001`: three result fields on each of two primitives, one
 configuration key, and one error that only a project writing that key can
 meet. Narrowing what is code is a behavior change, which a pre-1.0 release
 carries as a minor bump.
@@ -31,7 +31,8 @@ carries as a minor bump.
   `reason`, at least 16 characters once trimmed, is mandatory. Both
   primitives leave a path an entry names out of the code they report, and
   each result gains `exempt-paths`, each entry that left a path out with its
-  count, and `exempt-paths-count`, moved to `lists-file` past the read size.
+  count, which moves to `lists-file` past the read size, and
+  `exempt-paths-count`.
   `check-unreviewed-code`'s CLI report names each such entry with its count.
   A malformed entry, in the configuration a primitive ends at (the commit
   `check-unreviewed-code` runs at, the working tree for
@@ -43,9 +44,15 @@ carries as a minor bump.
 - **Each commit is judged by its own tree's configuration (spec 081).**
   `[host] project`, `[pinned] files` and the exempt entries are read from each
   walked commit's own tree, and from the working tree for an uncommitted path,
-  so a later pin, unpin or entry reclassifies no commit already made. A walked
-  commit whose configuration does not parse, or holds a malformed entry,
-  exempts nothing: its paths are code.
+  so a later pin, unpin or entry reclassifies no commit already made. That
+  holds for the files a first review reads beyond its window and the paths a
+  fold brings, judged by the commits that changed or brought them; only a
+  first review's plan entries, which come with no commit, take the working
+  tree's. A walked commit whose configuration does not parse, or holds a
+  malformed entry, exempts nothing: its paths are code. A path trees leave out
+  differently is counted once, under the first class or entry it is met under,
+  and the configuration a primitive ends at names each unknown key in
+  `[host]`, `[pinned]` and `[review]` on stderr.
 
 ## [0.67.1] — 2026-12-03
 

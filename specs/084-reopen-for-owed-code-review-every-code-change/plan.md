@@ -153,7 +153,7 @@ No migration is needed to install it: the `update` row and the `create` stub lan
 
 A migration (`framework/migrations/project-review-record.md`, with its `framework/migrations.toml` entry ordered after every existing one) runs `write-review --seed` once per adopter. `framework/bootstrap/ductus-procedure.md` does the same on a fresh install, so the window for code no spec claims starts after the commit that carries the update (the agent's recommendation, adopted by the operator, 2026-11-24). This repository's seed lands with the project-record task.
 
-After the seed, the migration runs `check-unreviewed-code` once and reports its result: each `done` spec owing a review with its path count, and `[review] unreviewed-push` with its two values. It writes no configuration. The default stays `block` for a project that updates as for a new one, so an adopter with a backlog reviews it or sets `warn` itself, knowing which (the agent's recommendation, adopted by the operator, 2026-11-24). A fresh install has no `done` spec to report. A later update's own commit is unclaimed code like any other, and owes a project review of the files it changed.
+After the seed, the migration runs `check-unreviewed-code` once and reports its result: each `done` spec owing a review with its path count, and `[review] unreviewed-push` with its two values. It writes no configuration. The default stays `block` for a project that updates as for a new one, so an adopter with a backlog reviews it or sets `warn` itself, knowing which (the agent's recommendation, adopted by the operator, 2026-11-24). A fresh install has no `done` spec to report. A later update's commit owes a project review only of the pinned files and the `create` and `merge` destinations it changed, since its unpinned `update` files are no code (081, AC15).
 
 ### The CI template and the audit backstop
 
@@ -251,7 +251,7 @@ Its mutants and its other mentions go. Not comments: `descriptions::PRUNE_PLAN`'
 - **Rejected: a hook that parses `.ductus/config.toml` itself.** §runtime-boundary principle 3 rules out a shell parse, and the runtime is required.
 - **Rejected: bar (c) from a hook log or the remote's push history.** See the spec's Resolved Questions.
 - **Limitation: uncommitted code no other open plan holds joins every open spec's scope.** It has no commit to attribute (AC23).
-- **Limitation: a framework update after the first owes a project review.** Its commit brings changed hooks and command files, which are code no spec claims; only the commit that adds the seed is covered.
+- **Limitation: a framework update after the first owes a project review for a pinned file or a `create` or `merge` destination it changed.** Its unpinned hooks and command files are no code (081, AC15); only the commit that adds the seed is covered for the rest.
 - **Limitation: unclaimed code committed between a project review's last write and the commit of its record is owed to no review.** The next window starts after that commit, and the moved-scope guard reads only up to the write. A spec's window has the same gap.
 - **Limitation: a branch cut before the seed is not examined.** Its tree holds no project record, so under `block` its push stops until it holds the seed's commit.
 - **Limitation: an adopter with a backlog is stopped at its first push after the update.** The update's report says so before that push, with the key that turns the block into a warning.
