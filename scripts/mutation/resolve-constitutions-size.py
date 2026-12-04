@@ -14,10 +14,11 @@ and the next one takes the next free number. When the code a mutation anchors
 on changes, update the anchor in the same change; `run.py --check` names every
 anchor that no longer matches exactly once.
 
-run.py runs unit tests only. That each dispatch surface (the CLI subcommand,
+Each filter here runs unit tests; a filter runs those or one `--test` binary,
+never both. That each dispatch surface (the CLI subcommand,
 the MCP tool and the exec walker) reaches `run_measured` is held by
-`runtime/tests/resolve_constitutions_size.rs`, an integration test this
-harness does not run.
+`runtime/tests/resolve_constitutions_size.rs`, an integration test no
+filter here names.
 """
 
 EXPECTED_SURVIVORS = {}

@@ -14,7 +14,7 @@ and the next one takes the next free number. When the code a mutation anchors
 on changes, update the anchor in the same change; `run.py --check` names every
 anchor that no longer matches exactly once.
 
-run.py runs unit tests only; every killing test here is one.
+Each filter here runs unit tests, and every killing test is one.
 """
 
 EXPECTED_SURVIVORS = {}

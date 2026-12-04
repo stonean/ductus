@@ -12,7 +12,8 @@ free number. When the code a mutation anchors on changes, update the anchor
 in the same change; `run.py --check` names every anchor that no longer
 matches exactly once.
 
-run.py runs unit tests only. The integration test the probe's PATH lookup
+Each filter here runs unit tests; a filter runs those or one `--test` binary,
+never both. The integration test the probe's PATH lookup
 also answers to, `no_claude_on_the_path_is_skipped_as_unreadable` in
 `runtime/tests/merge_status_hook.rs`, fails under M6, run by hand with
 `cargo test --locked --test merge_status_hook`. M5, M6 and M7's killing tests

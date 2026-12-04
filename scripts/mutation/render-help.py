@@ -13,7 +13,8 @@ free number. When the code a mutation anchors on changes, update the anchor
 in the same change; `run.py --check` names every anchor that no longer
 matches exactly once.
 
-run.py runs unit tests only. The hook that shows the guide is held by
+Each filter here runs unit tests; a filter runs those or one `--test` binary,
+never both. The hook that shows the guide is held by
 `help_is_shown_as_a_block_holding_the_installed_guide` and
 `help_with_no_installed_copy_exits_1_with_the_error_on_stderr_alone` in
 `runtime/tests/hook_status.rs`, run by hand with

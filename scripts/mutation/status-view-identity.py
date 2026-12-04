@@ -12,7 +12,8 @@ free number. When the code a mutation anchors on changes, update the anchor
 in the same change; `run.py --check` names every anchor that no longer
 matches exactly once.
 
-run.py runs unit tests only. The same property through the built binary is
+Each filter here runs unit tests; a filter runs those or one `--test` binary,
+never both. The same property through the built binary is
 held by `a_write_in_one_process_never_moves_the_other` in
 `runtime/tests/concurrent_sessions.rs`, which fails under M1, run by hand with
 `cargo test --locked --test concurrent_sessions`.

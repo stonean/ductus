@@ -14,7 +14,8 @@ free number. When the code a mutation anchors on changes, update the anchor
 in the same change; `run.py --check` names every anchor that no longer
 matches exactly once.
 
-run.py runs unit tests only. The integration test the bound also answers to,
+Each filter here runs unit tests; a filter runs those or one `--test` binary,
+never both. The integration test the bound also answers to,
 `a_review_result_past_the_read_size_reaches_the_host_through_its_list_file_via_mcp`
 in `runtime/tests/mcp.rs`, fails under M1, run by hand with
 `cargo test --locked --test mcp -- a_review_result_past`.

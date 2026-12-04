@@ -112,7 +112,7 @@ The four fields cost the Analyze record row of `framework/constitution.md` about
 | `runtime/src/interpreter/payload.rs` | Modify | `LoadedRules` carries reusable verdicts and file digests |
 | `runtime/src/interpreter/mod.rs` | Modify | `handle_assessments` skips current rules and asks `rejudge` ones |
 | `runtime/src/interpreter/analyze_tally.rs` | Modify | Verdicts, judged set, reused findings, bindings, no count for a demoted finding |
-| `runtime/src/interpreter/mod.rs` and `runtime/src/primitives/discover_rule_files.rs` tests | Modify | AC1 to AC6 over both paths: the unit tests the mutation list's killers are, since `run.py` runs unit tests only |
+| `runtime/src/interpreter/mod.rs` and `runtime/src/primitives/discover_rule_files.rs` tests | Modify | AC1 to AC6 over both paths: the unit tests the mutation list's killers are, since each of its filters runs unit tests |
 | `runtime/tests/result_sizes.rs` | Modify | `discover-rule-files` case with a `feature` |
 | `scripts/mutation/rule-verdicts-converge.py` | Create | One mutant per behavior, each killed by a named test |
 | `framework/commands/analyze.md` | Modify | Steps 11, 12, 21 and 22 |

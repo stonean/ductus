@@ -27,7 +27,8 @@ free number. When the code a mutation anchors on changes, update the anchor
 in the same change; `run.py --check` names every anchor that no longer
 matches exactly once.
 
-run.py runs unit tests only. The server's flagging, which these tools feed,
+Each filter here runs unit tests; a filter runs those or one `--test` binary,
+never both. The server's flagging, which these tools feed,
 is held by `the_tools_targets_steps_name_are_always_loaded_and_no_other_is`
 and `with_no_installed_target_no_tool_carries_meta` in
 `runtime/tests/mcp.rs`: removing the pass fails the first, and flagging every
