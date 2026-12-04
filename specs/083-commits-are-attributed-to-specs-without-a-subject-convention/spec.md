@@ -1,8 +1,8 @@
 ---
-status: done
+status: draft
 dependencies: [079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed]
 cross-spec-impact: [020-code-review, 051-branch-scoped-spec-numbering, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 084-reopen-for-owed-code-review-every-code-change, 086-review-records-hold-only-what-their-scope-judged]
-next-criterion: 20
+next-criterion: 21
 ---
 
 # 083 — Commits are attributed to specs without a subject convention
@@ -53,6 +53,7 @@ next-criterion: 20
 - [x] AC17: A commit that touches no spec directory and whose subject's leading `kind(scope)` names no spec gives each path it changed that the `plan.md` of exactly one spec below `done` lists under Affected Files to that spec, so `compute-review-scope` puts the path in that spec's scope and `check-unreviewed-code` no longer reports it as unclaimed. It leaves each other path, one that no open spec's plan lists or that several do, to the project record's review. The compiled descriptions of both primitives state every way a commit is claimed, the subject's `kind(scope)` form included, and `check-unreviewed-code`'s report of code no spec claims says how a commit is claimed. A fixture proves each direction with a code-only commit under the subject `PROJ-42 fix foo for spec 101`.
 - [x] AC18: A fold from below `done` brings to the upstream spec, beside the commits the staging spec claimed by a directory or its subject, each path the staging spec's plan alone gave a commit under AC17, as that commit's own tree held the plans (AC19). A fixture proves that, with a project review between such a commit and the fold, `compute-review-scope` puts the path in the scope of an upstream spec below `done` and `check-unreviewed-code` reports it under a `done` one, that a path changed before the staging spec existed, which no plan gave then, is not brought, and that a fold from `done` brings no such path.
 - [x] AC19: A commit no spec claims by its subject or a directory is attributed by the specs, statuses and plans its own tree holds, so a plan edit after the commit moves none of its paths. A fixture proves that, after a project review, a plan dropping the entry and a second open plan listing the path each leave the path the first plan's spec's, in its scope, and that a spec with a committed review listing a path after the commit that changed it leaves the path the project record's.
+- [ ] AC20: Commit attribution reads no commit message: a commit belongs to each spec whose directory it touches, and no subject, its leading `kind(scope)` included, names a spec. Of a commit several specs' directories claim, the spec in whose `tasks.md` it ticks a box takes every path it changed outside the other claimants' directories, and each other claimant only the paths in its own directory. A fixture proves that one commit ticking spec 021's task, changing code and editing the `spec.md` of two `done` specs whose plans list that code gives spec 021 every path outside those two specs' directories under the subject `154 - 021: task 17, retire the bearer sign-in` and under `feat(021): task 17, retire the bearer sign-in` alike, and that `check-unreviewed-code` reports neither `done` spec.
 
 ## Applicable Rules
 
@@ -60,7 +61,8 @@ next-criterion: 20
 
 ## Open Questions
 
-*None — all resolved.*
+- AC20: when a commit several specs' directories claim ticks a box in more than one claimant's `tasks.md`, does each ticked spec take every path outside the other claimants' directories, as several subject-named specs did under 081, or does 079's AC6 plan split decide that commit's paths? (10 of the 290 code commits here since 2026-10-01 that touch two or more spec directories tick boxes in several specs.)
+- AC20: when a commit several specs' directories claim ticks no box, does 079's AC6 plan split still decide its paths with every claimant's plan as it stands, or does a claimant's plan give a path only while its spec is below `done` as the commit's own tree holds it, as AC17 and AC19 have it for a commit no directory claims? (139 of the 290 code commits here since 2026-10-01 that touch two or more spec directories tick no box; in a fixture, a `done` spec whose `spec.md` a commit only edited took the code its plan lists and was reported owing that code's review.)
 
 ## Resolved Questions
 
