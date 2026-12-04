@@ -376,6 +376,13 @@ Step 6's `writeSpecBody` request carried neither the upstream spec nor its targe
 
 **`BE-COMPAT-001`:** additive: `fold-target`, `target-content` and `target-path` are new optional fields, absent from a `/plan` or `/specify` request, which is unchanged; a fold request's `section` and `existing-content`, empty and absent before, carry the routed section.
 
+### The mutation harness proves its filters green first (task 74)
+
+A test already failing on the unmutated tree reads every mutant under its filter KILLED: in a clone with no `node_modules`, a markdownlint-dependent test in `destination-checks.py`'s filter failed and its three expected survivors read KILLED (063's review, 2026-12-04). `scripts/mutation/run.py` now runs each distinct filter among the selected mutations once on the unmutated tree, after the anchor check and before the snapshot, and refuses the list, running no mutant, when one is not green there: `baseline_error` names the filter and each failing test, or that it ran no test or did not compile.
+
+- **Not green is any verdict but a pass of at least one test**, the predicate `verdict_of` already applies to a mutant, so a baseline and a mutant are judged by one reader.
+- **Cost.** One `cargo test` run per distinct filter before the first mutant: 0.7 s for `exec-fold-write-spec-body-022.py`'s 6 filters and 1.7 s for `review-022-task-41.py`'s 14, measured on a built tree (2026-12-04), against about 6 s per mutant. No check is retired: the per-mutant ERROR for a filter that ran no test still stands for a mutant whose run differs from its baseline.
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:

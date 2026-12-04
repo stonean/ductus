@@ -1,5 +1,5 @@
 ---
-next-task: 76
+next-task: 77
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -78,9 +78,9 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 74. The mutation harness proves its filters green before it mutates
 
-- [ ] `scripts/mutation/run.py` runs each selected mutation's filter on the unmutated tree first and errors the list, naming the filter and the failing test, when any test fails there, since a test already failing reads every mutant under its filter KILLED (found by 063's review, 2026-12-04: in a clone with no `node_modules`, `a_host_config_that_cannot_be_read_halts_a_clarify_stop_before_any_question` failed and `destination-checks.py`'s three expected survivors read KILLED)
-- [ ] `scripts/tests/test-mutation-run.py` has a case for a red baseline that fails with the check removed
-- [ ] `.ductus/docs/agents/developing-ductus.md`'s worktree steps say to run `npm ci` or link `node_modules` before a mutation run
+- [x] `scripts/mutation/run.py` runs each selected mutation's filter on the unmutated tree first and errors the list, naming the filter and the failing test, when any test fails there, since a test already failing reads every mutant under its filter KILLED (found by 063's review, 2026-12-04: in a clone with no `node_modules`, `a_host_config_that_cannot_be_read_halts_a_clarify_stop_before_any_question` failed and `destination-checks.py`'s three expected survivors read KILLED)
+- [x] `scripts/tests/test-mutation-run.py` has a case for a red baseline that fails with the check removed
+- [x] `.ductus/docs/agents/developing-ductus.md`'s worktree steps say to run `npm ci` or link `node_modules` before a mutation run
 
 - **Done when**: a mutation run over a filter whose tests fail on the unmutated tree reports an error rather than a kill, tested both ways; deferred here by the operator from 063's review, 2026-12-04, as 022's review had waived it
 
@@ -91,3 +91,9 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): a scenario-route walk of the real `fold.md` sends no `writeSpecBody`; a walk of each route passes steps 7 and 8 without a binding error
 
 - **Done when**: a `ductus exec fold` walk of the real `fold.md` sends step 6 only on the body-edit route and passes steps 7 and 8, binding what each names or dispatching nothing where the step says so, and the tests above pass and fail with their behavior removed
+
+## 76. No mutation list says `run.py` runs unit tests only
+
+- [ ] Twelve mutation lists' docstrings say `run.py runs unit tests only`, false since task 38 (`7ba38698`, 2026-11-16) gave `scripts/mutation/run.py` its `--test NAME` and `--bin NAME` filters: `artifact-size-bounded.py`, `departures-bounded.py`, `merge-permissions-canonical.py`, `merge-status-hook.py`, `process-decisions-results-bounded.py`, `render-help.py`, `resolve-constitutions-size.py`, `review-departures-bounded.py`, `scope-results-bounded.py`, `status-view-identity.py`, `tool-loading.py` and `waivers-bounded.py`, all under `scripts/mutation/`. Found while implementing task 74, which corrected the same claim in `.ductus/docs/agents/developing-ductus.md`: each docstring states what its filters run and why an integration test it names is not one, or takes it as a killer through `--test`
+
+- **Done when**: no live artifact says `run.py` runs unit tests only, and each of the twelve docstrings states what its own filters run

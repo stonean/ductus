@@ -21,6 +21,12 @@ ast.literal_eval and never executed. Each mutation is a tuple
 
 EXPECTED_SURVIVORS maps an id to the reason no portable test can kill it.
 
+Before the first mutant, each distinct filter among the selected mutations
+runs once on the unmutated tree, and the list errors, running no mutant, when
+one is not green there: a test that already fails names the filter and the
+test, since it would read every mutant under that filter KILLED, and a filter
+that ran no test or did not compile is named with that reason.
+
 Each selected mutation is written over its file, the filtered unit tests run
 in the dev profile, and the file is restored, even when the run is
 interrupted by an exception, Ctrl-C or SIGTERM. A run killed outright
@@ -38,8 +44,8 @@ the first mutation and compared with the copies after the last.
 --check validates every selected anchor and exits without running cargo.
 
 The exit status is 0 only when at least one mutation is selected, every ID
-names one, every anchor is valid, both trees are restored byte for byte, no
-mutation errored, and the survivors are exactly the expected ones among those
+names one, every anchor is valid, every filter is green on the unmutated tree,
+both trees are restored byte for byte, no mutation errored, and the survivors are exactly the expected ones among those
 selected. Do not edit anything under runtime/ while it runs:
 each restore writes back the file as it was read before the mutation, so an
 edit made in between is undone (.ductus/docs/agents/developing-ductus.md, "Proving a test
@@ -85,6 +91,20 @@ def anchor_counts(mutation):
     return [text.count(o) for o in as_list(old)]
 
 
+def run_filter(filt):
+    """Run the tests `filt` names on the tree as it stands: their combined
+    output and `cargo test`'s exit status."""
+    words = filt.split()
+    if words[:1] == ["--test"]:
+        command = ["cargo", "test", "--locked", "--test", words[1], "--", *words[2:]]
+    elif words[:1] == ["--bin"]:
+        command = ["cargo", "test", "--locked", "--bin", words[1], "--", *words[2:]]
+    else:
+        command = ["cargo", "test", "--lib", "--locked", "--", *words]
+    result = subprocess.run(command, cwd=RUNTIME, capture_output=True, text=True)
+    return result.stdout + result.stderr, result.returncode
+
+
 def run_one(mutation):
     name, rel, old, new, filt = mutation
     target = RUNTIME / rel
@@ -95,24 +115,25 @@ def run_one(mutation):
     started = time.monotonic()
     try:
         target.write_text(mutated, encoding="utf-8")
-        words = filt.split()
-        if words[:1] == ["--test"]:
-            command = ["cargo", "test", "--locked", "--test", words[1], "--", *words[2:]]
-        elif words[:1] == ["--bin"]:
-            command = ["cargo", "test", "--locked", "--bin", words[1], "--", *words[2:]]
-        else:
-            command = ["cargo", "test", "--lib", "--locked", "--", *words]
-        result = subprocess.run(
-            command,
-            cwd=RUNTIME,
-            capture_output=True,
-            text=True,
-        )
+        out, returncode = run_filter(filt)
     finally:
         target.write_text(original, encoding="utf-8")
     elapsed = time.monotonic() - started
-    verdict, detail = verdict_of(result.stdout + result.stderr, result.returncode)
+    verdict, detail = verdict_of(out, returncode)
     return verdict, detail, elapsed
+
+
+def baseline_error(filt, out, returncode):
+    """Why `filt` cannot judge a mutant, from its run on the unmutated tree, or
+    None when it is green there: at least one test ran and every one passed. A
+    test that already fails would read every mutant under the filter KILLED, so
+    it is named (QUAL-CLAIM-001)."""
+    verdict, detail = verdict_of(out, returncode)
+    if verdict == "SURVIVED":
+        return None
+    if verdict == "KILLED":
+        return f"filter {filt!r} fails on the unmutated tree: {detail}"
+    return f"filter {filt!r} is not green on the unmutated tree: {detail}"
 
 
 def verdict_of(out, returncode):
@@ -171,6 +192,16 @@ def main(argv):
         print(f"{len(selected)} mutation(s), {len(bad)} with an invalid anchor")
         return 1 if bad else 0
 
+    runnable = [m for m in selected if not any(m[0] == b[0] for b in bad)]
+    filters = list(dict.fromkeys(m[4] for m in runnable))
+    red = [e for e in (baseline_error(f, *run_filter(f)) for f in filters) if e]
+    for error in red:
+        print(error, flush=True)
+    if red:
+        print(f"{len(red)} of {len(filters)} filter(s) not green on the unmutated tree; no mutant was run")
+        return 1
+    print(f"{len(filters)} filter(s) green on the unmutated tree", flush=True)
+
     snapshot = Path(tempfile.mkdtemp(prefix="ductus-mutation-"))
     for tree in TREES:
         shutil.copytree(RUNTIME / tree, snapshot / tree)
@@ -178,9 +209,7 @@ def main(argv):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     results = []
     try:
-        for mutation in selected:
-            if any(mutation[0] == b[0] for b in bad):
-                continue
+        for mutation in runnable:
             verdict, detail, elapsed = run_one(mutation)
             results.append((mutation[0], verdict))
             print(f"{mutation[0]}: {verdict} {detail} ({elapsed:.0f}s)".replace("  ", " "), flush=True)
