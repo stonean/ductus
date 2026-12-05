@@ -1,24 +1,24 @@
 ---
 spec: 022-deterministic-runtime
-last-run: 2026-12-05T16:16:22Z
-reviewed-against: 477fc367dae62e6ae2b0eabfba1c51186e66deb1
+last-run: 2026-12-05T18:16:36Z
+reviewed-against: 9c25f924ce23a0c9445163e31124f9c6bc9f1ac3
 diff-base: d1e42ce365e17d68f72a562309d8cb323a89d359
 must-violations: 0
 should-violations: 0
-low-confidence: 4
-examined: 61
-scope: 61
+low-confidence: 3
+examined: 64
+scope: 64
 unread: []
-excluded: 66
+excluded: 84
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 1
-re-reads: 1
+fix-rounds: 2
+re-reads: 2
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 reviewed-digest:
-  data-model.md: 5c6854bef030917f7ac602a4d5fc35a16bef7e20a9d6bbe0a664beeb4dc41820
+  data-model.md: 2ae6e9b50a0acd897c3b9e8505b8edb6ff6f85b743c610f62e85a6c719bfa67e
   scenarios/a-closed-stdout-is-a-quiet-exit.md: bdbf9b74de48542168e7cac7bc0f5890eed478fde5957c1bd08738b569354957
   scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md: 00cb6c412c88bdb50b23684ae40437eef930fe0954d902ac8892deb5952bcd0e
   scenarios/a-done-when-clause-reads-to-its-end.md: b2d6b2ab8cbd208eec3ac811edc662c296792d51ec7ab1e0c49ec2c8acb045e9
@@ -92,7 +92,7 @@ reviewed-digest:
   scenarios/the-constitutions-registry-validates-its-values.md: 161cf85126b357e1c7fe6e63be2de5d80e96842a26acb3ed299af55f4bd92acc
   scenarios/the-pi-command-candidate.md: f07b64cb92bfd93f572374ff9f7f173cbca8b727559e3b7d633209957236136e
   scenarios/unchecked-done-when-clause-tally.md: a599283d598b98880175f236aa7f42455e88669e9b01f818d22d45fad7f5767a
-  scenarios/unreadable-scenario-is-reported.md: 28c763fee22e177c50586f69989911128438c23964e1fa4831f628ae366792ae
+  scenarios/unreadable-scenario-is-reported.md: 5221cee5e9c0006339a18c53ecd958a95304a0dd6bf22e9047673b817406eb02
   scenarios/waiver-processing-order.md: 0adb750e651d94ac8bcf06dd0dfbba84cd937c09817035e913ec08b77687f8e8
   scenarios/write-boundary-path-normalization.md: a514777e21ff4f0c294d815e7ad96bbeac582a34a5a0314ea52156a2a7662d01
   scenarios/write-session-primitive.md: 14b4018aef76a67eaccfb3cb9436a2a0420c9543bbe7392cb728ae4c382a8b22
@@ -148,9 +148,9 @@ criteria-verdicts:
     digest: 0be735b38d4da9a57fb5e26cc0e413ab9f8205df60f8a956bc614eff1187107d
 blocking: false
 dispositions:
-  fixed: 37
+  fixed: 41
   deferred: 1
-  waived: 79
+  waived: 80
   undispositioned: 0
 decisions:
   - key: "reliability: dropping a timed-out client joins its runtime thread, so a slow connect-time lookup can hold a fetch past FETCH_TIMEOUT — `runtime/src/primitives/fetch_archive.rs`"
@@ -1209,11 +1209,6 @@ decisions:
     reason: "The behavior is pinned: the test's assertion fails under the reverse order and its comment names the route that sorts first; only the test name does not say so, and renaming a runtime test is not worth the churn."
     decided-at: 2026-12-05T15:47:34Z
     decided-by: rule
-  - key: "bug: a `scenarios/` directory that refuses a listing (mode 000) is recorded as unreadable by scenario-open-questions only (read_spec's read_dir guard); link-adjacent-drift, body-path-existence and line-number-citations list it as empty through list_scenario_files and record nothing, though the same files in it, once listed and unreadable, are recorded under all four — `runtime/src/primitives/check_artifacts.rs`"
-    outcome: waived
-    reason: the directory is recorded once (a skip below done, a blocking finding at done) by scenario-open-questions, which the result names beside every other family, so a caller can tell the scenarios were not read; a second record per family adds no information the first does not hold, and the scenario's contract speaks of entries, not of a directory the listing cannot open; revisit if the operator wants the per-family symmetry
-    decided-at: 2026-12-05T15:47:34Z
-    decided-by: rule
   - key: "convention: the new check_review_record_readable records the review.md failure with the message 'unreadable artifact: ... could not be read, so this check never examined it'. For a review.md that was read and failed to parse (the scenario of the new test), 'could not be read' is not what happened; the description says 'whose record does not parse'. Wording only; the family, severity and path are right (driven: scratch-P19/c1 and c4 return one blocking review-state-drift finding at specs/001-demo/review.md). — `runtime/src/primitives/check_artifacts.rs`"
     outcome: waived
     reason: One shared message serves every unreadable-artifact family and states the consequence (the check never examined it); a parse failure is an unreadable record in 057's and 085's vocabulary (record-unreadable), so no reader is misled about what to do.
@@ -1229,28 +1224,30 @@ decisions:
     reason: "a recorded decision: scenario unreadable-scenario-is-reported, 'The dashboard deliberately discards it', and `count_scenario_files`' doc names the discard; the distinction belongs to read-spec and the analyze skipped list. (File is outside this part's slice, reported for the record.)"
     decided-at: 2026-12-05T15:47:34Z
     decided-by: rule
-  - key: "reuse: `list_scenario_files` returns an empty listing when the directory itself cannot be opened, so each reporting caller (read_spec.rs, validate_frontmatter.rs) re-probes `std::fs::read_dir` on its own to name it, where the listing could carry that state beside `unreadable`. — `runtime/src/primitives/mod.rs`"
-    outcome: waived
-    reason: "advisory, and not mechanical: it changes the helper's return shape for every caller in other parts' files, and the callers' messages differ (a skipped target, a finding, an unreadable name); the doc states that a caller whose subject the directory is names it itself, and both reporting callers do."
-    decided-at: 2026-12-05T15:47:34Z
-    decided-by: rule
   - key: "bug — derive-routing-candidates' runtime-work source swallows the new list_feature_dirs error: runtime_home returns (None, []) on any Err, and derive_runtime_work (which only pre-checks specs_dir.is_dir()) then records the skip 'no spec's plan lists a `runtime/` path under Affected Files, so the owning spec cannot be derived', a claim about the corpus's plans when the root could not be listed at all; path-claim and spec-corpus do record 'spec root is missing or unreadable' for the same root, so the unreadable root is still named in the result — `runtime/src/primitives/derive_routing_candidates.rs`"
     outcome: waived
     reason: "the root is not silently dropped: the same run's path-claim and spec-corpus sources each record a skip naming the unreadable spec root, and the runtime-work skip is a skip, not an examined-clean result, so QUAL-CLAIM-001's distinction is kept; only the runtime-work reason text is imprecise, advice-only (the module's routing candidates are advice)"
     decided-at: 2026-12-05T15:47:34Z
     decided-by: rule
-  - key: rule QUAL-CLAIM-001 at runtime/src/primitives/commit_attribution.rs in `Attributor::new`
-    outcome: deferred
-    target: specs/083-commit-attribution/tasks.md
-    task: "27"
-    reason: commit attribution's undecodable drops are 083's work, deferred by the operator on 2026-12-04 (022 task 79)
-    covers: 1
-    decided-at: 2026-12-05T15:47:34Z
-    decided-by: andy@stone.dev
   - key: "convention: `resolve_sibling` and `lexical_in_project` in this file are two copies of the same lexical `.`/`..` walk, and `check_corpus_links::lexical_join` and `resolve_anchor::normalize_rel` are two more elsewhere. — `runtime/src/primitives/check_artifacts.rs`"
     outcome: waived
     reason: "a refactor that changes no behavior, with no reachable defect: resolve_sibling and lexical_in_project share their walk but differ in the containment test and return type, and one walker would change neither family's trust boundary; none of the copies changed in the window"
     decided-at: 2026-12-05T16:16:22Z
+    decided-by: rule
+  - key: "other: plan.md's design-record bullet on payload.rs' reads (022 task 41) lists what build_route_fold_request halts on (`path-outside-project` for the contained scenarios directory) and does not name the new halt, `scenarios-unlistable`, which data-model.md's routeFold paragraph, the scenario's edge case and Resolved Question, and the CHANGELOG now state. The plan states the design as it stands, so the new halt belongs beside the existing one. — `specs/022-deterministic-runtime/plan.md`"
+    outcome: waived
+    reason: Nothing in plan.md says an unlistable directory reads as empty, so no claim is false; the halt is stated in the data model (the canonical shape of the request) and the scenario, and a plan edit would add design text, not a chore.
+    decided-at: 2026-12-05T17:50:11Z
+    decided-by: rule
+  - key: "other: the new guard in scenario_artifact_paths requires scenarios_dir.is_dir(), where read_spec's guard (which the change says it mirrors) does not: a regular file named `scenarios` makes read_dir fail with NotADirectory, which read_spec names unread (scenario-open-questions) while the three scanning families, reading no directory, record nothing for it. So the two do not agree on that input. scenario-open-questions still records it (blocking at done), so the gate is not slipped; only the per-family records differ. — `runtime/src/primitives/check_artifacts.rs`"
+    outcome: waived
+    reason: "a regular file named scenarios is no directory of scenarios: scenario-open-questions already names it unread and blocks done, and handing it to the scanning families would have them scan it as an artifact, since its read succeeds"
+    decided-at: 2026-12-05T17:50:11Z
+    decided-by: rule
+  - key: A regular file named `scenarios` is dropped from scenario_artifact_paths (per its comment) but check_scenario_consistency records it artifact-unreadable via listing.refusal, and a fold halts on it; unlikely layout, behavior inconsistent with the comment. — `runtime/src/primitives/check_artifacts.rs`
+    outcome: waived
+    reason: "deliberate per use: a regular file named scenarios is no directory of scenarios, so the families that read each entry as an artifact leave it out, since its read would succeed and scan it, while scenario-consistency and a fold, which read no file, name it or halt, as read-spec names it; no layout this project produces makes one"
+    decided-at: 2026-12-05T18:16:36Z
     decided-by: rule
 ---
 
@@ -1258,7 +1255,9 @@ decisions:
 
 ## Summary
 
-Reviewed 022's change since its last review ended at `d1e42ce3` (`base-source: last-review`). The passes read the scope at `171dd374`, 43 entries. This run's fixes, committed as `3dc1a311` and `477fc367`, brought 18 more, and the record is written against `477fc367`, a scope of 61 entries.
+Reviewed 022's change since its last review before this run ended, at `d1e42ce3`. This record replaces `2c19aa5d`, the first record this run wrote. After it, the operator chose to fix an observation that record's waiver had left open (P18's, on a `scenarios/` that refuses a listing) and to implement 083's deferred task 81 in this run, so the run went on. Since `2c19aa5d` now ends 022's last review, the window is passed as `--diff-base d1e42ce3` (`base-source: since`) to keep this run's window.
+
+The passes read the scope at `171dd374`, 43 entries. This run's fixes are `3dc1a311`, `477fc367`, `0d952b61`, `640c6016` and `9c25f924` (task 81). Together with `2c19aa5d` and task 81's own entry in `tasks.md` (`31785228`), they brought the scope to 64 entries, and the record is written against `9c25f924`. `compute-review-scope` also lists `2c19aa5d`'s `review.md`, the record this one replaces, which `write-review` leaves out of a run's scope. 083's commits `8be2cf58`, `92953203` and `47a6d947` landed inside the window and changed 10 of those entries.
 
 Read depth was the agent's recommendation, adopted by the operator, 2026-12-05: every entry read whole.
 
@@ -1266,45 +1265,49 @@ Read depth was the agent's recommendation, adopted by the operator, 2026-12-05: 
 - A criteria part judged the 22 criteria.
 - Thirteen re-runs (P01, P04 to P09, P11 to P16) read their parts' fix diffs.
 - P17 read whole 17 of the entries the fixes added, and P18 read `runtime/src/primitives/check_artifacts.rs` whole.
-- P19 ran the five passes, with every rule file read whole, over three diffs:
-  - worker F's later fix (53,560 bytes), with the code around each hunk (38,695 bytes of `check_artifacts.rs` and 30,404 of `runtime/src/primitives/read_spec.rs`, both read whole by P18 and P15 before it);
-  - the 39,035 bytes of edits that P17 and the re-runs prescribed after their diffs were cut;
-  - each of `477fc367`'s fixes.
+- P19 ran the five passes, with every rule file read whole, over:
+  - worker F's later fix, with the code around each hunk (38,695 bytes of `check_artifacts.rs` and 30,404 of `runtime/src/primitives/read_spec.rs`, both read whole by P18 and P15 before it);
+  - the edits P17 and the re-runs prescribed after their diffs were cut;
+  - each later fix's diff, task 81's included;
+  - whole, the two mutation lists task 81 brought into scope.
+- P20 ran the five passes over 083's hunks in the 10 entries (the agent's recommendation, adopted by the operator, 2026-12-05), and then over its own six edits.
 
-A coverage audit matched every line the fixes changed in a scope entry to a part that read it, so `examined` counts all 61 entries and `unread` is empty.
+A coverage audit matched every line the fixes changed in a scope entry to a part that read it. So `examined` counts all 64 entries and `unread` is empty.
 
-The host re-checked at `3dc1a311` each criterion whose evidence the fix commit touched (AC4, AC5, AC7, AC8, AC10, AC11, AC19 and AC31), and all are still met. AC2's text was corrected to name `dashboard`, as the code does, on the operator's decision (the agent's recommendation, adopted by the operator, 2026-12-05).
+All 22 criteria are judged met:
 
-Findings: six high-confidence SHOULD, all fixed in the run.
+- The host re-checked at `3dc1a311` each criterion whose evidence that fix commit touched (AC4, AC5, AC7, AC8, AC10, AC11, AC19 and AC31). The later fixes touched none.
+- AC2's text was corrected to name `dashboard`, as the code does, on the operator's decision (the agent's recommendation, adopted by the operator, 2026-12-05).
 
-- Three are `QUAL-CLAIM-001` from the passes:
-  - an unlistable spec root read as no features (G1, `list_feature_dirs`, on the operator's decision);
-  - a scenario entry the shared listing could not offer, dropped unseen (G2 and G3), a contract break of 022's scenario `unreadable-scenario-is-reported`.
-- One is `QUAL-TEST-001`: a report-only test that proved nothing (G4).
-- Two are P18's, on this run's own fix:
-  - a `QUAL-TEST-001` on the dangling-link tests;
-  - a `QUAL-CLAIM-001` on a dangling optional artifact.
+Findings, all fixed in the run:
 
-Four low-confidence findings are recorded: three `QUAL-CLAIM-001` and one `QUAL-TEST-001`. The one on `list_feature_dirs` comes from a fix worker's note, which the host checked against the code. `Attributor::new`'s finding stays deferred to 083's task 27 (the operator, 2026-12-04).
+- six high-confidence SHOULD: three `QUAL-CLAIM-001` from the passes (an unlistable spec root read as no features, G1, on the operator's decision; a scenario entry the shared listing could not offer, dropped unseen, G2 and G3, a contract break of 022's scenario `unreadable-scenario-is-reported`); one `QUAL-TEST-001`, a report-only test that proved nothing (G4); and P18's two on this run's own fix, a `QUAL-TEST-001` and a `QUAL-CLAIM-001`;
+- three low-confidence `QUAL-TEST-001`: two from P19e on this run's mode-000 tests and one from P15 on read-spec's, all of which passed unrun where permissions do not bind.
 
-Real bugs and contract breaks among the observations were fixed by the rule where the fix was mechanical, and otherwise on the operator's decisions of 2026-12-05 (each the agent's recommendation, adopted by the operator):
+`Attributor::new`'s finding was deferred to 083's task 27 (the operator, 2026-12-04). That task fixed it in `8be2cf58`, whose hunks P20 read, so it and its deferral are dropped.
+
+Three low-confidence `QUAL-CLAIM-001` findings stay recorded. The one on `list_feature_dirs` comes from a fix worker's note, which the host checked against the code.
+
+Real bugs and contract breaks among the observations were fixed by the rule where the fix was mechanical. Otherwise they were fixed on the operator's decisions of 2026-12-05, each the agent's recommendation, adopted by the operator:
 
 - the commands that resolve a feature surface `resolve-feature`'s `unread`;
 - `render-status` tries every open row before cutting one;
 - `check-corpus-links` walks each directory once;
-- `check-artifacts` names a `review.md` that does not parse and, after P19's re-run, a dangling `plan.md` or `tasks.md` link under link-adjacent-drift.
+- `check-artifacts`:
+  - names a `review.md` that does not parse;
+  - under link-adjacent-drift, names a dangling `plan.md` or `tasks.md` link;
+  - in every family that reads scenarios, names a `scenarios/` that refuses a listing;
+- task 81: the shared scenario listing names such a directory, its callers report it, and `ductus exec fold` halts on it with `scenarios-unlistable` rather than retire scenarios it never read.
 
-Of the 117 observations, 63 carry a stored decision. The other 54 took the rule's dispositions (28 fixed, 17 waived) or the operator's (9 fixed). The 29 stored decisions dropped are of four kinds:
+Of the 122 observations, 78 carry a stored decision, and the other 44 took the rule's dispositions or the operator's. One of those 44 is round 2's NOTE, waived by the rule. The three decisions dropped are of two kinds:
 
-- 6 whose issues this run fixed;
-- 3 recorded again with corrected reasons;
-- 4 that no longer fire;
-- 16 on files the scope does not hold.
+- 2 waivers whose issues this run then fixed;
+- `Attributor::new`'s deferral.
 
 Not examined:
 
 - The cases that need a name that is not UTF-8 cannot be built here, since APFS refuses one. They were judged from the code and the Linux-only tests, whose mutants were killed in a Linux container (`scenario-listing-drops-022` M2, `undecodable-feature-dirs-022` M1 to M20).
-- No driven trigger confirmed or refuted the four low-confidence findings below.
+- No driven trigger confirmed or refuted the three low-confidence findings below.
 
 Recorded nowhere, being on files outside the scope:
 
@@ -1312,20 +1315,27 @@ Recorded nowhere, being on files outside the scope:
 - `runtime/src/primitives/resolve_anchor.rs` repeats a bootstrap path literal (P18).
 - `framework/commands/status.md` does not state the Inbox line's states (the criteria part). Those states are AC31's and the runtime's to state.
 - `framework/reference/analyze.md` §Review state drift does not say that `check-artifacts` now names a `review.md` that does not parse (P19). Worker F's edit there was reverted to keep the file under its 50,000-byte limit.
+- 067's `plan.md` still says `scanned_artifacts` and `body_artifacts` test `covers` "before `is_file`", which stopped being true with `3dc1a311` (the host's sweep).
 
-Cost, by the Agent tool's per-subagent count: each passes part used about 270,000 to 430,000 tokens, P19's four runs used 323,857 in all, and the round's re-read used 165,875.
+Cost, by the Agent tool's per-subagent count: each passes part used about 270,000 to 430,000 tokens, P19's eight runs 387,623 in all, P20's two 356,515, and the two rounds' re-reads 165,875 and 102,850.
 
 Verified:
 
-- On `3dc1a311`'s code, `cargo fmt --check` and clippy were clean and `cargo test` passed 4,380 with 2 ignored. CI's runtime, framework-checks and generators runs on `3dc1a311` passed.
-- On `477fc367`, fmt and clippy were clean, `cargo test` passed 4,382 with 2 ignored, framework-checks' and generators' steps passed locally, and `scripts/audit/run-all.sh` passed. CI's runtime, framework-checks and generators runs on `477fc367` passed.
-- Each new mutation list's mutants and each re-anchored mutant were killed, and all 145 lists' anchors check.
+- On `9c25f924`'s code, `cargo fmt --check` and clippy were clean and `cargo test` passed 4,398 with 2 ignored, with its new dashboard test run alone.
+- M18 to M26 and every re-anchored mutant were killed, and all 146 lists' anchors check.
+- framework-checks' and generators' steps passed locally, and `scripts/audit/run-all.sh` passed after each commit.
+- CI's runtime, framework-checks and generators runs passed on `3dc1a311`, `477fc367`, `0d952b61`, `640c6016` and `9c25f924`. On `9c25f924` that includes the whole suite on ubuntu and macOS.
 
-The fix-round loop re-read one round, and it was clean. That round ran from `9b81192e`, the base taken before any fix, to `9e68d7a7`, covering both fix commits' 50 paths. `spec.md` and `plan.md` were exempt, since 022's analysis reads them again. The round after it was empty.
+The fix-round loop re-read two rounds, both clean:
 
-1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+- from `9b81192e`, the base taken before any fix, to `9e68d7a7`: `3dc1a311`'s and `477fc367`'s 50 paths;
+- from `9e68d7a7`: `0d952b61`, `640c6016` and task 81's 16 paths, with one NOTE.
 
-0 of 34 commits in the window left a path to no spec.
+`spec.md`, `plan.md` and `tasks.md` were exempt, since 022's analysis reads them again, and 083's commits were excluded as 083's. The round after them was empty.
+
+2 fix round(s): 2 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+
+0 of 42 commits in the window left a path to no spec.
 
 22 of 22 acceptance criteria judged met.
 
@@ -1341,7 +1351,7 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 
 ### LOW-CONFIDENCE: QUAL-CLAIM-001 — a plan-listed file the runtime could not read (non-UTF-8 content or name, or an unreadable plan.md) is dropped from plan-relevant-files with nothing naming it
 
-- **File**: `runtime/src/interpreter/payload.rs:2000-2000`
+- **File**: `runtime/src/interpreter/payload.rs:2025-2025`
 - **Site**: load_plan_relevant_files
 - **Rule**: A result that reports a clean, empty, or in-sync state SHOULD distinguish *examined the subject and found nothing* from *could not examine the subject*. When a code path skips part of its subject, cannot reach it, or has no basis to inspect it, its output SHOULD say so
 - **Finding**: load_plan_relevant_files returns an empty list when plan.md cannot be read, `continue`s past an in-project entry whose canonical name is not UTF-8 (project_relative None) and past one whose content is not valid UTF-8 or cannot be read (read_to_string Err). Only a file absent from disk (a planned-new file) is documented as omitted (writecode-payload-bundling, 'Listed file absent from disk'). The request carries constitution-excerpts-unexaminable and task-unexaminable for the other two of its three loads but no field for this one, so a host cannot tell 'the plan lists no readable file' from 'a listed file was not examined'.
@@ -1357,18 +1367,9 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - **Auto-fixable**: no
 - **Suggested fix**: Iterate the entries with a match: on `Err`, push a `CorpusLinkSkip { path: rel_path(dir, repo), reason: "directory-entry-unreadable" }` (one per failing directory) and continue, instead of dropping the error in `filter_map`; add a test through an injected failing entry stream or a Linux-only fixture.
 
-### LOW-CONFIDENCE: QUAL-TEST-001 — the test asserts nothing when run as root, so it passes with the behavior removed there
-
-- **File**: `runtime/src/primitives/read_spec.rs:1358-1358`
-- **Site**: tests::a_scenarios_directory_that_refuses_a_listing_is_reported_not_read_as_clean
-- **Rule**: A test SHOULD fail when the behavior it names is removed or broken. A test that passes whether or not the code under test behaves as named SHOULD NOT be added or counted as coverage.
-- **Finding**: The only assertion sits inside `if !lists`, which is false whenever the process can list a mode-0 directory (root). In a root container the test sets the mode, probes, and passes without asserting, so removing the `scenarios/` naming in `collect_scenario_open_questions_unlinked` leaves it green. It establishes the condition (mode 0) but does not establish that the condition took effect, and it does not skip loudly; the other permission-based tests the repo runs in the same container fail loudly as root.
-- **Auto-fixable**: no
-- **Suggested fix**: When the probe shows the directory still lists, fail or skip loudly (the way the sibling permission tests say so) instead of passing silently.
-
 ### LOW-CONFIDENCE: QUAL-CLAIM-001 — a spec-root entry whose read fails is dropped with no record, so a feature directory can vanish from every corpus reader unannounced
 
-- **File**: `runtime/src/primitives/mod.rs:4670-4670`
+- **File**: `runtime/src/primitives/mod.rs:4750-4750`
 - **Site**: list_feature_dirs
 - **Rule**: A result that reports a clean, empty, or in-sync state SHOULD distinguish *examined the subject and found nothing* from *could not examine the subject*. When a code path skips part of its subject, cannot reach it, or has no basis to inspect it, its output SHOULD say so
 - **Finding**: `list_feature_dirs` iterates `entries.filter_map(std::result::Result::ok)`, so an entry the directory stream fails to yield (an I/O error mid-iteration) is neither listed nor named among `undecodable`, though its own doc says a root that cannot be listed is an error, never an empty list, so no caller reads an unexamined root as one with no features; the same failure one entry down reads as a corpus without that feature.
@@ -1381,15 +1382,7 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 
 ## Deferred findings
 
-### DEFERRED: QUAL-CLAIM-001 — Attributor::new and Attributor::at_tree drop a spec directory whose name is not UTF-8 without saying so
-
-- **File**: `runtime/src/primitives/commit_attribution.rs:221-232`
-- **Site**: Attributor::new
-- **Rule**: A result that reports a clean, empty, or in-sync state SHOULD distinguish *examined the subject and found nothing* from *could not examine the subject*.
-- **Finding**: `Attributor::new` reads only `list_feature_dirs(..).decoded` and `Attributor::at_tree` drops a tree entry whose `name()` is not UTF-8 (`entry.name().ok()`), so a commit touching such a spec directory is attributed as if the spec did not exist and the caller cannot tell that from an examined clean result. The code comment says naming it unread is 083's task. That task is recorded and open: `specs/083-commit-attribution/tasks.md` task 27 ('Commit attribution names every spec directory and path it cannot decode'), so a disposition (deferral to another spec's task) exists. Reported because the rule's Statement is violated in the file and no waiver or fix exists yet; low confidence because the deferral is the pipeline's own record of it. Re-checked after reading review.md's Quality pass (a low-confidence finding is recorded but excluded from the blocking count) and the whole rule set: no other rule reaches the silent drop.
-- **Auto-fixable**: no
-- **Suggested fix**: Land 083 task 27: have each reader name an undecodable directory or path unread in its result. No edit in 022's tasks.
-- **Deferred**: to `specs/083-commit-attribution/tasks.md` task 27
+*None.*
 
 ## Acceptance criteria
 
@@ -1402,7 +1395,7 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - AC7 — met: runtime/tests/parity.rs run_parity_case runs `ductus exec` per command and assert_eq!s the stream to runtime/tests/golden/*.jsonl; status, target, analyze, implement, plan and specify cases all pass in the full cargo test.; on the fix commit's code the 13 parity tests pass, implement-basic and review-basic re-blessed for their fixture shas alone
 - AC8 — met: the 13 runtime/tests/parity.rs exec walks (the six commands plus review, ductus and others, extension points answered from fixture stdin.jsonl) finished together in 1.32s in the full cargo test.; on the fix commit's code the 13 parity walks finished in 1.40s
 - AC10 — met: tests/mcp.rs lists_every_manifest_tool_and_canonical_set asserts framework/runtime-tools.txt set-equal to the served tools and passes; `bash scripts/lint-tool-coverage.sh` exits 0 (17 files examined, 16 naming a tool, 16 with the pointer).; re-run at 3dc1a311: 17 command files examined, 16 naming a runtime tool, 16 with the pointer
-- AC11 — met: .github/workflows/runtime.yml build-and-test runs `cargo build --release --locked` and `cargo test --release --locked`; every registry primitive has its own module tests (run-generator's are cfg(all(test, unix))) plus interpreter dispatch_handles_every_registry_primitive; full cargo test passed 4359, 0 failed.; on the fix commit's code 4,380 passed, 0 failed, 2 ignored, and CI's ubuntu build + test passed on 3dc1a311
+- AC11 — met: .github/workflows/runtime.yml build-and-test runs `cargo build --release --locked` and `cargo test --release --locked`; every registry primitive has its own module tests (run-generator's are cfg(all(test, unix))) plus interpreter dispatch_handles_every_registry_primitive; full cargo test passed 4359, 0 failed.; on 9c25f924's code 4,398 passed, 0 failed, 2 ignored, its new dashboard test run alone, and CI's runtime workflow passed on 3dc1a311, 477fc367, 0d952b61 and 640c6016
 - AC13 — met: mark_task, mark_criterion and set_status write through guarded::write_guarded -> ReadSnapshot::write_if_unchanged -> write_atomic_bytes (NamedTempFile + persist); tests/atomic_writes.rs has a parallel-read rename test for each of the three and the a_failed_write_leaves_the_*_unchanged_and_no_tempfile tests pass.
 - AC14 — met: `ductus --version` printed `ductus 0.67.1`; driven `ductus exec` on an unparseable command file emitted the error envelope with runtime-version 0.67.1 and the text 'a framework/runtime version mismatch is a possible cause' (runtime/src/main.rs emit_exec_parse_error), exit 2.
 - AC15 — met: .github/workflows/runtime-release.yml builds exactly aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu and aarch64-unknown-linux-gnu, each a .tar.gz with a .sha256 sidecar, no Windows target; README.md has a '## The runtime' section with the acquisition and install instructions (and docs/runtime.md).
@@ -1449,12 +1442,16 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - routing-status-and-slugs-022 M2 is labelled 'a branch-scoped directory loses the identifier and counter', but the mutant replaces the arm with `name.get(4..)`, which keeps the identifier and counter and drops the first four bytes, the sequential `NNN-` assumption the fix removed. The label describes the correct code, not the mutant, unlike M3's and M4's. — `scripts/mutation/routing-status-and-slugs-022.py` — **fixed** (decided by the rule)
 - bug: check-artifacts' description says a `.md` scenario entry whose name is not UTF-8 is `artifact-unreadable` in `skipped` below done, under scenario-open-questions and the families that scan scenarios, and blocking at done; scenario_artifact_paths hands the entry's own path to link-adjacent-drift, body-path-existence and line-number-citations, whose read_text (fs::read_to_string on the OsStr path) succeeds on a readable file with valid UTF-8 content, so only scenario-open-questions (via read_spec) records it and the other three scan its body and report at a lossy path — `runtime/src/primitives/check_artifacts.rs` (breaks the spec's contract) — **fixed** (decided by the rule)
 - convention: three comments say less than the code now does. check_scenario_open_questions says each unreadable scenario is recorded at 'the listed file or the `scenarios/` directory', but an entry the listing could not offer (a dangling link) is now recorded at its own path; feature_artifacts says it lists 'each scenario in the shared scenario order', but an entry the listing could not offer follows the listed ones in lossy-name order — `runtime/src/primitives/check_artifacts.rs` — **fixed** (decided by the rule)
+- bug: a `scenarios/` directory that refuses a listing (mode 000) is recorded as unreadable by scenario-open-questions only (read_spec's read_dir guard); link-adjacent-drift, body-path-existence and line-number-citations list it as empty through list_scenario_files and record nothing, though the same files in it, once listed and unreadable, are recorded under all four — `runtime/src/primitives/check_artifacts.rs` — **fixed**
+- bug: six doc comments in runtime/src/schema/primitives.rs misstate what the commit-attribution lists file holds once `unreadable` exists. `add_unreadable` (runtime/src/primitives/bounded_lists.rs) writes the `unreadable` key only when the list is non-empty, so a result naming none writes the file it wrote before. DiffCrossSpecResult.lists_file says the file is 'a JSON object with those two keys' (cross-spec-paths and unreadable) and ComputeReviewScopeResult.lists_file lists `unreadable` among the keys as if always present, both false when nothing is unreadable (driven: diff-cross-spec on a fixture with [artifacts] read-size-bytes = 1 and no unreadable path wrote a file whose only key is cross-spec-paths; compute-review-scope's file held diff-base, scope, modified-since, plan-affected, deleted, excluded, criteria-owing and exempt-paths and no unreadable). ProcessWaiversResult, ProcessDecisionsResult, BriefReReadResult and CheckPrescriptionsResult each enumerate their file's keys and omit `unreadable`, which process_waivers.rs, process_decisions.rs, brief_re_read.rs and check_prescriptions.rs now write into it when non-empty. The enumerations are claims of their own (constitution section drift-prevention, 'a document declaring itself the authoritative shape of something the tooling writes drifts silently'); the 083 hunk updated two of the six sites and left four stale. — `runtime/src/schema/primitives.rs` — **fixed** (decided by the rule)
+- other: task 81's Done-when asks that every caller of list_scenario_files name an unlistable `scenarios/` unread or halt, 'and a test per caller proves it fails with the behaviour removed'. Six callers are covered with tests (read_spec, validate_frontmatter, check-artifacts' families and scenario-consistency, the fold payload, the listing itself), but dashboard, the seventh caller (dashboard.rs `list_scenario_files(scenarios_dir).files.len()`), neither names nor halts and has no test pinning its discard: the diff changes only its doc comment, and no dashboard test lists a refused directory. The task's Fix text keeps the discard 'a decision', so the Done-when sentence and that decision disagree for this caller, and nothing proves the discard is the behavior. — `runtime/src/primitives/dashboard.rs` — **fixed** (decided by the rule)
 - other: check-artifacts' description and CHANGELOG entry name only 'a dangling data-model.md or research.md link' as newly recorded, but feature_artifacts' filter change (is_file -> symlink_metadata().is_ok()) applies to every fixed name the families pass, so a dangling tasks.md link is now also recorded (line-number-citations, artifact-unreadable; blocking at done). Driven: in-progress fixture with tasks.md a dangling link gives skipped line-number-citations/artifact-unreadable/specs/001-demo/tasks.md beside the existing artifact-completeness finding. The enumeration undercounts what the code does and no test pins the tasks.md case (the new tests cover data-model.md and research.md only). — `runtime/src/schema/descriptions.rs` — **fixed** (decided by the rule)
 - other: the CHANGELOG entry 'BREAKING: a scenario the shared listing cannot offer is named unread, never dropped (spec 022)' names three check-artifacts families that record such an entry (`scenario-open-questions`, `link-adjacent-drift`, `line-number-citations`) and omits `body-path-existence`, which reads the same entries through scenario_artifact_paths and records each as artifact-unreadable (a skip below done, blocking at done). Worker F's tests assert it (a_dangling_scenario_link_is_recorded_as_unreadable and a_dangling_scenario_link_blocks_a_done_spec loop over body-path-existence and line-number-citations), and CHECK_ARTIFACTS says 'the families that scan scenarios'. The entry's family list is an enumeration that undercounts what the code does. — `runtime/CHANGELOG.md` — **fixed** (decided by the rule)
 - bug: link-adjacent-drift still drops a dangling plan.md or tasks.md link unrecorded. scanned_artifacts filters spec.md, plan.md and tasks.md with is_file(), where feature_artifacts (body-path and line-number families) now keeps any existing entry so the read fails and is recorded, and scenario_artifact_paths hands link-adjacent-drift the unoffered scenario entries so it records those. So after the chore the enumeration 'a dangling plan.md, tasks.md, data-model.md or research.md link ... under each family whose read of it fails' is true (link-adjacent-drift never reads it), but the family that is meant to scan plan.md and tasks.md reports nothing about them: it neither scans nor names them, a QUAL-CLAIM-001 gap of the kind F closed for scenarios. The other families do name the artifact (plan-consistency, body-path-existence and line-number-citations for plan.md; line-number-citations and artifact-completeness for tasks.md), which is why the loss is a missing record under one family, not an unflagged artifact. Driven: an in-progress fixture whose tasks.md is a dangling link returns skipped line-number-citations/artifact-unreadable only, no link-adjacent-drift entry. — `runtime/src/primitives/check_artifacts.rs` — **fixed**
 - build_route_fold_request's doc still says the scenarios are 'sorted by slug', but load_fold_source_scenarios now chains the detail-less entries the listing could not offer after the listed ones, so a dangling-link or non-UTF-8 scenario trails out of slug order. The helper's own doc states the trailing order; the caller's does not. — `runtime/src/interpreter/payload.rs` — **fixed** (decided by the rule)
 - The fix made list_scenario_files name each .md entry it cannot offer as a scenario (a dangling link, a name that is not UTF-8), and validate-frontmatter now turns each into a hard-fail finding keyed by its scenarios/<file> path (validate_scenarios_beside, test a_dangling_scenario_link_is_a_hard_fail). The fix updated the CHECK_ARTIFACTS and READ_SPEC descriptions for this but not VALIDATE_FRONTMATTER, whose text still names only a scenarios/ that cannot be listed and a link leaving the project as hard fails. A caller reading the description cannot learn that an unreadable scenarios/ entry fails the call. It is an omission, not a false claim. — `runtime/src/schema/descriptions.rs` — **fixed** (decided by the rule)
 - convention — two of the seven new Unreleased Fixed entries describe a call that used to succeed now erroring or a spec that used to pass now blocking, yet carry no BREAKING mark, and the Unreleased intro still says 'Otherwise additive' without naming either: 'A spec root that exists but cannot be listed is an error, not an empty corpus' (list_feature_dirs now returns PrimitiveError::Io where it returned an empty list, so check-owed-work --all, dashboard, create-feature, check-unfolded-specs, prune-plan/prune-tasks/prune-review, resolve-feature and the routeInboxItem request fail where they succeeded), and 'A scenario the shared listing cannot offer is named unread' (a dangling or non-UTF-8 .md under scenarios/ is now a hard-fail finding of validate-frontmatter and an artifact-unreadable skip that is blocking at done under check-artifacts); 0.65.0 and 0.60.0 mark every comparable entry BREAKING ('BREAKING: `append-task` refuses a task with no text', 'BREAKING: an audit record that is a dangling link reads as unreadable… a new error, and a new unreadable finding, where a call used to succeed'), and the release intro counts the mark — `runtime/CHANGELOG.md` — **fixed** (decided by the rule)
+- reuse: `list_scenario_files` returns an empty listing when the directory itself cannot be opened, so each reporting caller (read_spec.rs, validate_frontmatter.rs) re-probes `std::fs::read_dir` on its own to name it, where the listing could carry that state beside `unreadable`. — `runtime/src/primitives/mod.rs` — **fixed**
 - target.md step 3 (and step 7, which calls resolve-feature again with a scenario) renders neither `unread` nor its absence: on `not-found` it reports 'the feature does not exist', which is false when a directory whose name is not UTF-8 matched the identifier, and on a unique `resolved` it targets the feature while an unreadable directory that would have made the match ambiguous goes unsaid. Must render `unread` (name each lossy name as unread, never as a candidate) before the session is written. — `framework/commands/target.md` — **fixed**
 - implement.md Context step (`$ARGUMENTS` resolved through `resolve-feature`, 'ambiguous and not-found are domain outcomes to surface') acts on the resolved feature and does not say to surface `unread`: a not-found over an unreadable match reads as no such feature, and a resolved one hides the match an all-decodable corpus would have reported ambiguous. Must render `unread`. — `framework/commands/implement.md` — **fixed**
 - consolidate.md Context step resolves both the source (the spec removed) and the `--into` target through `resolve-feature`, and lists only `ambiguous` and `not-found` as outcomes to surface. A deletion's source resolved while an unreadable directory also matches, or a target reported not found over an unreadable match, is a result that cannot reach part of its subject and does not say so. Must render `unread` for both resolutions before step 3's confirmation. — `framework/commands/consolidate.md` — **fixed**
@@ -1467,12 +1464,13 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - convention: `derive_dependencies::compute_between` and `derive_references::compute_between` carry the same per-spec loop (leaves_project screen, is_file, ReadSnapshot, unterminated-frontmatter check, frontmatter_parses guard, staged filter, write_if_unchanged with refused) in two copies kept in step by comments and twin tests, and the two `splice_*` functions repeat the skip/continuation bookkeeping — `runtime/src/primitives/derive_dependencies.rs` — **waived**: A refactor that changes no behavior; each copy cites the other and the twin tests (a_refused_spec_..., a_tracked_spec_path_that_is_not_utf8_..., the unwritable and subdirectory tests) pin both, and the two primitives deliberately differ in what they match and write, so extracting a shared walk is a design choice for the owning spec, not a mechanical edit. (decided by the rule)
 - other: the Linux-container recipe in the mutation list's docstring names `rust:1.99.1` while runtime/rust-toolchain.toml pins channel 1.100.1 (bumped in 0d35d9be, before this list was written in 02d1e627); the recipe says rustup installs the pinned toolchain, so it works, but the image tag is a stale pin — `scripts/mutation/undecodable-feature-dirs-022.py` — **waived**: The tag is only a base image: the docstring's own claim is that the image's rustup installs the toolchain the file pins, and the recipe cannot be run on this macOS review (APFS), so a replacement tag's existence and behavior are unverified here; bumping the tag with the toolchain is the owner's call on a Linux run. (decided by the rule)
 - corpus-walk-visits-once-022 M3 ('the entries are visited in reverse name order') is killed by a_link_to_an_unwalked_directory_in_the_base_is_still_followed, a test named for following a link, not for the sorted visit order the mutant removes. It does pin the order (the assertion broken[0].path == "specs/a-link/note.md" and the comment 'a-link sorts before z-real') and the mutant is killed, but the test's name states a different behavior than the mutant anchors on. — `scripts/mutation/corpus-walk-visits-once-022.py` — **waived**: The behavior is pinned: the test's assertion fails under the reverse order and its comment names the route that sorts first; only the test name does not say so, and renaming a runtime test is not worth the churn. (decided by the rule)
-- bug: a `scenarios/` directory that refuses a listing (mode 000) is recorded as unreadable by scenario-open-questions only (read_spec's read_dir guard); link-adjacent-drift, body-path-existence and line-number-citations list it as empty through list_scenario_files and record nothing, though the same files in it, once listed and unreadable, are recorded under all four — `runtime/src/primitives/check_artifacts.rs` — **waived**: the directory is recorded once (a skip below done, a blocking finding at done) by scenario-open-questions, which the result names beside every other family, so a caller can tell the scenarios were not read; a second record per family adds no information the first does not hold, and the scenario's contract speaks of entries, not of a directory the listing cannot open; revisit if the operator wants the per-family symmetry (decided by the rule)
+- other: plan.md's design-record bullet on payload.rs' reads (022 task 41) lists what build_route_fold_request halts on (`path-outside-project` for the contained scenarios directory) and does not name the new halt, `scenarios-unlistable`, which data-model.md's routeFold paragraph, the scenario's edge case and Resolved Question, and the CHANGELOG now state. The plan states the design as it stands, so the new halt belongs beside the existing one. — `specs/022-deterministic-runtime/plan.md` — **waived**: Nothing in plan.md says an unlistable directory reads as empty, so no claim is false; the halt is stated in the data model (the canonical shape of the request) and the scenario, and a plan edit would add design text, not a chore. (decided by the rule)
+- other: the new guard in scenario_artifact_paths requires scenarios_dir.is_dir(), where read_spec's guard (which the change says it mirrors) does not: a regular file named `scenarios` makes read_dir fail with NotADirectory, which read_spec names unread (scenario-open-questions) while the three scanning families, reading no directory, record nothing for it. So the two do not agree on that input. scenario-open-questions still records it (blocking at done), so the gate is not slipped; only the per-family records differ. — `runtime/src/primitives/check_artifacts.rs` — **waived**: a regular file named scenarios is no directory of scenarios: scenario-open-questions already names it unread and blocks done, and handing it to the scanning families would have them scan it as an artifact, since its read succeeds (decided by the rule)
 - convention: the new check_review_record_readable records the review.md failure with the message 'unreadable artifact: ... could not be read, so this check never examined it'. For a review.md that was read and failed to parse (the scenario of the new test), 'could not be read' is not what happened; the description says 'whose record does not parse'. Wording only; the family, severity and path are right (driven: scratch-P19/c1 and c4 return one blocking review-state-drift finding at specs/001-demo/review.md). — `runtime/src/primitives/check_artifacts.rs` — **waived**: One shared message serves every unreadable-artifact family and states the consequence (the check never examined it); a parse failure is an unreadable record in 057's and 085's vocabulary (record-unreadable), so no reader is misled about what to do. (decided by the rule)
 - convention: M12 and M13 in scenario-listing-drops-022.py apply the identical source mutation (is_file in place of symlink_metadata().is_ok()) and differ only in the killing test, so the list's labels ('drop a fixed-name artifact that is a dangling link' and 'the same families drop it below done as well') name two mutations where there is one. Both anchors occur exactly once (checked), and each id is killed by a distinct test per F's account. — `scripts/mutation/scenario-listing-drops-022.py` — **waived**: The duplicate is deliberate: it pins in-progress and done separately by one test each, and the file's own rule (an id is never reused) is kept; merging them would drop one killing test from the run. (decided by the rule)
 - other: `dashboard` still reports `scenarios-count` and `scenario-open-question-count` as 0 for a scenarios/ directory it cannot list (it takes `.files.len()` and drops `ListedScenarios::unreadable`), the output my first-run finding drove; read-spec, validate-frontmatter and check-artifacts now name the unreadable directory or entry. — `runtime/src/primitives/dashboard.rs` — **waived**: a recorded decision: scenario unreadable-scenario-is-reported, 'The dashboard deliberately discards it', and `count_scenario_files`' doc names the discard; the distinction belongs to read-spec and the analyze skipped list. (File is outside this part's slice, reported for the record.) (decided by the rule)
-- reuse: `list_scenario_files` returns an empty listing when the directory itself cannot be opened, so each reporting caller (read_spec.rs, validate_frontmatter.rs) re-probes `std::fs::read_dir` on its own to name it, where the listing could carry that state beside `unreadable`. — `runtime/src/primitives/mod.rs` — **waived**: advisory, and not mechanical: it changes the helper's return shape for every caller in other parts' files, and the callers' messages differ (a skipped target, a finding, an unreadable name); the doc states that a caller whose subject the directory is names it itself, and both reporting callers do. (decided by the rule)
 - bug — derive-routing-candidates' runtime-work source swallows the new list_feature_dirs error: runtime_home returns (None, []) on any Err, and derive_runtime_work (which only pre-checks specs_dir.is_dir()) then records the skip 'no spec's plan lists a `runtime/` path under Affected Files, so the owning spec cannot be derived', a claim about the corpus's plans when the root could not be listed at all; path-claim and spec-corpus do record 'spec root is missing or unreadable' for the same root, so the unreadable root is still named in the result — `runtime/src/primitives/derive_routing_candidates.rs` — **waived**: the root is not silently dropped: the same run's path-claim and spec-corpus sources each record a skip naming the unreadable spec root, and the runtime-work skip is a skip, not an examined-clean result, so QUAL-CLAIM-001's distinction is kept; only the runtime-work reason text is imprecise, advice-only (the module's routing candidates are advice) (decided by the rule)
+- A regular file named `scenarios` is dropped from scenario_artifact_paths (per its comment) but check_scenario_consistency records it artifact-unreadable via listing.refusal, and a fold halts on it; unlikely layout, behavior inconsistent with the comment. — `runtime/src/primitives/check_artifacts.rs` — **waived**: deliberate per use: a regular file named scenarios is no directory of scenarios, so the families that read each entry as an artifact leave it out, since its read would succeed and scan it, while scenario-consistency and a fold, which read no file, name it or halt, as read-spec names it; no layout this project produces makes one (decided by the rule)
 - convention — the Unreleased AC15 entry ('What `/ductus` overwrites is no code while unpinned') and the 'Each commit is judged by its own tree's configuration' entry still narrow what compute-review-scope and check-unreviewed-code report as code and still carry no BREAKING mark, where 0.66.0 marks every comparable scope-narrowing entry BREAKING — `runtime/CHANGELOG.md` — **waived**: 081's plan section 'AC15 and AC16 are additive' classifies these entries additive by BE-COMPAT-001, a classification of 081's that marking them would re-decide; the Unreleased intro now states 083's attribution change as the breaking one, and this run marks 083's own entry BREAKING (decided by the rule)
 - other — the [0.60.0] entry 'The eleven shipped rule files are re-reviewed against their sources' says 'the release ships 310 across twelve files at `79cd59a3`', while the tag ductus-v0.60.0 holds 308 `### {ID}` headings across twelve files; the 208 across eleven at ductus-v0.59.11 and the 310 at 79cd59a3 both re-derive. The 0.19.0, 0.3.0, 0.42.0, 0.46.0, 0.23.0 and 0.29.10 entries and the five unit-test counts the stored decision also names lie outside this span (P02 read lines 3482-7084 only) and were not judged here. — `runtime/CHANGELOG.md` — **waived**: a released section is what that release published, and AGENTS.md keeps published release notes as written; the entries are history and change no behavior (decided by the rule)
 - bug: `ReviewFinding.confidence` is a free `String` (default empty) compared case-insensitively to `low` in write_review.rs, so any other value (a typo, "Low ", "medium") files as high confidence and counts toward blocking; the schema advertises no closed set, unlike `severity`. Stored decision still stands in the file as written. — `runtime/src/schema/primitives.rs` — **waived**: it fails closed: write-review counts any value but low as high, so a mistyped confidence can only over-block, never hide a finding; making confidence a closed set changes the MCP schema, which is no chore (decided by the rule)
@@ -1558,6 +1556,7 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - `framework/commands/prune.md`
 - `framework/reference/implement.md`
 - `framework/reference/review.md`
+- `runtime/src/primitives/bounded_lists.rs`
 - `runtime/src/primitives/brief_re_read.rs`
 - `runtime/src/primitives/check_prescriptions.rs`
 - `runtime/src/primitives/check_unreviewed_code.rs`
@@ -1565,15 +1564,25 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - `runtime/src/primitives/compute_review_scope.rs`
 - `runtime/src/primitives/diff_cross_spec.rs`
 - `runtime/src/primitives/fix_rounds.rs`
+- `runtime/src/primitives/process_decisions.rs`
+- `runtime/src/primitives/process_waivers.rs`
 - `runtime/src/primitives/project_parts.rs`
 - `runtime/src/primitives/spec_ownership.rs`
+- `runtime/src/primitives/write_review.rs`
 - `runtime/src/primitives/write_review/moved_scope.rs`
 - `runtime/tests/fix_rounds.rs`
 - `runtime/tests/result_sizes.rs`
 - `scripts/mutation/commit-counts.py`
+- `scripts/mutation/first-review-scope-086.py`
+- `scripts/mutation/project-record-084.py`
+- `scripts/mutation/spec-ownership-086.py`
+- `scripts/mutation/undecodable-attribution-083.py`
+- `scripts/mutation/unreviewed-code-084.py`
+- `scripts/mutation/waivers-bounded.py`
+- `specs/019-config-decisions/analysis.md`
 - `specs/019-config-decisions/spec.md`
+- `specs/020-code-review/analysis.md`
 - `specs/020-code-review/spec.md`
-- `specs/022-deterministic-runtime/review.md`
 - `specs/041-task-pruning/analysis.md`
 - `specs/041-task-pruning/data-model.md`
 - `specs/041-task-pruning/plan.md`
@@ -1584,22 +1593,29 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - `specs/041-task-pruning/tasks.md`
 - `specs/051-branch-scoped-spec-numbering/spec.md`
 - `specs/051-branch-scoped-spec-numbering/tasks.md`
+- `specs/066-audit-records-and-the-completion-gate/analysis.md`
 - `specs/066-audit-records-and-the-completion-gate/data-model.md`
 - `specs/066-audit-records-and-the-completion-gate/spec.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/analysis.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/data-model.md`
 - `specs/079-review-and-analysis-work-converges/plan.md`
 - `specs/079-review-and-analysis-work-converges/spec.md`
 - `specs/079-review-and-analysis-work-converges/tasks.md`
 - `specs/080-deterministic-runtime-efficiency/data-model.md`
 - `specs/080-deterministic-runtime-efficiency/plan.md`
+- `specs/081-reviews-and-checks-follow-what-changed/analysis.md`
 - `specs/081-reviews-and-checks-follow-what-changed/plan.md`
 - `specs/081-reviews-and-checks-follow-what-changed/spec.md`
 - `specs/083-commit-attribution/plan.md`
 - `specs/083-commit-attribution/review.md`
 - `specs/083-commit-attribution/spec.md`
 - `specs/083-commit-attribution/tasks.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/analysis.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
 - `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`
 - `specs/085-the-audit-record-gate-reads-records-through-the-runtime/data-model.md`
+- `specs/086-review-records-hold-only-what-their-scope-judged/analysis.md`
 - `specs/086-review-records-hold-only-what-their-scope-judged/plan.md`
 - `specs/086-review-records-hold-only-what-their-scope-judged/spec.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/analysis.md`
@@ -1608,6 +1624,53 @@ The fix-round loop re-read one round, and it was clean. That round ran from `9b8
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md`
 - `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/tasks.md`
 - `specs/088-rule-judgments-cost-only-what-changed/data-model.md`
+- `.claude/commands/ductus/implement.md` — left out of fix round 2
+- `.claude/commands/ductus/prune.md` — left out of fix round 2
+- `.ductus/reference/review.md` — left out of fix round 2
+- `.pi/prompts/ductus-implement.md` — left out of fix round 2
+- `.pi/prompts/ductus-prune.md` — left out of fix round 2
+- `framework/commands/implement.md` — left out of fix round 2
+- `framework/commands/prune.md` — left out of fix round 2
+- `framework/reference/review.md` — left out of fix round 2
+- `runtime/src/primitives/bounded_lists.rs` — left out of fix round 2
+- `runtime/src/primitives/brief_re_read.rs` — left out of fix round 2
+- `runtime/src/primitives/check_prescriptions.rs` — left out of fix round 2
+- `runtime/src/primitives/check_unreviewed_code.rs` — left out of fix round 2
+- `runtime/src/primitives/commit_attribution.rs` — left out of fix round 2
+- `runtime/src/primitives/compute_review_scope.rs` — left out of fix round 2
+- `runtime/src/primitives/diff_cross_spec.rs` — left out of fix round 2
+- `runtime/src/primitives/fix_rounds.rs` — left out of fix round 2
+- `runtime/src/primitives/process_decisions.rs` — left out of fix round 2
+- `runtime/src/primitives/process_waivers.rs` — left out of fix round 2
+- `runtime/src/primitives/prune_review.rs` — left out of fix round 2
+- `runtime/src/primitives/spec_ownership.rs` — left out of fix round 2
+- `runtime/src/primitives/write_review.rs` — left out of fix round 2
+- `runtime/tests/golden/implement-basic.jsonl` — left out of fix round 2
+- `scripts/mutation/commit-counts.py` — left out of fix round 2
+- `scripts/mutation/first-review-scope-086.py` — left out of fix round 2
+- `scripts/mutation/project-record-084.py` — left out of fix round 2
+- `scripts/mutation/prune-review-086.py` — left out of fix round 2
+- `scripts/mutation/scope-attribution.py` — left out of fix round 2
+- `scripts/mutation/spec-ownership-086.py` — left out of fix round 2
+- `scripts/mutation/undecodable-attribution-083.py` — left out of fix round 2
+- `scripts/mutation/unreviewed-code-084.py` — left out of fix round 2
+- `scripts/mutation/waivers-bounded.py` — left out of fix round 2
+- `specs/019-config-decisions/analysis.md` — left out of fix round 2
+- `specs/020-code-review/analysis.md` — left out of fix round 2
+- `specs/041-task-pruning/analysis.md` — left out of fix round 2
+- `specs/041-task-pruning/data-model.md` — left out of fix round 2
+- `specs/066-audit-records-and-the-completion-gate/analysis.md` — left out of fix round 2
+- `specs/066-audit-records-and-the-completion-gate/data-model.md` — left out of fix round 2
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/analysis.md` — left out of fix round 2
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/data-model.md` — left out of fix round 2
+- `specs/081-reviews-and-checks-follow-what-changed/analysis.md` — left out of fix round 2
+- `specs/083-commit-attribution/plan.md` — left out of fix round 2
+- `specs/083-commit-attribution/spec.md` — left out of fix round 2
+- `specs/083-commit-attribution/tasks.md` — left out of fix round 2
+- `specs/084-reopen-for-owed-code-review-every-code-change/analysis.md` — left out of fix round 2
+- `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md` — left out of fix round 2
+- `specs/086-review-records-hold-only-what-their-scope-judged/analysis.md` — left out of fix round 2
+- `specs/086-review-records-hold-only-what-their-scope-judged/plan.md` — left out of fix round 2
 
 ## Unexamined governance
 
