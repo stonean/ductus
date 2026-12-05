@@ -50,6 +50,9 @@ const RESULT_CONTRACT: &str = r#"```json
 /// [`PrimitiveError::FeatureNotFound`] when the feature directory is absent,
 /// [`PrimitiveError::InvalidReReadsOff`] or [`PrimitiveError::Toml`] for a
 /// malformed `[review] re-reads-off` or config file,
+/// [`PrimitiveError::InvalidCommitTag`] for a malformed `[review] commit-tag`
+/// once a commit landed between `base` and the snapshot (as
+/// [`fix_rounds::round_paths`]),
 /// [`PrimitiveError::Git`] when `base` names no commit or any libgit2 call
 /// fails, [`PrimitiveError::Io`] when the round's files or a list file
 /// cannot be written, and [`PrimitiveError::InvalidReadSize`] for a malformed

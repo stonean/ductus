@@ -1902,7 +1902,7 @@ mod tests {
         let sha = commit_all(&repo, "chore: begin");
         write(&tmp.path().join("src/a.rs"), "fn a() {}\n");
         write(&tmp.path().join("src/b.rs"), "fn b() {}\n");
-        // The commit is 001-x's by its directory: it checks a task's box (spec 083, AC20).
+        // The commit is 001-x's by its directory: it touches that directory (spec 083, AC20).
         write(
             &tmp.path().join("specs/001-x/tasks.md"),
             "- [x] implement\n",
@@ -2733,7 +2733,7 @@ mod tests {
     }
 
     /// 001-x reviewed, set `done`, and its code changed while `done` by a commit
-    /// that checks one of its task boxes. Returns the commit finishing the review.
+    /// touching no other spec's directory. Returns the commit finishing the review.
     fn changed_while_done() -> (tempfile::TempDir, Repository, String) {
         let tmp = tempfile::tempdir().unwrap();
         let repo = Repository::init(tmp.path()).unwrap();
@@ -4115,8 +4115,8 @@ mod tests {
     }
 
     /// Commit a staging spec at `status` declaring `target`, with `src/s.rs` in a
-    /// commit touching its directory, and `src/t.rs` in another that checks a box in
-    /// its `tasks.md`, as `claims` then sees each once it is gone.
+    /// commit touching its directory, and `src/t.rs` in another that appends a ticked
+    /// line to its `tasks.md`, as `claims` then sees each once it is gone.
     fn stage(tmp: &tempfile::TempDir, repo: &Repository, status: &str, target: Option<&str>) {
         let staged = tmp.path().join("specs/1234.1-foo/spec.md");
         write(&staged, &staging_spec("in-progress", target));
@@ -4215,8 +4215,8 @@ mod tests {
 
     /// The flip to `done` lies in this window and changed the staging spec's
     /// `spec.md` from below `done`, so only the commit removing it may count as a fold.
-    /// `src/t.rs` checks a box in a staging directory gone from disk, so it reads as no
-    /// spec's, and leaves the scope too (spec 084, AC6).
+    /// `src/t.rs`'s commit touches no spec directory but the staging one, gone from disk,
+    /// so it reads as no spec's, and leaves the scope too (spec 084, AC6).
     #[test]
     fn a_fold_from_done_leaves_a_window_spanning_its_commits_excluding_them() {
         let (tmp, repo, _) = two_specs(&[], &[]);
@@ -5749,8 +5749,8 @@ mod tests {
     }
 
     /// 001-x at `status` with `criteria`, its record carrying `fields` committed beside
-    /// it unless `fields` is `None`, then `src/a.rs` written by a commit checking a box of
-    /// 001's `tasks.md` or left uncommitted, as `code` says (084 scenario `review-owed-on-a-done-spec`).
+    /// it unless `fields` is `None`, then `src/a.rs` written by a commit touching 001's
+    /// `tasks.md` or left uncommitted, as `code` says (084 scenario `review-owed-on-a-done-spec`).
     fn owed_at_with(
         status: &str,
         criteria: &str,
@@ -5774,7 +5774,7 @@ mod tests {
             write(&tmp.path().join("src/a.rs"), "fn a() {}\n");
         }
         if matches!(code, Code::Committed) {
-            // The commit is 001-x's by its directory: it checks a task's box (spec 083, AC20).
+            // The commit is 001-x's by its directory: it touches that directory (spec 083, AC20).
             write(&tmp.path().join("specs/001-x/tasks.md"), "- [x] the code\n");
             commit_all(&repo, "fix(001): the code");
         }
@@ -6811,7 +6811,7 @@ mod tests {
                 &format!("{ACME}{config}"),
             );
             write(&tmp.path().join(path), &format!("edit {i}\n"));
-            // Each step is 001-x's by its directory: it checks a task's box (spec 083, AC20).
+            // Each step is 001-x's by its directory: it touches that directory (spec 083, AC20).
             let tasks = tmp.path().join("specs/001-x/tasks.md");
             let held = fs::read_to_string(&tasks).unwrap_or_default();
             write(&tasks, &format!("{held}- [x] step {i}\n"));

@@ -3,13 +3,14 @@
 claimed although they changed a path, reports neither
 without a window and keeps both inline in the file form; a commit holding a
 task's tick is its spec's to review whatever its subject, while one holding
-none, no plan listing its paths, leaves every window (spec 084); and `write-review`'s Summary states both counts,
+none, no plan listing its paths and no tag naming a spec, leaves every window
+(spec 084); and `write-review`'s Summary states both counts,
 or that the scope had no window
 (`runtime/src/primitives/compute_review_scope.rs`,
 `runtime/src/primitives/commit_attribution.rs`,
 `runtime/src/primitives/write_review.rs`); and a commit no spec claims gives
-each path exactly one plan lists to that plan's spec, the rest to no spec,
-counted path by path (AC17), as the commit's own tree holds the specs and
+each path exactly one plan lists to that plan's spec, the rest to the spec its
+tag names (AC27), else to no spec, counted path by path (AC17), as the commit's own tree holds the specs and
 their plans, so a spec `done` since is still given its paths (AC19:
 `commit_attribution.rs`, `check_unreviewed_code.rs`).
 

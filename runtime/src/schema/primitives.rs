@@ -1451,7 +1451,8 @@ pub struct ComputeReviewScopeResult {
     pub commits_examined: Option<usize>,
     /// How many of those commits left a path they changed in the project to no
     /// spec, so a clean merge is examined and never unclaimed, and a commit every
-    /// path of which a plan gives a spec is not counted (spec 083, AC17). The
+    /// path of which a plan or its tag gives a spec is not counted (spec 083, AC17
+    /// and AC27). The
     /// paths they left are in `excluded`: code no spec claims is reviewed under
     /// the project record, not in a spec's scope (spec 084). Absent with
     /// `commits-examined`.

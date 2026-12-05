@@ -835,7 +835,8 @@ impl<'a> Attributor<'a> {
 /// the plans of the specs below `done` the commit's own tree holds, so a spec
 /// `done` then is given none (spec 083, AC17 and AC19): the rest is reviewed under
 /// the project record, never in an open spec's window (spec 084, AC6). A commit
-/// only other specs claim gives it nothing. Of a commit the spec claims, alone or
+/// only other specs claim gives it nothing unless its tag names it (AC26, below).
+/// Of a commit the spec claims, alone or
 /// with others, a path in another claimant's directory is that claimant's, whose
 /// own review reads it: a groom commit routing scenarios to many specs would
 /// otherwise put every one of them in each claimant's scope (owner, 2026-11-08).

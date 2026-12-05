@@ -294,8 +294,8 @@ fn commit_paths(repository: &Repository, subject: &str) {
         .unwrap();
 }
 
-/// Spec 079: another spec's landing between rounds, a commit checking a box of its
-/// own, leaves the loop, without the host reporting anything, and a path a fix also
+/// Spec 079: another spec's landing between rounds, a commit touching its own
+/// directory, leaves the loop, without the host reporting anything, and a path a fix also
 /// touched stays in it.
 #[test]
 fn another_specs_commit_between_rounds_leaves_the_round() {
@@ -321,7 +321,7 @@ fn another_specs_commit_between_rounds_leaves_the_round() {
 
     write(&dir.join("src/landed.rs"), "fn landed() {}\n");
     write(&dir.join("src/both.rs"), "fn landed() {}\n");
-    // A checked box in 002's `tasks.md` makes the landing 002's (spec 083, AC20).
+    // Touching 002's directory alone makes the landing 002's (spec 083, AC20).
     write(&dir.join("specs/002-y/tasks.md"), "- [x] land it\n");
     commit(&repository, "feat(002): another session's landing");
     write(&dir.join("src/both.rs"), "fn fixed_on_top() {}\n");
@@ -509,7 +509,7 @@ fn a_project_reviews_rounds_leave_out_its_record_and_what_a_spec_claims() {
     assert_eq!(round.kind, RoundKind::Empty, "{round:?}");
 
     write(&dir.join("src/landed.rs"), "fn landed() {}\n");
-    // A checked box in its `tasks.md` makes the landing the spec's (spec 083, AC20).
+    // Touching the spec's directory alone makes the landing the spec's (spec 083, AC20).
     write(
         &dir.join("specs").join(FEATURE).join("tasks.md"),
         "- [x] land it\n",

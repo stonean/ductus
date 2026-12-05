@@ -35,6 +35,9 @@ use crate::schema::primitives::{
 /// directory name, [`PrimitiveError::InvalidPath`] when it would leave the
 /// spec root or the round directory resolves outside the project,
 /// [`PrimitiveError::FeatureNotFound`] when the feature directory is absent,
+/// [`PrimitiveError::InvalidCommitTag`] for a malformed `[review] commit-tag`
+/// once a commit landed between the re-read's snapshot and the fresh one (as
+/// [`fix_rounds::round_paths`]),
 /// [`PrimitiveError::Git`] when `base` names no commit or a libgit2 call
 /// fails, [`PrimitiveError::Io`] when a round file exists but cannot be read
 /// or a list file cannot be written, and [`PrimitiveError::InvalidReadSize`]

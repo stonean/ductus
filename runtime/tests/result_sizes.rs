@@ -91,7 +91,7 @@ enum Prep {
     /// to no spec, and the corpus holds none.
     Unowned,
     /// [`EXEMPT_ENTRIES`] `[[review.exempt-paths]]` entries, each naming a directory
-    /// that a commit no spec claims and a commit checking a box of the subject each add
+    /// that a commit no spec claims and a commit touching the subject's directory each add
     /// a file under, after a seeded project record (spec 081, AC16): `check-unreviewed-code`'s
     /// and `compute-review-scope`'s `exempt-paths` grow with a project's entries that
     /// left a path out, and the corpus holds none.
@@ -701,8 +701,8 @@ fn write_exempt(root: &Path) {
             std::fs::write(dir.join(file), format!("// generated {i}\n")).unwrap();
         }
         if file == "subject.rs" {
-            // A box checked in the subject's `tasks.md` makes the commit the
-            // subject's whatever its message names (spec 083, AC20).
+            // A ticked line in the subject's `tasks.md` makes the commit the
+            // subject's by its directory, whatever its message names (spec 083).
             let tasks = root.join(format!("specs/{SUBJECT}/tasks.md"));
             let held = std::fs::read_to_string(&tasks).unwrap();
             std::fs::write(&tasks, format!("{held}- [x] generated code\n")).unwrap();

@@ -6,8 +6,8 @@
 //! placeholder is a label matching one word, the last one the rest of the
 //! subject. The text `{spec}` matched is split on commas, and the tag is the
 //! spec the first piece whose first word is a spec identifier names. With no
-//! key the template is [`DEFAULT`], a leading `kind(scope)`, which reads what
-//! the retired `subject_scope_forms` read first.
+//! key the template is [`DEFAULT`], a leading `kind(scope)` such as
+//! `feat(083): …`.
 //!
 //! The tag breaks only the ties a commit's tree leaves (`commit_attribution`):
 //! a commit whose directory, checked box or single open plan decides it is
@@ -218,7 +218,7 @@ mod tests {
     }
 
     /// AC24: the default reads a leading `kind(scope)`'s first spec named, every
-    /// piece's first word read in order, as the retired `subject_scope_forms` did.
+    /// piece's first word read in order.
     #[test]
     fn the_default_tags_the_first_spec_a_leading_scope_names() {
         let default = Template::default_template().unwrap();
