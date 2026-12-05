@@ -751,9 +751,10 @@ last_applied = "substitute-seed-placeholders"
 # `{work item id}`, each matching one word and the last the rest of the
 # subject. The tag only breaks a tie a commit's directories, checked box and
 # plans leave. Absent means `"{kind}({spec}){message}"`, a leading kind(scope).
-# A value that is not a string, or a template with no `{spec}`, two, or a brace
-# left open, halts each of those checks at the configuration it ends at. It
-# belongs to the `[review]` table above: uncomment that header with it to use.
+# A value that is not a string, or a template with no `{spec}`, more than one,
+# or a `{` with no `}` after it, halts each of those checks at the configuration
+# it ends at. It belongs to the `[review]` table above: uncomment that header
+# with it to use.
 #
 # commit-tag = "{work item id} - {spec}: {message}"
 

@@ -73,8 +73,11 @@ pub(crate) struct ImpactSurface {
 /// Returns [`PrimitiveError::InvalidPath`] when `feature` would leave the spec
 /// root, or when the feature directory, or a link inside it, resolves outside
 /// the project, [`PrimitiveError::FeatureNotFound`] when the feature directory
-/// is absent, and [`PrimitiveError::Git`] for any libgit2 failure, including
-/// a project no work tree contains.
+/// is absent, the errors [`paths::Paths::load`] returns for the working tree's
+/// configuration and, when a window is walked, those [`Attributor::new`]
+/// returns for it, [`PrimitiveError::InvalidCommitTag`] for a malformed
+/// `[review] commit-tag` among them, and [`PrimitiveError::Git`] for any
+/// libgit2 failure, including a project no work tree contains.
 ///
 /// A spec dir with no commit touching it yields the empty result rather
 /// than an error (scenario derive-boundary-uncommitted-spec-dir): there is

@@ -36,8 +36,11 @@ use crate::schema::paths;
 /// # Errors
 ///
 /// [`PrimitiveError::InvalidArgument`] naming `reviewed-against` for each
-/// refusal above, and [`PrimitiveError::Git`] when history cannot be read, so
-/// an unread history never reads as one that did not move.
+/// refusal above, the errors [`paths::Paths::load`] and [`Attributor::new`]
+/// return for the working tree's configuration, [`PrimitiveError::InvalidCommitTag`]
+/// for a malformed `[review] commit-tag` among them, and [`PrimitiveError::Git`]
+/// when history cannot be read, so an unread history never reads as one that did
+/// not move.
 pub(super) fn refuse_a_moved_scope(
     reviewed_against: &str,
     repo: &Path,

@@ -285,7 +285,11 @@ pub(crate) fn of_spec(
 /// # Errors
 ///
 /// [`crate::primitives::PrimitiveError::InvalidPath`] when the spec root runs
-/// through a symbolic link leaving the project, as [`Attributor::new`] refuses it;
+/// through a symbolic link leaving the project, as [`Attributor::new`] refuses it,
+/// and the errors [`Attributor::new`] returns for the working tree's
+/// configuration, [`crate::primitives::PrimitiveError::Toml`] when it does not
+/// parse and [`crate::primitives::PrimitiveError::InvalidCommitTag`] for a
+/// malformed `[review] commit-tag` among them;
 /// [`crate::primitives::PrimitiveError::Io`] when a plan exists and cannot be
 /// read; and [`crate::primitives::PrimitiveError::Git`] for any libgit2 failure,
 /// so a commit that could not be attributed never reads as one that gave nothing.

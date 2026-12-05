@@ -86,11 +86,14 @@ Report an unrecognized `--flag` and stop. Never absorb it into the feature ident
     read by `check-unreviewed-code` before anything else, so any other value
     halts a project review at step 1, naming the key and the file.
   - `[review] commit-tag` (string, default `"{kind}({spec}){message}"`): the
-    template locating the spec a commit's subject names, read by
-    `compute-review-scope` and `check-unreviewed-code` to break only the ties a
-    commit's directories, checked box and plans leave (spec 083); a template
-    with no `{spec}`, two, or a brace left open halts the scope, naming the
-    key and the file.
+    template locating the spec a commit's subject names, read by each check
+    that attributes commits to specs, `compute-review-scope` and
+    `check-unreviewed-code` among them, to break only the ties a commit's
+    directories, checked box and plans leave (spec 083). A value that is not a
+    string, or a template with no `{spec}`, more than one, or a `{` with no `}`
+    after it, halts each of those checks at the configuration it ends at,
+    naming the setting, the value and the file; in an earlier commit's tree it
+    reads no tag.
   - `[artifacts] read-size-bytes` (integer, default 50,000): the size past
     which a step's result moves its lists to the file `lists-file` names, as
     each primitive's description states. A malformed value halts the call

@@ -660,8 +660,11 @@ pub(crate) struct RoundSubject<'a> {
 ///
 /// # Errors
 ///
-/// As [`changed_between`], and [`PrimitiveError::Git`] when the commits between
-/// the two snapshots cannot be read.
+/// As [`changed_between`]; the errors [`Attributor::new`] and
+/// [`Attributor::plan_of`] return, [`PrimitiveError::InvalidCommitTag`] for a
+/// malformed `[review] commit-tag` in the working tree's configuration among
+/// them; and [`PrimitiveError::Git`] when the commits between the two snapshots
+/// cannot be read.
 pub(crate) fn round_paths(
     project: &ProjectRepository,
     subject: RoundSubject<'_>,
