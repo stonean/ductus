@@ -1,5 +1,5 @@
 ---
-next-task: 27
+next-task: 28
 ---
 
 # 083 — Commit attribution Tasks
@@ -116,3 +116,11 @@ Task 14 left three constraints on this sweep. 081's AC11, as task 14 corrected i
 - [x] `framework/bootstrap/ductus.md` §Project Configuration — the comment's "a template with no `{spec}`, two, or a brace left open" reads "two" as a stray word; reword it as `runtime/CHANGELOG.md` does, "no `{spec}`, more than one, or a `{` with no `}` after it" (the ductus-2 session's scratch-adopter bootstrap for `d1e42ce3`, 2026-12-04), landed with task 25 and its scratch-adopter run per `.ductus/docs/agents/developing-ductus.md` §Exercising an installer change — reworded; the scratch-adopter run, its 8 checks passing (the installed text in both layouts, and the comment's every claim against this tree's release build), is reported in the commit that lands it
 
 - **Done when**: the comment is reworded and a scratch-adopter run's result is reported in the commit that lands it
+
+## 27. Commit attribution names every spec directory and path it cannot decode
+
+- [ ] `Attributor::new` (`runtime/src/primitives/commit_attribution.rs`) lists feature directories through `list_feature_dirs`, which drops a name that is not UTF-8 without a trace; `Attributor::at_tree` drops a commit tree entry whose name is not UTF-8 (`entry.name().ok()`); and `project_paths` (`runtime/src/primitives/compute_review_scope.rs`) names a commit path lossily (`to_string_lossy`), so `claims()` parses `specs/090-caf\u{FFFD}/…` as sequential 090 and gives it to a real spec of that number. Each reader names such an entry unread in the result of each primitive it reaches (compute-review-scope, check-unreviewed-code, diff-cross-spec, prune-review's ownership); none claims it for a decoded spec or opens the lossy name. Found while pricing 022 task 79 (the agent's recommendation, adopted by the operator, 2026-12-04). This item waits on 022 task 79, which makes `list_feature_dirs` return `ListedPaths { decoded, undecodable }`, the struct 022 tasks 77 and 78 add in `runtime/src/primitives/mod.rs`
+- [ ] Before any code, price what each result's unread field costs the `done` specs whose data models state it (081, 084, 086 and 066, by the pricing read), and ask the operator
+- [ ] Tests, each proven to fail without its behavior, on an index or tree entry written without a file, or on Linux, since APFS refuses such a name
+
+- **Done when**: no commit-attribution reader drops a spec directory or path that is not UTF-8 or gives it to a decoded spec, each names it unread, and the tests pass and fail with the behavior removed
