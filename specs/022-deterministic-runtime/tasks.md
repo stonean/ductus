@@ -1,5 +1,5 @@
 ---
-next-task: 80
+next-task: 81
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -120,3 +120,9 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] Each caller reports such a directory unread, with a test per caller that fails when it is dropped again, run where the filesystem accepts such a name (Linux) as task 78's are; a `runtime/CHANGELOG.md` entry classified under `BE-COMPAT-001`
 
 - **Done when**: no caller of `list_feature_dirs` reads a spec-root directory whose name is not UTF-8 as absent or clean, each names it unread, and a test per caller proves it on Linux
+
+## 80. Disposition out-of-spec finding: framework-checks' step (u) stops at the first mutation list with an invalid anchor
+
+- [ ] .github/workflows/framework-checks.yml step (u) — its loop runs `run.py --check` over every `scripts/mutation/*.py` and stops at the first failing list, so every later list goes unchecked and a broken anchor there stays hidden until the first is fixed: 022 task 77's run reported only `project-parts-087.py` M53, and `prune-project.py`'s M5, broken by the same commit, surfaced one run later (2026-12-04). Found while implementing 022 task 77. Owner: 073 task 15's step
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
