@@ -1,14 +1,14 @@
 ---
 spec: 041-task-pruning
-last-run: 2026-12-05T00:55:17Z
-analyzed-against: a9cc0b77cd53faae8fb320e56c4366e3492e189a
+last-run: 2026-12-05T16:25:45Z
+analyzed-against: 92953203b3c2edc97710828dc282d43b7039563d
 hard-fail: 0
 blocking-findings: 0
-advisory: 3
-unexamined: 30
+advisory: 1
+unexamined: 29
 analyzed-digest:
-  data-model.md: d0e548b46947c0b1b1d0d47dca1afda37034c15324d3ac6b816a47e64043d8a8
-  plan.md: 79bad7b0a3bcb77a0e5e4d195fe6e983bc3f81ace1ca5bf331d5f03d26e00ad5
+  data-model.md: 6c1820b6d562d24956f82db5bff7b932b09d18463d8ff7e870f3c35ca4faf9d0
+  plan.md: ff953250275aaf641af70ab37977b8efeb658619de7b650951c3142f33783310
   review.md: 892e1d31c349d78fbb421ba3dde715276ef9a542a3da0490b45b6381a2c7adda
   scenarios/a-plan-edit-does-not-reopen-a-done-spec.md: 24af928b2434d298b9d3b1e9fe389193e4488a61ce1af643ac3bfb4094e7ac72
   scenarios/a-pruned-task-number-is-never-reissued.md: 7d97f1b790d2b12d3b1630cc78f24eac2aff167c9ab932b436964f0f50205d06
@@ -18,11 +18,11 @@ analyzed-digest:
   scenarios/prune-all-walks-every-spec.md: cf3a0fea6a054194b629cc0fa7e81251eeadddf73c39952608790444209f7712
   scenarios/prune-reduces-the-spec-directory.md: 014a08c08d7859158a44ae47e5688f30694a4eecc38c27640aa0082981f925dc
   scenarios/prune-walks-the-project-files.md: 30bc1da9f4e64632b33648906f36c58ad07cd4e8773bc13d9d7efd5d8f88b1ef
-  spec.md: 4ecec716cba902e2d0e5f76cb9cff6022197d23c53c7679d38ad03a61be87385
+  spec.md: 28a6357a3e3640e9458f5194cf9bd0ff92ac27d8e43667658eb2dda94746cf72
   tasks.md: d6b83e19f86bc1064a349675ce2558934dee8467963997fb8941b9f632346617
 unexamined-by-reason:
   anchor-target-unjudgeable: 3
-  never-existed: 7
+  never-existed: 6
   not-a-live-claim: 2
   root-absent: 15
   ships-to-adopter: 3
@@ -49,15 +49,15 @@ section-digest:
   "data-model.md#Operational errors": 0b88f79264a654d2
   "data-model.md#Primitive request/response schema": 1499c976167cdbff
   "data-model.md#Reduction modes": 5878aee936b44785
-  "data-model.md#Request/response schema": a2a090a5a4c65705
+  "data-model.md#Request/response schema": a94157e9d7651ceb
   "data-model.md#Segmentation": 19edd44ea22b21d2
   "data-model.md#The `next-task:` counter": d23de9123a5b4891
   "data-model.md#The move": dabe9e2ad40b1af9
   "data-model.md#The write guard": 182c8753ee16ae2e
-  "data-model.md#Walking every spec": e932eccbf13bfe53
+  "data-model.md#Walking every spec": b33b9fe591e4845a
   "data-model.md#`prune-plan`": 4cb2701d78b2f374
   "data-model.md#`prune-project`": d2d72dd587421673
-  "data-model.md#`prune-review`": 4b76e351d12ab818
+  "data-model.md#`prune-review`": 7115f766a64f4b76
   "data-model.md#`prune-tasks` — reduce a feature's `tasks.md`": 27e5c88bc62897a9
   "data-model.md#keep-pending (default)": 899238a182a261ce
   "data-model.md#reset (`--reset`)": 93a936f0f93535d2
@@ -83,7 +83,7 @@ section-digest:
   "plan.md#The reopen trigger is computed from the diff": 5f9d8524abc3a08b
   "plan.md#Title and slug": c6bb17241b62f1d1
   "plan.md#Trade-offs": 0015e26b7296cccf
-  "plan.md#`--all` repeats a one-spec reduction per spec": 4dc0f7b5b8a41a81
+  "plan.md#`--all` repeats a one-spec reduction per spec": 226c5d16e930654e
   "plan.md#`/{project}:analyze` reports every section outside the record": 1c73da1d9365610d
   "plan.md#`prune-plan` — fence-aware sections, digest-guarded removal": a88f5552963ac63c
   "plan.md#`prune-project` — the four project files": beec49780a8d8dc5
@@ -147,7 +147,7 @@ section-digest:
   "scenarios/prune-walks-the-project-files.md#Open Questions": 9fc5979d590cdb97
   "scenarios/prune-walks-the-project-files.md#Prune-walks-the-project-files": d9d397879273f64b
   "scenarios/prune-walks-the-project-files.md#Resolved Questions": b5f7b98fb3491576
-  "spec.md": e18bd8531aad0a56
+  "spec.md": 4e7bc48534c9cee3
   "spec.md#041 — Spec Directory Pruning": 6b1920ddcfb89af7
   "spec.md#Acceptance Criteria": 4edf11e8c72c2a3c
   "spec.md#Behavior": 34772fad81170cae
@@ -157,15 +157,15 @@ section-digest:
   "spec.md#Open Questions": d7c951591c2b93fe
   "spec.md#Resolved Questions": 447d1b7a6ff82319
 rule-verdicts:
-  BE-COMPAT-001: {verdict: addressed, cite: "scenarios/a-suffixed-task-number-is-a-task.md#Behavior"}
+  BE-COMPAT-001: {verdict: addressed, cite: "spec.md#Acceptance Criteria"}
   BE-ERR-002: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-ERR-004: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-INPUT-001: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-INPUT-002: {verdict: addressed, cite: "plan.md#Error taxonomy"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#Error taxonomy"}
+  BE-INPUT-004: {verdict: addressed, cite: "plan.md#`prune-project` — the four project files"}
   BE-INPUT-008: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-LOCK-001: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
-  BE-LOCK-002: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
+  BE-LOCK-002: {verdict: addressed, cite: "data-model.md#The write guard"}
   BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#`--all` repeats a one-spec reduction per spec"}
   BE-RACE-001: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
   BE-RACE-003: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
@@ -173,7 +173,7 @@ rule-verdicts:
   BE-TXN-002: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
   BE-TXN-004: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
   CFG-CONST-002: {verdict: addressed, cite: "plan.md#The design record is the plan template's `##` headings"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Edge Cases"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#Walking every spec"}
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/a-suffixed-task-number-is-a-task.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "plan.md#The design record is the plan template's `##` headings"}
   QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Affected Files"}
@@ -181,25 +181,15 @@ rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 2
+  fixed: 0
   deferred: 0
-  waived: 3
+  waived: 1
   undispositioned: 0
 decisions:
-  - key: grounding — plan.md gives 842 sections and 161,841 bytes over 60 specs with no command
+  - key: "scenario-consistency — specs/041-task-pruning/scenarios/a-plan-edit-does-not-reopen-a-done-spec.md: behavior"
     outcome: waived
-    reason: a measurement the sentence dates to when the walk was built, kept as the reason the walk lists lines; re-deriving it changes no decision
-    decided-at: 2026-10-01T18:58:23Z
-    decided-by: andy@stone.dev
-  - key: "grounding — plan.md counts 7 fenced ## lines across 010, 026 and 027 and a code-font comment in 058, with no command"
-    outcome: waived
-    reason: a measurement this run re-derived (2026-10-01) naming the files it counts
-    decided-at: 2026-10-01T18:58:23Z
-    decided-by: andy@stone.dev
-  - key: "grounding — §Technical Decisions, `prune-plan` — fence-aware sections: \"None sits inside a real HTML comment\" is a descriptive claim about existing plans with no citation or method"
-    outcome: waived
-    reason: the second half of the measurement the operator's stored decision of 2026-10-01 waives with the fenced-heading count, re-derived that day naming the files it counts, the code-font comment in 058 among them; it decides nothing a re-derivation would change
-    decided-at: 2026-12-05T00:55:17Z
+    reason: the two bullets record how the rule was delivered and checked; separating them from the scenario's Behavior is a rewrite of a done spec's scenario, not a mechanical edit, and it changes no requirement
+    decided-at: 2026-12-05T16:25:45Z
     decided-by: rule
 ---
 
@@ -207,7 +197,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 3 advisory; not blocking. 30 unexamined target(s). Dispositions: 2 fixed, 0 deferred, 3 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 1 advisory; not blocking. 29 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 1 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -219,9 +209,7 @@ decisions:
 
 ## Advisory findings
 
-- grounding — §Technical Decisions, `prune-plan` — fence-aware sections: "this repository's 60 plans hold 7 `##` heading lines inside fenced blocks, across 010, 026 and 027" is a descriptive count of existing artifacts with no command or query that produced it — `specs/041-task-pruning/plan.md` — **waived**: a measurement this run re-derived (2026-10-01) naming the files it counts
-- grounding — §Technical Decisions, `prune-plan` — fence-aware sections: "None sits inside a real HTML comment" is a descriptive claim about existing plans with no citation or method — `specs/041-task-pruning/plan.md` — **waived**: the second half of the measurement the operator's stored decision of 2026-10-01 waives with the fenced-heading count, re-derived that day naming the files it counts, the code-font comment in 058 among them; it decides nothing a re-derivation would change (decided by the rule)
-- grounding — §Technical Decisions, `--all` repeats a one-spec reduction per spec: "842 of them and 161,841 bytes over this repository's 60 specs" and "15,373 bytes" are recorded measurements with no stated method (command, population, boundary), tied only to "when the walk was built" — `specs/041-task-pruning/plan.md` — **waived**: a measurement the sentence dates to when the walk was built, kept as the reason the walk lists lines; re-deriving it changes no decision
+- scenario-consistency — scenarios/a-plan-edit-does-not-reopen-a-done-spec.md: Behavior's last two bullets (constitution size-ceiling fit, replaying the 2026-10-16 edits) are delivery and one-time verification conditions, not stated behavior. — `specs/041-task-pruning/scenarios/a-plan-edit-does-not-reopen-a-done-spec.md` — **waived**: the two bullets record how the rule was delivered and checked; separating them from the scenario's Behavior is a rewrite of a done spec's scenario, not a mechanical edit, and it changes no requirement (decided by the rule)
 
 ## Deferred to other specs
 
@@ -234,12 +222,11 @@ decisions:
 ## Unexamined targets
 
 - anchor-target-unjudgeable: 3
-- never-existed: 7
+- never-existed: 6
 - not-a-live-claim: 2
 - root-absent: 15
 - ships-to-adopter: 3
 
 ## Fixed in this run
 
-- scenario-consistency — scenarios/prune-reduces-the-spec-directory.md: Behavior ends with a 'This spec's body was corrected to match' paragraph recounting past edits to this spec, AC1 and prune.md, which is history, not a requirement. — `specs/041-task-pruning/scenarios/prune-reduces-the-spec-directory.md` — **fixed** (decided by the rule)
-- scenario-consistency — scenarios/plan-records-the-design-as-it-stands.md: Behavior's constitution bullet narrates what tasks-phase said before and how 050's cut and a later scenario changed it, history that belongs in Context or Resolved Questions. — `specs/041-task-pruning/scenarios/plan-records-the-design-as-it-stands.md` — **fixed** (decided by the rule)
+*None.*

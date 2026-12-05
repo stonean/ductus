@@ -1,22 +1,19 @@
 ---
 spec: 078-review-fix-rounds-are-re-read-within-a-bound
-last-run: 2026-12-01T22:46:06Z
-analyzed-against: ab7cad383403168194056094dd7c35dafc15508b
+last-run: 2026-12-05T16:25:48Z
+analyzed-against: 92953203b3c2edc97710828dc282d43b7039563d
 hard-fail: 0
 blocking-findings: 0
-advisory: 8
-unexamined: 3
+advisory: 5
+unexamined: 0
 analyzed-digest:
-  data-model.md: c048df0d01a547fd538c9c3fecf52bf258212580a29873f9ad0ccf88fad75581
-  plan.md: e0d817691ed08f273e726422c6c1958fb0340bc55c5efa2af776f9adccc91919
+  data-model.md: 4046a6c6acdce1a6df94e0e5e26ed4f499cc39c2b9a0f8bdd3b978a576830b25
+  plan.md: 044543863e5991dabf39e548c346834513dc7fa4a201758d6d6b2bdb8aa86c0c
   review.md: 8361549933930879ff1b30cecdb99406ee818126a828ae17e794bf79bed4724a
   scenarios/a-reviews-own-record-is-no-fix-round.md: 8a0190ef5a926425199a4381d558f52db626cdd81803b4e23c9aa1055b130440
   scenarios/fix-round-results-have-a-bounded-size.md: 3cf9dc7ebb4213d371eadee7db64826448d2da4ed0bf3ffa96b4fecb897f78d9
   spec.md: 4fb4334803cde2a0311dd159dbb3809ea390aa6ec868ee4a68acc8e9e62b8b8c
   tasks.md: a30ccdbe188cb26681b678d78bf066b97b7e73ba67a39d5f1553ae1ed4833c00
-unexamined-by-reason:
-  never-existed: 2
-  not-a-live-claim: 1
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
@@ -27,7 +24,7 @@ rule-digest:
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
   quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
   security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
 section-digest:
@@ -36,8 +33,8 @@ section-digest:
   "data-model.md#Result file": 0e19e16fb21a3913
   "data-model.md#Round directory": 0972b4ff298e6f27
   "data-model.md#`[review] re-reads-off`": 2a05c9a8d3e2849b
-  "data-model.md#`brief-re-read`": dfdefa13b5873dd7
-  "data-model.md#`check-prescriptions`": 03ed796b190b3535
+  "data-model.md#`brief-re-read`": 06d550fe52ac0b33
+  "data-model.md#`check-prescriptions`": 680e3b329824069b
   "data-model.md#`check-review-gate` — the fix-round check": b8713ded490c86dd
   "data-model.md#`read-re-read`": 387d60471b04d3f2
   "data-model.md#`start-fix-rounds`": 3c32d2f1992531df
@@ -45,7 +42,7 @@ section-digest:
   "plan.md": e3b0c44298fc1c14
   "plan.md#078 — Review fix rounds are re-read within a bound Plan": 402f9bd506161815
   "plan.md#A round's paths are a tree-to-tree diff": ee6c925be5c7b7d4
-  "plan.md#Affected Files": 7231037ce483d6e9
+  "plan.md#Affected Files": 7162b0d7b41a81a8
   "plan.md#Cross-spec impact": 61e2bcd9ccb4ba66
   "plan.md#Data Model": 612c8030662cf56d
   "plan.md#Every agent gets the same procedure": 855805f377eb9169
@@ -98,7 +95,7 @@ rule-verdicts:
   BE-INPUT-003: {verdict: addressed, cite: "data-model.md#`brief-re-read`"}
   BE-INPUT-004: {verdict: addressed, cite: "data-model.md#Round directory"}
   BE-INPUT-008: {verdict: addressed, cite: "data-model.md#Result file"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "scenarios/fix-round-results-have-a-bounded-size.md#Behavior"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`brief-re-read`"}
   BE-RACE-001: {verdict: addressed, cite: "plan.md#Trade-offs"}
   BE-RACE-002: {verdict: addressed, cite: "plan.md#Trade-offs"}
   BE-RACE-003: {verdict: addressed, cite: "data-model.md#Round directory"}
@@ -107,25 +104,21 @@ rule-verdicts:
   CFG-CONST-003: {verdict: addressed, cite: "plan.md#The loop's end and its budget"}
   CFG-CONST-004: {verdict: addressed, cite: "plan.md#The switch is read by the runtime"}
   CFG-ENV-001: {verdict: addressed, cite: "data-model.md#`[review] re-reads-off`"}
-  CFG-ENV-002: {verdict: addressed, cite: "plan.md#The switch is read by the runtime"}
+  CFG-ENV-002: {verdict: addressed, cite: "plan.md#Affected Files"}
   CFG-ENV-005: {verdict: addressed, cite: "data-model.md#`[review] re-reads-off`"}
   CFG-ENV-008: {verdict: addressed, cite: "data-model.md#`[review] re-reads-off`"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Acceptance Criteria"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#`brief-re-read`"}
   QUAL-DELEG-001: {verdict: addressed, cite: "plan.md#A round's paths are a tree-to-tree diff"}
+  QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Affected Files"}
 rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 8
+  waived: 5
   undispositioned: 0
 decisions:
-  - key: grounding — the Motivation's account of 076's avoidable rounds cites no commit or record
-    outcome: waived
-    reason: History that motivates the spec and governs no behavior; 076's review commits keep it.
-    decided-at: 2026-11-04T14:34:33Z
-    decided-by: andy@stone.dev
   - key: "grounding — Technical Decisions, 'The runtime writes the brief': asserts an adopter's report of a review on 0.60.0 found the earlier bar admitted contrived NOTEs, with no citation to the report or any artifact holding it (Grounding, form check)."
     outcome: waived
     reason: "advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it"
@@ -134,11 +127,6 @@ decisions:
   - key: "grounding — Technical Decisions, 'The loop's end and its budget': asserts an adopter's review on 0.60.0 ran six fix rounds and four re-reads over about four hours, with no citation or stated measurement method (Grounding, form check)."
     outcome: waived
     reason: "advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it"
-    decided-at: 2026-11-22T02:12:39Z
-    decided-by: rule
-  - key: "decision-reasons — Resolved Questions, 'Does check-review-gate hold done...': rejects 'blocking on every such round' because declining then has no path to done but a whole /review re-run, a review-run cost stated as the reason rather than the result the option gives up."
-    outcome: waived
-    reason: "advisory and no chore: the entry states the result the rejected option delivers, not only its cost: under it a declined re-read has no path to done, removing the decline the first resolution gives the operator, and the passing gate's guidance is named as the caveat §design-principles rules out"
     decided-at: 2026-11-22T02:12:39Z
     decided-by: rule
   - key: "grounding — Motivation: 'This repository ran the loop by hand under a rule in its own AGENTS.md' is stated as fact about existing practice with no section or commit cited."
@@ -151,15 +139,10 @@ decisions:
     reason: "advisory and no chore: history that motivates the spec and governs no behavior; 076's review commits keep it"
     decided-at: 2026-12-01T22:46:06Z
     decided-by: rule
-  - key: "grounding — Resolved Questions (Where does a re-read's derived scope come from?): rejecting a `diff_since` that compares the working tree without the index 'which hashes every file on every review' is a claim about existing code behavior and cites no symbol or measurement."
+  - key: grounding — §Trade-offs' known limitation states as fact that a snapshot stores every untracked, non-ignored file as a blob and so grows large with an unignored build directory, with no test or source cited.
     outcome: waived
-    reason: "advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it"
-    decided-at: 2026-12-01T22:46:06Z
-    decided-by: rule
-  - key: "grounding — Technical Decisions (The record and the gate are 066's): 'scripts/lint-governing-size.sh holds [the constitution] to 50,000 bytes' is a claim about the script's behavior with no symbol or command beyond the script name."
-    outcome: waived
-    reason: "advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it"
-    decided-at: 2026-12-01T22:46:06Z
+    reason: a claim about existing code or a file the sentence names; citing the symbol or search behind it needs a read outside analyze's scope, so it is no mechanical fix, and this done spec's requirements do not rest on it
+    decided-at: 2026-12-05T16:25:48Z
     decided-by: rule
 ---
 
@@ -167,7 +150,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 8 advisory; not blocking. 3 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 8 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 5 advisory; not blocking. 0 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 5 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -179,14 +162,11 @@ decisions:
 
 ## Advisory findings
 
-- grounding — Motivation: 'This repository ran the loop by hand under a rule in its own AGENTS.md' is stated as fact about existing practice with no section or commit cited. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: advisory and no chore: history that motivates the spec and governs no behavior; the commits that made it keep it (decided by the rule)
-- grounding — Motivation: 'The loop also ran five fix rounds and four re-reads in one session' (spec 076's review) is stated as fact; it cites no record, commit or review.md field. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: advisory and no chore: history that motivates the spec and governs no behavior; 076's review commits keep it (decided by the rule)
-- grounding — Motivation: the three bullets saying why rounds were avoidable (the fixer's sweep missed sentences, the fixer widened a brief, a re-read verified a round of prescribed edits) are descriptive claims about 076's run with no cited source. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: History that motivates the spec and governs no behavior; 076's review commits keep it.
-- grounding — Resolved Questions (Where does a re-read's derived scope come from?): rejecting a `diff_since` that compares the working tree without the index 'which hashes every file on every review' is a claim about existing code behavior and cites no symbol or measurement. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
-- grounding — Trade-offs and Technical Decisions (The runtime writes the brief): 'an adopter's report of a review on 0.60.0 found the earlier bar admitted' contrived-input NOTEs is stated as fact and cites no artifact; the report cannot be opened. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
-- grounding — Technical Decisions (The loop's end and its budget): 'an adopter's report of a review on 0.60.0 ran six fix rounds and four re-reads over about four hours' is stated as fact and cites no artifact. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
-- grounding — Technical Decisions (The record and the gate are 066's): 'scripts/lint-governing-size.sh holds [the constitution] to 50,000 bytes' is a claim about the script's behavior with no symbol or command beyond the script name. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — **waived**: advisory and no chore: a claim about existing repository behavior whose re-sourcing needs a source read outside analyze's scope, research rather than a chore; no requirement rests on it (decided by the rule)
-- decision-reasons — Resolved Questions (Does check-review-gate hold done...): 'Rejected: blocking on every such round, which leaves declining no path to done but a whole /review re-run' gives a review re-run as the stated reason; it does not state the result that option would give up. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: advisory and no chore: the entry states the result the rejected option delivers, not only its cost: under it a declined re-read has no path to done, removing the decline the first resolution gives the operator, and the passing gate's guidance is named as the caveat §design-principles rules out (decided by the rule)
+- grounding — §The runtime writes the brief states as fact that an adopter's report of a review on 0.60.0 found the earlier bar admitted contrived NOTE cases, with no artifact, command or link citing that report. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
+- grounding — §The loop's end and its budget states as fact that an adopter's review on 0.60.0 ran six fix rounds and four re-reads over about four hours, with no primary source cited or assumption marker. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
+- grounding — §Motivation states as fact that spec 076's review ran five fix rounds and four re-reads in one session and names three avoidable causes, citing no commit, record or measurement method. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: advisory and no chore: history that motivates the spec and governs no behavior; 076's review commits keep it (decided by the rule)
+- grounding — §Motivation states as fact that this repository ran the loop by hand under an AGENTS.md rule, naming no section or commit that substantiates it. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — **waived**: advisory and no chore: history that motivates the spec and governs no behavior; the commits that made it keep it (decided by the rule)
+- grounding — §Trade-offs' known limitation states as fact that a snapshot stores every untracked, non-ignored file as a blob and so grows large with an unignored build directory, with no test or source cited. — `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — **waived**: a claim about existing code or a file the sentence names; citing the symbol or search behind it needs a read outside analyze's scope, so it is no mechanical fix, and this done spec's requirements do not rest on it (decided by the rule)
 
 ## Deferred to other specs
 
@@ -198,8 +178,7 @@ decisions:
 
 ## Unexamined targets
 
-- never-existed: 2
-- not-a-live-claim: 1
+*None — every target was examined.*
 
 ## Fixed in this run
 
