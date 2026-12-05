@@ -1,5 +1,5 @@
 ---
-next-task: 78
+next-task: 80
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -101,7 +101,22 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 ## 77. The tracked-file listing names every index path it cannot decode, and each caller reports it unread
 
 - [ ] `tracked_project_paths` (`runtime/src/primitives/mod.rs`) stops dropping an index entry whose path is not UTF-8 in silence: it returns each such path, named lossily, beside the decoded ones
-- [ ] Each caller reports those paths unread rather than as searched or absent: both prune-project searches (`prune_project.rs`' `search`, `prune_project/moves.rs`' `search`) in their `unreadable` lists, `check_corpus_links.rs`, and `list_tracked_specs`' callers, with a test per caller that fails when the paths are dropped again
+- [ ] Each caller reports those paths unread rather than as searched or absent, in the list it already keeps for a subject it did not read (the agent's recommendation, adopted by the operator, 2026-12-04): both prune-project searches (`prune_project.rs`' `search`, `prune_project/moves.rs`' `search`) in `unreadable`, the catalog search only when it reads at all, with 041's data model's `unreadable` clause widened to say so; `check_corpus_links.rs` in `skipped` as `path-not-utf8`; `derive-dependencies` and `derive-references`, through `list_tracked_specs`, in `unparseable`, as a spec linked out of the project is; each description saying so, and a test per caller, on an index entry written without a file since APFS refuses such a name, that fails when the paths are dropped again
 - [ ] A `runtime/CHANGELOG.md` entry classified under `BE-COMPAT-001`, and mutants for the new paths
 
 - **Done when**: no caller of `tracked_project_paths` reads a non-UTF-8 tracked path as searched, absent or clean, each names it unread, and a test per caller proves it on a fixture tracking such a name. Found by 041's review of 2026-12-04 (`QUAL-CLAIM-001`); deferred here by the operator, as 022 owns the runtime's shared surfaces
+
+## 78. The untracked-spec listing names every path it cannot decode
+
+- [ ] `list_untracked_specs` (`runtime/src/primitives/mod.rs`) stops dropping a status entry whose path is not UTF-8: a spec path among them, named lossily, joins `derive-dependencies`' and `derive-references`' `untracked-skipped`, and its comment, which says such a path cannot be a spec though `parse_sequential` leaves a sequential slug unchecked, is corrected. Found while pricing task 77 (the agent's recommendation, adopted by the operator, 2026-12-04)
+- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): an untracked spec whose directory name is not UTF-8 is named in each primitive's `untracked-skipped`. APFS refuses such a name, so the tests run where the filesystem accepts one (Linux), compiled out elsewhere by a `cfg` that says why
+
+- **Done when**: no untracked spec whose path is not UTF-8 is left out of `untracked-skipped`, and the tests pass on Linux and fail there with the behavior removed
+
+## 79. The feature-directory listing names every directory it cannot decode, and each caller reports it unread
+
+- [ ] `list_feature_dirs` (`runtime/src/primitives/mod.rs`) stops dropping a spec-root entry whose name is not UTF-8 in silence, so a sequential directory `parse_sequential` would accept is not invisible to every corpus reader, `create-feature`'s next number included. Found while pricing task 77 (the agent's recommendation, adopted by the operator, 2026-12-04)
+- [ ] Before any code, price what each of its callers under `runtime/src/` then owes the done specs whose contracts state its result, and ask the operator, as task 77 was priced
+- [ ] Each caller reports such a directory unread, with a test per caller that fails when it is dropped again, run where the filesystem accepts such a name (Linux) as task 78's are; a `runtime/CHANGELOG.md` entry classified under `BE-COMPAT-001`
+
+- **Done when**: no caller of `list_feature_dirs` reads a spec-root directory whose name is not UTF-8 as absent or clean, each names it unread, and a test per caller proves it on Linux
