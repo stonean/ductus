@@ -165,6 +165,7 @@ pub fn compute(args: &CheckCorpusLinksArgs, repo: &Path) -> Result<CorpusLinks> 
             &specs_dir,
             (repo, &containment),
             MAX_WALK_DEPTH,
+            &mut std::collections::HashSet::new(),
             &mut files,
             &mut walk_skips,
         ),
@@ -341,11 +342,12 @@ const REFERENCE_SOURCES: &str = "framework/reference";
 /// How deep the walk descends before recording a skip and stopping.
 ///
 /// A spec corpus is three tiers at most (`{root}/{feature}/scenarios/`), so
-/// this is far past any real tree. It exists for the pathological one:
-/// `is_dir()` follows symlinks, so a link pointing at an ancestor makes the
-/// walk descend forever and overflow the stack. A cap turns that into a
-/// recorded skip, which is the same answer this primitive gives everywhere
-/// else — say what was not examined rather than die or, worse, return a
+/// this is far past any real tree. `is_dir()` follows symlinks, and a link to
+/// an ancestor would loop; what bounds that, in depth and in work, is that
+/// each directory is walked once, by its canonical path (see
+/// [`collect_markdown`]). The cap is the backstop for a tree deeper than it:
+/// it records a skip, the same answer this primitive gives everywhere else —
+/// say what was not examined rather than die or, worse, return a
 /// clean-looking partial result.
 const MAX_WALK_DEPTH: u32 = 32;
 
@@ -354,6 +356,15 @@ const MAX_WALK_DEPTH: u32 = 32;
 /// Returns `false` when the **root** itself could not be listed — the one
 /// case that must not read as a clean scan, and the caller turns it into
 /// `guidance`.
+///
+/// A directory is walked **once**: `visited` holds the canonical path of each
+/// directory already entered, and one reached again, through a link to an
+/// ancestor or to a sibling, is not descended into, so a file is examined, and
+/// each broken link in it reported, once. Entries are visited in sorted name
+/// order, so a file reachable by two routes is examined under the route that
+/// sorts first, and link resolution and reports do not depend on the order the
+/// filesystem lists. A link to a directory in the base not yet walked is still
+/// followed, and a link leaving the base is judged before any of this.
 ///
 /// A *subdirectory* that cannot be listed, and one deeper than
 /// [`MAX_WALK_DEPTH`], each record a `skipped` entry instead. Letting either
@@ -365,13 +376,22 @@ fn collect_markdown(
     dir: &Path,
     (repo, containment): (&Path, &Containment),
     depth_budget: u32,
+    visited: &mut std::collections::HashSet<PathBuf>,
     out: &mut Vec<PathBuf>,
     skipped: &mut Vec<CorpusLinkSkip>,
 ) -> bool {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return false;
     };
-    for entry in entries.filter_map(std::result::Result::ok) {
+    let Ok(canonical) = dir.canonicalize() else {
+        return false;
+    };
+    if !visited.insert(canonical) {
+        return true;
+    }
+    let mut entries: Vec<_> = entries.filter_map(std::result::Result::ok).collect();
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    for entry in entries {
         let path = entry.path();
         // A link out of the base is judged before it is followed, so the type
         // of what it points at is not probed either (`BE-INPUT-004`): a
@@ -399,7 +419,14 @@ fn collect_markdown(
                 });
                 continue;
             }
-            if !collect_markdown(&path, (repo, containment), depth_budget - 1, out, skipped) {
+            if !collect_markdown(
+                &path,
+                (repo, containment),
+                depth_budget - 1,
+                visited,
+                out,
+                skipped,
+            ) {
                 skipped.push(CorpusLinkSkip {
                     path: rel_path(&path, repo),
                     reason: "directory-unreadable".into(),
@@ -1117,9 +1144,8 @@ mod tests {
 
     #[test]
     fn a_directory_below_the_depth_cap_is_recorded_as_skipped() {
-        // The pathological case the cap exists for is a symlink loop, which
-        // `is_dir()` follows forever. Plain nesting reaches the same guard
-        // and is the testable form of it: what matters is that the walk says
+        // Plain nesting reaches the cap, which bounds depth for any tree the
+        // visited set does not (a loop is bounded by that set, not the cap): what matters is that the walk says
         // what it did not examine rather than dying, or quietly returning a
         // partial result that reads as clean.
         let tmp = tempdir().unwrap();
@@ -1137,6 +1163,54 @@ mod tests {
             "{:?}",
             result.skipped
         );
+    }
+
+    #[cfg(unix)]
+    fn corpus_with_up_links(links: &[&str]) -> tempfile::TempDir {
+        let tmp = tempdir().unwrap();
+        write(
+            tmp.path(),
+            "specs/042-demo/spec.md",
+            "# Demo\n\n[no](../041-gone/spec.md)\n",
+        );
+        for link in links {
+            std::os::unix::fs::symlink("../", tmp.path().join("specs/042-demo").join(link))
+                .unwrap();
+        }
+        tmp
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_an_ancestor_examines_a_file_once() {
+        let tmp = corpus_with_up_links(&["up"]);
+        let result = run_at(tmp.path());
+        assert_eq!(result.examined.len(), 1, "{:?}", result.examined);
+        assert_eq!(result.broken.len(), 1, "{:?}", result.broken);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn two_links_to_an_ancestor_finish_with_the_same_counts() {
+        let tmp = corpus_with_up_links(&["up", "up2"]);
+        let result = run_at(tmp.path());
+        assert_eq!(result.examined.len(), 1, "{:?}", result.examined);
+        assert_eq!(result.broken.len(), 1, "{:?}", result.broken);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_an_unwalked_directory_in_the_base_is_still_followed() {
+        // `a-link` sorts before `z-real`, so the file is examined under the
+        // link's route, once.
+        let tmp = tempdir().unwrap();
+        write(tmp.path(), "specs/042-demo/spec.md", "# Demo\n");
+        write(tmp.path(), "specs/z-real/note.md", "# N\n\n[no](gone.md)\n");
+        std::os::unix::fs::symlink("z-real", tmp.path().join("specs/a-link")).unwrap();
+        let result = run_at(tmp.path());
+        assert_eq!(result.examined.len(), 2, "{:?}", result.examined);
+        assert_eq!(result.broken.len(), 1, "{:?}", result.broken);
+        assert_eq!(result.broken[0].path, "specs/a-link/note.md");
     }
 
     #[test]

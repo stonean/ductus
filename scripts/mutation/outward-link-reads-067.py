@@ -2,7 +2,8 @@
 feature directory through a link that leaves the project. Each mutation drops
 one guard at a read the family-wide test could not see: `plan.md` in
 `check_plan_consistency`, the `scanned_artifacts` and `body_artifacts` filters
-(the fixed names and the scenarios), and the `scenario_slugs` filter. The test
+(the fixed names), the filter of `scenario_artifact_paths`, the scenario walk both
+share, and the `scenario_slugs` filter. The test
 that kills them, `a_linked_body_is_read_by_no_family`, links a body every
 reading family would flag and runs every family.
 
@@ -33,24 +34,17 @@ MUTATIONS = [
         'check_artifacts::tests::a_linked_body_is_read_by_no_family',
     ),
     (
-        'M3 scanned_artifacts lists a scenario linked outside the project',
+        'M3 scenario_artifact_paths, which scanned_artifacts and body_artifacts share, lists a scenario linked outside the project',
         'src/primitives/check_artifacts.rs',
-        '            .map(|name| scenarios_dir.join(name))\n            .filter(|path| !outward.covers(path)),',
-        '            .map(|name| scenarios_dir.join(name)),',
+        '        .chain(listed.unreadable)\n        .filter(|path| !outward.covers(path))\n',
+        '        .chain(listed.unreadable)\n',
         'check_artifacts::tests::a_linked_body_is_read_by_no_family',
     ),
     (
         'M4 the artifact walk body_artifacts shares lists a fixed-name file linked outside the project',
         'src/primitives/check_artifacts.rs',
-        '    let mut out: Vec<PathBuf> = names\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| !outward.covers(path) && path.is_file())',
-        '    let mut out: Vec<PathBuf> = names\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| path.is_file())',
-        'check_artifacts::tests::a_linked_body_is_read_by_no_family',
-    ),
-    (
-        'M5 body_artifacts lists a scenario linked outside the project',
-        'src/primitives/check_artifacts.rs',
-        '            .map(|name| scenarios.join(name))\n            .filter(|path| !outward.covers(path)),',
-        '            .map(|name| scenarios.join(name)),',
+        '    let mut out: Vec<PathBuf> = names\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())',
+        '    let mut out: Vec<PathBuf> = names\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| path.symlink_metadata().is_ok())',
         'check_artifacts::tests::a_linked_body_is_read_by_no_family',
     ),
     (

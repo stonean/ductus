@@ -45,7 +45,9 @@ const DONE: &str = "done";
 /// present `tasks.md` cannot be read, and `spec.md`'s frontmatter errors from
 /// [`split_frontmatter`]: a missing `spec.md` is an error, never `owes: false`.
 /// Under `all`: [`PrimitiveError::Git`] when the repository's status cannot be
-/// read, so which specs are untracked has no answer. Both: those
+/// read, so which specs are untracked has no answer, and [`PrimitiveError::Io`],
+/// naming it, for a spec root that exists and cannot be listed, never zero specs.
+/// Both: those
 /// `bounded_lists::place` returns.
 pub fn run(args: &CheckOwedWorkArgs, repo: &Path) -> Result<CheckOwedWorkResult> {
     let root = paths::Paths::load(repo)?.specs_root;
@@ -328,6 +330,37 @@ mod tests {
         let result = run(&args, repo).unwrap();
         assert!(result.spec.is_none());
         result.corpus.unwrap()
+    }
+
+    /// A spec root that exists and cannot be listed fails the corpus form,
+    /// naming it, rather than reporting no spec examined and none owing.
+    #[cfg(unix)]
+    #[test]
+    fn an_unlistable_spec_root_is_an_error_not_zero_specs() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let tmp = project();
+        write(tmp.path(), "001-owing", "spec.md", OWING_SPEC);
+        let root = tmp.path().join("specs");
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = std::fs::read_dir(&root).is_err();
+        let args = CheckOwedWorkArgs {
+            feature: None,
+            all: true,
+        };
+        let result = run(&args, tmp.path());
+        // Restore before asserting, so a failure cannot leave the tempdir
+        // undeletable.
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        match result {
+            Err(PrimitiveError::Io { path, .. }) => assert!(path.ends_with("specs"), "{path:?}"),
+            other => panic!("expected an Io error naming the spec root, got {other:?}"),
+        }
     }
 
     #[test]

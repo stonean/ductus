@@ -13,7 +13,7 @@ Pipeline gate: planned → in-progress → done. Walks through `tasks.md` step b
 
 ## Context
 
-Use the session target: invoke `resolve-session` and display any notices and unreadable session files it returns. If `$ARGUMENTS` is provided, use it to override the session target, resolved through `resolve-feature` (`ambiguous` and `not-found` are domain outcomes to surface). If no session target is set and no arguments provided, stop and tell the user to run `/ductus:target` first.
+Use the session target: invoke `resolve-session` and display any notices and unreadable session files it returns. If `$ARGUMENTS` is provided, use it to override the session target, resolved through `resolve-feature` (`ambiguous` and `not-found` are domain outcomes to surface, as is each name in its `unread`, a matching feature directory whose name is not UTF-8 and so was not read). If no session target is set and no arguments provided, stop and tell the user to run `/ductus:target` first.
 
 ### Flags
 

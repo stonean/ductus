@@ -151,7 +151,8 @@ fn segment(content: &str) -> (Vec<Block>, Option<UnexaminedTail>) {
 /// - [`PrimitiveError::ChangedSinceRead`] when `plan.md` changed between the
 ///   apply's read and its write (`BE-TXN-002`): nothing is written and the
 ///   other writer's change stands, so the host re-runs the preview.
-/// - [`PrimitiveError::Io`] on filesystem failure.
+/// - [`PrimitiveError::Io`] on filesystem failure, a spec root that exists and
+///   cannot be listed included.
 ///
 /// Each error writes nothing, except a list file that cannot be written after
 /// an applied removal: the removal stands (`bounded_lists::place`).
@@ -229,7 +230,8 @@ impl BoundedPruneResult for PrunePlanResult {
 /// reopen — the one thing a walk must not drop, since `/{project}:prune` names
 /// that reopen on the spec's row. Any other feature
 /// is examined and left out, and one with no `plan.md` is skipped with that
-/// reason.
+/// reason, as is a feature directory whose name is not UTF-8 (`name-not-utf8`),
+/// which is never examined.
 fn walk(args: &PrunePlanArgs, repo: &Path, root: &str) -> Result<PruneWalk<PrunePlanSummary>> {
     let listed = list_feature_dirs(repo, root)?;
     let names = &listed.decoded;

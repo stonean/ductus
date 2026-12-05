@@ -102,8 +102,10 @@ pub enum PayloadError {
     },
     /// The project config or a session file a builder reads (the spec root,
     /// the host's command layout) exists but cannot be read or parsed, or its
-    /// `[paths] specs-root` is invalid. The walk halts, naming the file,
-    /// rather than building a request from a default (`CFG-ENV-008`).
+    /// `[paths] specs-root` is invalid, or the spec root it names exists and
+    /// cannot be listed. The walk halts, naming the file or the root, rather
+    /// than building a request from a default (`CFG-ENV-008`) or from no
+    /// feature (`QUAL-CLAIM-001`).
     #[error("config-unreadable: {0}")]
     ConfigUnreadable(#[from] crate::primitives::PrimitiveError),
     /// A request past the read size could not write the file its moved lists
@@ -1277,12 +1279,13 @@ fn build_route_inbox_item_request(
 }
 
 /// Scan the configured spec root for every feature directory, sequential or
-/// branch-scoped, and read each spec's frontmatter `status`. An unreadable
-/// directory yields an empty list and an unreadable, malformed or
+/// branch-scoped, and read each spec's frontmatter `status`. A missing spec
+/// root yields an empty list and an unreadable, malformed or
 /// linked-out-of-the-project `spec.md` an empty status (the feature's existence
 /// still matters to the router); a project config that cannot be read or
 /// parsed is an error, and so is a spec root that leaves the project
-/// ([`PayloadError::PathOutsideProject`]). In corpus order
+/// ([`PayloadError::PathOutsideProject`]) or exists and cannot be listed
+/// ([`PayloadError::ConfigUnreadable`], its message naming the root). In corpus order
 /// ([`crate::primitives::feature_dir_cmp`]) for deterministic payloads. Beside
 /// them, each feature directory whose name is not UTF-8, named lossily
 /// ([`crate::primitives::ListedPaths`]): unread, and no target, since its lossy
@@ -1323,7 +1326,8 @@ const FOLD_ROUTES: [&str; 2] = ["body-edit", "scenario"];
 ///   the same `path`/`feature` preference every other builder uses, read
 ///   off disk. Past the read size the content is absent, `spec-path` names
 ///   the file and `content-form` is `path`.
-/// - `scenarios` — the scenarios it carries, sorted by slug. Context rather
+/// - `scenarios` — the scenarios it carries, sorted by slug, then any the
+///   listing could not offer, detail-less. Context rather
 ///   than subjects: a scenario is already an organizational split and
 ///   crosses over unchanged, so what the route decides is the body's shape.
 /// - `fold-target` — read from the spec's own `folds-into` frontmatter, not
@@ -1456,7 +1460,8 @@ fn build_register_service_request(
 /// shared [`crate::primitives::list_scenario_files`] listing — the same set
 /// `check-artifacts` derives scenario slugs from — each slug the file's stem
 /// by `read-spec`'s own derivation, so the fold sees exactly what the artifact
-/// checks see, whatever case the extension is in.
+/// checks see, whatever case the extension is in. An entry the listing could
+/// not offer follows the listed ones, detail-less.
 fn load_fold_source_scenarios(
     repo: &Path,
     specs_root: &str,
@@ -1472,7 +1477,23 @@ fn load_fold_source_scenarios(
         &scenarios_rel,
     )?;
     let scenarios_dir = repo.join(&scenarios_rel);
-    Ok(crate::primitives::list_scenario_files(&scenarios_dir)
+    let listed = crate::primitives::list_scenario_files(&scenarios_dir);
+    // An entry the listing could not offer as a scenario (a dangling link, a
+    // name that is not UTF-8) is kept as the detail-less entry an unreadable one
+    // is, slug lossy, so the fold names every scenario it found. An entry the
+    // directory read could not return has no name to keep.
+    let unreadable = listed
+        .unreadable
+        .iter()
+        .filter(|path| **path != scenarios_dir)
+        .map(|path| FoldSourceScenario {
+            slug: crate::primitives::read_spec::scenario_slug(
+                &path.file_name().unwrap_or_default().to_string_lossy(),
+            ),
+            section: String::new(),
+        });
+    Ok(listed
+        .files
         .into_iter()
         .map(|name| {
             let contained =
@@ -1485,6 +1506,7 @@ fn load_fold_source_scenarios(
                     .unwrap_or_default(),
             }
         })
+        .chain(unreadable)
         .collect())
 }
 
@@ -1907,12 +1929,14 @@ fn feature_dir(
 }
 
 /// The task `writeCode` implements, from `tasks.md` by the walker context's
-/// `task-number` (the first incomplete task when it seeds none), with the
-/// reason it could not be that task: `None` when it was found.
+/// `task-number` (the first incomplete task when it seeds none, and none when
+/// every task is complete), with the reason it could not be that task: `None`
+/// when it was found.
 ///
 /// A task that was not examined reads differently from a task that has no
 /// subtasks (`QUAL-CLAIM-001`): the walk names no feature, `tasks.md` could
-/// not be read, or it holds no task by that number. The reason carries no
+/// not be read, it holds no task by that number, or it holds no incomplete
+/// task when the walk seeds none. The reason carries no
 /// error text, which can name an absolute path, and the request rides to a
 /// host.
 fn load_current_task(
@@ -1951,7 +1975,6 @@ fn load_current_task(
             .tasks
             .iter()
             .find(|t| t.subtasks.iter().any(|s| !s.checked))
-            .or_else(|| result.tasks.first())
     } else {
         result.tasks.iter().find(|t| t.number == task_number)
     };
@@ -1964,9 +1987,12 @@ fn load_current_task(
             },
             None,
         ),
-        None if task_number.is_empty() => {
+        None if task_number.is_empty() && result.tasks.is_empty() => {
             unexamined(format!("task-not-found: {feature} holds no task"))
         }
+        None if task_number.is_empty() => unexamined(format!(
+            "task-not-found: {feature} holds no incomplete task"
+        )),
         None => unexamined(format!("task-not-found: {task_number} in {feature}")),
     }
 }
@@ -5987,6 +6013,27 @@ mod tests {
             "task-not-found: 123-foo holds no task"
         );
 
+        // Every task complete and no number seeded: no task is named, never
+        // the first one.
+        fs::write(feature_dir.join("tasks.md"), "## 1. One\n\n- [x] a\n").unwrap();
+        let value = build(&ctx);
+        assert_eq!(
+            value["task-unexaminable"],
+            "task-not-found: 123-foo holds no incomplete task"
+        );
+        assert_eq!(value["task"]["heading"], "");
+        assert_eq!(value["task"]["subtasks"].as_array().unwrap().len(), 0);
+
+        // The first incomplete task is found when no number is seeded.
+        fs::write(
+            feature_dir.join("tasks.md"),
+            "## 1. One\n\n- [x] a\n\n## 2. Two\n\n- [ ] b\n",
+        )
+        .unwrap();
+        let value = build(&ctx);
+        assert!(value.get("task-unexaminable").is_none(), "{value}");
+        assert_eq!(value["task"]["number"], "2");
+
         // The task is found: the field is not on the wire.
         fs::write(feature_dir.join("tasks.md"), "## 1. One\n\n- [ ] a\n").unwrap();
         ctx.insert("task-number".into(), Value::String("1".into()));
@@ -6193,6 +6240,39 @@ mod tests {
         assert_eq!(shown, [("001-a", ""), ("002-b", "draft")]);
     }
 
+    /// A spec root that exists and cannot be listed halts the request, its
+    /// message naming the root, rather than offering the router no feature
+    /// (`QUAL-CLAIM-001`); a missing root offers none.
+    #[cfg(unix)]
+    #[test]
+    fn available_specs_halt_on_a_spec_root_that_cannot_be_listed() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let tmp = tempdir().unwrap();
+        fs::create_dir_all(tmp.path().join("specs/001-a")).unwrap();
+        let root = tmp.path().join("specs");
+        fs::set_permissions(&root, fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = fs::read_dir(&root).is_err();
+        let result = load_available_specs(tmp.path());
+        fs::set_permissions(&root, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        let err = result.unwrap_err();
+        assert!(
+            matches!(&err, PayloadError::ConfigUnreadable(_)) && err.to_string().contains("specs"),
+            "{err}"
+        );
+
+        let empty = tempdir().unwrap();
+        let (specs, unread) = load_available_specs(empty.path()).unwrap();
+        assert!(
+            specs.is_empty() && unread.is_empty(),
+            "a missing root offers none"
+        );
+    }
+
     /// The fold's source scenarios are listed from a directory inside the
     /// project, and a scenario file that is a link out is the detail-less
     /// entry an unreadable one is.
@@ -6232,6 +6312,26 @@ mod tests {
             .map(|scenario| (scenario.slug.as_str(), scenario.section.as_str()))
             .collect();
         assert_eq!(shown, [("in", "Inside"), ("out", "")]);
+    }
+
+    /// A scenario the listing could not offer, a dangling link here, is kept as
+    /// the detail-less entry an unreadable one is, after the listed ones: the
+    /// fold names every scenario it found.
+    #[cfg(unix)]
+    #[test]
+    fn fold_scenarios_keep_a_dangling_link_detail_less() {
+        let tmp = tempdir().unwrap();
+        let scenarios = tmp.path().join("specs/1234.1-staged/scenarios");
+        fs::create_dir_all(&scenarios).unwrap();
+        fs::write(scenarios.join("in.md"), "---\nsection: \"Inside\"\n---\n").unwrap();
+        std::os::unix::fs::symlink(tmp.path().join("gone"), scenarios.join("a-dangling.md"))
+            .unwrap();
+        let found = load_fold_source_scenarios(tmp.path(), "specs", "1234.1-staged").unwrap();
+        let shown: Vec<(&str, &str)> = found
+            .iter()
+            .map(|scenario| (scenario.slug.as_str(), scenario.section.as_str()))
+            .collect();
+        assert_eq!(shown, [("in", "Inside"), ("a-dangling", "")]);
     }
 
     /// A fold's scenario slug is the file's stem, as `read-spec` and

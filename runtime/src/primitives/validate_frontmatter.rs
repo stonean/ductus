@@ -374,7 +374,29 @@ fn validate_scenarios_beside(
         );
         return;
     }
-    for name in list_scenario_files(&scenarios) {
+    let listed = list_scenario_files(&scenarios);
+    // An entry the listing could not offer as a scenario is a finding, never an
+    // absence: no frontmatter of it was checked.
+    for path in &listed.unreadable {
+        if *path == scenarios {
+            push(
+                "scenarios/".into(),
+                "an entry of scenarios/ could not be returned, so it was not checked".into(),
+            );
+        } else {
+            let field = format!(
+                "scenarios/{}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            );
+            push(
+                field.clone(),
+                format!(
+                    "{field} is not a regular file with a UTF-8 name that can be read, so it was not checked"
+                ),
+            );
+        }
+    }
+    for name in listed.files {
         let field = format!("scenarios/{name}");
         if super::leaves_project(repo, &format!("{rel}{field}")) {
             push(
@@ -1113,6 +1135,26 @@ mod tests {
             "the message names no machine-local path: {}",
             result.findings[0].message
         );
+    }
+
+    /// A dangling `.md` link is no scenario the listing offers: it is a hard
+    /// fail keyed by its path, never an absence.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_scenario_link_is_a_hard_fail() {
+        let tmp = tempfile::tempdir().unwrap();
+        let scenario = tmp.path().join(SCENARIO);
+        std::fs::create_dir_all(scenario.parent().unwrap()).unwrap();
+        std::fs::write(tmp.path().join(SPEC), CLEAN_SPEC).unwrap();
+        std::os::unix::fs::symlink(
+            tmp.path().join("gone"),
+            scenario.parent().unwrap().join("dangling.md"),
+        )
+        .unwrap();
+        let result = run(&ValidateFrontmatterArgs { path: SPEC.into() }, tmp.path()).unwrap();
+        let fields: Vec<&str> = result.findings.iter().map(|f| f.field.as_str()).collect();
+        assert_eq!(fields, ["scenarios/dangling.md"], "{:?}", result.findings);
+        assert_eq!(result.findings[0].severity, AnalyzeSeverity::HardFail);
     }
 
     /// A spec whose own frontmatter will not parse still has its records and

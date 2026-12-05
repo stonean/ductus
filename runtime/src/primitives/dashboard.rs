@@ -438,8 +438,14 @@ fn load_one_spec(
 /// case-insensitive [`list_scenario_files`] — the same set `check-artifacts`
 /// derives scenario slugs from. Returns 0 when the directory is absent or
 /// unreadable.
+///
+/// The listing's [`unreadable`](super::ListedScenarios::unreadable) entries are
+/// deliberately discarded: the dashboard renders a glance, and what a scenario
+/// that cannot be read gives belongs to `read-spec` and the analyze skipped
+/// list (scenario `unreadable-scenario-is-reported`, "The dashboard
+/// deliberately discards it").
 fn count_scenario_files(scenarios_dir: &Path) -> u32 {
-    u32::try_from(list_scenario_files(scenarios_dir).len()).unwrap_or(u32::MAX)
+    u32::try_from(list_scenario_files(scenarios_dir).files.len()).unwrap_or(u32::MAX)
 }
 
 /// Count unresolved entries in a spec or scenario body's `## Open Questions`
@@ -1683,9 +1689,10 @@ reason = "Deferred until v2 perf budget lands."
 
     #[test]
     fn dashboard_reads_session_from_same_path_regardless_of_project_name() {
-        // Headline of the consolidation: the dashboard reads
-        // `.govern.session.toml` at the repo root. The path doesn't depend
-        // on project name (`gov` vs `acme`) or AI CLI (`.claude/` vs
+        // The dashboard reads the legacy root `.govern.session.toml` this
+        // test writes as the last tier of the session ladder, after
+        // `.ductus/session.toml` and `.govern/session.toml`. The path doesn't
+        // depend on project name (`gov` vs `acme`) or AI CLI (`.claude/` vs
         // `.pi/`). The legacy `.claude/{project}-session.json` files
         // are not consulted — adopters migrate via /ductus.
         let tmp = TempDir::new().unwrap();

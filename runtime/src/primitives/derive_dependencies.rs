@@ -773,20 +773,29 @@ mod tests {
         }
     }
 
-    /// A report-only run writes nothing, so it refuses nothing even when a
-    /// file changes under it.
+    /// A clean report-only run reports the drifted specs, refuses nothing, and
+    /// writes nothing: the write path, which is where a spec is refused, is
+    /// never reached.
     #[test]
-    fn a_report_only_run_refuses_nothing() {
-        let (tmp, a, _) = two_drifted();
+    fn a_report_only_run_refuses_nothing_and_writes_nothing() {
+        let (tmp, a, b) = two_drifted();
+        let before = (std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
         let args = DeriveDependenciesArgs {
             write: false,
             staged: false,
         };
-        let result = compute_between(&args, tmp.path(), &mut |_| {
-            std::fs::write(&a, "changed").unwrap();
+        let mut reached = Vec::new();
+        let result = compute_between(&args, tmp.path(), &mut |spec| {
+            reached.push(spec.to_string());
         })
         .unwrap();
         assert_eq!(result.refused, Vec::<String>::new());
+        assert_eq!(result.updated.len(), 2, "both drifted specs are reported");
+        assert!(reached.is_empty(), "the write path ran: {reached:?}");
+        assert_eq!(
+            (std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap()),
+            before
+        );
     }
 
     /// A malformed `[artifacts] read-size-bytes` halts a writing call before

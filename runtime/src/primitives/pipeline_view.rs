@@ -267,16 +267,19 @@ pub(crate) fn whole(model: &Model, format: Format) -> String {
     compose(model, format, &Shown::all(model), None)
 }
 
-/// Render the model as `format`: the most of it for which `fits` holds,
-/// `fits` measuring the result the caller serializes the rendering in.
+/// Render the model as `format`: the most of it for which `fits` holds at the
+/// steps below, `fits` measuring the result the caller serializes the
+/// rendering in.
 /// `whole_at`, when the caller has written the whole view to a file, names
 /// that file, and every line standing for what was cut names it too.
 ///
 /// Within the bound the whole view renders. Past it, spec 080's plan,
 /// *Bound (AC24)*, applies its steps in turn until the view fits: the
 /// `done (spec is complete)` rows collapse to a count line; the rows past
-/// the bound are cut and counted; with no row left, the `Next actions:` block
-/// keeps the leading names that fit; and each list of [`CUT_ORDER`] collapses
+/// the bound are cut and counted, every open row being tried before any cut,
+/// since the line counting the cut rows is gone once none is cut and a view
+/// with every row can be shorter than one with a row fewer; with no row left,
+/// the `Next actions:` block keeps the leading names that fit; and each list of [`CUT_ORDER`] collapses
 /// to its count, the rows and then the names being fitted again after each.
 /// What is left then is the floor, which a read size below it gets, over the
 /// bound, since it is the least a view can say.
@@ -304,15 +307,28 @@ pub(crate) fn render(
             names: None,
             collapsed,
         };
+        // Every open row is tried on its own, whether or not none fits: the
+        // view is not monotone at this end.
+        let every_row = Shown {
+            rows: open,
+            ..rowless
+        };
+        if fits(&view(&every_row)) {
+            return view(&every_row);
+        }
         if fits(&view(&rowless)) {
-            let rows = largest(open, |rows| fits(&view(&Shown { rows, ..rowless })));
+            let rows = largest(open.saturating_sub(1), |rows| {
+                fits(&view(&Shown { rows, ..rowless }))
+            });
             return view(&Shown { rows, ..rowless });
         }
         if fits(&view(&Shown {
             names: Some(0),
             ..rowless
         })) {
-            let names = Some(largest(names, |kept| {
+            // `rowless` shows every name and does not fit, so the most is
+            // below `names`.
+            let names = Some(largest(names.saturating_sub(1), |kept| {
                 fits(&view(&Shown {
                     names: Some(kept),
                     ..rowless
@@ -329,8 +345,10 @@ pub(crate) fn render(
     })
 }
 
-/// The largest count up to `max` that `holds`, given that zero holds. Keeping
-/// more only lengthens the view, so it is found by bisection.
+/// The largest count up to `max` that `holds`, given that zero holds and that
+/// the view lengthens with each count kept below `max`, so it is found by
+/// bisection. A caller whose view is shorter at `max` than below it, because a
+/// line standing for what was cut is gone, tries `max` itself first.
 fn largest(max: usize, holds: impl Fn(usize) -> bool) -> usize {
     let (mut lo, mut hi) = (0, max);
     while lo < hi {
@@ -1453,6 +1471,40 @@ mod tests {
             let longest = rows.iter().map(|row| row.len()).max().unwrap();
             let room = usize::try_from(bound - size(&view)).unwrap();
             assert!(room <= longest, "{room} bytes left, a row takes {longest}");
+        }
+    }
+
+    /// With a file holding the whole view, the line counting the cut rows is
+    /// longer than a row, so the view with every open row is shorter than the
+    /// view with one fewer: a bound that holds the first holds every open row,
+    /// and with one open row, holds it though it holds no row at all.
+    #[test]
+    fn a_bound_that_holds_every_open_row_keeps_every_open_row() {
+        let file = format!(
+            ".ductus/results/render-status/all-specs/{}.json",
+            "a".repeat(80)
+        );
+        let shown = |rows| Shown {
+            done_collapsed: true,
+            rows,
+            names: None,
+            collapsed: 0,
+        };
+        // The specs generated, half of them open.
+        for (specs, open) in [(60, 30), (2, 1)] {
+            let model = generated(specs).model();
+            for format in [Format::Markdown, Format::Text] {
+                let compose_rows = |rows| compose(&model, format, &shown(rows), Some(&file));
+                let every = size(&compose_rows(open));
+                assert!(
+                    every < size(&compose_rows(open - 1)),
+                    "the fixture must put the all-rows view below the view with one row fewer"
+                );
+                let view = render(&model, format, &|view| size(view) <= every, Some(&file));
+                assert_eq!(view, compose_rows(open));
+                assert_eq!(table_rows(&view, format).len(), open, "{view}");
+                assert!(!view.contains("not shown"), "{view}");
+            }
         }
     }
 

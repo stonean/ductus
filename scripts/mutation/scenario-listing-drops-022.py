@@ -1,0 +1,133 @@
+"""Mutation list for spec 022's scenario `unreadable-scenario-is-reported`:
+`list_scenario_files` returns the `.md` entries it could not offer as scenarios
+beside the files it listed, and each caller reports them in the list it keeps
+for a subject it did not read; `refuse_outward_link` prints a link's name and
+resolved path on one line; `feature_artifacts` hands the body-path and
+line-number families those entries and each fixed-name artifact that exists as
+any entry, a dangling link included; `read_spec` tells an unreadable `review.md`
+from an absent one. Each mutation removes one of those.
+
+M2 is run in the Linux container, as `undecodable-feature-dirs-022.py`'s
+docstring describes: its killing test is compiled only where the filesystem
+accepts a name that is not UTF-8, and APFS refuses one, so on macOS its filter
+runs no test and `run.py` reports an ERROR, never a verdict. The others run
+anywhere.
+
+Run with `python3 scripts/mutation/run.py scripts/mutation/scenario-listing-drops-022.py
+[ID ...]`; see run.py for the format. This file is data, read with
+ast.literal_eval: keep every value a literal. An id is never reused: a
+mutation that no longer applies is removed, and the next one takes the next
+free number. When the code a mutation anchors on changes, update the anchor
+in the same change; `run.py --check` names every anchor that no longer
+matches exactly once.
+"""
+
+EXPECTED_SURVIVORS = {}
+
+MUTATIONS = [
+    (
+        'M1 the listing drops a .md entry that is not a regular file',
+        'src/primitives/mod.rs',
+        '            _ => {\n                listed.unreadable.push(path);\n                continue;\n            }',
+        '            _ => {\n                continue;\n            }',
+        'primitives::tests::list_scenario_files_names_a_dangling_link_unread',
+    ),
+    (
+        'M2 the listing drops a .md name that is not UTF-8',
+        'src/primitives/mod.rs',
+        '            Err(_) => listed.unreadable.push(path),',
+        '            Err(_) => {}',
+        'primitives::tests::list_scenario_files_names_a_non_utf8_name_unread',
+    ),
+    (
+        'M3 the listing names a subdirectory called .md as unread',
+        'src/primitives/mod.rs',
+        '            Ok(meta) if meta.is_dir() => continue,\n',
+        '',
+        'primitives::tests::list_scenario_files_matches_md_case_insensitively',
+    ),
+    (
+        'M4 read-spec names no entry the listing could not offer',
+        'src/primitives/read_spec.rs',
+        '    for path in listed.unreadable {',
+        '    for path in Vec::<std::path::PathBuf>::new() {',
+        'primitives::read_spec::tests::a_dangling_scenario_link_is_reported_not_read_as_clean',
+    ),
+    (
+        'M5 check-artifacts scans no entry the listing could not offer',
+        'src/primitives/check_artifacts.rs',
+        '        .chain(listed.unreadable)\n',
+        '',
+        'primitives::check_artifacts::tests::a_dangling_scenario_link_is_recorded_as_unreadable',
+    ),
+    (
+        'M6 check-artifacts records a dangling scenario link under no family',
+        'src/primitives/read_spec.rs',
+        '        unreadable_paths.push(path);\n    }\n    for name in listed.files {',
+        '    }\n    for name in listed.files {',
+        'primitives::check_artifacts::tests::a_dangling_scenario_link_blocks_a_done_spec',
+    ),
+    (
+        'M7 validate-frontmatter checks no entry the listing could not offer',
+        'src/primitives/validate_frontmatter.rs',
+        '    for path in &listed.unreadable {',
+        '    for path in &Vec::<std::path::PathBuf>::new() {',
+        'primitives::validate_frontmatter::tests::a_dangling_scenario_link_is_a_hard_fail',
+    ),
+    (
+        'M8 the fold keeps no entry the listing could not offer',
+        'src/interpreter/payload.rs',
+        '        .chain(unreadable)\n',
+        '',
+        'interpreter::payload::tests::fold_scenarios_keep_a_dangling_link_detail_less',
+    ),
+    (
+        'M9 an outward link refusal prints the link name raw',
+        'src/primitives/mod.rs',
+        '    let shown = flatten_line(\n        &link\n            .strip_prefix(base)\n            .unwrap_or(link)\n            .display()\n            .to_string(),\n    );',
+        '    let shown = link\n        .strip_prefix(base)\n        .unwrap_or(link)\n        .display()\n        .to_string();',
+        'primitives::tests::an_outward_link_with_a_newline_in_its_name_is_refused_on_one_line',
+    ),
+    (
+        'M10 an outward link refusal prints the resolved path raw',
+        'src/primitives/mod.rs',
+        '            flatten_line(&resolved.display().to_string()),\n',
+        '            resolved.display(),\n',
+        'primitives::tests::an_outward_link_whose_target_has_a_newline_in_its_name_is_refused_on_one_line',
+    ),
+    (
+        'M11 the body-path and line-number families list no entry the listing could not offer',
+        'src/primitives/check_artifacts.rs',
+        '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())\n        .collect();\n    out.extend(scenario_artifact_paths(\n        &feature_dir.join("scenarios"),\n        outward,\n    ));',
+        '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())\n        .collect();\n    out.extend(\n        unlinked_scenario_files(&feature_dir.join("scenarios"), outward)\n            .files\n            .iter()\n            .map(|name| feature_dir.join("scenarios").join(name))\n            .filter(|path| !outward.covers(path)),\n    );',
+        'primitives::check_artifacts::tests::a_dangling_scenario_link_blocks_a_done_spec',
+    ),
+    (
+        'M12 the body-path and line-number families drop a fixed-name artifact that is a dangling link',
+        'src/primitives/check_artifacts.rs',
+        '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())',
+        '        .filter(|path| !outward.covers(path) && path.is_file())',
+        'primitives::check_artifacts::tests::a_dangling_optional_artifact_link_blocks_a_done_spec',
+    ),
+    (
+        'M13 the same families drop it below done as well',
+        'src/primitives/check_artifacts.rs',
+        '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())',
+        '        .filter(|path| !outward.covers(path) && path.is_file())',
+        'primitives::check_artifacts::tests::a_dangling_optional_artifact_link_is_recorded_as_unreadable',
+    ),
+    (
+        'M14 read-spec collapses an unreadable review record into an absent one',
+        'src/primitives/read_spec.rs',
+        '                crate::primitives::RecordLoad::Unreadable(_) => (None, true),',
+        '                crate::primitives::RecordLoad::Unreadable(_) => (None, false),',
+        'primitives::check_artifacts::tests::an_unparseable_review_record_is_recorded_as_unreadable',
+    ),
+    (
+        'M15 check-artifacts applies the grandfather exemption to an unreadable review record',
+        'src/primitives/check_artifacts.rs',
+        '    if spec.review_unreadable {',
+        '    if false {',
+        'primitives::check_artifacts::tests::an_unparseable_review_record_is_recorded_as_unreadable',
+    ),
+]

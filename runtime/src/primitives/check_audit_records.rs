@@ -157,8 +157,8 @@ fn compute_reading(
 }
 
 /// Fail the call on a spec root that leaves the project, is absent or cannot be
-/// listed: [`list_feature_dirs`] reads each of those as no features, which here
-/// would be zero specs examined.
+/// listed. [`list_feature_dirs`] refuses the first and the last, but reads an
+/// absent root as no features, which here would be zero specs examined.
 fn open_root(repo: &Path, root: &str) -> Result<()> {
     validate_contained(repo, root)?;
     let dir = repo.join(root);

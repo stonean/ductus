@@ -43,7 +43,9 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use crate::primitives::{Result, list_feature_dirs, rel_path};
+use crate::primitives::{
+    FeatureForm, Result, frontmatter_status, list_feature_dirs, parse_feature_dir, rel_path,
+};
 use crate::schema::paths;
 use crate::schema::primitives::{
     DeriveRoutingCandidatesArgs, DeriveRoutingCandidatesResult, ListsForm, RoutingCandidate,
@@ -638,14 +640,30 @@ fn derive_spec_corpus(
     Ok(())
 }
 
-/// A feature slug's words: everything after the `NNN-` prefix.
-fn slug_words(slug: &str) -> &str {
-    slug.get(4..).unwrap_or(slug)
+/// A feature directory's slug words: the slug after its prefix, whichever form
+/// [`parse_feature_dir`] recognizes — `NNN-` for a sequential directory,
+/// `{identifier}.{n}-` for a branch-scoped one, whose identifier's own words
+/// are not counted. A name that is no feature directory has no prefix to drop.
+fn slug_words(name: &str) -> &str {
+    fn after_dash(text: &str) -> Option<&str> {
+        text.split_once('-').map(|(_, slug)| slug)
+    }
+    let slug = match parse_feature_dir(name) {
+        Some(FeatureForm::Sequential { .. }) => after_dash(name),
+        Some(FeatureForm::BranchScoped { .. }) => {
+            name.split_once('.').and_then(|(_, rest)| after_dash(rest))
+        }
+        None => None,
+    };
+    slug.unwrap_or(name)
 }
 
-/// A spec's frontmatter `status`, or empty when the file is absent or its
-/// frontmatter unreadable. Empty is a truthful "not known" — it only softens
-/// the confirmation prompt (no reopen is claimed), never fabricates one.
+/// A spec's frontmatter `status`, read by the runtime's shared reader
+/// ([`frontmatter_status`], so a quoted or commented value reads as the rest
+/// of the runtime reads it), or empty when the file is absent or its
+/// frontmatter unreadable to that reader. Empty is a truthful "not known" — it
+/// only softens the confirmation prompt (no reopen is claimed), never
+/// fabricates one.
 fn read_status(repo: &Path, specs_root: &str, slug: &str) -> String {
     let spec_rel = format!("{specs_root}/{slug}/spec.md");
     // A spec that is, or lies under, a link leaving the project is not read:
@@ -657,14 +675,7 @@ fn read_status(repo: &Path, specs_root: &str, slug: &str) -> String {
     let Ok(content) = std::fs::read_to_string(&spec) else {
         return String::new();
     };
-    let Ok((frontmatter, _)) = crate::primitives::split_frontmatter(&content, &spec) else {
-        return String::new();
-    };
-    frontmatter
-        .lines()
-        .find_map(|line| line.strip_prefix("status:"))
-        .map(|value| value.trim().to_string())
-        .unwrap_or_default()
+    frontmatter_status(&content, &spec).unwrap_or_default()
 }
 
 // -- lexical matching --------------------------------------------------------
@@ -1027,6 +1038,108 @@ mod tests {
         });
         assert_eq!(sources, sorted, "{:?}", first.candidates);
         assert_eq!(sources.first(), Some(&"path-claim"), "{sources:?}");
+    }
+
+    /// The status is read as the rest of the runtime reads it: a quoted or
+    /// commented `done` is `done`, so the reopen is named (the scenario
+    /// `specify-routes-before-scaffolding`, edge case "A candidate spec at
+    /// `done`"). A frontmatter the shared reader cannot read is not known and
+    /// claims no reopen; a missing `dependencies` key still reads.
+    #[test]
+    fn the_status_is_read_as_the_shared_reader_reads_it() {
+        for (frontmatter, status) in [
+            ("status: done", "done"),
+            ("status: \"done\"", "done"),
+            ("status: 'done'", "done"),
+            ("status: done # note", "done"),
+            ("status: in-progress # note", "in-progress"),
+        ] {
+            let repo = tempdir().unwrap();
+            write(
+                &repo.path().join("specs/001-billing/spec.md"),
+                &format!("---\n{frontmatter}\ndependencies: []\n---\n\n# billing\n"),
+            );
+            assert_eq!(
+                read_status(repo.path(), "specs", "001-billing"),
+                status,
+                "{frontmatter}"
+            );
+            let result = run(&args("billing"), repo.path()).unwrap();
+            let candidate = result
+                .candidates
+                .iter()
+                .find(|c| c.target == "001-billing")
+                .expect("the slug word is shared");
+            assert_eq!(candidate.status, status, "{frontmatter}");
+            assert_eq!(candidate.reopens, status == "done", "{frontmatter}");
+        }
+        // Held: the typed parse defaults `dependencies`, so its absence still reads.
+        let repo = tempdir().unwrap();
+        write(
+            &repo.path().join("specs/001-a/spec.md"),
+            "---\nstatus: done\n---\n\n# a\n",
+        );
+        assert_eq!(read_status(repo.path(), "specs", "001-a"), "done");
+        // Narrowed to not known: a frontmatter the shared reader cannot read, or
+        // a status that is no string, claims nothing.
+        for frontmatter in [
+            "status: done\ndependencies: not-a-list",
+            "status: done\ntags: [unterminated",
+            "status: [done]\ndependencies: []",
+            "dependencies: []",
+        ] {
+            let repo = tempdir().unwrap();
+            write(
+                &repo.path().join("specs/001-a/spec.md"),
+                &format!("---\n{frontmatter}\n---\n\n# a\n"),
+            );
+            assert_eq!(
+                read_status(repo.path(), "specs", "001-a"),
+                "",
+                "{frontmatter}"
+            );
+        }
+    }
+
+    /// A branch-scoped directory's slug words are its slug's, not the bytes
+    /// after a fixed four; a sequential one's are unchanged.
+    #[test]
+    fn slug_words_are_the_slug_after_either_forms_prefix() {
+        assert_eq!(slug_words("005-billing-rules"), "billing-rules");
+        assert_eq!(slug_words("1234-billing-rules"), "billing-rules");
+        assert_eq!(slug_words("billing-3.1-invoices"), "invoices");
+        assert_eq!(slug_words("not-a-feature"), "not-a-feature");
+    }
+
+    #[test]
+    fn a_branch_scoped_directory_is_offered_for_the_words_of_its_slug() {
+        let repo = tempdir().unwrap();
+        write(
+            &repo.path().join("specs/billing-3.1-invoices/spec.md"),
+            "---\nstatus: draft\ndependencies: []\n---\n\n# invoices\n",
+        );
+        write(
+            &repo.path().join("specs/005-billing-rules/spec.md"),
+            "---\nstatus: draft\ndependencies: []\n---\n\n# rules\n",
+        );
+        let result = run(&args("invoices"), repo.path()).unwrap();
+        let targets: Vec<_> = result
+            .candidates
+            .iter()
+            .map(|c| c.target.as_str())
+            .collect();
+        assert_eq!(targets, ["billing-3.1-invoices"]);
+        assert!(result.candidates[0].reason.contains("`invoices`"));
+        // The identifier's own words are not counted (a separate choice).
+        let result = run(&args("billing"), repo.path()).unwrap();
+        let targets: Vec<_> = result
+            .candidates
+            .iter()
+            .map(|c| c.target.as_str())
+            .collect();
+        assert_eq!(targets, ["005-billing-rules"]);
+        let result = run(&args("rules"), repo.path()).unwrap();
+        assert_eq!(result.candidates[0].target, "005-billing-rules");
     }
 
     /// A spec directory that is a link leaving the project is not read for

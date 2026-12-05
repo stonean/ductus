@@ -136,8 +136,8 @@ MUTATIONS = [
     (
         'M16 writeCode names no reason for a tasks.md with no task',
         'src/interpreter/payload.rs',
-        '        None if task_number.is_empty() => {\n            unexamined(format!("task-not-found: {feature} holds no task"))\n        }',
-        '        None if task_number.is_empty() => (unexamined(String::new()).0, None),',
+        '        None if task_number.is_empty() && result.tasks.is_empty() => {\n            unexamined(format!("task-not-found: {feature} holds no task"))\n        }',
+        '        None if task_number.is_empty() && result.tasks.is_empty() => (unexamined(String::new()).0, None),',
         'interpreter::payload::tests::write_code_names_why_its_task_was_not_read',
     ),
     (

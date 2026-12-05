@@ -6,7 +6,7 @@ section: "LLM extension points"
 
 ## Context
 
-Spec 022's "LLM extension points" section declares the `writeCode` request payload as `{task description, plan-relevant files, write boundary}` and the `writeSpecBody` request as including optional `existing-content` for re-runs on partially-filled files. The runtime schema in `runtime/src/schema/extensions.rs` mirrors these shapes precisely. However, the interpreter at `runtime/src/interpreter/mod.rs` emits each `llm-request` with `request: Value::Object(self.context.clone())` — the walker context contains only scalar fields seeded by primitives (task-number, write-boundary, threshold, etc.). The rich list-shaped fields (`plan-relevant-files`, `constitution-excerpts`, `existing-content`) are left empty; the host's LLM does its own context gathering before producing a response. The implementation has not caught up to the design intent.
+Spec 022's "LLM extension points" section declares the `writeCode` request payload as `{task description, plan-relevant files, write boundary}` and the `writeSpecBody` request as including optional `existing-content` for re-runs on partially-filled files. The runtime schema in `runtime/src/schema/extensions.rs` mirrors these shapes precisely. Before the bundling below, the interpreter emitted each `llm-request` with the walker context alone, whose scalar fields primitives seed (task-number, write-boundary, threshold, etc.), and left the list-shaped fields (`plan-relevant-files`, `constitution-excerpts`, `existing-content`) empty, so the host's LLM did its own context gathering before producing a response. `runtime/src/interpreter/payload.rs` builds those fields into each request, as the Behavior below states.
 
 The per-task loop of `/ductus:implement` compounds the cost: across N tasks in one feature, the same constitution excerpts and plan-relevant files re-enter the host's prompt context N times. Without a deliberately cache-anchored payload shape, every task pays the full token cost for content that does not change between tasks.
 
@@ -29,7 +29,7 @@ The per-task loop of `/ductus:implement` compounds the cost: across N tasks in o
 ## Edge Cases
 
 - **Feature directory leaving the project** (a link out, a `..` feature, or a link beneath it): `plan.md` is not read and the procedure halts with `path-outside-project`, naming it (022 task 41).
-- **A task `tasks.md` does not yield** (no tasks file the runtime could read, or no task by the walk's number): `task` carries the seeded number with an empty heading and no subtasks, and `task-unexaminable` names why, so it never reads as a task that has none (`QUAL-CLAIM-001`; 022 task 41).
+- **A task `tasks.md` does not yield** (no tasks file the runtime could read, or no task by the walk's number, or no incomplete task when the walk seeds none): `task` carries the seeded number with an empty heading and no subtasks, and `task-unexaminable` names why, so it never reads as a task that has none (`QUAL-CLAIM-001`; 022 task 41).
 - **Missing or malformed Affected Files table** in `plan.md`: `plan-relevant-files` emits as `[]`; the procedure continues. The host's LLM falls back to its existing context-gathering behavior.
 - **Listed file absent from disk** (planned-new file or rename): omit from the array; do not error.
 - **Command file has no `Reference:` line** (legacy command files yet to be rewritten under 022's conventions): `constitution-excerpts` emits as `[]`.

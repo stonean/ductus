@@ -72,8 +72,8 @@ MUTATIONS = [
     (
         'M308 a scenarios directory behind a link that leaves the project is listed',
         'src/primitives/check_artifacts.rs',
-        '    if outward.covers(scenarios_dir) {\n        return Vec::new();',
-        '    if false {\n        return Vec::new();',
+        '    if outward.covers(scenarios_dir) {\n        return super::ListedScenarios::default();',
+        '    if false {\n        return super::ListedScenarios::default();',
         'check_artifacts::tests::a_scenarios_directory_linked_outside_the_project_is_not_listed',
     ),
     (

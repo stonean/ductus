@@ -370,12 +370,19 @@ pub(crate) fn compute(args: &CheckArtifactsArgs, repo: &Path) -> Result<Checked>
         &outward,
     );
     // The records live in their own artifacts now (spec 057), and `read-spec`
-    // has already loaded the review record. An unreadable one is deliberately
-    // treated as absent here rather than reported — `read-spec` collapses it
-    // the same way: this family's subject is *drift between a done spec and
-    // its record*, and a record that will not parse is a different defect,
-    // owned by `validate-frontmatter` and by the pre-done gate. Reporting it
-    // twice, in two vocabularies, is how one problem becomes two findings.
+    // has already loaded the review record. One that exists but will not parse
+    // is no never-run state and no clean one: it is recorded as an unreadable
+    // artifact (a skipped target below `done`, blocking at `done`), beside
+    // `validate-frontmatter`'s hard fail, which is kept. An absent one keeps
+    // the grandfather exemption.
+    check_review_record_readable(
+        &mut findings,
+        &mut skipped,
+        &spec,
+        &status,
+        &spec_path,
+        repo,
+    );
     let review_record = spec.review.as_ref();
     check_review_drift(&mut findings, review_record, &status, &spec_path, repo);
     check_unticked_criteria(
@@ -942,11 +949,30 @@ fn ever_tasked_slugs(
 /// that leaves the project: listing it would open and stat every entry of a
 /// directory outside the project before [`super::OutwardLinks::covers`] could
 /// drop the names (`BE-INPUT-004`), so such a directory lists as empty.
-fn unlinked_scenario_files(scenarios_dir: &Path, outward: &super::OutwardLinks) -> Vec<String> {
+fn unlinked_scenario_files(
+    scenarios_dir: &Path,
+    outward: &super::OutwardLinks,
+) -> super::ListedScenarios {
     if outward.covers(scenarios_dir) {
-        return Vec::new();
+        return super::ListedScenarios::default();
     }
     list_scenario_files(scenarios_dir)
+}
+
+/// The scenario files a family reads, each the path it reads at: the listed
+/// ones in listing order, then each entry the listing could not offer as a
+/// scenario, which the family's read of it then fails and records as an
+/// unreadable artifact, as it records a file that cannot be read
+/// (`QUAL-CLAIM-001`). A path under a link leaving the project is dropped.
+fn scenario_artifact_paths(scenarios_dir: &Path, outward: &super::OutwardLinks) -> Vec<PathBuf> {
+    let listed = unlinked_scenario_files(scenarios_dir, outward);
+    listed
+        .files
+        .iter()
+        .map(|name| scenarios_dir.join(name))
+        .chain(listed.unreadable)
+        .filter(|path| !outward.covers(path))
+        .collect()
 }
 
 /// List scenario slugs (`*.md` basenames without extension) under the
@@ -957,6 +983,7 @@ fn unlinked_scenario_files(scenarios_dir: &Path, outward: &super::OutwardLinks) 
 fn scenario_slugs(feature_dir: &Path, outward: &super::OutwardLinks) -> Vec<String> {
     let scenarios_dir = feature_dir.join("scenarios");
     let mut slugs: Vec<String> = unlinked_scenario_files(&scenarios_dir, outward)
+        .files
         .iter()
         .filter(|name| !outward.covers(&scenarios_dir.join(name)))
         .filter_map(|name| {
@@ -1032,6 +1059,31 @@ fn record_unreadable_artifact(
             reason: "artifact-unreadable".into(),
             path,
         });
+    }
+}
+
+/// Record a `review.md` that exists but whose record would not parse
+/// ([`read_spec::SpecRead::review_unreadable`]) as an unreadable artifact of
+/// the review-state-drift family.
+fn check_review_record_readable(
+    findings: &mut Vec<ArtifactFinding>,
+    skipped: &mut Vec<SkippedTarget>,
+    spec: &read_spec::SpecRead,
+    status: &str,
+    spec_path: &Path,
+    repo: &Path,
+) {
+    if spec.review_unreadable {
+        record_unreadable_artifact(
+            findings,
+            skipped,
+            "review-state-drift",
+            status,
+            rel_path(
+                &spec_path.with_file_name(crate::primitives::REVIEW_RECORD_FILE),
+                repo,
+            ),
+        );
     }
 }
 
@@ -1317,7 +1369,8 @@ fn check_scenario_open_questions(
     // proven about a file that will not parse — but a zero-finding result
     // over a subject the family never read would be indistinguishable from a
     // fully-examined clean one (QUAL-CLAIM-001). Each is recorded at the
-    // path the scan read, the listed file or the `scenarios/` directory, never
+    // path the scan read, the listed file, the entry the listing could not
+    // offer or the `scenarios/` directory, never
     // one rebuilt from its slug (spec 046, task 12).
     for target in &spec.scenario_unreadable_paths {
         record_unreadable_artifact(
@@ -1447,6 +1500,7 @@ fn check_link_adjacent_drift(
     }
     let scenarios_dir = feature_dir.join("scenarios");
     let readable_scenarios: HashSet<String> = unlinked_scenario_files(&scenarios_dir, outward)
+        .files
         .iter()
         // The symlink test short-circuits the read: a linked entry is never
         // opened, so its destination is never touched. It lands in the
@@ -1685,13 +1739,10 @@ fn scanned_artifacts(feature_dir: &Path, outward: &super::OutwardLinks) -> Vec<P
         .map(|name| feature_dir.join(name))
         .filter(|path| !outward.covers(path) && path.is_file())
         .collect();
-    let scenarios_dir = feature_dir.join("scenarios");
-    out.extend(
-        unlinked_scenario_files(&scenarios_dir, outward)
-            .iter()
-            .map(|name| scenarios_dir.join(name))
-            .filter(|path| !outward.covers(path)),
-    );
+    out.extend(scenario_artifact_paths(
+        &feature_dir.join("scenarios"),
+        outward,
+    ));
     out
 }
 
@@ -2678,8 +2729,12 @@ fn body_artifacts(feature_dir: &Path, outward: &super::OutwardLinks) -> Vec<Path
 }
 
 /// The `names` under `feature_dir` that are present, in the order given, then
-/// each scenario in the shared scenario order, leaving out each one reached
-/// through a link that leaves the project.
+/// each scenario in the shared scenario order, then each entry the listing
+/// could not offer ([`scenario_artifact_paths`]), leaving out each one reached
+/// through a link that leaves the project. A name is kept when it exists as
+/// any entry, a dangling link included, so the family's read of one that is no
+/// readable file fails and records it as unreadable rather than dropping it
+/// unseen (`QUAL-CLAIM-001`).
 fn feature_artifacts(
     feature_dir: &Path,
     outward: &super::OutwardLinks,
@@ -2688,17 +2743,12 @@ fn feature_artifacts(
     let mut out: Vec<PathBuf> = names
         .iter()
         .map(|name| feature_dir.join(name))
-        .filter(|path| !outward.covers(path) && path.is_file())
+        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())
         .collect();
-    let scenarios = feature_dir.join("scenarios");
-    let mut names = unlinked_scenario_files(&scenarios, outward);
-    names.sort_by(|a, b| scenario_name_cmp(a, b));
-    out.extend(
-        names
-            .into_iter()
-            .map(|name| scenarios.join(name))
-            .filter(|path| !outward.covers(path)),
-    );
+    out.extend(scenario_artifact_paths(
+        &feature_dir.join("scenarios"),
+        outward,
+    ));
     out
 }
 
@@ -4889,6 +4939,207 @@ mod tests {
         );
     }
 
+    /// A dangling `.md` link is no regular file, so the shared listing does not
+    /// offer it as a scenario: it is recorded at its own path as an unreadable
+    /// target under `scenario-open-questions` and under the families that scan
+    /// scenarios, never dropped (scenario `unreadable-scenario-is-reported`).
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_scenario_link_is_recorded_as_unreadable() {
+        let tmp = tempdir().unwrap();
+        seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
+        let link = tmp
+            .path()
+            .join(format!("specs/{FEATURE}/scenarios/dangling.md"));
+        std::os::unix::fs::symlink(tmp.path().join("gone"), &link).unwrap();
+        let result = run(&args(), tmp.path()).unwrap();
+        let path = format!("specs/{FEATURE}/scenarios/dangling.md");
+        assert_eq!(
+            unreadable_scenario_paths(&result.skipped),
+            std::slice::from_ref(&path),
+            "{:?}",
+            result.skipped
+        );
+        assert!(
+            result
+                .skipped
+                .iter()
+                .any(|s| s.family == "link-adjacent-drift"
+                    && s.reason == "artifact-unreadable"
+                    && s.path == path),
+            "{:?}",
+            result.skipped
+        );
+        for family in ["body-path-existence", "line-number-citations"] {
+            assert!(
+                result.skipped.iter().any(|s| s.family == family
+                    && s.reason == "artifact-unreadable"
+                    && s.path == path),
+                "{family}: {:?}",
+                result.skipped
+            );
+        }
+    }
+
+    /// At `done` the dangling link is a blocking finding, as an unreadable
+    /// scenario file is.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_scenario_link_blocks_a_done_spec() {
+        let tmp = tempdir().unwrap();
+        seed_feature(tmp.path(), "done", Some(CLEAN_REVIEW), Some(CLEAN_ANALYZE));
+        write(tmp.path(), &format!("specs/{FEATURE}/tasks.md"), GOOD_TASKS);
+        let dir = tmp.path().join(format!("specs/{FEATURE}/scenarios"));
+        fs::create_dir_all(&dir).unwrap();
+        std::os::unix::fs::symlink(tmp.path().join("gone"), dir.join("dangling.md")).unwrap();
+        let result = run_every_family(&args(), tmp.path()).unwrap();
+        assert!(
+            result
+                .findings
+                .iter()
+                .any(|f| f.family == "scenario-open-questions"
+                    && f.severity == AnalyzeSeverity::Blocking
+                    && f.message.contains("unreadable artifact")
+                    && f.path == format!("specs/{FEATURE}/scenarios/dangling.md")),
+            "{:?}",
+            result.findings
+        );
+        for family in [
+            "link-adjacent-drift",
+            "body-path-existence",
+            "line-number-citations",
+        ] {
+            assert!(
+                result.findings.iter().any(|f| f.family == family
+                    && f.severity == AnalyzeSeverity::Blocking
+                    && f.message.contains("unreadable artifact")
+                    && f.path == format!("specs/{FEATURE}/scenarios/dangling.md")),
+                "{family}: {:?}",
+                result.findings
+            );
+        }
+    }
+
+    /// A `review.md` that exists but will not parse is no never-run state: at
+    /// `done` it blocks, below `done` it is a skipped target, both under
+    /// `review-state-drift`; an absent one keeps the grandfather exemption.
+    #[test]
+    fn an_unparseable_review_record_is_recorded_as_unreadable() {
+        let broken = "---\nspec: 042-demo\nreview: [unclosed\n---\n\n# Review\n";
+        let path = format!("specs/{FEATURE}/review.md");
+
+        let tmp = tempdir().unwrap();
+        seed_feature(tmp.path(), "done", None, Some(CLEAN_ANALYZE));
+        write(tmp.path(), &path, broken);
+        let done = run_every_family(&args(), tmp.path()).unwrap();
+        assert!(
+            done.findings
+                .iter()
+                .any(|f| f.family == "review-state-drift"
+                    && f.severity == AnalyzeSeverity::Blocking
+                    && f.message.contains("unreadable artifact")
+                    && f.path == path),
+            "{:?}",
+            done.findings
+        );
+
+        let tmp = tempdir().unwrap();
+        seed_feature(tmp.path(), "in-progress", None, None);
+        write(tmp.path(), &path, broken);
+        let early = run(&args(), tmp.path()).unwrap();
+        assert!(
+            early
+                .skipped
+                .iter()
+                .any(|s| s.family == "review-state-drift"
+                    && s.reason == "artifact-unreadable"
+                    && s.path == path),
+            "{:?}",
+            early.skipped
+        );
+
+        let tmp = tempdir().unwrap();
+        seed_feature(tmp.path(), "done", None, Some(CLEAN_ANALYZE));
+        let absent = run_every_family(&args(), tmp.path()).unwrap();
+        assert!(
+            absent
+                .findings
+                .iter()
+                .all(|f| f.family != "review-state-drift"),
+            "{:?}",
+            absent.findings
+        );
+        assert!(
+            absent
+                .skipped
+                .iter()
+                .all(|s| s.family != "review-state-drift"),
+            "{:?}",
+            absent.skipped
+        );
+    }
+
+    /// A dangling `data-model.md` or `research.md` link is an entry the
+    /// families that read it cannot read, so below `done` each records it as an
+    /// unreadable target, never dropping it unseen.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_optional_artifact_link_is_recorded_as_unreadable() {
+        for name in ["data-model.md", "research.md"] {
+            let tmp = tempdir().unwrap();
+            seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
+            let link = tmp.path().join(format!("specs/{FEATURE}/{name}"));
+            std::os::unix::fs::symlink(tmp.path().join("gone"), &link).unwrap();
+            let result = run(&args(), tmp.path()).unwrap();
+            let path = format!("specs/{FEATURE}/{name}");
+            let families: &[&str] = if name == "research.md" {
+                &["line-number-citations"]
+            } else {
+                &["body-path-existence", "line-number-citations"]
+            };
+            for family in families {
+                assert!(
+                    result.skipped.iter().any(|s| s.family == *family
+                        && s.reason == "artifact-unreadable"
+                        && s.path == path),
+                    "{name} {family}: {:?}",
+                    result.skipped
+                );
+            }
+        }
+    }
+
+    /// At `done` the same dangling link is a blocking finding, not a clean
+    /// read.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_optional_artifact_link_blocks_a_done_spec() {
+        for name in ["data-model.md", "research.md"] {
+            let tmp = tempdir().unwrap();
+            seed_feature(tmp.path(), "done", Some(CLEAN_REVIEW), Some(CLEAN_ANALYZE));
+            write(tmp.path(), &format!("specs/{FEATURE}/tasks.md"), GOOD_TASKS);
+            let link = tmp.path().join(format!("specs/{FEATURE}/{name}"));
+            std::os::unix::fs::symlink(tmp.path().join("gone"), &link).unwrap();
+            let result = run_every_family(&args(), tmp.path()).unwrap();
+            let path = format!("specs/{FEATURE}/{name}");
+            let families: &[&str] = if name == "research.md" {
+                &["line-number-citations"]
+            } else {
+                &["body-path-existence", "line-number-citations"]
+            };
+            for family in families {
+                assert!(
+                    result.findings.iter().any(|f| f.family == *family
+                        && f.severity == AnalyzeSeverity::Blocking
+                        && f.message.contains("unreadable artifact")
+                        && f.path == path),
+                    "{name} {family}: {:?}",
+                    result.findings
+                );
+            }
+        }
+    }
+
     /// A `scenarios/` that refuses a listing is recorded as the directory
     /// itself, never as a file under it (spec 046, task 12).
     #[cfg(unix)]
@@ -5830,10 +6081,13 @@ mod tests {
             crate::primitives::OutwardLinks::find(&project, &format!("specs/{FEATURE}")).unwrap();
         assert!(outward.covers(&scenarios));
         // Without the guard the outside names are listed.
-        assert_eq!(list_scenario_files(&scenarios), vec!["a.md".to_string()]);
+        assert_eq!(
+            list_scenario_files(&scenarios).files,
+            vec!["a.md".to_string()]
+        );
         assert_eq!(
             unlinked_scenario_files(&scenarios, &outward),
-            Vec::<String>::new()
+            crate::primitives::ListedScenarios::default()
         );
     }
 

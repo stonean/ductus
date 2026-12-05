@@ -2846,11 +2846,15 @@ pub(crate) fn resolved_relative(base: &Path, rel: &str) -> Option<String> {
 /// Refuse the symlink at `link` when it resolves outside `canonical_base`.
 /// `rel` is the argument being checked, named in the error.
 fn refuse_outward_link(link: &Path, base: &Path, canonical_base: &Path, rel: &str) -> Result<()> {
-    let shown = link
-        .strip_prefix(base)
-        .unwrap_or(link)
-        .display()
-        .to_string();
+    // Repository text, so one line whatever the name holds: a newline in a link's
+    // name would forge a second line in the refusal (`BE-INPUT-011`).
+    let shown = flatten_line(
+        &link
+            .strip_prefix(base)
+            .unwrap_or(link)
+            .display()
+            .to_string(),
+    );
     let resolved = resolve_symlinks(link).map_err(|err| PrimitiveError::InvalidPath {
         path: rel.into(),
         reason: format!("the symlink `{shown}` cannot be resolved: {err}"),
@@ -2862,7 +2866,7 @@ fn refuse_outward_link(link: &Path, base: &Path, canonical_base: &Path, rel: &st
         path: rel.into(),
         reason: format!(
             "the symlink `{shown}` resolves to {}, outside {}",
-            resolved.display(),
+            flatten_line(&resolved.display().to_string()),
             canonical_base.display()
         ),
     })
@@ -4407,7 +4411,8 @@ pub(crate) struct ListedPaths {
     /// Each path that is UTF-8, named from the project root, sorted.
     pub(crate) decoded: Vec<String>,
     /// Each path that is not UTF-8, named from the project root lossily, each
-    /// invalid sequence as `U+FFFD`, in byte order. It has no spelling a read
+    /// invalid sequence as `U+FFFD`, in the order of the listing that fills it.
+    /// It has no spelling a read
     /// or a result can carry, and the lossy name opens another file or none,
     /// so a caller names it unread, never opening it, never matching it
     /// against a decoded name and never dropping it (022 tasks 77 and 78).
@@ -4639,20 +4644,27 @@ pub(crate) fn list_staged_specs(
 ///
 /// The root is contained before it is listed ([`validate_contained`]), so no
 /// caller can list one that is, or runs through, a symbolic link leaving the
-/// project (`BE-INPUT-004`; spec 022 task 48). Otherwise best-effort: a
-/// missing or unreadable spec root yields an empty list — a repo without a
-/// spec root has no features by definition, and every caller reports the
-/// empty case as "no features" rather than an operational error.
+/// project (`BE-INPUT-004`; spec 022 task 48). A missing spec root yields an
+/// empty list — a repo without a spec root has no features by definition, and
+/// every caller reports the empty case as "no features". A root that exists
+/// and cannot be listed is an error, never an empty list, so no caller reads
+/// an unexamined root as one with no features (`QUAL-CLAIM-001`).
 ///
 /// # Errors
 ///
 /// As [`validate_contained`]: [`PrimitiveError::InvalidPath`] for a root that
-/// leaves the project. A caller whose subject is the root propagates it; one
-/// that keeps running reports the root unread.
+/// leaves the project. [`PrimitiveError::Io`], naming the root, when it cannot
+/// be listed for any reason but being absent. A caller whose subject is the
+/// root propagates either; one that keeps running reports the root unread.
 pub(crate) fn list_feature_dirs(repo: &Path, specs_root: &str) -> Result<ListedPaths> {
     validate_contained(repo, specs_root)?;
-    let Ok(entries) = std::fs::read_dir(repo.join(specs_root)) else {
-        return Ok(ListedPaths::default());
+    let dir = repo.join(specs_root);
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(source) if source.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(ListedPaths::default());
+        }
+        Err(source) => return Err(PrimitiveError::Io { path: dir, source }),
     };
     let mut listed = ListedPaths::default();
     for entry in entries.filter_map(std::result::Result::ok) {
@@ -4733,33 +4745,78 @@ pub(crate) fn feature_dir_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     within.then_with(|| a.cmp(b))
 }
 
+/// What [`list_scenario_files`] found under a `scenarios/` directory.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ListedScenarios {
+    /// Each scenario file's name, sorted case-insensitively
+    /// ([`scenario_name_cmp`]).
+    pub(crate) files: Vec<String>,
+    /// Each `.md` entry the listing could not offer as a scenario, so a caller
+    /// names it unread and never reads its absence as a clean scenario: the
+    /// entry's own path when its name is not UTF-8 (it has no spelling a slug
+    /// or a result can carry, so a caller names it lossily) or when it is not
+    /// a regular file it can stat, a dangling symbolic link or a permissions
+    /// failure on its target included; the `scenarios_dir` itself for an entry
+    /// the directory read could not return, which has no name (named once for each
+    /// such entry). Sorted by lossy name. A subdirectory is not a scenario and is in neither
+    /// list.
+    pub(crate) unreadable: Vec<PathBuf>,
+}
+
 /// List the scenario markdown files directly under `scenarios_dir`, sorted
 /// CASE-INSENSITIVELY by filename. Matches the `.md` extension
 /// case-insensitively too, so `FOO.MD` and `foo.md` are both scenarios —
 /// the consuming surfaces (`dashboard` counts, `check-artifacts` derives
 /// slugs, `read-spec` collects scenario open questions) must agree on the
 /// same set AND the same order. Subdirectories and non-markdown files are
-/// excluded; an absent or unreadable directory yields an empty list.
+/// excluded; an absent or unreadable directory yields an empty listing, which
+/// a caller whose subject it is names itself (`read-spec` does).
+///
+/// A `.md` entry that cannot be offered as a scenario is not dropped: it is in
+/// [`ListedScenarios::unreadable`], as `list_feature_dirs` names a directory
+/// it cannot decode (022 task 79 and the scenario
+/// `unreadable-scenario-is-reported`). Each caller reports it in the list it
+/// keeps for a subject it did not read; `dashboard` discards it by decision.
 ///
 /// Ordering uses [`scenario_name_cmp`] — one comparator shared by every
 /// surface that presents scenarios, so a reader never sees two different
 /// orders for the same directory (spec 046).
-pub(crate) fn list_scenario_files(scenarios_dir: &Path) -> Vec<String> {
+pub(crate) fn list_scenario_files(scenarios_dir: &Path) -> ListedScenarios {
     let Ok(entries) = std::fs::read_dir(scenarios_dir) else {
-        return Vec::new();
+        return ListedScenarios::default();
     };
-    let mut files: Vec<String> = entries
-        .filter_map(std::result::Result::ok)
-        .filter(|e| e.path().is_file())
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|name| {
-            Path::new(name)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
-        })
-        .collect();
-    files.sort_by(|a, b| scenario_name_cmp(a, b));
-    files
+    let mut listed = ListedScenarios::default();
+    for entry in entries {
+        let Ok(entry) = entry else {
+            listed.unreadable.push(scenarios_dir.to_path_buf());
+            continue;
+        };
+        let name = entry.file_name();
+        if !Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
+        {
+            continue;
+        }
+        let path = entry.path();
+        match std::fs::metadata(&path) {
+            Ok(meta) if meta.is_dir() => continue,
+            Ok(meta) if meta.is_file() => {}
+            _ => {
+                listed.unreadable.push(path);
+                continue;
+            }
+        }
+        match name.into_string() {
+            Ok(name) => listed.files.push(name),
+            Err(_) => listed.unreadable.push(path),
+        }
+    }
+    listed.files.sort_by(|a, b| scenario_name_cmp(a, b));
+    listed
+        .unreadable
+        .sort_by_key(|path| path.to_string_lossy().into_owned());
+    listed
 }
 
 /// Order two scenario names case-insensitively, breaking ties on the raw
@@ -6200,15 +6257,54 @@ mod tests {
         // Case-insensitive ORDER as well as case-insensitive extension
         // matching: `alpha.md` precedes `BETA.MD` (spec 046). A byte-order
         // sort would put every uppercase name first.
+        let listed = list_scenario_files(&dir);
         assert_eq!(
-            list_scenario_files(&dir),
+            listed.files,
             vec!["alpha.md".to_string(), "BETA.MD".to_string()]
         );
+        // A subdirectory is no scenario, listed or reported.
+        assert!(listed.unreadable.is_empty(), "{:?}", listed.unreadable);
         // Absent directory degrades to empty.
         assert_eq!(
             list_scenario_files(&tmp.path().join("missing")),
-            [] as [String; 0]
+            ListedScenarios::default()
         );
+    }
+
+    /// A `.md` entry that is not a regular file, a dangling link here, is named
+    /// unread beside the files listed, never dropped; a link to a directory is
+    /// no scenario and is not named (the scenario
+    /// `unreadable-scenario-is-reported`).
+    #[cfg(unix)]
+    #[test]
+    fn list_scenario_files_names_a_dangling_link_unread() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("scenarios");
+        std::fs::create_dir_all(dir.join("real-dir")).unwrap();
+        std::fs::write(dir.join("real.md"), "x").unwrap();
+        std::os::unix::fs::symlink(tmp.path().join("gone"), dir.join("dangling.md")).unwrap();
+        std::os::unix::fs::symlink(dir.join("real-dir"), dir.join("dirlink.md")).unwrap();
+        let listed = list_scenario_files(&dir);
+        assert_eq!(listed.files, vec!["real.md".to_string()]);
+        assert_eq!(listed.unreadable, vec![dir.join("dangling.md")]);
+    }
+
+    /// A `.md` name that is not UTF-8 has no spelling a slug can carry: it is
+    /// named unread by its own path, never dropped. Linux only: APFS refuses
+    /// the name.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn list_scenario_files_names_a_non_utf8_name_unread() {
+        use std::os::unix::ffi::OsStrExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("scenarios");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("real.md"), "x").unwrap();
+        let odd = dir.join(std::ffi::OsStr::from_bytes(b"caf\xe9.md"));
+        std::fs::write(&odd, "x").unwrap();
+        let listed = list_scenario_files(&dir);
+        assert_eq!(listed.files, vec!["real.md".to_string()]);
+        assert_eq!(listed.unreadable, vec![odd]);
     }
 
     #[test]
@@ -6279,6 +6375,38 @@ mod tests {
             unreachable!()
         };
         assert_eq!(path, "specs/001-x/spec.md");
+    }
+
+    /// A link whose target's name holds a newline is refused on one line: the
+    /// resolved path is repository text, and a raw rendering would let a
+    /// committed directory forge a second line in an operator-facing message
+    /// (`BE-INPUT-011`).
+    #[cfg(unix)]
+    #[test]
+    fn an_outward_link_whose_target_has_a_newline_in_its_name_is_refused_on_one_line() {
+        let (project, outside) = project_and_outside();
+        let target = outside.path().join("t\nFORGED");
+        std::fs::create_dir_all(&target).unwrap();
+        link(&target, project.path().join("specs/001-x/a"));
+        let err = validate_feature_path(project.path(), "specs/001-x").unwrap_err();
+        assert!(matches!(err, PrimitiveError::InvalidPath { .. }), "{err:?}");
+        assert!(!err.to_string().contains('\n'), "{err}");
+    }
+
+    /// A link whose name holds a newline is refused on one line: the name is
+    /// repository text, and a raw rendering would let a committed file forge a
+    /// second line in an operator-facing message (`BE-INPUT-011`).
+    #[cfg(unix)]
+    #[test]
+    fn an_outward_link_with_a_newline_in_its_name_is_refused_on_one_line() {
+        let (project, outside) = project_and_outside();
+        link(
+            outside.path().join("dir"),
+            project.path().join("specs/001-x/a\nFORGED"),
+        );
+        let err = validate_feature_path(project.path(), "specs/001-x").unwrap_err();
+        assert!(matches!(err, PrimitiveError::InvalidPath { .. }), "{err:?}");
+        assert!(!err.to_string().contains('\n'), "{err}");
     }
 
     #[cfg(unix)]
@@ -7646,6 +7774,44 @@ mod spec_corpus_tests {
         assert_eq!(
             list_feature_dirs(project.path(), "specs").unwrap().decoded,
             vec!["002-a".to_string(), "010-b".to_string()]
+        );
+    }
+
+    /// A spec root that exists and cannot be listed is an error naming it, never
+    /// an empty list (`QUAL-CLAIM-001`; 022's review, 2026-12-05): no caller
+    /// can tell an unlistable root from one with no features. A missing root
+    /// is still an empty list.
+    #[cfg(unix)]
+    #[test]
+    fn an_unlistable_spec_root_is_an_error_naming_it_and_a_missing_one_is_empty() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let project = tempfile::tempdir().unwrap();
+        git_fixture::write(&project.path().join("specs/001-a/spec.md"), &spec_body("A"));
+        let root = project.path().join("specs");
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = std::fs::read_dir(&root).is_err();
+        let result = list_feature_dirs(project.path(), "specs");
+        // Restore before asserting, so a failure cannot leave the tempdir
+        // undeletable.
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        match result {
+            Err(crate::primitives::PrimitiveError::Io { path, .. }) => {
+                assert_eq!(path, root, "the error names the spec root");
+            }
+            other => panic!("expected an Io error naming the spec root, got {other:?}"),
+        }
+
+        let empty = tempfile::tempdir().unwrap();
+        assert_eq!(
+            list_feature_dirs(empty.path(), "specs").unwrap(),
+            super::ListedPaths::default(),
+            "a missing root has no features"
         );
     }
 

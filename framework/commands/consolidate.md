@@ -19,7 +19,7 @@ It is a **cleanup command**, in the family of [041 — Spec directory pruning](h
 
 ## Context
 
-Parse `$ARGUMENTS` for the **source** feature — the spec being removed — and resolve it through `resolve-feature` (`ambiguous` and `not-found` are domain outcomes to surface, not errors to swallow). There is no session-target fallback: the argument to a deletion is named explicitly or the run stops.
+Parse `$ARGUMENTS` for the **source** feature — the spec being removed — and resolve it through `resolve-feature` (`ambiguous` and `not-found` are domain outcomes to surface, not errors to swallow, as is each name in its `unread`, a matching feature directory whose name is not UTF-8 and so was not read). There is no session-target fallback: the argument to a deletion is named explicitly or the run stops.
 
 The **target** comes from `--into` and is resolved the same way. It must be a directory holding a `spec.md`; a target that is not a home is where content would be stranded, and the primitives refuse it rather than trusting this command to have checked.
 

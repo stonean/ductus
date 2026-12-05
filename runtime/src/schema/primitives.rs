@@ -2849,7 +2849,10 @@ pub struct ReadSpecResult {
     /// Entries in `scenario-open-questions`, in either form.
     pub scenario_open_questions_count: usize,
     /// Slugs of scenario files that could not be read while collecting
-    /// `scenario-open-questions`. Absent when none was unreadable, the
+    /// `scenario-open-questions`, with each `.md` entry of `scenarios/` that is
+    /// not a regular file it can read (a dangling link, a name that is not
+    /// UTF-8, named lossily) and `scenarios/` itself when it, or an entry of
+    /// it, cannot be listed. Absent when none was unreadable, the
     /// ordinary case, and in the file form.
     ///
     /// Present so a caller can tell *"every scenario was examined and none
@@ -3095,9 +3098,9 @@ pub struct DeriveDependenciesResult {
     /// `absent`, so it never overstates what the run inspected.
     pub examined: u32,
     /// Untracked specs in the worktree, which are never enumerated or
-    /// rewritten (spec 017). Reported so a zero `updated-count` cannot be read as
-    /// "everything is in sync" — these were not examined at all. Absent in
-    /// the file form.
+    /// rewritten (spec 017), one whose path is not UTF-8 named lossily.
+    /// Reported so a zero `updated-count` cannot be read as "everything is in
+    /// sync" — these were not examined at all. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub untracked_skipped: Option<Vec<String>>,
     /// Entries in `untracked-skipped`, in either form.
@@ -3123,8 +3126,8 @@ pub struct DeriveDependenciesResult {
     pub cycles_count: usize,
     /// Specs whose frontmatter opens a block it never closes, so nothing could
     /// be derived from them, and tracked specs that are, or run through, a
-    /// symbolic link leaving the project, which are never opened or rewritten
-    /// (`BE-INPUT-004`). Reported rather than repaired —
+    /// symbolic link leaving the project, or whose path is not UTF-8 (named
+    /// lossily), which are never opened or rewritten (`BE-INPUT-004`). Reported rather than repaired —
     /// `validate-frontmatter` owns diagnosing a malformed block — and never an
     /// error: an unparseable spec is an unknown, not drift.
     ///
@@ -3249,8 +3252,9 @@ pub struct DeriveReferencesResult {
     /// the run inspected.
     pub examined: u32,
     /// Untracked specs in the worktree, never enumerated or rewritten
-    /// (spec 017). Reported so a zero `updated-count` cannot be read as
-    /// "everything is in sync". Absent in the file form.
+    /// (spec 017), one whose path is not UTF-8 named lossily. Reported so a
+    /// zero `updated-count` cannot be read as "everything is in sync". Absent
+    /// in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub untracked_skipped: Option<Vec<String>>,
     /// Entries in `untracked-skipped`, in either form.
@@ -3262,8 +3266,8 @@ pub struct DeriveReferencesResult {
     pub registered_services: u32,
     /// Specs whose frontmatter opens a block it never closes, so nothing could
     /// be derived from them, and tracked specs that are, or run through, a
-    /// symbolic link leaving the project, which are never opened or rewritten
-    /// (`BE-INPUT-004`). Reported rather than repaired —
+    /// symbolic link leaving the project, or whose path is not UTF-8 (named
+    /// lossily), which are never opened or rewritten (`BE-INPUT-004`). Reported rather than repaired —
     /// `validate-frontmatter` owns diagnosing a malformed block — and never an
     /// error: an unparseable spec is an unknown, not drift.
     ///
@@ -3926,9 +3930,10 @@ pub struct DashboardResult {
     /// The code no review is going to read at `HEAD`, rendered as the view's
     /// `Unreviewed code:` line on every run (spec 084, AC9).
     pub unreviewed_code: UnreviewedCodeCounts,
-    /// Where `specs` and `tags-union` are, with the session lists when they
-    /// are non-empty: in this result, or past `[artifacts] read-size-bytes` in
-    /// the file `lists-file` names (spec 080, AC7).
+    /// Where `specs` and `tags-union` are, with the session lists and
+    /// `specs-unread` when they are non-empty: in this result, or past
+    /// `[artifacts] read-size-bytes` in the file `lists-file` names (spec 080,
+    /// AC7).
     pub form: ListsForm,
     /// In the file form, the file holding the moved lists whole, from the
     /// project root: a JSON object keyed by their names.
@@ -5467,8 +5472,9 @@ impl PruneTasksLine {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct PruneWalk<T> {
-    /// Feature directories walked, including every one skipped and every one
-    /// with nothing to reduce, so a clean corpus reads as examined, not as
+    /// Feature directories walked, including every one skipped but a directory
+    /// whose name is not UTF-8 (`name-not-utf8`, never read or counted) and every
+    /// one with nothing to reduce, so a clean corpus reads as examined, not as
     /// silence.
     pub examined: u32,
     /// Each feature with something to report, in corpus order, beside its
@@ -5512,7 +5518,8 @@ pub struct PruneWalkEntry<T> {
 pub struct SkippedFeature {
     /// Feature directory name.
     pub feature: String,
-    /// What the feature lacks, or why its write was refused.
+    /// What the feature lacks, why its write was refused, or that its directory's
+    /// name is not UTF-8, in which case `feature` is named lossily.
     pub reason: SkipReason,
 }
 
@@ -5822,7 +5829,9 @@ pub enum ReviewSkipReason {
     NoReviewRecord,
     /// The record carries `fix-rounds-open: true`, held for its run.
     FixRoundsOpen,
-    /// The record, or its `decisions:` or `waivers:` list, could not be read.
+    /// The record, or its `decisions:` or `waivers:` list, could not be read, or
+    /// the feature directory's name is not UTF-8, so the record has no spelling
+    /// to open (named lossily, `detail` says so).
     RecordUnreadable,
     /// The record is, or lies under, a link leaving the project: never read or written.
     OutsideProject,
@@ -5851,7 +5860,8 @@ pub struct ReviewSkipped {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct PruneReviewWalk {
-    /// Feature directories walked, skipped ones and ones with nothing to prune
+    /// Feature directories walked, skipped ones but a directory whose name is not
+    /// UTF-8 (skipped unread, never counted) and ones with nothing to prune
     /// included.
     pub examined: u32,
     /// Each feature with a drop, a rewrite, or ownership not examined, in corpus order,
@@ -6207,9 +6217,12 @@ pub struct ProjectSearch {
     pub outside_project_count: Option<usize>,
     /// Tracked files the search could not read: a permission denied, a
     /// directory where the index has a file (a submodule's), a file deleted
-    /// from the working tree. Project-relative paths in search order, so a
-    /// search that skipped one never reads like one that searched it
-    /// (`QUAL-CLAIM-001`). Present when it ran, inline while the result fits
+    /// from the working tree; and one whose tracked path is not UTF-8, which has
+    /// no spelling a read can open and is named lossily after the files read, when
+    /// an identifier is searched for or a move's search runs. Project-relative
+    /// paths in search order, so a search that skipped one never reads like one
+    /// that searched it (`QUAL-CLAIM-001`). Present when it ran, inline while the
+    /// result fits
     /// the read size; in the file form it is absent and the file
     /// `lists-file` names holds it under the key `unreadable`, or
     /// `move-unreadable` for a move's search. A file listed here is not in
@@ -7607,7 +7620,8 @@ pub enum AuditRecordFindingKind {
     /// A feature directory that is, or holds, a link leaving the project.
     OutsideProject,
     /// A `spec.md` that cannot be read, or whose frontmatter does not parse or
-    /// names no `status`.
+    /// names no `status`, or a feature directory whose name is not UTF-8, so its
+    /// `spec.md` has no spelling to open.
     SpecUnreadable,
     /// A `done` spec's record that exists and does not load.
     RecordUnreadable,
@@ -7773,8 +7787,9 @@ pub struct BackfillSectionDigestResult {
     pub pinned: Option<Vec<String>>,
     /// Entries in `unreadable`, in either form.
     pub unreadable_count: usize,
-    /// Each record that could not be read or parsed, left untouched. Absent
-    /// when none is, and in the file form.
+    /// Each record that could not be read or parsed, left untouched, then each
+    /// feature directory whose name is not UTF-8, named lossily, since whether it
+    /// holds a record is unknown. Absent when none is, and in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreadable: Option<Vec<UnreadableAnalysisRecord>>,
     /// Entries in `refused`, in either form.

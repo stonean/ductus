@@ -11,7 +11,11 @@ ties the tree leaves (spec 083), so for the same history an open spec's
 `check-unreviewed-code`'s report, change, though no field is added, removed
 or retyped; `check-corpus-links` gains a `skipped` reason, `path-not-utf8`,
 and `prune-plan` and `prune-tasks` one, `name-not-utf8`, each a new value
-of a closed set (spec 022). Otherwise additive: three result fields on each
+of a closed set; a spec root that exists and cannot be listed is an error
+where it listed no features, and a scenario entry that cannot be read is a
+finding where it was dropped, as is a dangling optional artifact or a
+`review.md` that does not parse in `check-artifacts` (spec 022). Otherwise
+additive: three result fields on each
 of two primitives, two on each of `prune-project`'s searches, two on
 `dashboard`, one on `resolve-feature`, three optional fields on
 `writeSpecBody`'s request and one on `routeInboxItem`'s, two
@@ -120,7 +124,63 @@ release carries as a minor bump.
 
 ### Fixed
 
-- **A path git lists that is not UTF-8 is named unread, never dropped (spec
+- **BREAKING: `check-artifacts` no longer reads clean over an optional
+  artifact it could not read (spec 022).** A dangling `data-model.md` or
+  `research.md` link inside the project is now named `artifact-unreadable` by
+  the body-path and line-number families (a skipped target below `done`,
+  blocking at `done`), and a `review.md` that exists but does not parse is
+  named the same under `review-state-drift`; an absent `review.md` keeps the
+  grandfather exemption, and `validate-frontmatter`'s hard fail is unchanged.
+
+- **BREAKING: a spec root that exists but cannot be listed is an error, not an empty
+  corpus (spec 022).** The shared feature listing answered any read failure as
+  no features, so `check-owed-work --all` and `dashboard` reported zero specs
+  and the routing request offered none; it now fails naming the root (`I/O
+  error on <root>`), as `check-audit-records` already did. A root that is
+  absent still lists nothing.
+
+- **BREAKING: a scenario the shared listing cannot offer is named unread, never dropped
+  (spec 022).** A `.md` entry under `scenarios/` that is not a regular file it
+  can read (a dangling symbolic link, a permissions failure), a name that is
+  not UTF-8 (named lossily) and an entry the directory read could not return
+  are now named in `read-spec`'s `scenario-files-unreadable`, recorded by
+  `check-artifacts` as an `artifact-unreadable` skipped target (blocking at
+  `done`) under `scenario-open-questions`, `link-adjacent-drift` and
+  `line-number-citations`, a hard-fail finding of `validate-frontmatter`, and
+  a detail-less entry in a fold's source scenarios. `dashboard` still discards
+  them, as the scenario `unreadable-scenario-is-reported` decides.
+
+- **A refusal of a link that leaves the project prints on one line (spec
+  022).** The link's name and its resolved path are flattened
+  (`BE-INPUT-011`), so a repository symlink whose name holds a newline can no
+  longer forge a second line in the `InvalidPath` message.
+
+- **`writeCode` no longer names an already-complete task.** When the walk
+  seeds no `task-number` and every task in `tasks.md` is checked, the
+  request's `task` is empty and `task-unexaminable` reads `task-not-found:
+  {feature} holds no incomplete task`, instead of naming the first task (spec
+  022).
+
+- **`derive-routing-candidates` reads a spec's status as the rest of the
+  runtime does, and a branch-scoped spec contributes its slug's words (spec
+  022).** A `status: "done"` or `status: done # note` now reads as `done` and
+  names the reopen; a frontmatter the shared reader cannot parse reads as an
+  unknown (empty) status. A `{identifier}.{n}-{slug}` directory is matched on
+  its slug, not on the bytes after a fixed four.
+
+- **`render-status` keeps every open row that fits (spec 022).** Past the read
+  size, on the model path, a view whose trailer naming the whole-view file
+  vanished once every open row was shown could be cut by a row or more though
+  all rows fit; every open row is now tried before any is cut.
+
+- **`check-corpus-links` walks each spec-corpus directory once (spec 022).** A
+  symbolic link to an ancestor or sibling directory inside the base no longer
+  makes a file count several times in `examined` and report its broken link
+  repeatedly, and two such links no longer run past a minute: each directory
+  is entered once by its canonical path, in sorted name order, so a file
+  reachable by two routes is examined under the route that sorts first.
+
+- **BREAKING: a path git lists that is not UTF-8 is named unread, never dropped (spec
   022).** The readers of the git index's tracked paths dropped each path it
   holds that is not UTF-8 without a trace, so a hit, a referrer, a link or a
   spec in such a file read as absent or clean. Each now names it, lossily,
@@ -133,7 +193,7 @@ release carries as a minor bump.
   The entries in existing lists are additive by `BE-COMPAT-001`; the new
   reason is a new value of a closed set, breaking within major version
   zero.
-- **A feature directory whose name is not UTF-8 is named, never dropped
+- **BREAKING: a feature directory whose name is not UTF-8 is named, never dropped
   (spec 022).** The spec root's listing dropped such a directory without a
   trace, though a sequential slug is not held to the slug grammar, so
   `090-caf\xe9` is spec 090: every corpus reader read the corpus without it,

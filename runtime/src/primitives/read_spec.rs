@@ -70,6 +70,11 @@ pub(crate) struct SpecRead {
     /// The review record, read from `review.md`, for `check-artifacts`' drift
     /// family. `read-spec`'s result does not carry it (spec 080's plan).
     pub(crate) review: Option<ReviewBlock>,
+    /// `true` when `review.md` exists but its record would not parse, which
+    /// `review` alone cannot tell from an absent file; `check-artifacts`
+    /// records it as an unreadable artifact. `read-spec`'s result does not
+    /// carry it.
+    pub(crate) review_unreadable: bool,
     pub(crate) sections: Vec<SpecSection>,
     pub(crate) acceptance_criteria: Vec<AcceptanceCriterion>,
     pub(crate) open_questions: Vec<OpenQuestion>,
@@ -91,7 +96,10 @@ pub(crate) struct SpecRead {
 /// not exist, [`PrimitiveError::Io`] on filesystem failures,
 /// [`PrimitiveError::MissingFrontmatter`] when the spec lacks `---` fences,
 /// [`PrimitiveError::UnclosedFrontmatter`] when its block never closes,
-/// or [`PrimitiveError::Yaml`] when the frontmatter is not valid YAML.
+/// [`PrimitiveError::InvalidPath`] when the feature escapes the spec root or
+/// runs through a link leaving the project, [`PrimitiveError::InvalidSpecsRoot`]
+/// or [`PrimitiveError::Toml`] when the project config is malformed, or
+/// [`PrimitiveError::Yaml`] when the frontmatter is not valid YAML.
 pub(crate) fn compute(args: &ReadSpecArgs, repo: &Path) -> Result<SpecRead> {
     let root = paths::Paths::load(repo)?.specs_root;
     super::validate_feature_argument(repo, &root, &args.feature)?;
@@ -146,20 +154,23 @@ pub(crate) fn read_checked_unlinked(
     let scenario_unreadable_paths = scan.unreadable_paths;
 
     // The review record, from the artifact that owns it (spec 057), for
-    // `check-artifacts`' drift family; absent and unreadable both collapse to
-    // `None`, because a caller that must tell them apart is a gate and gates
-    // load the record directly.
-    let review = if covered(&feature_dir.join(crate::primitives::REVIEW_RECORD_FILE)) {
-        None
-    } else {
-        crate::primitives::load_review_record(&feature_dir)
-            .as_present()
-            .cloned()
-    };
+    // `check-artifacts`' drift family. `review` is `None` for an absent and an
+    // unreadable record alike; `review_unreadable` tells them apart.
+    let (review, review_unreadable) =
+        if covered(&feature_dir.join(crate::primitives::REVIEW_RECORD_FILE)) {
+            (None, false)
+        } else {
+            match crate::primitives::load_review_record(&feature_dir) {
+                crate::primitives::RecordLoad::Present(record) => (Some(record), false),
+                crate::primitives::RecordLoad::Unreadable(_) => (None, true),
+                crate::primitives::RecordLoad::Absent => (None, false),
+            }
+        };
 
     Ok(SpecRead {
         frontmatter,
         review,
+        review_unreadable,
         sections,
         acceptance_criteria,
         open_questions,
@@ -181,7 +192,8 @@ pub(crate) fn read_checked_unlinked(
 /// (spec 046).
 ///
 /// An absent `scenarios/` directory yields an empty scan. A scenario whose
-/// file cannot be read is **not** escalated into a `done`-blocking finding —
+/// file cannot be read, or that the listing could not offer (a dangling link,
+/// a name that is not UTF-8), is **not** escalated into a `done`-blocking finding —
 /// nothing can be proven about a file that will not parse — but it is
 /// reported in [`ScenarioQuestionScan::unreadable`] rather than silently
 /// dropped. Those are different obligations: the first is about blocking,
@@ -219,7 +231,7 @@ fn collect_scenario_open_questions_unlinked(
     let mut out = Vec::new();
     let mut unreadable = Vec::new();
     let mut unreadable_paths = Vec::new();
-    // `list_scenario_files` reads a directory it cannot open as an empty one,
+    // `list_scenario_files` lists a directory it cannot open as an empty one,
     // so a `scenarios/` that exists and refuses a listing would report zero
     // questions and zero unreadable (`QUAL-CLAIM-001`): name it. An absent
     // directory is the one genuinely empty case.
@@ -229,7 +241,22 @@ fn collect_scenario_open_questions_unlinked(
         unreadable.push("scenarios/".to_string());
         unreadable_paths.push(scenarios_dir.clone());
     }
-    for name in list_scenario_files(&scenarios_dir) {
+    let listed = list_scenario_files(&scenarios_dir);
+    // An entry the listing could not offer as a scenario is named unread, at
+    // its own path, as a file that fails to read is; one the directory read
+    // could not return has no name, so the directory is.
+    for path in listed.unreadable {
+        if covered(&path) {
+            continue;
+        }
+        unreadable.push(if path == scenarios_dir {
+            "scenarios/".to_string()
+        } else {
+            scenario_slug(&path.file_name().unwrap_or_default().to_string_lossy())
+        });
+        unreadable_paths.push(path);
+    }
+    for name in listed.files {
         let scenario_path = scenarios_dir.join(&name);
         if covered(&scenario_path) {
             continue;
@@ -301,8 +328,10 @@ pub(crate) struct ScenarioQuestionScan {
     /// Unresolved questions, in shared scenario order, each tagged with its
     /// source scenario's slug and file name.
     pub(crate) questions: Vec<ScenarioOpenQuestion>,
-    /// Slugs of scenario files that could not be read, or `scenarios/`
-    /// itself when the directory refuses a listing. Never blocking — an
+    /// Slugs of scenario files that could not be read or that the listing
+    /// could not offer (a dangling link, a name that is not UTF-8, named
+    /// lossily), or `scenarios/` itself when the directory refuses a listing or
+    /// an entry of it could not be returned. Never blocking — an
     /// unknown is not a defect — but always reported.
     pub(crate) unreadable: Vec<String>,
     /// The path of each entry in `unreadable`, in its order: the scenario
@@ -1342,6 +1371,43 @@ dependencies: []
                 "a directory that cannot be listed is named, so a zero count means every scenario was read"
             );
         }
+    }
+
+    /// A dangling `.md` link is not a regular file, so the listing drops it
+    /// from the scenarios it offers; it is named unread, never read as a clean
+    /// scan (scenario `unreadable-scenario-is-reported`: "a dangling symlink
+    /// takes the same branch").
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_scenario_link_is_reported_not_read_as_clean() {
+        let tmp = seed_feature(SPEC_NO_QUESTIONS, &[("real.md", "# Real\n")]);
+        let dir = tmp.path().join("specs/046-probe/scenarios");
+        std::os::unix::fs::symlink(tmp.path().join("gone"), dir.join("dangling.md")).unwrap();
+        let result = probe(&tmp);
+        assert_eq!(
+            result.scenario_files_unreadable,
+            vec!["dangling".to_string()]
+        );
+    }
+
+    /// A `.md` name that is not UTF-8 is named unread, lossily, as its slug.
+    /// Linux only: APFS refuses the name.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_scenario_whose_name_is_not_utf8_is_reported_not_read_as_clean() {
+        use std::os::unix::ffi::OsStrExt;
+        let tmp = seed_feature(SPEC_NO_QUESTIONS, &[("real.md", "# Real\n")]);
+        let dir = tmp.path().join("specs/046-probe/scenarios");
+        std::fs::write(
+            dir.join(std::ffi::OsStr::from_bytes(b"caf\xe9.md")),
+            "# Odd\n",
+        )
+        .unwrap();
+        let result = probe(&tmp);
+        assert_eq!(
+            result.scenario_files_unreadable,
+            vec!["caf\u{fffd}".to_string()]
+        );
     }
 
     #[test]

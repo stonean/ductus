@@ -73,7 +73,8 @@ pub fn run(args: &CheckUnfoldedSpecsArgs, repo: &Path) -> Result<CheckUnfoldedSp
 ///
 /// Returns [`PrimitiveError::MissingSpecFile`] when a branch-scoped feature
 /// directory lacks a `spec.md` (the naming convention promises one),
-/// [`PrimitiveError::Io`] when that file is unreadable, or
+/// [`PrimitiveError::Io`] when that file is unreadable or the spec root exists
+/// and cannot be listed, or
 /// [`PrimitiveError::Yaml`] when its frontmatter is malformed. Halting there
 /// rather than skipping is deliberate: this check's whole output is what each
 /// surviving spec declares, so a directory whose declaration could not be read

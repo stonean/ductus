@@ -158,7 +158,8 @@ impl Block {
 ///   when the spec status cannot be read: by a `--reset`, for its gate, and by
 ///   an `all` walk, for each spec it lists.
 /// - [`PrimitiveError::Io`] / [`PrimitiveError::Yaml`] on filesystem or
-///   frontmatter failure.
+///   frontmatter failure, a spec root that exists and cannot be listed
+///   included.
 ///
 /// - [`PrimitiveError::ChangedSinceRead`] when a single feature's `tasks.md`
 ///   changed between the apply's read and its write (`BE-TXN-002`): nothing is
@@ -304,7 +305,9 @@ pub(crate) fn one_feature_or_all<'a>(
 
 /// Every feature's reduction, in corpus order, one line each carrying the
 /// spec's status. A feature with nothing to reduce and no `unexamined-tail` is
-/// examined and left out; one with no `tasks.md` is skipped with that reason. Under `apply` each
+/// examined and left out; one with no `tasks.md` is skipped with that reason, as is a feature
+/// directory whose name is not UTF-8 (`name-not-utf8`), which is never examined.
+/// Under `apply` each
 /// permitted reduction is written, and a `--reset` stays gated per spec.
 /// Every reduction is computed and every status read before the first
 /// write, so a feature that fails either stops the walk with the corpus
@@ -323,7 +326,8 @@ struct PlannedWalk {
     examined: usize,
     /// Each feature with something to reduce, its reduction and its status.
     pending: Vec<(String, Reduction, String)>,
-    /// Features with no `tasks.md`.
+    /// Features with no `tasks.md`, and each feature directory whose name is
+    /// not UTF-8, which has no spelling to open.
     skipped: Vec<SkippedFeature>,
 }
 

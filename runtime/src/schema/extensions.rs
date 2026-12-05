@@ -201,7 +201,8 @@ pub struct WriteCodeRequest {
     pub task: WriteCodeTask,
     /// Why `task` is not the task `tasks.md` holds: the feature names no
     /// tasks file the runtime could read (`tasks-unreadable: …`), or it holds
-    /// no task by the walk's task number (`task-not-found: …`). Absent when
+    /// no task by the walk's task number, or no incomplete task when it seeds
+    /// none (`task-not-found: …`). Absent when
     /// the task was found, so a request whose task was read is byte-identical
     /// to one built before this field existed. Sits beside `task`, as
     /// `constitution-excerpts-unexaminable` sits beside its list, so a host

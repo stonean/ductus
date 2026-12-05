@@ -56,8 +56,9 @@ use crate::schema::primitives::{
 /// or when the spec root is, or runs through, one: it is contained before it
 /// is listed ([`crate::primitives::list_feature_dirs`]), so an outside entry
 /// is never offered as a candidate. Ambiguity and no-match are domain
-/// outcomes, not errors; a missing or unreadable spec root inside the project
-/// simply yields `not-found`.
+/// outcomes, not errors; a missing spec root inside the project simply yields
+/// `not-found`, while one that cannot be listed is [`PrimitiveError::Io`],
+/// naming it, never `not-found`.
 pub fn run(args: &ResolveFeatureArgs, repo: &Path) -> Result<ResolveFeatureResult> {
     let identifier = args.identifier.trim();
     if identifier.is_empty() {

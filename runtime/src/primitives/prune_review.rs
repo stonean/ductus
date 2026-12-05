@@ -65,9 +65,12 @@ const EXCLUDED_HEADING: &str = "Excluded from scope";
 ///   from those its `digest` names, or the record changed between the apply's read and
 ///   its write (`BE-TXN-002`): nothing is written and the host previews again. Under `all`
 ///   such a record is listed in `skipped` instead, and the others are written.
+/// - [`PrimitiveError::InvalidSpecsRoot`] / [`PrimitiveError::Toml`] when the project
+///   config's `[paths] specs-root` is invalid or the config does not parse.
 /// - [`PrimitiveError::InvalidReadSize`] / [`PrimitiveError::Toml`] when
 ///   `[artifacts] read-size-bytes` is malformed, before any write.
-/// - [`PrimitiveError::Io`] on filesystem failure.
+/// - [`PrimitiveError::Io`] on filesystem failure, a spec root that exists and
+///   cannot be listed included.
 pub fn run(args: &PruneReviewArgs, repo: &Path) -> Result<PruneReviewResult> {
     let root = paths::Paths::load(repo)?.specs_root;
     let feature = one_feature_or_all("prune-review", args.feature.as_deref(), args.all)?;
