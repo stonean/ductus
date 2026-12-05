@@ -47,7 +47,7 @@ The copy stands in for the text the run judged only when its own file digest, by
 
 ## `backfill-section-digest`
 
-One argument, `pinned`: a list of paths from the project root, the project's `[pinned] files`, which the caller reads and passes, as it does to `apply-manifest`; CLI `--pinned`, repeatable. It walks every feature directory under the configured spec root by `list_feature_dirs`, and for each one holding an `analysis.md`:
+One argument, `pinned`: a list of paths from the project root, the project's `[pinned] files`, which the caller reads and passes, as it does to `apply-manifest`; CLI `--pinned`, repeatable. It walks every feature directory under the configured spec root by `list_feature_dirs`, and for each one holding an `analysis.md`; one whose name is not UTF-8 is named under `unreadable`, lossily, since whether it holds one is unknown, and is never probed or counted in `examined`:
 
 - **Pinned.** A record whose path `pinned` names is named under `pinned` in the result and left untouched.
 - **Read.** By `load_analyze_record`'s parse: a record that does not parse, or a feature directory, or a file in it, that is a link leaving the project, is named under `unreadable` with its reason and left untouched; one carrying `section-digest` is counted under `has-section-digest`.

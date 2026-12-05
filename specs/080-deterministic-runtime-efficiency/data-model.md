@@ -72,9 +72,10 @@ One model (`runtime/src/primitives/pipeline_view.rs`), rendered as markdown (`re
 2. **Table.** The columns are Feature, Status, Plan, Tasks, Data-model, Scenarios, Dependencies and Next Action, one row per spec in directory order.
    - *Markdown:* a pipe table, with the target's Feature cell in bold.
    - *Text:* each column padded to its widest cell, columns separated by two spaces, with no pipes, separator row or emphasis. Every row starts with a two-character gutter: `→` and a space on the target's row, two spaces on every other row.
-3. **Summary.** One item per line, each starting with its label, in this order: `Counts:`, `Blocked:`, `Recovery:`, `Scenario questions:`, `Folds:`, `Tags:`, `Disabled rule files:`, `Unknown config keys:`, then the reopenings line and `Inbox:`.
+3. **Summary.** One item per line, each starting with its label, in this order: `Counts:`, `Unread specs:`, `Blocked:`, `Recovery:`, `Scenario questions:`, `Folds:`, `Tags:`, `Disabled rule files:`, `Unknown config keys:`, `Unreviewed code:`, then the reopenings line and `Inbox:`.
    - The reopenings line keeps the form spec 079 gave it, `Reopenings since {date}: …` or `Reopenings: ? …`.
-   - The reopenings line and `Inbox:` render on every run, and `Counts:` whenever a spec exists; the others render when they apply.
+   - `Unreviewed code:`, the reopenings line and `Inbox:` render on every run, and `Counts:` whenever a spec exists; the others render when they apply.
+   - `Unread specs: {n} feature directory name(s) not UTF-8, never read — {name}, {name}` names each feature directory whose name is not UTF-8, lossily, in no row (022 task 79).
    - `Scenario questions: {n} in {m} spec(s)` is followed by one line per unresolved question, indented two spaces: `{spec} · {scenario}`, so a scenario carrying three questions has three lines. The question's text is not in the view.
 4. **References.** `References:`, then each spec that declares references, its slug (bold in markdown) followed by one `- …` line per reference. Present only when a spec declares references.
 5. **Next actions.** `Next actions:`, then one line per next action, indented two spaces: `{next-action}: {spec}, {spec}`. It groups every spec but the target whose Next Action is not `done (spec is complete)`, in order of first appearance in the table. Absent when there is none.
@@ -93,6 +94,7 @@ One model (`runtime/src/primitives/pipeline_view.rs`), rendered as markdown (`re
    - the out-of-set statuses in `Counts:`, to one `{n} spec(s) in {m} other status(es)` part;
    - `Next actions:`, to `Next actions: {n} spec(s) under {m} next action(s) not shown — …`;
    - the Notice and Unreadable lines, to `Notice: {n} notice(s) not shown — …` and `Unreadable: {n} session file(s) not shown — …`;
+   - `Unread specs:`, to its count;
 5. last, a not-examined `Unreviewed code:` line drops its subjects and their reasons, to `Unreviewed code: ? not examined · {n} path(s) found in what was examined not shown — …` (spec 084).
 
 A cut view therefore never reads as complete. What every step leaves is the floor, the lines *Bound (AC24)* in `plan.md` lists, and a read size below it gets the floor, over the bound.

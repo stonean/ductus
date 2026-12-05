@@ -27,8 +27,8 @@ MUTATIONS = [
     (
         'M2 resolve-feature reads an outward spec root as one that matched nothing',
         'src/primitives/resolve_feature.rs',
-        '    let features = list_feature_dirs(repo, &root)?;',
-        '    let features = list_feature_dirs(repo, &root).unwrap_or_default();',
+        '    let listed = list_feature_dirs(repo, &root)?;',
+        '    let listed = list_feature_dirs(repo, &root).unwrap_or_default();',
         'primitives::resolve_feature::tests::a_spec_root_linked_outside_the_project',
     ),
     (
@@ -90,8 +90,8 @@ MUTATIONS = [
     (
         'M11 the worktree spec listing swallows the refusal of an outward spec root',
         'src/primitives/mod.rs',
-        '    for feature in list_feature_dirs(repo, specs_root)? {',
-        '    for feature in list_feature_dirs(repo, specs_root).unwrap_or_default() {',
+        '    let listed = list_feature_dirs(repo, specs_root)?;\n    for feature in listed.decoded {',
+        '    let listed = list_feature_dirs(repo, specs_root).unwrap_or_default();\n    for feature in listed.decoded {',
         'primitives::spec_corpus_tests::the_worktree_walk_contains',
     ),
     (
@@ -104,29 +104,29 @@ MUTATIONS = [
     (
         'M13 prune-plan swallows the refusal of an outward spec root',
         'src/primitives/prune_plan.rs',
-        '    let names = list_feature_dirs(repo, root)?;',
-        '    let names = list_feature_dirs(repo, root).unwrap_or_default();',
+        '    let listed = list_feature_dirs(repo, root)?;',
+        '    let listed = list_feature_dirs(repo, root).unwrap_or_default();',
         'primitives::prune_plan::tests::a_walk_of_a_spec_root',
     ),
     (
         'M14 prune-tasks swallows the refusal of an outward spec root',
         'src/primitives/prune_tasks.rs',
-        '    let names = list_feature_dirs(repo, root)?;',
-        '    let names = list_feature_dirs(repo, root).unwrap_or_default();',
+        '    let listed = list_feature_dirs(repo, root)?;',
+        '    let listed = list_feature_dirs(repo, root).unwrap_or_default();',
         'primitives::prune_tasks::tests::a_walk_of_a_spec_root',
     ),
     (
         'M15 the dashboard swallows the refusal of an outward spec root',
         'src/primitives/dashboard.rs',
-        '    for slug in list_feature_dirs(repo, &layout.specs_root)? {',
-        '    for slug in list_feature_dirs(repo, &layout.specs_root).unwrap_or_default() {',
+        '    let listed = list_feature_dirs(repo, &layout.specs_root)?;\n    for slug in listed.decoded {',
+        '    let listed = list_feature_dirs(repo, &layout.specs_root).unwrap_or_default();\n    for slug in listed.decoded {',
         'primitives::dashboard::tests::a_spec_root_linked_outside',
     ),
     (
         'M16 the available-specs payload swallows the refusal of an outward spec root',
         'src/interpreter/payload.rs',
-        '    let features = refuse_outside(\n        crate::primitives::list_feature_dirs(repo, &specs_root),\n        &specs_root,\n    )?;',
-        '    let features = crate::primitives::list_feature_dirs(repo, &specs_root).unwrap_or_default();',
+        '    let listed = refuse_outside(\n        crate::primitives::list_feature_dirs(repo, &specs_root),\n        &specs_root,\n    )?;',
+        '    let listed = crate::primitives::list_feature_dirs(repo, &specs_root).unwrap_or_default();',
         'interpreter::payload::tests::available_specs_read_nothing_outside_the_project',
     ),
 ]

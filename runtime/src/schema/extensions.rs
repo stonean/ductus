@@ -544,6 +544,11 @@ pub struct RouteInboxItemRequest {
     /// when none, so groom's request is byte-unchanged.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unclaimed_paths: Vec<String>,
+    /// Each feature directory whose name is not UTF-8, named lossily in corpus
+    /// order: its spec was not read, and it is no target the router may name,
+    /// since its lossy name opens nothing (022 task 79). Absent when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unread_specs: Vec<String>,
 }
 
 /// Route decision discriminator — the groom decision tree's leaves.
@@ -1745,6 +1750,7 @@ mod tests {
             }],
             candidates: Vec::new(),
             unclaimed_paths: Vec::new(),
+            unread_specs: Vec::new(),
         };
         let value: serde_json::Value = serde_json::to_value(&request).unwrap();
         let keys: Vec<&str> = value

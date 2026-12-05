@@ -207,8 +207,8 @@ MUTATIONS = [
     (
         'M27 a walk reads the project record',
         'src/primitives/prune_review.rs',
-        '    let names = list_feature_dirs(repo, root)?;',
-        '    let mut names = list_feature_dirs(repo, root)?;\n    names.insert(0, String::new());',
+        '    let listed = list_feature_dirs(repo, root)?;\n    let names = &listed.decoded;',
+        '    let mut listed = list_feature_dirs(repo, root)?;\n    listed.decoded.insert(0, String::new());\n    let names = &listed.decoded;',
         'primitives::prune_review::tests::the_project_record_is_never_walked',
     ),
     (

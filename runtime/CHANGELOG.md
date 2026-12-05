@@ -9,10 +9,12 @@ reads a commit's tree first and its message only for a tag that breaks the
 ties the tree leaves (spec 083), so for the same history an open spec's
 `scope`, `excluded`, `review-owed` and `commits-unclaimed`, and
 `check-unreviewed-code`'s report, change, though no field is added, removed
-or retyped; and `check-corpus-links` gains a `skipped` reason,
-`path-not-utf8`, a new value of a closed set (spec 022). Otherwise additive: three result fields on each of two
-primitives, two on each of `prune-project`'s searches, three optional
-fields on `writeSpecBody`'s request, two
+or retyped; `check-corpus-links` gains a `skipped` reason, `path-not-utf8`,
+and `prune-plan` and `prune-tasks` one, `name-not-utf8`, each a new value
+of a closed set (spec 022). Otherwise additive: three result fields on each
+of two primitives, two on each of `prune-project`'s searches, two on
+`dashboard`, one on `resolve-feature`, three optional fields on
+`writeSpecBody`'s request and one on `routeInboxItem`'s, two
 configuration keys, and two errors that only a project writing one of those
 keys can meet. Narrowing what is code is a behavior change, which a pre-1.0
 release carries as a minor bump.
@@ -131,6 +133,25 @@ release carries as a minor bump.
   The entries in existing lists are additive by `BE-COMPAT-001`; the new
   reason is a new value of a closed set, breaking within major version
   zero.
+- **A feature directory whose name is not UTF-8 is named, never dropped
+  (spec 022).** The spec root's listing dropped such a directory without a
+  trace, though a sequential slug is not held to the slug grammar, so
+  `090-caf\xe9` is spec 090: every corpus reader read the corpus without it,
+  and `create-feature` could issue its number again. The listing now names
+  it apart, lossily, and each reader reports it unread in the list it
+  already keeps: `check-owed-work` as `status-unreadable`,
+  `check-audit-records` as a `spec-unreadable` finding, `prune-review` as
+  `record-unreadable`, `backfill-section-digest` under `unreadable`,
+  `derive-routing-candidates` as a skip in each source that walks the corpus,
+  and `derive-dependencies` and `derive-references` outside a repository in
+  `unparseable`; `check-unfolded-specs` counts it, sequential by its name
+  alone, and `create-feature` counts its number. With no list to reuse,
+  `prune-plan` and `prune-tasks` skip it under a new reason,
+  `name-not-utf8`, and `dashboard` (`specs-unread`, and its count in the file
+  form), `resolve-feature` (`unread`) and `routeInboxItem`'s request
+  (`unread-specs`) gain a field, `render-status` an `Unread specs:` line.
+  Commit attribution's own listing reads only the decoded names, its
+  reporting left to 083.
 - **A link inside a one-line HTML comment links no part (spec 087).** The
   parts reader skipped a link in a comment spanning lines but read one in a
   comment that opens and closes on its line, against 087's plan (*Linkage*)

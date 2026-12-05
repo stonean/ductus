@@ -29,7 +29,7 @@ A spec root that is absent or cannot be listed fails the call with an error nami
 | `kind` | `path` | When |
 | --- | --- | --- |
 | `outside-project` | the feature directory | It is, or holds, a symbolic link leaving the project; nothing under it is read |
-| `spec-unreadable` | its `spec.md` | `spec.md` cannot be read as UTF-8 text, or its frontmatter does not parse as spec frontmatter (a list field holding a scalar fails it too) or names no `status` |
+| `spec-unreadable` | its `spec.md` | `spec.md` cannot be read as UTF-8 text, or its frontmatter does not parse as spec frontmatter (a list field holding a scalar fails it too) or names no `status`, or its directory's name is not UTF-8, so it has no spelling to open (named lossily) |
 | `record-unreadable` | the record's file | A `done` spec's `review.md` or `analysis.md` exists and does not load (the loader's reason in `message`) |
 | `no-last-run` | the record's file | A present record's `last-run` is null, absent or blank |
 | `no-blocking` | the record's file | A present record has no `blocking` key, or its probe of the same text did not parse |

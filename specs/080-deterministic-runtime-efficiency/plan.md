@@ -49,7 +49,7 @@ The two renderings differ only in the table and its emphasis, and every other li
 1. the `done (spec is complete)` rows collapse to one `done (spec is complete): N spec(s)` line;
 2. the rows past the bound are cut, and a line counts the specs not shown;
 3. with no row left, the `Next actions:` block keeps the leading names that fit. A group cut short ends `… N more`, and a group with none left reads `{next-action}: N spec(s)`. A name costs about a third of a row, so at 1,701 planned specs this names 1,498 specs where keeping rows would name 515;
-4. each other list collapses to its labelled count, marked as not shown, in this order: the References block, Disabled rule files, Unknown config keys, Tags, Folds, Recovery, Blocked, the scenario-question lines, the out-of-set statuses in `Counts:`, the `Next actions:` block's count lines, then the Notice and Unreadable lines, and last a not-examined `Unreviewed code:` line's subjects (spec 084).
+4. each other list collapses to its labelled count, marked as not shown, in this order: the References block, Disabled rule files, Unknown config keys, Tags, Folds, Recovery, Blocked, the scenario-question lines, the out-of-set statuses in `Counts:`, the `Next actions:` block's count lines, then the Notice and Unreadable lines, then the `Unread specs:` line's names (022 task 79), and last a not-examined `Unreviewed code:` line's subjects (spec 084).
 
 The scenario-question lines are cut like the rest, so 046's AC24, which listed them with no cap, now excepts the view past the read size, and 046 reopens for it (owner, 2026-11-10). Without that exception the view would pass the read size at about 660 unresolved questions on this repository's slugs.
 

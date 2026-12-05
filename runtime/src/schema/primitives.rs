@@ -3892,6 +3892,17 @@ pub struct DashboardResult {
     pub specs: Option<Vec<DashboardSpec>>,
     /// Entries in `specs`, in either form.
     pub specs_count: usize,
+    /// Each feature directory whose name is not UTF-8, named lossily in corpus
+    /// order: it has no spelling to open, so it is in no entry of `specs` and
+    /// never read (022 task 79). Also rendered as the view's `Unread specs:`
+    /// line. Absent when empty, and in the file form, which moves it to the
+    /// list file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub specs_unread: Vec<String>,
+    /// In the file form, the entries `specs-unread` moved to the list file;
+    /// absent inline and when there are none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub specs_unread_count: Option<usize>,
     /// Sorted, deduplicated union of every spec's `tags` array. Empty when
     /// no spec has tags. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -5518,6 +5529,10 @@ pub enum SkipReason {
     /// other writer's change stands. A re-run reads the file as it now is
     /// (`BE-TXN-002`, `BE-TXN-004`).
     ChangedSinceRead,
+    /// The feature directory's name is not UTF-8, so it has no spelling to
+    /// open: named lossily, never read and never counted in `examined`
+    /// (022 task 79).
+    NameNotUtf8,
 }
 
 // -- prune-plan --------------------------------------------------------------
@@ -7047,6 +7062,12 @@ pub struct ResolveFeatureResult {
     /// the outcome is `resolved`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario: Option<ResolvedScenario>,
+    /// Each feature directory the identifier matches whose name is not UTF-8,
+    /// named lossily and sorted: it has no spelling to open, so it is never a
+    /// candidate or the resolved feature (022 task 79). Absent when there is
+    /// none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<String>,
 }
 
 // -- create-feature -----------------------------------------------------------
@@ -7285,8 +7306,9 @@ pub enum OwedWorkSkipReason {
     OutsideProject,
     /// Its directory holds no `spec.md`.
     NoSpecFile,
-    /// Its `spec.md` frontmatter does not parse or carries no `status`, so whether
-    /// it is `done` is unknown.
+    /// Its `spec.md` frontmatter does not parse or carries no `status`, or its
+    /// directory's name is not UTF-8, so `spec.md` has no spelling to open:
+    /// whether it is `done` is unknown.
     StatusUnreadable,
     /// Its `spec.md` or `tasks.md` could not be read as UTF-8 text.
     Unreadable,
@@ -11998,6 +12020,7 @@ mod tests {
                 exists: true,
                 section: "Follow-on scenarios".into(),
             }),
+            unread: Vec::new(),
         };
         let rv: serde_json::Value = serde_json::to_value(&resolved).unwrap();
         assert_eq!(rv["outcome"], "resolved");
@@ -12014,6 +12037,7 @@ mod tests {
             status: None,
             candidates: vec!["001-a-runtime".into(), "002-b-runtime".into()],
             scenario: None,
+            unread: Vec::new(),
         };
         let av: serde_json::Value = serde_json::to_value(&ambiguous).unwrap();
         assert_eq!(av["outcome"], "ambiguous");
@@ -12030,6 +12054,7 @@ mod tests {
             status: None,
             candidates: vec![],
             scenario: None,
+            unread: Vec::new(),
         };
         let nv: serde_json::Value = serde_json::to_value(&not_found).unwrap();
         assert_eq!(nv["outcome"], "not-found");

@@ -191,8 +191,9 @@ fn walk_between(
     apply: Option<&BTreeMap<String, String>>,
     mut before_write: impl FnMut(&str),
 ) -> Result<PruneReviewWalk> {
-    let names = list_feature_dirs(repo, root)?;
-    check_digests(apply, &names, root)?;
+    let listed = list_feature_dirs(repo, root)?;
+    let names = &listed.decoded;
+    check_digests(apply, names, root)?;
     let reads: Vec<(&str, Result<Option<Record>>)> = names
         .iter()
         .map(|feature| (feature.as_str(), Record::read(repo, root, feature)))
@@ -261,6 +262,16 @@ fn walk_between(
                 summary,
             });
         }
+    }
+    // A directory whose name is not UTF-8 has no spelling to open, so its
+    // record is unread: named lossily, never counted in `examined` (022 task
+    // 79).
+    for feature in &listed.undecodable {
+        skip(
+            feature,
+            ReviewSkipReason::RecordUnreadable,
+            Some("the feature directory's name is not UTF-8, so its review record has no spelling to open".into()),
+        );
     }
     Ok(PruneReviewWalk {
         examined: u32::try_from(names.len()).unwrap_or(u32::MAX),
@@ -1784,5 +1795,31 @@ mod tests {
             entry.ownership_reason
         );
         assert_eq!(entry.drops_count, 0);
+    }
+
+    /// A walk skips a feature directory whose name is not UTF-8 as
+    /// `record-unreadable`, saying why, never counting it examined (022 task
+    /// 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_walk_skips_an_undecodable_feature_directory_as_unread() {
+        let tmp = tempfile::tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let walked = walk(tmp.path(), "specs", None).unwrap();
+        assert_eq!(walked.examined, 0);
+        let skipped = walked.skipped.unwrap();
+        assert_eq!(skipped.len(), 1);
+        assert_eq!(
+            skipped[0].feature,
+            crate::primitives::git_fixture::UNDECODABLE_FEATURE
+        );
+        assert_eq!(skipped[0].reason, RecordUnreadable);
+        assert!(
+            skipped[0]
+                .detail
+                .as_deref()
+                .is_some_and(|d| d.contains("not UTF-8")),
+            "{skipped:?}"
+        );
     }
 }

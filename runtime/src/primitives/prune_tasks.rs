@@ -330,10 +330,11 @@ struct PlannedWalk {
 /// The first half of [`walk`]: every feature's reduction and status, with
 /// nothing written.
 fn plan_walk(args: &PruneTasksArgs, repo: &Path, root: &str) -> Result<PlannedWalk> {
-    let names = list_feature_dirs(repo, root)?;
+    let listed = list_feature_dirs(repo, root)?;
+    let names = &listed.decoded;
     let mut pending = Vec::new();
     let mut skipped = Vec::new();
-    for feature in &names {
+    for feature in names {
         match reduce(feature, args, repo, root) {
             Ok(reduction)
                 if reduction.summary.nothing_to_prune
@@ -355,6 +356,7 @@ fn plan_walk(args: &PruneTasksArgs, repo: &Path, root: &str) -> Result<PlannedWa
             Err(other) => return Err(other),
         }
     }
+    skipped.extend(super::prune_plan::name_not_utf8(&listed.undecodable));
     Ok(PlannedWalk {
         examined: names.len(),
         pending,
@@ -1787,5 +1789,23 @@ mod tests {
         assert_ne!(read("003-clean"), spent_only);
         let wire = serde_json::to_value(&walk).unwrap();
         assert_eq!(wire["unexamined-count"], 2);
+    }
+
+    /// A walk skips a feature directory whose name is not UTF-8 as
+    /// `name-not-utf8`, never counting it examined (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_walk_skips_an_undecodable_feature_directory() {
+        let tmp = tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let planned = plan_walk(&all(false, false, false), tmp.path(), "specs").unwrap();
+        assert_eq!(planned.examined, 0);
+        assert_eq!(
+            planned.skipped,
+            vec![SkippedFeature {
+                feature: crate::primitives::git_fixture::UNDECODABLE_FEATURE.into(),
+                reason: SkipReason::NameNotUtf8,
+            }]
+        );
     }
 }

@@ -80,29 +80,29 @@ MUTATIONS = [
     (
         'M9 routeInboxItem moves no available specs',
         'src/interpreter/payload.rs',
-        '        &["available-specs", "candidates", "unclaimed-paths"],',
-        '        &["candidates", "unclaimed-paths"],',
+        '            "available-specs",\n            "candidates",\n            "unclaimed-paths",\n            "unread-specs",\n',
+        '            "candidates",\n            "unclaimed-paths",\n            "unread-specs",\n',
         'interpreter::payload::tests::route_inbox_item_',
     ),
     (
         'M10 routeInboxItem moves no candidates',
         'src/interpreter/payload.rs',
-        '        &["available-specs", "candidates", "unclaimed-paths"],',
-        '        &["available-specs", "unclaimed-paths"],',
+        '            "available-specs",\n            "candidates",\n            "unclaimed-paths",\n            "unread-specs",\n',
+        '            "available-specs",\n            "unclaimed-paths",\n            "unread-specs",\n',
         'interpreter::payload::tests::route_inbox_item_',
     ),
     (
         'M11 routeInboxItem is never held to the read size',
         'src/interpreter/payload.rs',
-        '    bound_lists(\n        repo,\n        "routeInboxItem",\n        typed_only(&typed),\n        &["available-specs", "candidates", "unclaimed-paths"],\n        None,\n    )',
+        '    bound_lists(\n        repo,\n        "routeInboxItem",\n        typed_only(&typed),\n        &[\n            "available-specs",\n            "candidates",\n            "unclaimed-paths",\n            "unread-specs",\n        ],\n        None,\n    )',
         '    Ok(typed_only(&typed))',
         'interpreter::payload::tests::route_inbox_item_',
     ),
     (
         'M30 routeInboxItem moves no unclaimed paths',
         'src/interpreter/payload.rs',
-        '        &["available-specs", "candidates", "unclaimed-paths"],',
-        '        &["available-specs", "candidates"],',
+        '            "available-specs",\n            "candidates",\n            "unclaimed-paths",\n            "unread-specs",\n',
+        '            "available-specs",\n            "candidates",\n            "unread-specs",\n',
         'interpreter::payload::tests::route_inbox_item_past_the_bound_moves_its_unclaimed_paths',
     ),
     (
@@ -171,8 +171,8 @@ MUTATIONS = [
     (
         'M22 available-specs lists a spec root leaving the project',
         'src/interpreter/payload.rs',
-        '    let features = refuse_outside(\n        crate::primitives::list_feature_dirs(repo, &specs_root),\n        &specs_root,\n    )?;',
-        '    let features = crate::primitives::list_feature_dirs(repo, &specs_root).unwrap_or_default();',
+        '    let listed = refuse_outside(\n        crate::primitives::list_feature_dirs(repo, &specs_root),\n        &specs_root,\n    )?;',
+        '    let listed = crate::primitives::list_feature_dirs(repo, &specs_root).unwrap_or_default();',
         'interpreter::payload::tests::available_specs_read_nothing_outside_the_project',
     ),
     (

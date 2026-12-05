@@ -110,9 +110,19 @@ fn compute_reading(
         .into_iter()
         .collect();
     let mut walk = Walk::default();
-    for feature in list_feature_dirs(repo, &specs_root)? {
-        walk.spec(repo, &specs_root, &feature, &untracked, &project, read)?;
+    let listed = list_feature_dirs(repo, &specs_root)?;
+    for feature in &listed.decoded {
+        walk.spec(repo, &specs_root, feature, &untracked, &project, read)?;
     }
+    // A directory whose name is not UTF-8 has no spelling to open, so whether
+    // it is `done` is unknown: a `spec-unreadable` finding, named lossily
+    // after the walk's, never a spec examined (022 task 79).
+    walk.findings
+        .extend(listed.undecodable.iter().map(|feature| AuditRecordFinding {
+            kind: AuditRecordFindingKind::SpecUnreadable,
+            path: format!("{specs_root}/{feature}/spec.md"),
+            message: "the feature directory's name is not UTF-8, so its spec.md has no spelling to open and this spec's audit records were never examined — rename the directory".into(),
+        }));
     let (baseline, marks) = read_baseline(repo, &mut walk.findings)?;
     let exempt = [
         exempt_set(AuditRecordKind::Review, &walk.review_exempt, marks.review),
@@ -1411,5 +1421,24 @@ mod tests {
         let back: CheckAuditRecordsResult = serde_json::from_str(&text).unwrap();
         assert_eq!(back, result, "{text}");
         assert!(text.contains("\"kind\":\"blocking\""), "{text}");
+    }
+
+    /// A feature directory whose name is not UTF-8 is a `spec-unreadable`
+    /// finding on its lossy `spec.md`, so the gate fails rather than passing
+    /// over a spec it never read (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_a_spec_unreadable_finding() {
+        let tmp = TempDir::new().unwrap();
+        git_fixture::undecodable_feature(tmp.path());
+        let found = compute(tmp.path()).unwrap();
+        assert_eq!(
+            kinds(&found),
+            vec![(
+                AuditRecordFindingKind::SpecUnreadable,
+                "specs/090-caf\u{FFFD}/spec.md"
+            )]
+        );
+        assert_eq!((found.examined, found.done), (0, 0));
     }
 }

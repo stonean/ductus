@@ -222,7 +222,11 @@ impl<'a> Attributor<'a> {
         specs_root: &'a str,
     ) -> Result<Self> {
         commit_tag::working_tree(repo)?;
+        // Only the decoded names: a lossy one would collide with a decoded
+        // spec of its number. Naming it unread is 083's task, with this
+        // walker's other two drops.
         let known = list_feature_dirs(repo, specs_root)?
+            .decoded
             .into_iter()
             .filter_map(|name| parse_feature_dir(&name).map(|form| (form, name)))
             .collect();

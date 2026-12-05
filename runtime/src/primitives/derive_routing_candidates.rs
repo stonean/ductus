@@ -266,7 +266,19 @@ fn derive_path_claims(
     let mut claims: Vec<(ClaimRank, String, usize, String)> = Vec::new();
     let mut claimants = vec![0_usize; named.len()];
     let mut unread = false;
-    for slug in listed {
+    // A directory whose name is not UTF-8 has no spelling to open, so a path
+    // its plan may claim is not reported unclaimed (022 task 79).
+    for slug in &listed.undecodable {
+        unread = true;
+        skipped.push(RoutingSkip {
+            source: "path-claim".into(),
+            reason: "the feature directory's name is not UTF-8, so a path its plan may claim is \
+                     not reported unclaimed"
+                .into(),
+            path: format!("{}/{slug}/plan.md", layout.specs_root),
+        });
+    }
+    for slug in listed.decoded {
         let plan_rel = format!("{}/{slug}/plan.md", layout.specs_root);
         // A plan that is, or lies under, a link leaving the project is not
         // read (`BE-INPUT-004`); like an unreadable one, it is named.
@@ -403,7 +415,19 @@ fn derive_runtime_work(
         });
         return Ok(());
     }
-    match runtime_home(repo, &layout.specs_root) {
+    let (home, undecodable) = runtime_home(repo, &layout.specs_root);
+    // A directory whose name is not UTF-8 may be the owner the lowest number
+    // picks, and its plan has no spelling to open: named, so the answer below
+    // never reads as the whole corpus's (022 task 79).
+    skipped.extend(undecodable.into_iter().map(|slug| RoutingSkip {
+        source: "runtime-work".into(),
+        reason: format!(
+            "description names {signal}, but the feature directory's name is not UTF-8, so \
+             whether its plan claims `runtime/` is unknown"
+        ),
+        path: format!("{}/{slug}/plan.md", layout.specs_root),
+    }));
+    match home {
         // Already offered by `path-claim`, the more specific claim: a second
         // entry for the same spec would read as two independent matches.
         Some(slug) if candidates.iter().any(|c| c.target == slug) => {
@@ -452,15 +476,17 @@ fn runtime_signal(description: &str) -> Option<String> {
 
 /// The feature whose `plan.md` claims a `runtime/` path under Affected Files —
 /// the spec that owns the runtime in *this* corpus. The lowest-numbered match
-/// wins so the answer is stable; `None` when no spec claims it.
-fn runtime_home(repo: &Path, specs_root: &str) -> Option<String> {
+/// wins so the answer is stable; `None` when no spec claims it. Beside it, each
+/// feature directory whose name is not UTF-8, named lossily, whose plan was
+/// not read ([`crate::primitives::ListedPaths`]).
+fn runtime_home(repo: &Path, specs_root: &str) -> (Option<String>, Vec<String>) {
     let specs_dir = repo.join(specs_root);
     // A spec root that leaves the project is not listed: it claims nothing
     // here, and `derive_spec_corpus` reports it unread (`BE-INPUT-004`).
-    let Ok(slugs) = list_feature_dirs(repo, specs_root) else {
-        return None;
+    let Ok(listed) = list_feature_dirs(repo, specs_root) else {
+        return (None, Vec::new());
     };
-    slugs.into_iter().find(|slug| {
+    let home = listed.decoded.into_iter().find(|slug| {
         // A plan that is, or lies under, a link leaving the project is not
         // read (`BE-INPUT-004`). An unreadable plan claims nothing here, as it
         // always has: routing candidates are advice, and this caller's
@@ -471,7 +497,8 @@ fn runtime_home(repo: &Path, specs_root: &str) -> Option<String> {
                 .unwrap_or_default()
                 .iter()
                 .any(|path| path.starts_with(RUNTIME_PATH_PREFIX))
-    })
+    });
+    (home, listed.undecodable)
 }
 
 // -- source: rule surfaces ---------------------------------------------------
@@ -576,7 +603,15 @@ fn derive_spec_corpus(
         });
         return Ok(());
     };
-    for slug in listed {
+    // A directory whose name is not UTF-8 is never offered: its lossy name
+    // opens nothing (022 task 79).
+    skipped.extend(listed.undecodable.iter().map(|slug| RoutingSkip {
+        source: "spec-corpus".into(),
+        reason:
+            "the feature directory's name is not UTF-8, so it is not offered as a target".into(),
+        path: format!("{}/{slug}", layout.specs_root),
+    }));
+    for slug in listed.decoded {
         // Already offered by `path-claim` or `runtime-work`, each a more
         // specific claim; a second entry for the same spec would read as two
         // independent matches.
@@ -1014,7 +1049,7 @@ mod tests {
             .unwrap();
         });
         assert_eq!(read_status(repo.path(), "specs", "001-a"), "");
-        assert_eq!(runtime_home(repo.path(), "specs"), None);
+        assert_eq!(runtime_home(repo.path(), "specs").0, None);
 
         let repo = tempdir().unwrap();
         write(
@@ -1026,7 +1061,10 @@ mod tests {
             "# Plan\n\n## Affected Files\n\n| File | Action |\n| --- | --- |\n| `runtime/src/x.rs` | Edit |\n",
         );
         assert_eq!(read_status(repo.path(), "specs", "001-a"), "done");
-        assert_eq!(runtime_home(repo.path(), "specs").as_deref(), Some("001-a"));
+        assert_eq!(
+            runtime_home(repo.path(), "specs").0.as_deref(),
+            Some("001-a")
+        );
     }
 
     /// A rule directory that is a link leaving the project is skipped by name,
@@ -1341,5 +1379,38 @@ mod tests {
             "{:?}",
             result.unclaimed_paths
         );
+    }
+
+    /// A feature directory whose name is not UTF-8 is skipped by each source
+    /// that walks the corpus, so no path its plan may claim reads unclaimed
+    /// and no lossy name is offered (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_skipped_by_each_corpus_source() {
+        let repo = tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(repo.path());
+        let derived = compute(
+            &DeriveRoutingCandidatesArgs {
+                description: "Fix `runtime/src/primitives/caf.rs`, the caf reader".into(),
+                ..DeriveRoutingCandidatesArgs::default()
+            },
+            repo.path(),
+        )
+        .unwrap();
+        let skips: Vec<(&str, &str)> = derived
+            .skipped
+            .iter()
+            .filter(|skip| skip.path.contains('\u{FFFD}'))
+            .map(|skip| (skip.source.as_str(), skip.path.as_str()))
+            .collect();
+        assert_eq!(
+            skips,
+            vec![
+                ("path-claim", "specs/090-caf\u{FFFD}/plan.md"),
+                ("runtime-work", "specs/090-caf\u{FFFD}/plan.md"),
+                ("spec-corpus", "specs/090-caf\u{FFFD}"),
+            ]
+        );
+        assert_eq!(derived.unclaimed_paths, [] as [String; 0]);
     }
 }

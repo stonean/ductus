@@ -23,7 +23,7 @@ Inputs: none beyond the standard repo-root context every primitive operates on. 
 Returns one structured payload:
 
 - `session-target` — `{feature: string, scenario?: string, scenario-detail?: {section, context-summary, open-question-count}}` when the session peek resolves a target, otherwise absent. `scenario` and `scenario-detail` are absent when no scenario is targeted, and `scenario-detail` is populated when `scenario` is present and its file exists with readable frontmatter, giving callers everything they need to render the scenario header line without a separate read. Lets MCP callers skip a separate session-file read; the `ductus exec` seed resolves its walker context through the same peek.
-- `specs` — array, one entry per feature directory under the configured spec root (040), in either form — sequential `NNN-slug` or branch-scoped `{identifier}.{n}-{slug}` (051) — sequential first by number, then branch-scoped grouped by identifier and ordered by counter:
+- `specs` — array, one entry per feature directory under the configured spec root (040) whose name is UTF-8 (one that is not is in `specs-unread`, named lossily and never read; task 79), in either form — sequential `NNN-slug` or branch-scoped `{identifier}.{n}-{slug}` (051) — sequential first by number, then branch-scoped grouped by identifier and ordered by counter:
   - `slug` — the directory basename
   - `status` — frontmatter status (`draft` | `clarified` | `planned` | `in-progress` | `done`)
   - `dependencies` — frontmatter `dependencies` array (empty when absent)

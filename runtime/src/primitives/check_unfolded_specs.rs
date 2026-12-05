@@ -92,9 +92,13 @@ pub(crate) fn compute(
     let specs_dir = repo.join(&layout.specs_root);
 
     let mut unfolded: Vec<UnfoldedSpec> = Vec::new();
-    let mut examined: u32 = 0;
 
-    for slug in list_feature_dirs(repo, &layout.specs_root)? {
+    let listed = list_feature_dirs(repo, &layout.specs_root)?;
+    // A directory whose name is not UTF-8 is sequential by its name alone,
+    // since the branch-scoped form holds its identifier and slug to the ASCII
+    // slug grammar, so it is judged without being opened, and counted.
+    let mut examined = u32::try_from(listed.undecodable.len()).unwrap_or(u32::MAX);
+    for slug in listed.decoded {
         // Counted before the form check: `examined` bounds the claim by the
         // corpus that was walked, so a sequential directory contributes to
         // "we looked at 47 features and none of them staged" even though it
@@ -331,5 +335,19 @@ mod tests {
             matches!(err, PrimitiveError::InvalidPath { .. }),
             "unexpected error: {err:?}"
         );
+    }
+
+    /// A feature directory whose name is not UTF-8 is sequential by its name
+    /// alone, so it is judged no unfolded spec and counted examined (022 task
+    /// 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_counted_and_never_unfolded() {
+        let tmp = tempfile::tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let (unfolded, examined) =
+            super::compute(&CheckUnfoldedSpecsArgs::default(), tmp.path()).unwrap();
+        assert_eq!(unfolded.len(), 0);
+        assert_eq!(examined, 1);
     }
 }

@@ -3194,6 +3194,22 @@ pub(crate) mod git_fixture {
         write(&root.join(std::ffi::OsStr::from_bytes(rel)), body);
     }
 
+    /// The lossy name of the feature directory [`undecodable_feature`] makes.
+    #[cfg(target_os = "linux")]
+    pub(crate) const UNDECODABLE_FEATURE: &str = "090-caf\u{FFFD}";
+
+    /// A feature directory `specs/090-caf\xe9`, whose name is not UTF-8,
+    /// holding a `done` spec: its lossy name, [`UNDECODABLE_FEATURE`], is spec
+    /// 090's (022 task 79).
+    #[cfg(target_os = "linux")]
+    pub(crate) fn undecodable_feature(root: &Path) {
+        write_bytes_path(
+            root,
+            b"specs/090-caf\xe9/spec.md",
+            "---\nstatus: done\ndependencies: []\n---\n\n# Caf\n",
+        );
+    }
+
     /// Stage every change in the work tree and commit it.
     pub(crate) fn commit_all(repository: &git2::Repository, message: &str) -> git2::Oid {
         let mut index = repository.index().unwrap();
@@ -4451,7 +4467,8 @@ pub(crate) fn tracked_project_paths(repo: &Path) -> Result<Option<ListedPaths>> 
 /// A tracked spec path the index holds that is not UTF-8 is not in the list:
 /// it is in `undecodable`, named lossily, for the caller to report unread
 /// ([`ListedPaths`]), since the lossy name would read as absent. The
-/// worktree walk names none there.
+/// worktree walk names there, by its `spec.md` path and unprobed, each
+/// feature directory whose name is not UTF-8.
 ///
 /// # Errors
 ///
@@ -4475,7 +4492,8 @@ pub(crate) fn list_tracked_specs(repo: &Path, specs_root: &str) -> Result<Listed
     // contains the spec root, as a path argument is contained.
     let mut out = Vec::new();
     let specs_dir = repo.join(specs_root);
-    for feature in list_feature_dirs(repo, specs_root)? {
+    let listed = list_feature_dirs(repo, specs_root)?;
+    for feature in listed.decoded {
         for name in ["spec.md", "spec-and-plan.md"] {
             let rel = format!("{specs_root}/{feature}/{name}");
             // A path that leaves the project is named without being probed:
@@ -4487,9 +4505,16 @@ pub(crate) fn list_tracked_specs(repo: &Path, specs_root: &str) -> Result<Listed
         }
     }
     out.sort();
+    // A feature directory whose name is not UTF-8 is named by its spec path,
+    // unprobed, since its lossy name opens nothing.
+    let undecodable = listed
+        .undecodable
+        .iter()
+        .map(|feature| format!("{specs_root}/{feature}/spec.md"))
+        .collect();
     Ok(ListedPaths {
         decoded: out,
-        undecodable: Vec::new(),
+        undecodable,
     })
 }
 
@@ -4604,6 +4629,14 @@ pub(crate) fn list_staged_specs(
 /// (`{identifier}.{n}-slug`) alike — in corpus order ([`feature_dir_cmp`]),
 /// which compares numbers numerically.
 ///
+/// A directory whose name is not UTF-8 is in `undecodable`, named lossily and
+/// in that order, when its lossy name is a feature directory's ([`ListedPaths`];
+/// 022 task 79): a sequential slug is not held to the slug grammar
+/// ([`parse_sequential`]), so `090-caf\xe9` is spec 090, and each caller names
+/// it unread, never opening the lossy name and never matching it against a
+/// decoded one. Its number survives the lossy decoding, since only its slug
+/// holds the invalid bytes.
+///
 /// The root is contained before it is listed ([`validate_contained`]), so no
 /// caller can list one that is, or runs through, a symbolic link leaving the
 /// project (`BE-INPUT-004`; spec 022 task 48). Otherwise best-effort: a
@@ -4616,19 +4649,30 @@ pub(crate) fn list_staged_specs(
 /// As [`validate_contained`]: [`PrimitiveError::InvalidPath`] for a root that
 /// leaves the project. A caller whose subject is the root propagates it; one
 /// that keeps running reports the root unread.
-pub(crate) fn list_feature_dirs(repo: &Path, specs_root: &str) -> Result<Vec<String>> {
+pub(crate) fn list_feature_dirs(repo: &Path, specs_root: &str) -> Result<ListedPaths> {
     validate_contained(repo, specs_root)?;
     let Ok(entries) = std::fs::read_dir(repo.join(specs_root)) else {
-        return Ok(Vec::new());
+        return Ok(ListedPaths::default());
     };
-    let mut features: Vec<String> = entries
-        .filter_map(std::result::Result::ok)
-        .filter(|e| e.path().is_dir())
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|name| is_feature_slug(name))
-        .collect();
-    features.sort_by(|a, b| feature_dir_cmp(a, b));
-    Ok(features)
+    let mut listed = ListedPaths::default();
+    for entry in entries.filter_map(std::result::Result::ok) {
+        if !entry.path().is_dir() {
+            continue;
+        }
+        match entry.file_name().into_string() {
+            Ok(name) if is_feature_slug(&name) => listed.decoded.push(name),
+            Ok(_) => {}
+            Err(raw) => {
+                let lossy = raw.to_string_lossy().into_owned();
+                if is_feature_slug(&lossy) {
+                    listed.undecodable.push(lossy);
+                }
+            }
+        }
+    }
+    listed.decoded.sort_by(|a, b| feature_dir_cmp(a, b));
+    listed.undecodable.sort_by(|a, b| feature_dir_cmp(a, b));
+    Ok(listed)
 }
 
 /// Total order over a mixed spec root, shared by every surface that
@@ -7594,13 +7638,13 @@ mod spec_corpus_tests {
         let project = tempfile::tempdir().unwrap();
         assert_eq!(
             list_feature_dirs(project.path(), "specs").unwrap(),
-            Vec::<String>::new(),
+            super::ListedPaths::default(),
             "a missing root has no features"
         );
         git_fixture::write(&project.path().join("specs/010-b/spec.md"), &spec_body("B"));
         git_fixture::write(&project.path().join("specs/002-a/spec.md"), &spec_body("A"));
         assert_eq!(
-            list_feature_dirs(project.path(), "specs").unwrap(),
+            list_feature_dirs(project.path(), "specs").unwrap().decoded,
             vec!["002-a".to_string(), "010-b".to_string()]
         );
     }
@@ -7769,6 +7813,42 @@ mod spec_corpus_tests {
         assert_eq!(
             tracked.undecodable,
             vec!["specs/002-caf\u{FFFD}/spec.md".to_string()]
+        );
+    }
+
+    /// A feature directory whose name is not UTF-8 is listed apart, named
+    /// lossily, and one that is no feature directory is not listed (022 task
+    /// 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn list_feature_dirs_names_an_undecodable_feature_apart() {
+        let tmp = tempfile::tempdir().unwrap();
+        git_fixture::write(&tmp.path().join("specs/001-a/spec.md"), &spec_body("A"));
+        git_fixture::undecodable_feature(tmp.path());
+        git_fixture::write_bytes_path(tmp.path(), b"specs/n\xf6tes/x.md", "x\n");
+
+        let listed = list_feature_dirs(tmp.path(), "specs").unwrap();
+        assert_eq!(listed.decoded, vec!["001-a".to_string()]);
+        assert_eq!(
+            listed.undecodable,
+            vec![git_fixture::UNDECODABLE_FEATURE.to_string()]
+        );
+    }
+
+    /// Outside a git repository the worktree walk names a feature directory
+    /// whose name is not UTF-8 by its spec path, unprobed (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_worktree_walk_names_an_undecodable_feature_by_its_spec_path() {
+        let tmp = tempfile::tempdir().unwrap();
+        git_fixture::write(&tmp.path().join("specs/001-a/spec.md"), &spec_body("A"));
+        git_fixture::undecodable_feature(tmp.path());
+
+        let tracked = list_tracked_specs(tmp.path(), "specs").unwrap();
+        assert_eq!(tracked.decoded, vec!["specs/001-a/spec.md".to_string()]);
+        assert_eq!(
+            tracked.undecodable,
+            vec!["specs/090-caf\u{FFFD}/spec.md".to_string()]
         );
     }
 }

@@ -6,7 +6,8 @@ and `derive-dependencies` and `derive-references` name it in
 Run it on Linux: each killing test is compiled only where the filesystem
 accepts a name that is not UTF-8, and APFS refuses one, so on macOS each
 filter runs no test and `run.py` reports an ERROR, never a verdict. From a
-macOS checkout, run it in a Linux container over a copy of the tree.
+macOS checkout, run it in a Linux container over a copy of the tree, as
+`undecodable-feature-dirs-022.py`'s docstring shows.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/undecodable-untracked-specs-022.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -23,8 +24,8 @@ MUTATIONS = [
     (
         'M1 the untracked listing drops an undecodable spec path',
         'src/primitives/mod.rs',
-        '                    listed.undecodable.push(lossy);',
-        '                    drop(lossy);',
+        '                if is_spec_path(&lossy, specs_root) {\n                    listed.undecodable.push(lossy);',
+        '                if is_spec_path(&lossy, specs_root) {\n                    drop(lossy);',
         'primitives::spec_corpus_tests::list_untracked_specs_names_an_undecodable_spec_path_apart',
     ),
     (

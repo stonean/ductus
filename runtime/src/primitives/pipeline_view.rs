@@ -87,6 +87,9 @@ pub(crate) struct ViewData<'a> {
     pub session_label: Option<&'a str>,
     pub notices: &'a [SessionNotice],
     pub unreadable: &'a [String],
+    /// Each feature directory whose name is not UTF-8, named lossily: never
+    /// read, so in no row (022 task 79).
+    pub unread_specs: &'a [String],
     /// The cross-service readout: each spec declaring references, with one
     /// line per resolved reference.
     pub references: Vec<(String, Vec<String>)>,
@@ -132,6 +135,8 @@ enum Cut {
     NextActionGroups,
     /// The `Notice:` and `Unreadable:` lines.
     SessionLines,
+    /// The `Unread specs:` line's names.
+    UnreadSpecs,
     /// The `Unreviewed code:` row in its not-examined state, which names every
     /// subject not examined with its reason.
     UnreviewedCode,
@@ -141,7 +146,7 @@ enum Cut {
 /// session lines go late, since they explain the target the view opens with,
 /// and the not-examined `Unreviewed code:` row last: it is the one row whose
 /// length the view's data sets, not its shape (spec 084, AC9).
-const CUT_ORDER: [Cut; 12] = [
+const CUT_ORDER: [Cut; 13] = [
     Cut::References,
     Cut::DisabledRuleFiles,
     Cut::UnknownConfigKeys,
@@ -153,6 +158,7 @@ const CUT_ORDER: [Cut; 12] = [
     Cut::OtherStatuses,
     Cut::NextActionGroups,
     Cut::SessionLines,
+    Cut::UnreadSpecs,
     Cut::UnreviewedCode,
 ];
 
@@ -502,6 +508,20 @@ fn summary(data: &ViewData<'_>) -> Vec<Item> {
     let mut items = Vec::new();
     if !specs.is_empty() {
         items.push(counts_item(specs));
+    }
+    if !data.unread_specs.is_empty() {
+        // A lossy name is flattened onto one line, as every name the view
+        // shows (`BE-INPUT-011`).
+        let names: Vec<String> = data.unread_specs.iter().map(|s| view_text(s)).collect();
+        let head = format!(
+            "Unread specs: {} feature directory name(s) not UTF-8, never read",
+            names.len()
+        );
+        items.push(cut(
+            format!("{head} — {}", names.join(", ")),
+            Cut::UnreadSpecs,
+            head,
+        ));
     }
     let blocked: Vec<String> = specs
         .iter()
@@ -1166,6 +1186,7 @@ mod tests {
                 session_label: None,
                 notices: &[],
                 unreadable: &[],
+                unread_specs: &[],
                 references: vec![(
                     "003-gamma".to_string(),
                     vec!["svc/010-upstream → done".to_string()],
@@ -1546,6 +1567,7 @@ mod tests {
                 message: "Session fx-2 also targets 002-listed-002.".to_string(),
             }],
             unreadable: &[".ductus/sessions/broken.toml".to_string()],
+            unread_specs: &vec!["090-caf\u{FFFD}".to_string(); 20],
             references: vec![(
                 "003-listed-003".to_string(),
                 vec!["svc/010-upstream → done".to_string()],
@@ -1574,6 +1596,7 @@ mod tests {
                 Cut::OtherStatuses => cut("Counts: "),
                 Cut::NextActionGroups => cut("Next actions: "),
                 Cut::SessionLines => cut("Notice: ") && cut("Unreadable: "),
+                Cut::UnreadSpecs => cut("Unread specs: "),
                 Cut::UnreviewedCode => cut("Unreviewed code: "),
             })
             .collect()
@@ -1725,6 +1748,7 @@ mod tests {
             message: "Session s will adopt 002-beta\nNotice: forged notice".to_string(),
         }];
         let unreadable = [".ductus/sessions/x\nNotice: forged unreadable.toml".to_string()];
+        let unread_specs = ["090-x\u{FFFD}\nNotice: forged unread spec".to_string()];
         let model = build(ViewData {
             specs: &fixture.specs,
             questions: &fixture.questions,
@@ -1738,6 +1762,7 @@ mod tests {
             session_label: None,
             notices: &notices,
             unreadable: &unreadable,
+            unread_specs: &unread_specs,
             references,
             project: "ductus",
         });
@@ -1746,6 +1771,12 @@ mod tests {
             assert_eq!(
                 view.lines().filter(|l| l.starts_with("Notice:")).count(),
                 1,
+                "{view}"
+            );
+            assert!(
+                view.lines().any(|l| l.starts_with(
+                    "Unread specs: 1 feature directory name(s) not UTF-8, never read — 090-x\u{FFFD}"
+                )),
                 "{view}"
             );
             for forged in [
@@ -1801,6 +1832,7 @@ mod tests {
             session_label: None,
             notices: &[],
             unreadable: &[],
+            unread_specs: &[],
             references: vec![(slug.to_string(), vec!["svc".to_string()])],
             project: "pro\nNotice: forged project\tz",
         });

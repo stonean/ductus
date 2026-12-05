@@ -74,7 +74,8 @@ pub fn compute(
     let mut pinned_records = Vec::new();
     let mut unreadable = Vec::new();
     let mut refused = Vec::new();
-    for feature in list_feature_dirs(repo, &root)? {
+    let listed = list_feature_dirs(repo, &root)?;
+    for feature in listed.decoded {
         let feature_dir = repo.join(&root).join(&feature);
         let rel = format!("{root}/{feature}/{ANALYSIS_RECORD_FILE}");
         if !feature_dir.join(ANALYSIS_RECORD_FILE).is_file() {
@@ -146,6 +147,18 @@ pub fn compute(
     result.written_count = result.written.as_ref().map_or(0, Vec::len);
     result.unmatched_count = result.unmatched.as_ref().map_or(0, Vec::len);
     result.pinned_count = pinned_records.len();
+    // A directory whose name is not UTF-8 has no spelling to open, so whether
+    // it holds an analysis record is unknown: named, never probed by its lossy
+    // name and never counted in `examined` (022 task 79).
+    unreadable.extend(
+        listed
+            .undecodable
+            .into_iter()
+            .map(|feature| UnreadableAnalysisRecord {
+                feature,
+                reason: "the feature directory's name is not UTF-8, so whether it holds an analysis record is unknown".into(),
+            }),
+    );
     result.unreadable_count = unreadable.len();
     result.refused_count = refused.len();
     result.pinned = (!pinned_records.is_empty()).then_some(pinned_records);
@@ -527,5 +540,24 @@ mod tests {
             &serde_json::to_value(&result).unwrap(),
             &lists,
         );
+    }
+
+    /// A feature directory whose name is not UTF-8 is named under
+    /// `unreadable`, since whether it holds a record is unknown, and is not
+    /// counted examined (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_named_unreadable() {
+        let tmp = tempfile::tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let result = compute(&BackfillSectionDigestArgs::default(), tmp.path()).unwrap();
+        assert_eq!(result.examined, 0);
+        let unreadable = result.unreadable.unwrap();
+        assert_eq!(unreadable.len(), 1);
+        assert_eq!(
+            unreadable[0].feature,
+            crate::primitives::git_fixture::UNDECODABLE_FEATURE
+        );
+        assert!(unreadable[0].reason.contains("not UTF-8"), "{unreadable:?}");
     }
 }

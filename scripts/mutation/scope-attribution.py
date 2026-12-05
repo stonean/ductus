@@ -2278,8 +2278,8 @@ MUTATIONS = [
     (
         "M404 the working tree's malformed template halts no attributor (083, AC25)",
         'src/primitives/commit_attribution.rs',
-        '        commit_tag::working_tree(repo)?;\n        let known = list_feature_dirs(repo, specs_root)?',
-        '        let known = list_feature_dirs(repo, specs_root)?',
+        '        commit_tag::working_tree(repo)?;\n        // Only the decoded names:',
+        '        // Only the decoded names:',
         'commit_attribution::tests::a_commits_tag_is_read_by_the_template_its_own_tree_holds',
     ),
     (

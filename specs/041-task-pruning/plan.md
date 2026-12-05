@@ -248,7 +248,8 @@ required, and anything else is refused with the existing `MissingArgument` /
 sequential and branch-scoped directories alike. The result carries
 `examined`, a `features` list with one entry per spec that has something to
 report — each beside its `feature` — and `skipped` naming each
-feature without the artifact (`no-tasks-file`, `no-plan-file`); a spec with
+feature without the artifact (`no-tasks-file`, `no-plan-file`) or whose
+directory's name is not UTF-8 (`name-not-utf8`); a spec with
 nothing to report is omitted and counted in `examined`. For `prune-plan`,
 something to report is a section outside the record, or `reopen-required`
 true on a `done` spec: such a spec is listed even with no such section or no

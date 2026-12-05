@@ -264,7 +264,10 @@ fn stamp_fold_target(template: &[u8], target: &str, template_rel: &str) -> Resul
 /// the spec root and the root files it reads before a directory is retired,
 /// and names in `skipped` each of those it cannot rewrite (spec 051).
 fn next_branch_number(repo: &Path, specs_root: &str, identifier: &str) -> Result<u32> {
+    // A name that is not UTF-8 is never branch-scoped: that form holds its
+    // identifier and slug to the ASCII slug grammar.
     Ok(list_feature_dirs(repo, specs_root)?
+        .decoded
         .iter()
         .filter_map(|name| parse_feature_dir(name))
         .filter_map(|form| match form {
@@ -283,10 +286,15 @@ fn next_branch_number(repo: &Path, specs_root: &str, identifier: &str) -> Result
 ///
 /// Branch-scoped directories contribute nothing: they carry no sequential
 /// number, so a spec root holding `050-a` and `1234.1-b` still yields
-/// `051`. The counter is a property of the sequential form alone.
+/// `051`. The counter is a property of the sequential form alone. A directory
+/// whose name is not UTF-8 counts by the number its lossy name keeps, so its
+/// number is never issued again (022 task 79).
 fn next_feature_number(repo: &Path, specs_root: &str) -> Result<u32> {
-    Ok(list_feature_dirs(repo, specs_root)?
+    let listed = list_feature_dirs(repo, specs_root)?;
+    Ok(listed
+        .decoded
         .iter()
+        .chain(&listed.undecodable)
         .filter_map(|name| parse_feature_dir(name))
         .filter_map(|form| form.sequential_number())
         .max()
@@ -377,6 +385,7 @@ mod tests {
         assert!(
             list_feature_dirs(tmp.path(), "specs")
                 .unwrap()
+                .decoded
                 .contains(&next.feature),
             "the new directory must be enumerable"
         );
@@ -788,5 +797,16 @@ mod tests {
             dest_mode, 0o644,
             "write_atomic_bytes lands 0600; the template mode must be mirrored"
         );
+    }
+
+    /// A feature directory whose name is not UTF-8 counts by the number its
+    /// lossy name keeps, so that number is never issued again (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_directorys_number_is_never_issued_again() {
+        let tmp = tempdir().unwrap();
+        crate::primitives::git_fixture::write(&tmp.path().join("specs/001-a/spec.md"), "x\n");
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        assert_eq!(next_feature_number(tmp.path(), "specs").unwrap(), 91);
     }
 }

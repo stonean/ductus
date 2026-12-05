@@ -118,7 +118,8 @@ fn corpus_owed(repo: &Path, root: &str) -> Result<CorpusOwed> {
         examined: 0,
         skipped: Vec::new(),
     };
-    for feature in list_feature_dirs(repo, root)? {
+    let listed = list_feature_dirs(repo, root)?;
+    for feature in listed.decoded {
         match judge(repo, root, &feature, &untracked)? {
             Judged::NotDone => {}
             Judged::Skipped(reason) => found.skipped.push(OwedWorkSkip { feature, reason }),
@@ -130,6 +131,14 @@ fn corpus_owed(repo: &Path, root: &str) -> Result<CorpusOwed> {
             }
         }
     }
+    // A directory whose name is not UTF-8 has no spelling to open, so its
+    // status will not read and whether it is `done` is unknown (022 task 79).
+    found
+        .skipped
+        .extend(listed.undecodable.into_iter().map(|feature| OwedWorkSkip {
+            feature,
+            reason: OwedWorkSkipReason::StatusUnreadable,
+        }));
     Ok(found)
 }
 
@@ -710,5 +719,23 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
         assert_eq!(lists["specs"][0]["feature"], "001-owing");
         super::super::bounded_lists::assert_counts_name_the_file(PRIMITIVE, &shown, &lists);
+    }
+
+    /// A feature directory whose name is not UTF-8 has no spelling to open, so
+    /// it is skipped as `status-unreadable`, never judged (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_skipped_as_status_unreadable() {
+        let tmp = TempDir::new().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let found = corpus_owed(tmp.path(), "specs").unwrap();
+        assert_eq!(found.examined, 0);
+        assert_eq!(
+            found.skipped,
+            vec![OwedWorkSkip {
+                feature: crate::primitives::git_fixture::UNDECODABLE_FEATURE.into(),
+                reason: OwedWorkSkipReason::StatusUnreadable,
+            }]
+        );
     }
 }

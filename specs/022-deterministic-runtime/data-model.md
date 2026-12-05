@@ -659,7 +659,7 @@ The marker names are `content-form` and `request-lists-file`, never `form` or `l
 | `askClarifyQuestion` | `spec-content` | none |
 | `routeFold` | `spec-content`, `target-content` | `scenarios`, `target-sections` |
 | `verifyCriteria` | `spec-content` | `criteria` |
-| `routeInboxItem` | none | `available-specs`, `candidates`, `unclaimed-paths` |
+| `routeInboxItem` | none | `available-specs`, `candidates`, `unclaimed-paths`, `unread-specs` |
 | `registerService` | none | `registered` |
 
 ### `assessSpecQuality`
@@ -894,7 +894,7 @@ Request payload:
 }
 ```
 
-`item-text` comes from the `item-text` walker-context key (seeded per inbox item by the groom walk); `available-specs` is scanned from the spec root (every feature directory, sequential or branch-scoped, in corpus order, with each spec's frontmatter `status` — status tells the router whether a scenario route may reopen a `done` target (it does only when the route leaves owed work, spec 084); empty status means the spec file was unreadable, or is a link leaving the project, which is never read). The request is bounded as §Request bodies past the read size states: it carries no body, and past the bound `available-specs`, `candidates` and `unclaimed-paths` move to the lists file. A spec root that is, or runs through, a link leaving the project halts the walk with `path-outside-project`, as `scenarios` does for `routeFold`.
+`item-text` comes from the `item-text` walker-context key (seeded per inbox item by the groom walk); `available-specs` is scanned from the spec root (every feature directory, sequential or branch-scoped, in corpus order, with each spec's frontmatter `status` — status tells the router whether a scenario route may reopen a `done` target (it does only when the route leaves owed work, spec 084); empty status means the spec file was unreadable, or is a link leaving the project, which is never read). `unread-specs` names each feature directory whose name is not UTF-8, lossily and in corpus order: its spec was not read, and it is no target (task 79); absent when none. The request is bounded as §Request bodies past the read size states: it carries no body, and past the bound `available-specs`, `candidates`, `unclaimed-paths` and `unread-specs` move to the lists file. A spec root that is, or runs through, a link leaving the project halts the walk with `path-outside-project`, as `scenarios` does for `routeFold`.
 
 Response payload:
 

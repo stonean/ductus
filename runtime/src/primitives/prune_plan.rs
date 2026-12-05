@@ -231,10 +231,11 @@ impl BoundedPruneResult for PrunePlanResult {
 /// is examined and left out, and one with no `plan.md` is skipped with that
 /// reason.
 fn walk(args: &PrunePlanArgs, repo: &Path, root: &str) -> Result<PruneWalk<PrunePlanSummary>> {
-    let names = list_feature_dirs(repo, root)?;
+    let listed = list_feature_dirs(repo, root)?;
+    let names = &listed.decoded;
     let mut features = Vec::new();
     let mut skipped = Vec::new();
-    for feature in &names {
+    for feature in names {
         let summary = summarize(feature, args, repo, root)?;
         if summary.sections_count > 0
             || summary.reopen_required == Some(true)
@@ -251,6 +252,7 @@ fn walk(args: &PrunePlanArgs, repo: &Path, root: &str) -> Result<PruneWalk<Prune
             });
         }
     }
+    skipped.extend(name_not_utf8(&listed.undecodable));
     Ok(PruneWalk {
         examined: u32::try_from(names.len()).unwrap_or(u32::MAX),
         features_count: features.len(),
@@ -261,6 +263,17 @@ fn walk(args: &PrunePlanArgs, repo: &Path, root: &str) -> Result<PruneWalk<Prune
         features: Some(features),
         skipped_count: skipped.len(),
         skipped: Some(skipped),
+    })
+}
+
+/// A walk's skip for each feature directory whose name is not UTF-8, named
+/// lossily ([`super::ListedPaths`]): it has no spelling to open, so it is
+/// neither read nor counted in `examined` (022 task 79). Shared with
+/// `prune-tasks`' walk, which skips with the same reason.
+pub(crate) fn name_not_utf8(undecodable: &[String]) -> impl Iterator<Item = SkippedFeature> + '_ {
+    undecodable.iter().map(|feature| SkippedFeature {
+        feature: feature.clone(),
+        reason: SkipReason::NameNotUtf8,
     })
 }
 
@@ -1461,5 +1474,29 @@ mod tests {
             .map(|entry| entry.feature.as_str())
             .collect();
         assert_eq!(listed, [FEATURE]);
+    }
+
+    /// A walk skips a feature directory whose name is not UTF-8 as
+    /// `name-not-utf8`, never counting it examined (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_walk_skips_an_undecodable_feature_directory() {
+        let tmp = tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let args = PrunePlanArgs {
+            feature: None,
+            all: true,
+            apply: false,
+            remove: Vec::new(),
+        };
+        let walked = walk(&args, tmp.path(), "specs").unwrap();
+        assert_eq!(walked.examined, 0);
+        assert_eq!(
+            walked.skipped,
+            Some(vec![SkippedFeature {
+                feature: crate::primitives::git_fixture::UNDECODABLE_FEATURE.into(),
+                reason: SkipReason::NameNotUtf8,
+            }])
+        );
     }
 }

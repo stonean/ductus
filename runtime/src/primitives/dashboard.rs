@@ -70,8 +70,9 @@ pub fn run(args: &DashboardArgs, repo: &Path) -> Result<DashboardResult> {
 /// The result is inline while it fits `[artifacts] read-size-bytes`, and past
 /// it carries `specs` and `tags-union` in the file it names and only their
 /// counts inline (`bounded_lists::place`; spec 080, AC7). A non-empty
-/// `session-notices` or `session-unreadable` moves with them, its count
-/// inline, since nothing else bounds an unparseable session file's entry,
+/// `session-notices`, `session-unreadable` or `specs-unread` moves with them,
+/// its count inline, since nothing else bounds an unparseable session file's
+/// entry or an undecodable directory's,
 /// and so does `config`'s `unknown-keys`, a line per unknown config key,
 /// under `config` in the file with its count inline (022 task 32).
 pub(crate) fn run_as(
@@ -95,6 +96,9 @@ pub(crate) fn run_as(
     if !result.session_unreadable.is_empty() {
         lists["session-unreadable"] = serde_json::json!(&result.session_unreadable);
     }
+    if !result.specs_unread.is_empty() {
+        lists["specs-unread"] = serde_json::json!(&result.specs_unread);
+    }
     if let Some(file) = super::bounded_lists::place(
         repo,
         "dashboard",
@@ -114,6 +118,10 @@ pub(crate) fn run_as(
         if !result.session_unreadable.is_empty() {
             result.session_unreadable_count = Some(result.session_unreadable.len());
             result.session_unreadable = Vec::new();
+        }
+        if !result.specs_unread.is_empty() {
+            result.specs_unread_count = Some(result.specs_unread.len());
+            result.specs_unread = Vec::new();
         }
         result.lists_file = Some(file);
     }
@@ -140,6 +148,8 @@ pub(crate) fn view_model(
 /// beside them what only the view shows.
 struct Loaded {
     specs: Vec<DashboardSpec>,
+    /// Each feature directory whose name is not UTF-8, named lossily.
+    specs_unread: Vec<String>,
     /// Each spec's unresolved scenario questions, as the scenario carrying
     /// each one, for the view, which lists every one.
     questions: pipeline_view::QuestionsBySpec,
@@ -157,13 +167,14 @@ struct Loaded {
 }
 
 fn load(repo: &Path, identity: Option<&Identity>, now: SystemTime) -> Result<Loaded> {
-    let (specs, questions) = load_specs(repo)?;
+    let (specs, questions, specs_unread) = load_specs(repo)?;
     let tags_union = compute_tags_union(&specs);
     let (config, config_name) = load_config(repo)?;
     let (session_target, session) = load_session_target(repo, identity, now)?;
     Ok(Loaded {
         tags_union,
         specs,
+        specs_unread,
         questions,
         config,
         config_name,
@@ -187,6 +198,8 @@ impl Loaded {
             session_unreadable_count: None,
             specs_count: self.specs.len(),
             specs: Some(self.specs),
+            specs_unread: self.specs_unread,
+            specs_unread_count: None,
             tags_union_count: self.tags_union.len(),
             tags_union: Some(self.tags_union),
             config: self.config,
@@ -218,6 +231,7 @@ impl Loaded {
             session_label: self.session.identity.as_deref(),
             notices: &self.session.notices,
             unreadable: &self.session.unreadable,
+            unread_specs: &self.specs_unread,
             references: resolve_references_readout(repo, &self.specs, &project)?,
             project: &project,
         });
@@ -308,14 +322,23 @@ fn reference_line(record: &ResolutionRecord, services: &Services, project: &str)
 /// [`load_one_spec`]. After the first pass, walks the list a second time
 /// to fill in each spec's `blocked-by` (needs every spec's status known).
 /// Beside the entries, each spec carrying unresolved scenario questions with
-/// the scenario of each one, for the view, which lists every one.
-fn load_specs(repo: &Path) -> Result<(Vec<DashboardSpec>, pipeline_view::QuestionsBySpec)> {
+/// the scenario of each one, for the view, which lists every one, and each
+/// feature directory whose name is not UTF-8, named lossily and never read
+/// ([`super::ListedPaths`]; 022 task 79).
+fn load_specs(
+    repo: &Path,
+) -> Result<(
+    Vec<DashboardSpec>,
+    pipeline_view::QuestionsBySpec,
+    Vec<String>,
+)> {
     let layout = paths::Paths::load(repo)?;
     let specs_dir = repo.join(&layout.specs_root);
     let mut entries: Vec<DashboardSpec> = Vec::new();
     let mut questions = pipeline_view::QuestionsBySpec::new();
 
-    for slug in list_feature_dirs(repo, &layout.specs_root)? {
+    let listed = list_feature_dirs(repo, &layout.specs_root)?;
+    for slug in listed.decoded {
         // The feature directory is walked for outward links before anything
         // under it opens, as every feature-argument site walks it, so a link
         // that leaves the project refuses the whole call (`BE-INPUT-004`).
@@ -351,7 +374,7 @@ fn load_specs(repo: &Path) -> Result<(Vec<DashboardSpec>, pipeline_view::Questio
             .cloned()
             .collect();
     }
-    Ok((entries, questions))
+    Ok((entries, questions, listed.undecodable))
 }
 
 /// Load one spec's dashboard entry, with its unresolved scenario questions.
@@ -2517,5 +2540,45 @@ reason = "Deferred until v2 perf budget lands."
         let _outside = crate::primitives::outward::dir(repo.path(), "specs", |_| {});
         let result = super::load_specs(repo.path());
         assert!(crate::primitives::outward::refused(&result), "{result:?}");
+    }
+
+    /// A feature directory whose name is not UTF-8 is in no entry and named
+    /// in `specs-unread`, inline and, past the read size, in the lists file
+    /// with its count inline (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_named_unread_and_in_no_entry() {
+        use crate::primitives::git_fixture::{UNDECODABLE_FEATURE, undecodable_feature};
+        let repo = TempDir::new().unwrap();
+        undecodable_feature(repo.path());
+        let (entries, _, unread) = super::load_specs(repo.path()).unwrap();
+        assert_eq!(entries.len(), 0);
+        assert_eq!(unread, vec![UNDECODABLE_FEATURE.to_string()]);
+
+        let inline =
+            super::run_as(&DashboardArgs::default(), repo.path(), None, fixed_now()).unwrap();
+        assert_eq!(inline.specs_unread, vec![UNDECODABLE_FEATURE.to_string()]);
+        assert_eq!(inline.specs_unread_count, None);
+
+        std::fs::create_dir_all(repo.path().join(".ductus")).unwrap();
+        std::fs::write(
+            repo.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 200\n",
+        )
+        .unwrap();
+        let bounded =
+            super::run_as(&DashboardArgs::default(), repo.path(), None, fixed_now()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!(bounded.specs_unread, [] as [String; 0]);
+        assert_eq!(bounded.specs_unread_count, Some(1));
+        let file: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(repo.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            file["specs-unread"],
+            serde_json::json!([UNDECODABLE_FEATURE])
+        );
     }
 }

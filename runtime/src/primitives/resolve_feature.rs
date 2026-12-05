@@ -72,32 +72,43 @@ pub fn run(args: &ResolveFeatureArgs, repo: &Path) -> Result<ResolveFeatureResul
     }
 
     let root = paths::Paths::load(repo)?.specs_root;
-    let features = list_feature_dirs(repo, &root)?;
+    let listed = list_feature_dirs(repo, &root)?;
+    // A directory whose name is not UTF-8 that the identifier matches is named
+    // in `unread`, never a candidate or the resolved feature: its lossy name
+    // opens nothing (022 task 79).
+    let unread = match match_identifier(&listed.undecodable, identifier) {
+        Match::One(feature) => vec![feature],
+        Match::Many(features) => features,
+        Match::None => Vec::new(),
+    };
 
-    match match_identifier(&features, identifier) {
+    let result = match match_identifier(&listed.decoded, identifier) {
         Match::One(feature) => {
             // The matched directory is read through: its `spec.md` status and
             // a scenario's section (spec 022 task 9).
             super::validate_feature_argument(repo, &root, &feature)?;
-            Ok(resolved(repo, &root, &feature, args.scenario.as_deref()))
+            resolved(repo, &root, &feature, args.scenario.as_deref())
         }
-        Match::Many(candidates) => Ok(ResolveFeatureResult {
+        Match::Many(candidates) => ResolveFeatureResult {
             outcome: ResolveFeatureOutcome::Ambiguous,
             feature: None,
             path: None,
             status: None,
             candidates,
             scenario: None,
-        }),
-        Match::None => Ok(ResolveFeatureResult {
+            unread: Vec::new(),
+        },
+        Match::None => ResolveFeatureResult {
             outcome: ResolveFeatureOutcome::NotFound,
             feature: None,
             path: None,
             status: None,
             candidates: Vec::new(),
             scenario: None,
-        }),
-    }
+            unread: Vec::new(),
+        },
+    };
+    Ok(ResolveFeatureResult { unread, ..result })
 }
 
 /// Match classification for one identifier against the feature list.
@@ -199,6 +210,7 @@ fn resolved(
         status,
         candidates: Vec::new(),
         scenario,
+        unread: Vec::new(),
     }
 }
 
@@ -570,5 +582,32 @@ mod tests {
                 "{identifier}: {result:?}"
             );
         }
+    }
+
+    /// A feature directory whose name is not UTF-8 that the identifier
+    /// matches is named in `unread`, never the resolved feature (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_the_identifier_matches_is_named_unread() {
+        let tmp = tempdir().unwrap();
+        crate::primitives::git_fixture::write(
+            &tmp.path().join("specs/090-x/spec.md"),
+            "---\nstatus: draft\n---\n",
+        );
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let result = run(
+            &ResolveFeatureArgs {
+                identifier: "90".into(),
+                scenario: None,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(result.outcome, ResolveFeatureOutcome::Resolved);
+        assert_eq!(result.feature.as_deref(), Some("090-x"));
+        assert_eq!(
+            result.unread,
+            vec![crate::primitives::git_fixture::UNDECODABLE_FEATURE.to_string()]
+        );
     }
 }

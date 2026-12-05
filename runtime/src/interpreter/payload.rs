@@ -1253,18 +1253,25 @@ fn build_route_inbox_item_request(
         .cloned()
         .and_then(|value| serde_json::from_value(value).ok())
         .unwrap_or_default();
+    let (available_specs, unread_specs) = load_available_specs(repo)?;
     let typed = RouteInboxItemRequest {
         item_text,
         routes: INBOX_ROUTES.iter().map(ToString::to_string).collect(),
-        available_specs: load_available_specs(repo)?,
+        available_specs,
         candidates,
         unclaimed_paths,
+        unread_specs,
     };
     bound_lists(
         repo,
         "routeInboxItem",
         typed_only(&typed),
-        &["available-specs", "candidates", "unclaimed-paths"],
+        &[
+            "available-specs",
+            "candidates",
+            "unclaimed-paths",
+            "unread-specs",
+        ],
         None,
     )
 }
@@ -1276,16 +1283,20 @@ fn build_route_inbox_item_request(
 /// still matters to the router); a project config that cannot be read or
 /// parsed is an error, and so is a spec root that leaves the project
 /// ([`PayloadError::PathOutsideProject`]). In corpus order
-/// ([`crate::primitives::feature_dir_cmp`]) for deterministic payloads.
-fn load_available_specs(repo: &Path) -> Result<Vec<RouteInboxSpec>, PayloadError> {
+/// ([`crate::primitives::feature_dir_cmp`]) for deterministic payloads. Beside
+/// them, each feature directory whose name is not UTF-8, named lossily
+/// ([`crate::primitives::ListedPaths`]): unread, and no target, since its lossy
+/// name opens nothing.
+fn load_available_specs(repo: &Path) -> Result<(Vec<RouteInboxSpec>, Vec<String>), PayloadError> {
     let specs_root = crate::schema::paths::Paths::load(repo)?.specs_root;
     // The listing opens the spec root: a root that is, or runs through, a link
     // out of the project is refused, never listed.
-    let features = refuse_outside(
+    let listed = refuse_outside(
         crate::primitives::list_feature_dirs(repo, &specs_root),
         &specs_root,
     )?;
-    Ok(features
+    let specs = listed
+        .decoded
         .into_iter()
         .map(|slug| {
             let status = read_spec_status(repo, &format!("{specs_root}/{slug}/spec.md"));
@@ -1294,7 +1305,8 @@ fn load_available_specs(repo: &Path) -> Result<Vec<RouteInboxSpec>, PayloadError
                 status,
             }
         })
-        .collect())
+        .collect();
+    Ok((specs, listed.undecodable))
 }
 
 /// The fold decision's route vocabulary. Two leaves, and deliberately not
@@ -5875,6 +5887,27 @@ mod tests {
         assert_eq!(moved["unclaimed-paths"].as_array().unwrap().len(), 30);
     }
 
+    /// Past the read size the `unread-specs` move to the lists file with
+    /// their count inline, as the request's other lists do (`BE-PAYLOAD-001`;
+    /// 022 task 79). Compiled where the filesystem accepts a name that is not
+    /// UTF-8, since APFS refuses one.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn route_inbox_item_past_the_bound_moves_its_unread_specs() {
+        let tmp = tempdir().unwrap();
+        stage_available_specs(tmp.path(), 40);
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        set_read_size(tmp.path(), "600");
+        let value = build_route_inbox_item_request(&route_inbox_context(), tmp.path()).unwrap();
+        assert!(value.get("unread-specs").is_none(), "{value}");
+        assert_eq!(value["unread-specs-count"], 1);
+        let moved = request_lists(tmp.path(), &value);
+        assert_eq!(
+            moved["unread-specs"],
+            serde_json::json!([crate::primitives::git_fixture::UNDECODABLE_FEATURE])
+        );
+    }
+
     #[test]
     fn route_inbox_item_past_the_bound_moves_its_lists() {
         let tmp = tempdir().unwrap();
@@ -6152,7 +6185,7 @@ mod tests {
             tmp.path().join("specs/001-a/spec.md"),
         )
         .unwrap();
-        let specs = load_available_specs(tmp.path()).unwrap();
+        let (specs, _) = load_available_specs(tmp.path()).unwrap();
         let shown: Vec<(&str, &str)> = specs
             .iter()
             .map(|spec| (spec.feature.as_str(), spec.status.as_str()))
@@ -6281,6 +6314,22 @@ mod tests {
         assert_eq!(
             moved["unexaminable"][0],
             "scope-outside-project: ../outside.txt"
+        );
+    }
+
+    /// A feature directory whose name is not UTF-8 is in the
+    /// `routeInboxItem` request's `unread-specs`, never among the
+    /// `available-specs` the router may target (022 task 79).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_undecodable_feature_directory_is_an_unread_spec_and_no_target() {
+        let tmp = tempfile::tempdir().unwrap();
+        crate::primitives::git_fixture::undecodable_feature(tmp.path());
+        let request = build_route_inbox_item_request(&Map::new(), tmp.path()).unwrap();
+        assert_eq!(request["available-specs"], serde_json::json!([]));
+        assert_eq!(
+            request["unread-specs"],
+            serde_json::json!([crate::primitives::git_fixture::UNDECODABLE_FEATURE])
         );
     }
 }

@@ -522,7 +522,9 @@ summary above at the top level, and a walk carries only the walk:
 - `skipped` — for `prune-tasks`, each spec without a `tasks.md`
   (`no-tasks-file`), and under `apply` each spec whose `tasks.md` changed
   after the walk read it (`changed-since-read`; *The write guard*); for `prune-plan`, each spec without a `plan.md` and
-  nothing else to report (`no-plan-file`). Any other error stops the walk, as
+  nothing else to report (`no-plan-file`); for both, each feature directory
+  whose name is not UTF-8, named lossily and never read (`name-not-utf8`). Any
+  other error stops the walk, as
   it would stop a single-feature call. A `prune-tasks` walk reads a listed
   spec's status before an apply writes its reduction, so a status that will
   not read stops the walk with that spec's `tasks.md` untouched.
