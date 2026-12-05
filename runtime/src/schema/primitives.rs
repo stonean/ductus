@@ -1189,7 +1189,8 @@ pub struct ProcessWaiversResult {
     pub notices: Option<Vec<String>>,
     /// In the file form, the file holding the five lists whole, from the
     /// project root: a JSON object with `applied`, `expired`, `retained`,
-    /// `dropped` and `notices`, pretty-printed.
+    /// `dropped` and `notices`, and `unreadable` when `unreadable-count` is above
+    /// zero, pretty-printed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
 }
@@ -1359,7 +1360,8 @@ pub struct ProcessDecisionsResult {
     /// The file holding the lists whole, from the project root, in the file
     /// form and whenever a decision is retained: a JSON object with
     /// `matched`, `expired`, `retained`, `lapsed`, `dropped`, `notices` and
-    /// `retained-notices`, pretty-printed.
+    /// `retained-notices`, and `unreadable` when `unreadable-count` is above zero,
+    /// pretty-printed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
 }
@@ -1539,8 +1541,8 @@ pub struct ComputeReviewScopeResult {
     pub excluded: Option<Vec<String>>,
     /// In the file form, the file holding the lists whole, from the project
     /// root: a JSON object with `diff-base`, `scope`, `modified-since`,
-    /// `plan-affected`, `deleted`, `excluded`, `criteria-owing`, `unreadable` and
-    /// `exempt-paths`, one entry per line.
+    /// `plan-affected`, `deleted`, `excluded`, `criteria-owing` and `exempt-paths`,
+    /// and `unreadable` when `unreadable-count` is above zero, one entry per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
 }
@@ -1729,8 +1731,8 @@ pub struct BriefReReadResult {
     /// present.
     pub elapsed_absent_reason: Option<String>,
     /// In the file form, the file holding the lists whole, from the project
-    /// root: a JSON object with `paths`, `exempt` and `excluded`, one entry per
-    /// line.
+    /// root: a JSON object with `paths`, `exempt` and `excluded`, and `unreadable`
+    /// when `unreadable-count` is above zero, one entry per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
 }
@@ -1945,7 +1947,8 @@ pub struct CheckPrescriptionsResult {
     pub failed: Option<Vec<FailedEdit>>,
     /// In the file form, the file holding the three lists whole, from the
     /// project root: a JSON object with `differing`, `unprescribed` and
-    /// `failed`, pretty-printed.
+    /// `failed`, and `unreadable` when `unreadable-count` is above zero,
+    /// pretty-printed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
     /// The previous re-read's MUST and SHOULD findings with no `edits`, which
@@ -8565,9 +8568,9 @@ pub struct DiffCrossSpecResult {
     /// form.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unreadable: Vec<String>,
-    /// In the file form, the file holding `cross-spec-paths` and `unreadable`
-    /// whole, from the project root: a JSON object with those two keys, one entry
-    /// per line.
+    /// In the file form, the file holding `cross-spec-paths` whole, and `unreadable`
+    /// when `unreadable-count` is above zero, from the project root: a JSON object
+    /// with those keys, one entry per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
     /// Next-step guidance, present only when the window cannot be placed:
