@@ -439,8 +439,9 @@ fn load_one_spec(
 /// derives scenario slugs from. Returns 0 when the directory is absent or
 /// unreadable.
 ///
-/// The listing's [`unreadable`](super::ListedScenarios::unreadable) entries are
-/// deliberately discarded: the dashboard renders a glance, and what a scenario
+/// The listing's [`unreadable`](super::ListedScenarios::unreadable) entries, a
+/// `scenarios/` that refuses a listing among them (task 81), are deliberately
+/// discarded: the dashboard renders a glance, and what a scenario
 /// that cannot be read gives belongs to `read-spec` and the analyze skipped
 /// list (scenario `unreadable-scenario-is-reported`, "The dashboard
 /// deliberately discards it").
@@ -2587,5 +2588,31 @@ reason = "Deferred until v2 perf budget lands."
             file["specs-unread"],
             serde_json::json!([UNDECODABLE_FEATURE])
         );
+    }
+
+    /// The dashboard's discard is a decision, and stays one: a `scenarios/`
+    /// that refuses a listing, which the listing now names unread (022 task
+    /// 81), counts no scenario here, its record belonging to `read-spec` and
+    /// the analyze skipped list (scenario `unreadable-scenario-is-reported`).
+    #[cfg(unix)]
+    #[test]
+    fn an_unlistable_scenarios_directory_counts_no_scenario_by_decision() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = TempDir::new().unwrap();
+        let dir = tmp.path().join("scenarios");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("kept.md"), "# kept").unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = std::fs::read_dir(&dir).is_err();
+        let count = count_scenario_files(&dir);
+        // Restore before asserting, so a failure cannot leave the tempdir
+        // undeletable.
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        assert_eq!(count, 0, "the named directory is discarded, never counted");
     }
 }

@@ -135,9 +135,9 @@ MUTATIONS = [
     ),
     (
         'M17 validate-frontmatter reads clean over a scenarios/ it cannot list',
-        'src/primitives/validate_frontmatter.rs',
-        '        && source.kind() != std::io::ErrorKind::NotFound',
-        '        && false',
+        'src/primitives/mod.rs',
+        '        Err(err) => {\n            return ListedScenarios {\n                files: Vec::new(),\n                unreadable: vec![scenarios_dir.to_path_buf()],\n                refusal: Some(err.to_string()),\n            };\n        }\n',
+        '        Err(_) => {\n            return ListedScenarios::default();\n        }\n',
         'validate_frontmatter::tests::an_unlistable_scenarios_directory_is_a_hard_fail',
     ),
     (

@@ -1,7 +1,9 @@
 """Mutation list for spec 022's scenario `unreadable-scenario-is-reported`:
 `list_scenario_files` returns the `.md` entries it could not offer as scenarios
-beside the files it listed, and each caller reports them in the list it keeps
-for a subject it did not read; `refuse_outward_link` prints a link's name and
+beside the files it listed, and a `scenarios/` that refuses a listing, with
+its error, and each caller reports them in the list it keeps for a subject it
+did not read, scenario-consistency included, or halts, as an exec fold does
+(task 81); `refuse_outward_link` prints a link's name and
 resolved path on one line; `feature_artifacts` hands the body-path,
 line-number and link-adjacent-drift families those entries, a `scenarios/`
 that refuses a listing, and each fixed-name artifact that exists as any
@@ -146,17 +148,66 @@ MUTATIONS = [
         'primitives::check_artifacts::tests::a_dangling_scanned_artifact_link_is_recorded_as_unreadable',
     ),
     (
-        'M18 the scanning families read a scenarios/ that refuses a listing as one with no scenarios',
+        'M18 the families reading scenarios drop the scenarios/ the listing names unlistable',
         'src/primitives/check_artifacts.rs',
-        '        .chain(refused.then(|| scenarios_dir.to_path_buf()))\n',
-        '',
-        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_scanning_family',
+        '        .filter(|path| path.as_path() != scenarios_dir || scenarios_dir.is_dir())\n',
+        '        .filter(|path| path.as_path() != scenarios_dir)\n',
+        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_family',
     ),
     (
         'M19 the same families read it so below done as well',
         'src/primitives/check_artifacts.rs',
-        '        .chain(refused.then(|| scenarios_dir.to_path_buf()))\n',
-        '',
-        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_is_recorded_by_each_scanning_family',
+        '        .filter(|path| path.as_path() != scenarios_dir || scenarios_dir.is_dir())\n',
+        '        .filter(|path| path.as_path() != scenarios_dir)\n',
+        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_is_recorded_by_each_family_reading_scenarios',
+    ),
+    (
+        'M20 the listing reads a scenarios/ that refuses a listing as one with no scenario',
+        'src/primitives/mod.rs',
+        '        Err(err) => {\n            return ListedScenarios {\n                files: Vec::new(),\n                unreadable: vec![scenarios_dir.to_path_buf()],\n                refusal: Some(err.to_string()),\n            };\n        }\n',
+        '        Err(_) => {\n            return ListedScenarios::default();\n        }\n',
+        'primitives::tests::list_scenario_files_names_a_directory_that_refuses_a_listing',
+    ),
+    (
+        'M21 read-spec reads it so once its own probe is retired',
+        'src/primitives/mod.rs',
+        '        Err(err) => {\n            return ListedScenarios {\n                files: Vec::new(),\n                unreadable: vec![scenarios_dir.to_path_buf()],\n                refusal: Some(err.to_string()),\n            };\n        }\n',
+        '        Err(_) => {\n            return ListedScenarios::default();\n        }\n',
+        'primitives::read_spec::tests::a_scenarios_directory_that_refuses_a_listing_is_reported_not_read_as_clean',
+    ),
+    (
+        'M22 validate-frontmatter reads it so',
+        'src/primitives/mod.rs',
+        '        Err(err) => {\n            return ListedScenarios {\n                files: Vec::new(),\n                unreadable: vec![scenarios_dir.to_path_buf()],\n                refusal: Some(err.to_string()),\n            };\n        }\n',
+        '        Err(_) => {\n            return ListedScenarios::default();\n        }\n',
+        'primitives::validate_frontmatter::tests::an_unlistable_scenarios_directory_is_a_hard_fail',
+    ),
+    (
+        'M23 validate-frontmatter loses the refusal and its error text',
+        'src/primitives/validate_frontmatter.rs',
+        '    if let Some(source) = &listed.refusal {\n',
+        '    if let Some(source) = &None::<String> {\n',
+        'primitives::validate_frontmatter::tests::an_unlistable_scenarios_directory_is_a_hard_fail',
+    ),
+    (
+        'M24 scenario-consistency reads a scenarios/ that refuses a listing as one holding none',
+        'src/primitives/check_artifacts.rs',
+        '    if listed.refusal.is_some() {\n',
+        '    if false {\n',
+        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_family',
+    ),
+    (
+        'M25 an exec fold routes and retires a scenarios/ it could not list',
+        'src/interpreter/payload.rs',
+        '    if listed.unreadable.contains(&scenarios_dir) {\n',
+        '    if false {\n',
+        'interpreter::payload::tests::fold_scenarios_halt_on_a_directory_that_refuses_a_listing',
+    ),
+    (
+        'M26 the dashboard counts a scenarios/ it could not list, its discard undone',
+        'src/primitives/dashboard.rs',
+        '    u32::try_from(list_scenario_files(scenarios_dir).files.len()).unwrap_or(u32::MAX)\n',
+        '    let listed = list_scenario_files(scenarios_dir);\n    u32::try_from(listed.files.len() + listed.unreadable.len()).unwrap_or(u32::MAX)\n',
+        'primitives::dashboard::tests::an_unlistable_scenarios_directory_counts_no_scenario_by_decision',
     ),
 ]

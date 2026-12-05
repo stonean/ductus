@@ -833,7 +833,22 @@ fn check_scenario_consistency(
     let Some(tasks) = tasks else {
         return;
     };
-    let unmapped: Vec<String> = scenario_slugs(&repo.join(root).join(feature), outward)
+    let scenarios_dir = repo.join(root).join(feature).join("scenarios");
+    let listed = unlinked_scenario_files(&scenarios_dir, outward);
+    // A `scenarios/` that refuses a listing holds scenarios this family cannot
+    // map, so it is named unread, never read as one holding none
+    // (`QUAL-CLAIM-001`; task 81).
+    if listed.refusal.is_some() {
+        record_unreadable_artifact(
+            findings,
+            skipped,
+            "scenario-consistency",
+            status,
+            rel_path(&scenarios_dir, repo),
+        );
+        return;
+    }
+    let unmapped: Vec<String> = scenario_slugs(&scenarios_dir, &listed, outward)
         .into_iter()
         .filter(|slug| !scenario_mapped(tasks, slug))
         .collect();
@@ -964,36 +979,34 @@ fn unlinked_scenario_files(
 /// scenario, which the family's read of it then fails and records as an
 /// unreadable artifact, as it records a file that cannot be read
 /// (`QUAL-CLAIM-001`). A `scenarios/` directory that exists and refuses a
-/// listing lists as empty, so it is handed over itself, its read failing the
-/// same way, as `read-spec` names it for `scenario-open-questions`; an absent
-/// one is the one genuinely empty case. A path under a link leaving the
-/// project is dropped.
+/// listing is among those entries, as the listing names it (task 81), and is
+/// handed over itself, its read failing the same way; a regular file named
+/// `scenarios` is not, since its read would succeed and scan it as an
+/// artifact. A path under a link leaving the project is dropped.
 fn scenario_artifact_paths(scenarios_dir: &Path, outward: &super::OutwardLinks) -> Vec<PathBuf> {
     let listed = unlinked_scenario_files(scenarios_dir, outward);
-    // Contained first: a directory behind a link leaving the project is never
-    // stat'ed or opened (`BE-INPUT-004`), as `unlinked_scenario_files` lists it.
-    let refused = !outward.covers(scenarios_dir)
-        && scenarios_dir.is_dir()
-        && std::fs::read_dir(scenarios_dir)
-            .is_err_and(|err| err.kind() != std::io::ErrorKind::NotFound);
     listed
         .files
         .iter()
         .map(|name| scenarios_dir.join(name))
         .chain(listed.unreadable)
-        .chain(refused.then(|| scenarios_dir.to_path_buf()))
+        .filter(|path| path.as_path() != scenarios_dir || scenarios_dir.is_dir())
         .filter(|path| !outward.covers(path))
         .collect()
 }
 
 /// List scenario slugs (`*.md` basenames without extension) under the
-/// feature's `scenarios/` directory, sorted. Empty when the directory is
-/// absent. Enumerates via the shared [`list_scenario_files`] so the `.md`
-/// match is CASE-INSENSITIVE — the same set `dashboard` counts, closing
-/// the `FOO.MD`-counted-by-one-surface-only divergence.
-fn scenario_slugs(feature_dir: &Path, outward: &super::OutwardLinks) -> Vec<String> {
-    let scenarios_dir = feature_dir.join("scenarios");
-    let mut slugs: Vec<String> = unlinked_scenario_files(&scenarios_dir, outward)
+/// feature's `scenarios/` directory, sorted, from its listing `listed`. Empty
+/// when the directory is absent. Enumerates via the shared
+/// [`list_scenario_files`] so the `.md` match is CASE-INSENSITIVE — the same
+/// set `dashboard` counts, closing the `FOO.MD`-counted-by-one-surface-only
+/// divergence.
+fn scenario_slugs(
+    scenarios_dir: &Path,
+    listed: &super::ListedScenarios,
+    outward: &super::OutwardLinks,
+) -> Vec<String> {
+    let mut slugs: Vec<String> = listed
         .files
         .iter()
         .filter(|name| !outward.covers(&scenarios_dir.join(name)))
@@ -5210,27 +5223,29 @@ mod tests {
         seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
         let dir = tmp.path().join(format!("specs/{FEATURE}/scenarios"));
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o000)).unwrap();
-        // A privileged user (a root CI container) lists it anyway: nothing to prove.
-        let lists = fs::read_dir(&dir).is_ok();
+        let unlistable = fs::read_dir(&dir).is_err();
         let result = run(&args(), tmp.path());
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
-        if !lists {
-            let result = result.unwrap();
-            assert_eq!(
-                unreadable_scenario_paths(&result.skipped),
-                [format!("specs/{FEATURE}/scenarios")],
-                "{:?}",
-                result.skipped
-            );
-        }
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        let result = result.unwrap();
+        assert_eq!(
+            unreadable_scenario_paths(&result.skipped),
+            [format!("specs/{FEATURE}/scenarios")],
+            "{:?}",
+            result.skipped
+        );
     }
 
-    /// The families that scan scenarios record a `scenarios/` that refuses a
-    /// listing too, as the directory itself, never reading it as one with no
-    /// scenarios (`QUAL-CLAIM-001`).
+    /// Each other family that reads scenarios records a `scenarios/` that
+    /// refuses a listing too, as the directory itself, never reading it as one
+    /// with no scenarios (`QUAL-CLAIM-001`; task 81).
     #[cfg(unix)]
     #[test]
-    fn a_scenarios_directory_that_refuses_a_listing_is_recorded_by_each_scanning_family() {
+    fn a_scenarios_directory_that_refuses_a_listing_is_recorded_by_each_family_reading_scenarios() {
         use std::os::unix::fs::PermissionsExt;
         let tmp = tempdir().unwrap();
         seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
@@ -5252,6 +5267,7 @@ mod tests {
             "link-adjacent-drift",
             "body-path-existence",
             "line-number-citations",
+            "scenario-consistency",
         ] {
             assert!(
                 result.skipped.iter().any(|s| s.family == family
@@ -5263,10 +5279,10 @@ mod tests {
         }
     }
 
-    /// At `done` each scanning family's record of that directory blocks.
+    /// At `done` each such family's record of that directory blocks.
     #[cfg(unix)]
     #[test]
-    fn a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_scanning_family() {
+    fn a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_family() {
         use std::os::unix::fs::PermissionsExt;
         let tmp = tempdir().unwrap();
         seed_feature(tmp.path(), "done", Some(CLEAN_REVIEW), Some(CLEAN_ANALYZE));
@@ -5291,6 +5307,7 @@ mod tests {
             "link-adjacent-drift",
             "body-path-existence",
             "line-number-citations",
+            "scenario-consistency",
         ] {
             assert!(
                 result.findings.iter().any(|f| f.family == family

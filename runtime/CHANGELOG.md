@@ -14,7 +14,9 @@ and `prune-plan` and `prune-tasks` one, `name-not-utf8`, each a new value
 of a closed set; a spec root that exists and cannot be listed is an error
 where it listed no features, and a scenario entry that cannot be read is a
 finding where it was dropped, as is a dangling artifact link or a
-`review.md` that does not parse in `check-artifacts` (spec 022). Otherwise
+`review.md` that does not parse in `check-artifacts`, and `ductus exec
+fold` halts with a new error, `scenarios-unlistable`, on a source
+`scenarios/` it cannot list whole (spec 022). Otherwise
 additive: three result fields on each
 of two primitives, two on each of `prune-project`'s searches, `unreadable`
 and its count on seven of the primitives whose result commit attribution
@@ -157,6 +159,19 @@ release carries as a minor bump.
   `scenarios/` that refuses a listing, which `scenario-open-questions` already
   named, is now recorded the same way at its own path by those three
   scanning families, where they read it as holding no scenarios.
+
+- **BREAKING: the scenario listing names a `scenarios/` it cannot list,
+  and an exec fold halts on one (spec 022, task 81).** `list_scenario_files`
+  names a `scenarios/` that exists and refuses a listing, with the error
+  that refused it, where it listed none. `read-spec` and
+  `validate-frontmatter` report it as before, from the listing rather than
+  a probe of their own, and `check-artifacts`' scenario-consistency family
+  now records it as `artifact-unreadable` (a skipped target below `done`,
+  blocking at `done`) where it found no scenario to map. `ductus exec fold`
+  halts with `scenarios-unlistable`, naming the directory, when its source
+  `scenarios/` refuses a listing or the directory read cannot return an
+  entry, rather than route and retire scenarios it never read: a new error
+  value, where the walk went on. `dashboard` still discards it.
 
 - **A refusal of a link that leaves the project prints on one line (spec
   022).** The link's name and its resolved path are flattened

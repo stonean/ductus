@@ -231,20 +231,12 @@ fn collect_scenario_open_questions_unlinked(
     let mut out = Vec::new();
     let mut unreadable = Vec::new();
     let mut unreadable_paths = Vec::new();
-    // `list_scenario_files` lists a directory it cannot open as an empty one,
-    // so a `scenarios/` that exists and refuses a listing would report zero
-    // questions and zero unreadable (`QUAL-CLAIM-001`): name it. An absent
-    // directory is the one genuinely empty case.
-    if let Err(err) = std::fs::read_dir(&scenarios_dir)
-        && err.kind() != std::io::ErrorKind::NotFound
-    {
-        unreadable.push("scenarios/".to_string());
-        unreadable_paths.push(scenarios_dir.clone());
-    }
     let listed = list_scenario_files(&scenarios_dir);
     // An entry the listing could not offer as a scenario is named unread, at
     // its own path, as a file that fails to read is; one the directory read
-    // could not return has no name, so the directory is.
+    // could not return has no name, so the directory is, as it is when it
+    // exists and refuses a listing, which the listing names rather than read as
+    // a directory with no scenario (`QUAL-CLAIM-001`; task 81).
     for path in listed.unreadable {
         if covered(&path) {
             continue;
@@ -1360,17 +1352,19 @@ dependencies: []
         let tmp = seed_feature(SPEC_NO_QUESTIONS, &[("fine.md", "# Fine\n")]);
         let dir = tmp.path().join("specs/046-probe/scenarios");
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o000)).unwrap();
-        // A privileged user (a root CI container) lists it anyway: nothing to prove.
-        let lists = std::fs::read_dir(&dir).is_ok();
+        let unlistable = std::fs::read_dir(&dir).is_err();
         let result = probe(&tmp);
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
-        if !lists {
-            assert_eq!(
-                result.scenario_files_unreadable,
-                vec!["scenarios/".to_string()],
-                "a directory that cannot be listed is named, so a zero count means every scenario was read"
-            );
-        }
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        assert_eq!(
+            result.scenario_files_unreadable,
+            vec!["scenarios/".to_string()],
+            "a directory that cannot be listed is named, so a zero count means every scenario was read"
+        );
     }
 
     /// A dangling `.md` link is not a regular file, so the listing drops it

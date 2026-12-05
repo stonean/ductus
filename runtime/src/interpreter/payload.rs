@@ -143,6 +143,18 @@ pub enum PayloadError {
         /// Why it could not be read.
         reason: String,
     },
+    /// A fold's source `scenarios/` cannot be listed whole: the directory
+    /// refuses a listing, or the directory read could not return an entry.
+    /// The walk halts before routing, since a fold that went on would retire
+    /// the directory with scenarios it never read (`QUAL-CLAIM-001`; 022 task
+    /// 81, the operator's decision, 2026-12-05).
+    #[error("scenarios-unlistable: '{path}': {reason}")]
+    ScenariosUnlistable {
+        /// The `scenarios/` directory, from the project root.
+        path: String,
+        /// Why it could not be listed whole.
+        reason: String,
+    },
 }
 
 /// Machine-readable code emitted in the `error` envelope when payload
@@ -162,6 +174,7 @@ impl PayloadError {
             Self::InvalidCommandName(_) => "invalid-command-name",
             Self::PathOutsideProject { .. } => "path-outside-project",
             Self::ScenarioUnreadable { .. } => "scenario-unreadable",
+            Self::ScenariosUnlistable { .. } => "scenarios-unlistable",
         }
     }
 }
@@ -1462,6 +1475,12 @@ fn build_register_service_request(
 /// by `read-spec`'s own derivation, so the fold sees exactly what the artifact
 /// checks see, whatever case the extension is in. An entry the listing could
 /// not offer follows the listed ones, detail-less.
+///
+/// # Errors
+///
+/// [`PayloadError::ScenariosUnlistable`] when the listing names the directory
+/// itself, which it refused a listing or could not return an entry of, so the
+/// fold cannot account for every scenario it would retire (task 81).
 fn load_fold_source_scenarios(
     repo: &Path,
     specs_root: &str,
@@ -1478,20 +1497,26 @@ fn load_fold_source_scenarios(
     )?;
     let scenarios_dir = repo.join(&scenarios_rel);
     let listed = crate::primitives::list_scenario_files(&scenarios_dir);
+    // A directory that refuses a listing, or an entry the directory read could
+    // not return, has no name to keep, and a fold that went on would retire
+    // scenarios it never saw: halt.
+    if listed.unreadable.contains(&scenarios_dir) {
+        return Err(PayloadError::ScenariosUnlistable {
+            path: scenarios_rel,
+            reason: listed
+                .refusal
+                .unwrap_or_else(|| "the directory read could not return an entry".to_string()),
+        });
+    }
     // An entry the listing could not offer as a scenario (a dangling link, a
     // name that is not UTF-8) is kept as the detail-less entry an unreadable one
-    // is, slug lossy, so the fold names every scenario it found. An entry the
-    // directory read could not return has no name to keep.
-    let unreadable = listed
-        .unreadable
-        .iter()
-        .filter(|path| **path != scenarios_dir)
-        .map(|path| FoldSourceScenario {
-            slug: crate::primitives::read_spec::scenario_slug(
-                &path.file_name().unwrap_or_default().to_string_lossy(),
-            ),
-            section: String::new(),
-        });
+    // is, slug lossy, so the fold names every scenario it found.
+    let unreadable = listed.unreadable.iter().map(|path| FoldSourceScenario {
+        slug: crate::primitives::read_spec::scenario_slug(
+            &path.file_name().unwrap_or_default().to_string_lossy(),
+        ),
+        section: String::new(),
+    });
     Ok(listed
         .files
         .into_iter()
@@ -2764,7 +2789,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2800,7 +2826,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2852,7 +2879,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2898,7 +2926,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -2942,7 +2971,8 @@ mod tests {
                 | PayloadError::ConfigUnreadable(_)
                 | PayloadError::InvalidCommandName(_)
                 | PayloadError::PathOutsideProject { .. }
-                | PayloadError::ScenarioUnreadable { .. }),
+                | PayloadError::ScenarioUnreadable { .. }
+                | PayloadError::ScenariosUnlistable { .. }),
             ) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
@@ -3057,7 +3087,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -3106,7 +3137,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -3154,7 +3186,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -3214,7 +3247,8 @@ mod tests {
             | PayloadError::ConfigUnreadable(_)
             | PayloadError::InvalidCommandName(_)
             | PayloadError::PathOutsideProject { .. }
-            | PayloadError::ScenarioUnreadable { .. }) => {
+            | PayloadError::ScenarioUnreadable { .. }
+            | PayloadError::ScenariosUnlistable { .. }) => {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
@@ -6271,6 +6305,36 @@ mod tests {
             specs.is_empty() && unread.is_empty(),
             "a missing root offers none"
         );
+    }
+
+    /// A fold whose source `scenarios/` refuses a listing halts the walk,
+    /// naming it, rather than route and retire scenarios it never read (022
+    /// task 81, the operator's decision, 2026-12-05).
+    #[cfg(unix)]
+    #[test]
+    fn fold_scenarios_halt_on_a_directory_that_refuses_a_listing() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let tmp = tempdir().unwrap();
+        let scenarios = tmp.path().join("specs/1234.1-staged/scenarios");
+        fs::create_dir_all(&scenarios).unwrap();
+        fs::write(scenarios.join("kept.md"), "---\nsection: \"Kept\"\n---\n").unwrap();
+        fs::set_permissions(&scenarios, fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = fs::read_dir(&scenarios).is_err();
+        let result = load_fold_source_scenarios(tmp.path(), "specs", "1234.1-staged");
+        // Restore before asserting, so a failure cannot leave the tempdir
+        // undeletable.
+        fs::set_permissions(&scenarios, fs::Permissions::from_mode(0o755)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        match result {
+            Err(PayloadError::ScenariosUnlistable { path, .. }) => {
+                assert_eq!(path, "specs/1234.1-staged/scenarios");
+            }
+            other => panic!("expected ScenariosUnlistable, got {other:?}"),
+        }
     }
 
     /// The fold's source scenarios are listed from a directory inside the

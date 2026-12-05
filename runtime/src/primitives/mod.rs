@@ -4838,9 +4838,14 @@ pub(crate) struct ListedScenarios {
     /// a regular file it can stat, a dangling symbolic link or a permissions
     /// failure on its target included; the `scenarios_dir` itself for an entry
     /// the directory read could not return, which has no name (named once for each
-    /// such entry). Sorted by lossy name. A subdirectory is not a scenario and is in neither
-    /// list.
+    /// such entry), and for a directory that exists and refuses a listing. Sorted by
+    /// lossy name. A subdirectory is not a scenario and is in neither list.
     pub(crate) unreadable: Vec<PathBuf>,
+    /// The error the directory read gave when `scenarios_dir` exists and refuses
+    /// a listing (any error but `NotFound`), so a caller can say why; `files` is
+    /// then empty and `unreadable` holds `scenarios_dir` alone. `None` when the
+    /// directory was listed or is absent.
+    pub(crate) refusal: Option<String>,
 }
 
 /// List the scenario markdown files directly under `scenarios_dir`, sorted
@@ -4849,8 +4854,11 @@ pub(crate) struct ListedScenarios {
 /// the consuming surfaces (`dashboard` counts, `check-artifacts` derives
 /// slugs, `read-spec` collects scenario open questions) must agree on the
 /// same set AND the same order. Subdirectories and non-markdown files are
-/// excluded; an absent or unreadable directory yields an empty listing, which
-/// a caller whose subject it is names itself (`read-spec` does).
+/// excluded. An absent directory yields an empty listing, the one genuinely
+/// empty case; one that exists and refuses a listing is named in
+/// [`ListedScenarios::unreadable`] with its
+/// [`refusal`](ListedScenarios::refusal), never read as a directory holding no
+/// scenario (022 task 81).
 ///
 /// A `.md` entry that cannot be offered as a scenario is not dropped: it is in
 /// [`ListedScenarios::unreadable`], as `list_feature_dirs` names a directory
@@ -4862,8 +4870,18 @@ pub(crate) struct ListedScenarios {
 /// surface that presents scenarios, so a reader never sees two different
 /// orders for the same directory (spec 046).
 pub(crate) fn list_scenario_files(scenarios_dir: &Path) -> ListedScenarios {
-    let Ok(entries) = std::fs::read_dir(scenarios_dir) else {
-        return ListedScenarios::default();
+    let entries = match std::fs::read_dir(scenarios_dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return ListedScenarios::default();
+        }
+        Err(err) => {
+            return ListedScenarios {
+                files: Vec::new(),
+                unreadable: vec![scenarios_dir.to_path_buf()],
+                refusal: Some(err.to_string()),
+            };
+        }
     };
     let mut listed = ListedScenarios::default();
     for entry in entries {
@@ -6367,6 +6385,33 @@ mod tests {
         let listed = list_scenario_files(&dir);
         assert_eq!(listed.files, vec!["real.md".to_string()]);
         assert_eq!(listed.unreadable, vec![dir.join("dangling.md")]);
+    }
+
+    /// A `scenarios/` that exists and refuses a listing is named unread, with
+    /// the error that refused it, never listed as one holding no scenario; an
+    /// absent one is the one genuinely empty case (022 task 81).
+    #[cfg(unix)]
+    #[test]
+    fn list_scenario_files_names_a_directory_that_refuses_a_listing() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("scenarios");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("real.md"), "x").unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = std::fs::read_dir(&dir).is_err();
+        let listed = list_scenario_files(&dir);
+        // Restore before asserting, so a failure cannot leave the tempdir
+        // undeletable.
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        assert!(listed.files.is_empty(), "{:?}", listed.files);
+        assert_eq!(listed.unreadable, vec![dir.clone()]);
+        assert!(listed.refusal.is_some(), "{listed:?}");
     }
 
     /// A `.md` name that is not UTF-8 has no spelling a slug can carry: it is

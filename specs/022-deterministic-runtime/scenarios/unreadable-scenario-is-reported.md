@@ -28,6 +28,7 @@ This is `QUAL-CLAIM-001` in the machinery that ships it — *a fully-implemented
 
 - Every scenario readable: `scenario-files-unreadable` is absent from the payload and the skipped list gains nothing — the result is byte-identical to before this scenario.
 - No `scenarios/` directory: nothing to read, nothing unread, no records.
+- A `scenarios/` that exists and refuses a listing is no empty directory: the shared listing names it, with the error that refused it, and each family that reads scenarios records it at its own path, `scenario-consistency` included. A fold halts on it, and on an entry the directory read could not return, with `scenarios-unlistable` (task 81).
 - A readable scenario with no `## Open Questions` section: examined and clean — it is *not* reported as unreadable, which is the distinction this scenario exists to preserve.
 - A scenario that is unreadable *and* carries questions is a contradiction in terms — it yields no questions, so it appears only in the unread set.
 - The same unreadable file recorded by both `link-adjacent-drift` and `scenario-open-questions`: two records — skipped targets below `done`, blocking findings at it — distinguished by `family`, never a duplicate to dedupe.
@@ -39,4 +40,4 @@ This is `QUAL-CLAIM-001` in the machinery that ships it — *a fully-implemented
 
 ## Resolved Questions
 
-*None yet.*
+- **Does `ductus exec fold` name a source `scenarios/` it cannot list whole, or halt?** It halts with `scenarios-unlistable`, naming the directory, before routing. A fold that named it and went on would reach `retire-feature`, which removes the directory and every scenario in it the fold never read. This was the agent's recommendation, adopted by the operator, 2026-12-05 (task 81).

@@ -25,9 +25,9 @@ MUTATIONS = [
     ),
     (
         'M2 a directory that refuses a listing is recorded as a file under it',
-        'src/primitives/read_spec.rs',
-        '        unreadable_paths.push(scenarios_dir.clone());\n',
-        '        unreadable_paths.push(scenarios_dir.join("scenarios/.md"));\n',
+        'src/primitives/mod.rs',
+        '                unreadable: vec![scenarios_dir.to_path_buf()],\n',
+        '                unreadable: vec![scenarios_dir.join("scenarios/.md")],\n',
         'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_is_recorded_as_itself',
     ),
     (

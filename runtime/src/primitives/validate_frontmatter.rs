@@ -365,16 +365,16 @@ fn validate_scenarios_beside(
         );
         return;
     }
-    if let Err(source) = std::fs::read_dir(&scenarios)
-        && source.kind() != std::io::ErrorKind::NotFound
-    {
+    let listed = list_scenario_files(&scenarios);
+    // A directory that exists and refuses a listing is named by the listing
+    // itself (task 81), with the error that refused it.
+    if let Some(source) = &listed.refusal {
         push(
             "scenarios/".into(),
             format!("scenarios/ could not be listed, so no scenario was checked: {source}"),
         );
         return;
     }
-    let listed = list_scenario_files(&scenarios);
     // An entry the listing could not offer as a scenario is a finding, never an
     // absence: no frontmatter of it was checked.
     for path in &listed.unreadable {
