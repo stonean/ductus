@@ -16,8 +16,9 @@
 //! would not: it compares the spec directory's tree id, which a commit that only
 //! renames the directory leaves unchanged.
 //!
-//! A history the walk cannot read whole, as in a shallow clone, and a directory
-//! [`parse_feature_dir`] does not recognize are not examined, and never read as
+//! A history the walk cannot read whole, as in a shallow clone, a directory
+//! [`parse_feature_dir`] does not recognize, and a spec that shares a commit with
+//! a spec directory whose name is not UTF-8 are not examined, and never read as
 //! owning nothing (`QUAL-CLAIM-001`).
 //!
 //! The walk also judges each path a commit gives a spec by that commit's own tree's

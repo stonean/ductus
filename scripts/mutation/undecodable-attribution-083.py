@@ -375,4 +375,32 @@ MUTATIONS = [
         '    let names: Vec<String> = unreadable.iter().map(|path| format!("`{path}`")).collect();',
         'primitives::write_review::tests::the_summary_names_each_path_no_review_can_read',
     ),
+    (
+        'M52 a walk lists no record whose only content is an unreadable file',
+        'src/primitives/prune_review.rs',
+        '            || summary.unreadable_count > 0\n',
+        '',
+        'primitives::prune_review::tests::a_walk_lists_a_record_whose_only_content_is_an_unreadable_file',
+    ),
+    (
+        'M53 an undecodable path of a commit a box marks goes to every claimant',
+        'src/primitives/commit_attribution.rs',
+        '                    marked_here && outside\n',
+        '                    outside\n',
+        'primitives::commit_attribution::tests::an_undecodable_path_of_a_shared_commit_goes_where_a_decoded_one_goes',
+    ),
+    (
+        'M54 an undecodable path of a tagged commit goes to every claimant',
+        'src/primitives/commit_attribution.rs',
+        '                    tagged == self.form && outside\n',
+        '                    outside\n',
+        'primitives::commit_attribution::tests::an_undecodable_path_of_a_shared_commit_goes_where_a_decoded_one_goes',
+    ),
+    (
+        'M55 an undecodable path goes to a claimant done before the commit',
+        'src/primitives/commit_attribution.rs',
+        '                    !claims.done_before.contains(self.form) && outside\n',
+        '                    outside\n',
+        'primitives::commit_attribution::tests::an_undecodable_path_of_a_shared_commit_goes_where_a_decoded_one_goes',
+    ),
 ]

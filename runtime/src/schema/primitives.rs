@@ -253,7 +253,8 @@ pub struct RoundWaiver {
 #[serde(rename_all = "kebab-case")]
 pub enum FixRoundCheck {
     /// `brief-re-read`'s `exempt`: no changed path is left to re-read, each one
-    /// exempt or changed only by commits another spec claims, so no re-read.
+    /// exempt, changed only by commits another spec claims, or named with a name
+    /// that is not UTF-8 (spec 083, AC31), so no re-read.
     Exempt,
     /// An independent agent re-read the round and finished.
     ReRead,
@@ -5932,7 +5933,8 @@ pub struct PruneReviewWalk {
     /// UTF-8 (skipped unread, never counted) and ones with nothing to prune
     /// included.
     pub examined: u32,
-    /// Each feature with a drop, a rewrite, or ownership not examined, in corpus order,
+    /// Each feature with a drop, a rewrite, ownership not examined or an owned file
+    /// it names unreadable, in corpus order,
     /// `applied` on each an applying walk wrote. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub features: Option<Vec<PruneWalkEntry<PruneReviewSummary>>>,
@@ -7504,7 +7506,8 @@ pub struct UnreviewedDoneSpec {
     /// Each such path the commit's tree no longer holds: a deletion is a
     /// change, with nothing left to read. Sorted.
     pub deleted: Vec<String>,
-    /// The commits in the window that gave the spec a path listed here.
+    /// The commits in the window that gave the spec a path listed here, or
+    /// one no review can read, which `not-examined` names (spec 083, AC31).
     pub commits: usize,
 }
 
@@ -7531,7 +7534,9 @@ pub struct UnreviewedUnclaimed {
 pub struct UnreviewedNotExamined {
     /// A spec's feature directory name, or `project` for the code no spec claims.
     pub subject: String,
-    /// Why its window could not be placed or its record read.
+    /// Why its window could not be placed or its record read, why a spec
+    /// directory whose name is not UTF-8 was never opened, or which paths its
+    /// window owes that no review can read (spec 083, AC31).
     pub reason: String,
 }
 

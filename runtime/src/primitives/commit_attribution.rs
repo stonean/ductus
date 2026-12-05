@@ -2564,10 +2564,6 @@ mod tests {
             .unwrap()
     }
 
-    fn named(paths: &[&str]) -> Vec<String> {
-        strings(paths)
-    }
-
     /// A spec directory whose name is not UTF-8 claims nothing for the decoded spec of
     /// its number, whose lossy spelling it shares: it is a claimant no reader can name,
     /// so the code its commit changed is neither that spec's nor the project's, and its
@@ -2595,14 +2591,14 @@ mod tests {
         assert_eq!(
             share_of(tmp.path(), 12, "012-a", &claims),
             Share {
-                others: named(&["src/x.rs"]),
+                others: strings(&["src/x.rs"]),
                 ..Share::default()
             }
         );
         assert_eq!(
             project_share(claims),
             Share {
-                others: named(&["src/x.rs"]),
+                others: strings(&["src/x.rs"]),
                 ..Share::default()
             }
         );
@@ -2639,7 +2635,7 @@ mod tests {
         assert_eq!(
             share_of(tmp.path(), 12, "012-a", &claims),
             Share {
-                own: named(&["specs/012-a/notes.md"]),
+                own: strings(&["specs/012-a/notes.md"]),
                 unreadable: vec![PathBytes::new(b"src/caf\xe9.rs")],
                 ..Share::default()
             }
@@ -2671,7 +2667,7 @@ mod tests {
         assert_eq!(
             share_of(tmp.path(), 12, "012-a", &claims),
             Share {
-                own: named(&["specs/012-a/tasks.md"]),
+                own: strings(&["specs/012-a/tasks.md"]),
                 others: Vec::new(),
                 unreadable: vec![
                     PathBytes::new(b"specs/056-caf\xe9/notes.md"),
@@ -2682,7 +2678,7 @@ mod tests {
         assert_eq!(
             share_of(tmp.path(), 34, "034-b", &claims),
             Share {
-                others: named(&["specs/012-a/tasks.md", "src/y.rs"]),
+                others: strings(&["specs/012-a/tasks.md", "src/y.rs"]),
                 ..Share::default()
             }
         );
@@ -2703,14 +2699,70 @@ mod tests {
         assert_eq!(
             share_of(tmp.path(), 34, "034-b", &tied),
             Share {
-                own: named(&["specs/034-b/notes.md"]),
-                others: named(&["specs/012-a/notes.md"]),
+                own: strings(&["specs/034-b/notes.md"]),
+                others: strings(&["specs/012-a/notes.md"]),
                 unreadable: vec![
                     PathBytes::new(b"specs/056-caf\xe9/more.md"),
                     PathBytes::new(b"src/z.rs"),
                 ],
             }
         );
+    }
+
+    /// Of a commit two decoded spec directories claim, a code path whose name is not UTF-8
+    /// goes to the claimant a decoded code path no plan lists goes to, whichever breaks
+    /// the tie: the box it checks, the spec its tag names, or the claimant below `done`
+    /// beside one `done` before it; the other claimant owes it nothing (spec 083, AC20,
+    /// AC21, AC26 and AC31).
+    #[test]
+    fn an_undecodable_path_of_a_shared_commit_goes_where_a_decoded_one_goes() {
+        for tie in ["marked", "tagged", "below-done"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let repository = two_specs_with_tasks(tmp.path());
+            let (to_spec, other_spec) = if tie == "marked" {
+                tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n- [ ] two\n");
+                ((12, "012-a"), (34, "034-b"))
+            } else {
+                status(
+                    tmp.path(),
+                    "012-a",
+                    if tie == "below-done" {
+                        "done"
+                    } else {
+                        "in-progress"
+                    },
+                );
+                status(tmp.path(), "034-b", "in-progress");
+                commit_all(&repository, "chore: statuses");
+                ((34, "034-b"), (12, "012-a"))
+            };
+            for file in ["specs/012-a/notes.md", "specs/034-b/notes.md", "src/x.rs"] {
+                write(&tmp.path().join(file), "changed\n");
+            }
+            let subject = if tie == "tagged" {
+                "fix(034): x"
+            } else {
+                "chore: x"
+            };
+            let claims = claims_with_bytes(tmp.path(), &repository, &[b"src/caf\xe9.rs"], subject);
+            assert_eq!(claims.claimants, [seq(12), seq(34)], "{tie}");
+            let to_share = share_of(tmp.path(), to_spec.0, to_spec.1, &claims);
+            assert!(
+                to_share.own.contains(&"src/x.rs".to_string()),
+                "{tie}: {to_share:?}"
+            );
+            assert_eq!(
+                to_share.unreadable,
+                vec![PathBytes::new(b"src/caf\xe9.rs")],
+                "{tie}"
+            );
+            let other_share = share_of(tmp.path(), other_spec.0, other_spec.1, &claims);
+            assert!(
+                other_share.others.contains(&"src/x.rs".to_string()),
+                "{tie}: {other_share:?}"
+            );
+            assert_eq!(other_share.unreadable, Vec::<PathBytes>::new(), "{tie}");
+        }
     }
 
     /// A path whose name is not UTF-8 goes where a path no plan names goes: of a commit

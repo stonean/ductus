@@ -25,7 +25,8 @@ use crate::schema::primitives::{DiffCrossSpecArgs, DiffCrossSpecResult, ListsFor
 
 /// Execute the `diff-cross-spec` primitive: [`compute`], returned inline
 /// while it fits `[artifacts] read-size-bytes`, and past it with
-/// `cross-spec-paths` in the file it names and only their count inline
+/// `cross-spec-paths`, and `unreadable` when it names a path, in the file it
+/// names and only their counts inline
 /// (`bounded_lists::place`; 066 scenario `scope-results-have-a-bounded-size`).
 ///
 /// # Errors

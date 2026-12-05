@@ -248,7 +248,8 @@ release carries as a minor bump.
   `compute-review-scope` in `unreadable`, out of `scope` and owing a review,
   which `check-review-gate` names and `write-review`'s Summary lists;
   `diff-cross-spec`, `prune-review`, `process-decisions`, `process-waivers`,
-  `brief-re-read` and `check-prescriptions` in `unreadable`; and
+  `brief-re-read` and `check-prescriptions` in `unreadable`, `prune-review`'s
+  `all` walk listing a record whose only content is such a file; and
   `check-unreviewed-code` under `not-examined`, for an undecodable spec
   directory its tree holds and beside each subject whose window holds such a
   path, so under `[review] unreviewed-push = "block"` a push stops until a

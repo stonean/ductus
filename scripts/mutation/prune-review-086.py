@@ -459,8 +459,8 @@ MUTATIONS = [
     (
         'M63 the walk half shares a key with the summary half',
         'src/schema/primitives.rs',
-        '    /// Feature directories walked, skipped ones but a directory whose name is not\n    /// UTF-8 (skipped unread, never counted) and ones with nothing to prune\n    /// included.\n    pub examined: u32,\n    /// Each feature with a drop, a rewrite, or ownership not examined, in corpus order,',
-        '    /// Feature directories walked, skipped ones but a directory whose name is not\n    /// UTF-8 (skipped unread, never counted) and ones with nothing to prune\n    /// included.\n    #[serde(rename = "path")]\n    pub examined: u32,\n    /// Each feature with a drop, a rewrite, or ownership not examined, in corpus order,',
+        '    /// Feature directories walked, skipped ones but a directory whose name is not\n    /// UTF-8 (skipped unread, never counted) and ones with nothing to prune\n    /// included.\n    pub examined: u32,\n    /// Each feature with a drop, a rewrite, ownership not examined or an owned file',
+        '    /// Feature directories walked, skipped ones but a directory whose name is not\n    /// UTF-8 (skipped unread, never counted) and ones with nothing to prune\n    /// included.\n    #[serde(rename = "path")]\n    pub examined: u32,\n    /// Each feature with a drop, a rewrite, ownership not examined or an owned file',
         'primitives::prune_review::tests::each_result_shape_round_trips',
     ),
     (

@@ -116,8 +116,8 @@ pub fn run(args: &CheckPrescriptionsArgs, repo: &Path) -> Result<CheckPrescripti
 
 /// Bound `result` to one read (spec 078, scenario
 /// `fix-round-results-have-a-bounded-size`): inline while it fits `[artifacts]
-/// read-size-bytes`, and past it with `differing`, `unprescribed` and `failed`
-/// in the file `lists-file` names, as `compute-review-scope` bounds its lists.
+/// read-size-bytes`, and past it with `differing`, `unprescribed`, `failed` and
+/// any `unreadable` in the file `lists-file` names, as `compute-review-scope` bounds its lists.
 /// The verdict and every count stay inline, so a file-form result never reads
 /// as a matched check.
 fn bounded(

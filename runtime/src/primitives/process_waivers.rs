@@ -51,7 +51,7 @@
 //! once (spec 073); an anchor its entry still decides is classified as any other.
 //! Read-only: frontmatter mutation belongs to `write-review`.
 //!
-//! The five lists grow with a spec's waivers, and a departure entry adds one per rule and
+//! The lists grow with a spec's waivers, and a departure entry adds one per rule and
 //! in-scope file, so [`run`] bounds them as `process-decisions` does (`bounded_lists::place`;
 //! spec 073, BE-PAYLOAD-001): inline while the result fits `[artifacts] read-size-bytes`, and
 //! past it in the file `lists-file` names, with each list's count inline in both forms. A
@@ -81,7 +81,7 @@ use crate::schema::primitives::{
     FiredFinding, ListsForm, ProcessWaiversArgs, ProcessWaiversResult, WaiverRef,
 };
 
-/// What [`compute`] classifies, whole: the five lists of [`ProcessWaiversResult`] before
+/// What [`compute`] classifies, whole: the lists of [`ProcessWaiversResult`] before
 /// [`run`] decides where they go.
 #[derive(Debug)]
 pub(crate) struct Classified {

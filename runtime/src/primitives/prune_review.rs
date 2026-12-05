@@ -261,9 +261,12 @@ fn walk_between(
             }
         };
         let summary = record.summary(Some(&edits), Some(ownership), applied);
+        // A record with nothing to drop is still listed for an owned file whose name is
+        // not UTF-8, which the walk would otherwise name nowhere (spec 083, AC31).
         if summary.drops_count > 0
             || summary.rewrites_count > 0
             || summary.ownership == Some(OwnershipState::NotExamined)
+            || summary.unreadable_count > 0
         {
             features.push(PruneWalkEntry {
                 feature: feature.to_string(),
@@ -1867,5 +1870,28 @@ mod tests {
             lists["unreadable"],
             serde_json::json!(["src/caf\u{FFFD}.rs"])
         );
+    }
+
+    /// Under `all` a record with nothing to drop is listed once the spec owns a file whose
+    /// name is not UTF-8, so the walk names that file unread as one feature's summary does
+    /// (spec 083, AC31).
+    #[test]
+    fn a_walk_lists_a_record_whose_only_content_is_an_unreadable_file() {
+        let tmp = project(&pruned());
+        assert_eq!(walked(&all(), tmp.path()).unwrap().features_count, 0);
+        let repository = git2::Repository::open(tmp.path()).unwrap();
+        crate::primitives::git_fixture::track_bytes(&repository, b"src/caf\xe9.rs");
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] own\n- [x] odd\n",
+        );
+        crate::primitives::git_fixture::commit_all_keeping_bytes(&repository, "feat(001): odd");
+        let features = walked(&all(), tmp.path()).unwrap().features.unwrap();
+        assert_eq!(features.len(), 1, "{features:?}");
+        assert_eq!(features[0].feature, FEATURE);
+        let summary = &features[0].summary;
+        assert_eq!((summary.drops_count, summary.rewrites_count), (0, 0));
+        assert_eq!(summary.ownership, Some(OwnershipState::Examined));
+        assert_eq!(summary.unreadable, ["src/caf\u{FFFD}.rs"]);
     }
 }

@@ -584,7 +584,7 @@ The deterministic half of `/{project}:prune`'s review-record step (spec 086, AC3
 - `ownership` — `not-examined`, with `ownership-reason`, drops nothing; rewrites still apply.
 - `unreadable` — each owned file whose name is not UTF-8, by its lossy spelling, which no entry can name (083's AC31).
 
-A walk takes the shape in *Walking every spec*: `features` lists each record with a drop, a rewrite or ownership not examined, as the summary above, and `skipped` gives `no-review-record`, `fix-rounds-open`, `record-unreadable`, `outside-project`, `unsplicable` and, under `apply`, `changed-since-read`, with the error as `detail`. An applying walk writes each record whose edits are still those its `digests` entry names, skips one whose edits differ, leaves unwritten one it holds no digest for, and refuses a key naming no feature directory before it writes.
+A walk takes the shape in *Walking every spec*: `features` lists each record with a drop, a rewrite, ownership not examined or an `unreadable` file, as the summary above, and `skipped` gives `no-review-record`, `fix-rounds-open`, `record-unreadable`, `outside-project`, `unsplicable` and, under `apply`, `changed-since-read`, with the error as `detail`. An applying walk writes each record whose edits are still those its `digests` entry names, skips one whose edits differ, leaves unwritten one it holds no digest for, and refuses a key naming no feature directory before it writes.
 
 The edit removes and rewrites lines, never re-serializing, and is read back: any difference beyond the drops, in any field or either list, is the `unsplicable-record` error, as a list in flow style gives. A record that does not parse is refused, held by `fix-rounds-open: true` or not.
 
