@@ -120,9 +120,11 @@ pub(super) fn check(repo: &Path, mv: &FileMove, candidates: &[MoveCandidate]) ->
 /// spec root included, and list each file holding it with its occurrences,
 /// in path order. A file that is, or lies under, a symbolic link resolving
 /// outside the project is not read and is named in `outside-project`, and
-/// one whose read fails is named in `unreadable`, so a referrer it might be
-/// is never read as absent; with no repository the search is `unavailable`
-/// and lists no referrer, never zero of them.
+/// one whose read fails is named in `unreadable`, as is one whose tracked
+/// path is not UTF-8, named lossily after the files read
+/// ([`crate::primitives::TrackedPaths`]), so a referrer either might be is
+/// never read as absent; with no repository the search is `unavailable` and
+/// lists no referrer, never zero of them.
 pub(super) fn search(
     repo: &Path,
     from: &str,
@@ -147,7 +149,7 @@ pub(super) fn search(
     let mut outside_project = Vec::new();
     let mut unreadable = Vec::new();
     let mut files_searched = 0;
-    for path in tracked.iter().filter(|path| *path != from) {
+    for path in tracked.decoded.iter().filter(|path| *path != from) {
         match validate_contained(repo, path) {
             Ok(()) => {}
             Err(PrimitiveError::InvalidPath { .. }) => {
@@ -169,6 +171,9 @@ pub(super) fn search(
             });
         }
     }
+    // `from` exists by a UTF-8 name, as every move candidate does, so no
+    // path here is it.
+    unreadable.extend(tracked.undecodable);
     Ok((
         ProjectSearch {
             state: SearchState::Ran,
@@ -205,7 +210,7 @@ pub(super) fn apply(repo: &Path, mv: &FileMove, before_write: impl FnOnce()) -> 
         });
     };
     let to = ReadSnapshot::read(repo, &mv.to)?;
-    let tracked = tracked_project_paths(repo)?.unwrap_or_default();
+    let tracked = tracked_project_paths(repo)?.unwrap_or_default().decoded;
     let mut confirmed: Vec<&str> = mv.referrers.iter().map(String::as_str).collect();
     confirmed.sort_unstable();
     confirmed.dedup();

@@ -3086,6 +3086,12 @@ impl ProjectRepository {
         git_path.strip_prefix(self.prefix.as_str())
     }
 
+    /// [`Self::to_project`] on a path's bytes, as git stores them, so a path
+    /// that is not UTF-8 is placed by the same rule as one that is.
+    pub(crate) fn to_project_bytes<'a>(&self, git_path: &'a [u8]) -> Option<&'a [u8]> {
+        git_path.strip_prefix(self.prefix.as_bytes())
+    }
+
     /// The text of `rel`, a `/`-separated path from the project root, as
     /// HEAD's tree holds it: `None` when that tree has no entry there or its
     /// blob is not UTF-8. A directory at `rel` is not a blob, and errors.
@@ -3149,6 +3155,33 @@ pub(crate) mod git_fixture {
             std::fs::create_dir_all(parent).unwrap();
         }
         std::fs::write(path, body).unwrap();
+    }
+
+    /// Stage an index entry for `path`, bytes that need not be UTF-8, with no
+    /// file behind it: APFS refuses a name that is not UTF-8, and the index
+    /// holds one all the same, as a commit made on another filesystem does.
+    pub(crate) fn track_bytes(repository: &git2::Repository, path: &[u8]) {
+        let mut index = repository.index().unwrap();
+        let body = b"tracked\n";
+        let id = repository.blob(body).unwrap();
+        index
+            .add(&git2::IndexEntry {
+                ctime: git2::IndexTime::new(0, 0),
+                mtime: git2::IndexTime::new(0, 0),
+                dev: 0,
+                ino: 0,
+                mode: 0o100_644,
+                uid: 0,
+                gid: 0,
+                file_size: u32::try_from(body.len()).unwrap(),
+                id,
+                // The low twelve bits hold the path's length, capped.
+                flags: u16::try_from(path.len().min(0xFFF)).unwrap(),
+                flags_extended: 0,
+                path: path.to_vec(),
+            })
+            .unwrap();
+        index.write().unwrap();
     }
 
     /// Stage every change in the work tree and commit it.
@@ -4340,30 +4373,56 @@ mod project_artifact_tests {
     }
 }
 
-/// Every path the git index tracks inside the project, named from the project
-/// root, sorted and deduplicated (an index in conflict holds one entry per
-/// stage). `Ok(None)` when no work tree contains the project, the
-/// no-repository case; an index that cannot be read in a repository that was
-/// found is an error, never an empty index. The index names paths from the
-/// work tree, so a project in a subdirectory of its repository reads its own
-/// files by their names and leaves another project's out (spec 059).
+/// The paths the git index tracks inside the project, from
+/// [`tracked_project_paths`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct TrackedPaths {
+    /// Each path that is UTF-8, named from the project root, sorted.
+    pub(crate) decoded: Vec<String>,
+    /// Each path that is not UTF-8, named from the project root lossily, each
+    /// invalid sequence as `U+FFFD`, in the index's byte order. It has no
+    /// spelling a read or a result can carry, and the lossy name opens
+    /// another file or none, so a caller names it unread, never opening it
+    /// and never dropping it (022 task 77). Two paths that differ only in
+    /// their invalid bytes are each named, the same lossy name twice.
+    pub(crate) undecodable: Vec<String>,
+}
+
+/// Every path the git index tracks inside the project, each once (an index
+/// in conflict holds one entry per stage), the UTF-8 ones apart from those
+/// that are not ([`TrackedPaths`]). `Ok(None)` when no work tree contains
+/// the project, the no-repository case; an index that cannot be read in a
+/// repository that was found is an error, never an empty index. The index
+/// names paths from the work tree, so a project in a subdirectory of its
+/// repository reads its own files by their names and leaves another
+/// project's out (spec 059), placed on the path's bytes so a path that is not
+/// UTF-8 is placed by the same rule.
 ///
 /// # Errors
 ///
 /// Returns [`PrimitiveError::Git`] when the repository's index cannot be read.
-pub(crate) fn tracked_project_paths(repo: &Path) -> Result<Option<Vec<String>>> {
+pub(crate) fn tracked_project_paths(repo: &Path) -> Result<Option<TrackedPaths>> {
     let Ok(project) = ProjectRepository::discover(repo) else {
         return Ok(None);
     };
     let index = project.repository.index()?;
-    let mut out: Vec<String> = index
+    let mut paths: Vec<Vec<u8>> = index
         .iter()
-        .filter_map(|entry| String::from_utf8(entry.path).ok())
-        .filter_map(|path| project.to_project(&path).map(str::to_string))
+        .filter_map(|entry| project.to_project_bytes(&entry.path).map(<[u8]>::to_vec))
         .collect();
-    out.sort();
-    out.dedup();
-    Ok(Some(out))
+    // Deduplicated on the bytes, before any lossy name could merge two paths.
+    paths.sort();
+    paths.dedup();
+    let mut tracked = TrackedPaths::default();
+    for path in paths {
+        match String::from_utf8(path) {
+            Ok(decoded) => tracked.decoded.push(decoded),
+            Err(err) => tracked
+                .undecodable
+                .push(String::from_utf8_lossy(err.as_bytes()).into_owned()),
+        }
+    }
+    Ok(Some(tracked))
 }
 
 /// Feature-spec paths tracked by git, named from the project root, sorted.
@@ -4377,17 +4436,28 @@ pub(crate) fn tracked_project_paths(repo: &Path) -> Result<Option<Vec<String>>> 
 /// a spec path that leaves the project is named, unprobed, for the caller to
 /// report unread.
 ///
+/// A tracked spec path the index holds that is not UTF-8 is not in the list:
+/// it is in `undecodable`, named lossily, for the caller to report unread
+/// ([`TrackedPaths`]), since the lossy name would read as absent. The
+/// worktree walk names none there.
+///
 /// # Errors
 ///
 /// Returns [`PrimitiveError::Git`] when the repository's index cannot be read,
 /// and, on the worktree walk, [`PrimitiveError::InvalidPath`] when the spec
 /// root is or runs through a symbolic link that leaves the project.
-pub(crate) fn list_tracked_specs(repo: &Path, specs_root: &str) -> Result<Vec<String>> {
+pub(crate) fn list_tracked_specs(repo: &Path, specs_root: &str) -> Result<TrackedPaths> {
     if let Some(tracked) = tracked_project_paths(repo)? {
-        return Ok(tracked
-            .into_iter()
-            .filter(|path| is_spec_path(path, specs_root))
-            .collect());
+        let keep = |paths: Vec<String>| -> Vec<String> {
+            paths
+                .into_iter()
+                .filter(|path| is_spec_path(path, specs_root))
+                .collect()
+        };
+        return Ok(TrackedPaths {
+            decoded: keep(tracked.decoded),
+            undecodable: keep(tracked.undecodable),
+        });
     }
     // The walk lists and probes the project's files itself; the listing
     // contains the spec root, as a path argument is contained.
@@ -4405,7 +4475,10 @@ pub(crate) fn list_tracked_specs(repo: &Path, specs_root: &str) -> Result<Vec<St
         }
     }
     out.sort();
-    Ok(out)
+    Ok(TrackedPaths {
+        decoded: out,
+        undecodable: Vec::new(),
+    })
 }
 
 /// Feature-spec paths present in the worktree but not tracked by git —
@@ -7458,7 +7531,7 @@ mod spec_corpus_tests {
         )
         .unwrap();
         assert_eq!(
-            list_tracked_specs(project.path(), "specs").unwrap(),
+            list_tracked_specs(project.path(), "specs").unwrap().decoded,
             vec![
                 "specs/002-y/spec.md".to_string(),
                 "specs/003-z/spec-and-plan.md".to_string(),
@@ -7535,7 +7608,7 @@ mod spec_corpus_tests {
         index.write().unwrap();
 
         assert_eq!(
-            list_tracked_specs(&project, "specs").unwrap(),
+            list_tracked_specs(&project, "specs").unwrap().decoded,
             vec!["specs/001-a/spec.md".to_string()]
         );
         assert_eq!(
@@ -7583,6 +7656,76 @@ mod spec_corpus_tests {
         assert!(repository.index().unwrap().has_conflicts());
 
         let tracked = tracked_project_paths(tmp.path()).unwrap().unwrap();
-        assert_eq!(tracked, vec!["a.md".to_string()]);
+        assert_eq!(tracked.decoded, vec!["a.md".to_string()]);
+        assert_eq!(tracked.undecodable, [] as [String; 0]);
+    }
+
+    /// A tracked path that is not UTF-8 is named lossily, apart from the
+    /// decoded ones, never dropped (022 task 77).
+    #[test]
+    fn tracked_project_paths_names_a_path_that_is_not_utf8_apart() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        git_fixture::write(&tmp.path().join("a.md"), "a\n");
+        git_fixture::commit_all(&repository, "init");
+        git_fixture::track_bytes(&repository, b"caf\xe9.md");
+
+        let tracked = tracked_project_paths(tmp.path()).unwrap().unwrap();
+        assert_eq!(tracked.decoded, vec!["a.md".to_string()]);
+        assert_eq!(tracked.undecodable, vec!["caf\u{FFFD}.md".to_string()]);
+    }
+
+    /// Two paths that differ only in their invalid bytes share a lossy name,
+    /// and each is named: deduplicating on the lossy name would read two
+    /// unread files as one.
+    #[test]
+    fn two_undecodable_paths_with_one_lossy_name_are_each_named() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        git_fixture::track_bytes(&repository, b"x\xfe.md");
+        git_fixture::track_bytes(&repository, b"x\xff.md");
+
+        let tracked = tracked_project_paths(tmp.path()).unwrap().unwrap();
+        assert_eq!(tracked.decoded, [] as [String; 0]);
+        assert_eq!(
+            tracked.undecodable,
+            vec!["x\u{FFFD}.md".to_string(), "x\u{FFFD}.md".to_string()]
+        );
+    }
+
+    /// In a project in a subdirectory of its repository, a path that is not
+    /// UTF-8 is placed by its bytes, as a decoded one is: the project's own
+    /// is named from the project root, and another project's is left out
+    /// (spec 059).
+    #[test]
+    fn an_undecodable_path_is_placed_in_its_project_by_its_bytes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (repository, project) = git_fixture::subdirectory_project(tmp.path());
+        git_fixture::commit_all(&repository, "init");
+        git_fixture::track_bytes(&repository, b"proj/caf\xe9.md");
+        git_fixture::track_bytes(&repository, b"other/caf\xe9.md");
+
+        let tracked = tracked_project_paths(&project).unwrap().unwrap();
+        assert_eq!(tracked.decoded, vec![".ductus/config.toml".to_string()]);
+        assert_eq!(tracked.undecodable, vec!["caf\u{FFFD}.md".to_string()]);
+    }
+
+    /// A tracked spec path that is not UTF-8 is in `undecodable`, apart from
+    /// the specs to read, and a path that is no spec path is in neither.
+    #[test]
+    fn list_tracked_specs_names_an_undecodable_spec_path_apart() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        git_fixture::write(&tmp.path().join("specs/001-a/spec.md"), &spec_body("A"));
+        git_fixture::commit_all(&repository, "init");
+        git_fixture::track_bytes(&repository, b"specs/002-caf\xe9/spec.md");
+        git_fixture::track_bytes(&repository, b"specs/001-a/n\xf6tes.md");
+
+        let tracked = list_tracked_specs(tmp.path(), "specs").unwrap();
+        assert_eq!(tracked.decoded, vec!["specs/001-a/spec.md".to_string()]);
+        assert_eq!(
+            tracked.undecodable,
+            vec!["specs/002-caf\u{FFFD}/spec.md".to_string()]
+        );
     }
 }

@@ -147,6 +147,7 @@ pub fn compute(args: &CheckCorpusLinksArgs, repo: &Path) -> Result<CorpusLinks> 
 
     let containment = Containment::new(repo);
     let mut files = Vec::new();
+    let mut undecodable = Vec::new();
     let mut walk_skips = Vec::new();
     let listed = match args.scope {
         // A spec root that is, or lies under, a link out of the base is not
@@ -167,7 +168,7 @@ pub fn compute(args: &CheckCorpusLinksArgs, repo: &Path) -> Result<CorpusLinks> 
             &mut files,
             &mut walk_skips,
         ),
-        LinkScope::Repository => collect_tracked_markdown(repo, &mut files),
+        LinkScope::Repository => collect_tracked_markdown(repo, &mut files, &mut undecodable),
     };
     if !listed {
         // The subject could not be established. Reported rather than allowed
@@ -194,6 +195,17 @@ pub fn compute(args: &CheckCorpusLinksArgs, repo: &Path) -> Result<CorpusLinks> 
     let reference_sources = repo.join(REFERENCE_SOURCES);
     let generates_references =
         !containment.leaves(&reference_sources) && reference_sources.is_dir();
+
+    for relative in undecodable {
+        if is_excluded(&relative, &specs_root, args.scope, generates_references) {
+            result.excluded_by_construction += 1;
+            continue;
+        }
+        result.skipped.push(CorpusLinkSkip {
+            path: relative,
+            reason: PATH_NOT_UTF8.into(),
+        });
+    }
 
     for path in files {
         let relative = rel_path(&path, repo);
@@ -241,22 +253,33 @@ pub fn compute(args: &CheckCorpusLinksArgs, repo: &Path) -> Result<CorpusLinks> 
 /// through the same walk `list_tracked_specs` uses
 /// ([`super::tracked_project_paths`]): an untracked draft is not yet part of
 /// the corpus anyone is claiming about, and a worktree walk would descend
-/// into `runtime/target`. Returns `false` when there is no index to read —
-/// no git repository contains the project, or its index could not be read —
-/// so the repository scope has no subject at all, which the caller turns into
-/// `guidance` rather than a clean verdict.
-fn collect_tracked_markdown(repo: &Path, out: &mut Vec<PathBuf>) -> bool {
+/// into `runtime/target`. Each one whose path is not UTF-8 goes to
+/// `undecodable` instead, named lossily from the project root, for the caller
+/// to report unread ([`super::TrackedPaths`]). Returns `false` when there is
+/// no index to read — no git repository contains the project, or its index
+/// could not be read — so the repository scope has no subject at all, which
+/// the caller turns into `guidance` rather than a clean verdict.
+fn collect_tracked_markdown(
+    repo: &Path,
+    out: &mut Vec<PathBuf>,
+    undecodable: &mut Vec<String>,
+) -> bool {
     let Ok(Some(tracked)) = super::tracked_project_paths(repo) else {
         return false;
     };
-    for rel in tracked {
-        if Path::new(&rel)
+    let markdown = |rel: &String| {
+        Path::new(rel)
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
-        {
-            out.push(repo.join(rel));
-        }
-    }
+    };
+    out.extend(
+        tracked
+            .decoded
+            .iter()
+            .filter(|rel| markdown(rel))
+            .map(|rel| repo.join(rel)),
+    );
+    undecodable.extend(tracked.undecodable.into_iter().filter(|rel| markdown(rel)));
     true
 }
 
@@ -626,6 +649,11 @@ fn classify(
 /// link resolving outside the [`Containment`]: never read, never listed.
 const OUTWARD_LINK: &str = "outward-link";
 
+/// The skip reason for a tracked markdown file whose path is not UTF-8: it
+/// has no spelling a read can open, so it is named lossily and never read
+/// (022 task 77).
+const PATH_NOT_UTF8: &str = "path-not-utf8";
+
 /// What a link, or a file, may reach: the repository's work tree when the
 /// project sits in a git repository, else the project root. A project in a
 /// subdirectory (spec 059) links up into its repository and a renderer
@@ -768,6 +796,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
+    use crate::primitives::git_fixture::track_bytes;
     use std::fs;
     use tempfile::tempdir;
 
@@ -1189,6 +1218,41 @@ mod tests {
             result.broken
         );
         assert_eq!(result.examined, vec!["tracked.md".to_string()]);
+    }
+
+    /// A tracked markdown file whose path is not UTF-8 is never read and is
+    /// skipped, named lossily, as `path-not-utf8`, so the scan does not read
+    /// as clean; one under a generated-copy directory is excluded by
+    /// construction instead, and a tracked file that is not markdown is no
+    /// subject (022 task 77).
+    #[test]
+    fn a_tracked_markdown_path_that_is_not_utf8_is_skipped_unread() {
+        let tmp = tempdir().unwrap();
+        let repo = git2::Repository::init(tmp.path()).unwrap();
+        write(tmp.path(), "tracked.md", "# Tracked\n");
+        let mut index = repo.index().unwrap();
+        index.add_path(Path::new("tracked.md")).unwrap();
+        index.write().unwrap();
+        track_bytes(&repo, b"n\xf6tes.md");
+        track_bytes(&repo, &[GENERATED_COPY.as_bytes(), b"\xff.md"].concat());
+        track_bytes(&repo, b"caf\xe9.txt");
+
+        let result = compute(
+            &CheckCorpusLinksArgs {
+                scope: LinkScope::Repository,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(result.examined, vec!["tracked.md".to_string()]);
+        assert_eq!(
+            result.skipped,
+            vec![CorpusLinkSkip {
+                path: "n\u{FFFD}tes.md".into(),
+                reason: PATH_NOT_UTF8.into(),
+            }]
+        );
+        assert_eq!(result.excluded_by_construction, 1);
     }
 
     /// A project in a subdirectory of its repository, beside another project

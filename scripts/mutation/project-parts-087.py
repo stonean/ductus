@@ -399,8 +399,8 @@ MUTATIONS = [
     (
         'M53 the referrer search reads the moved file itself',
         'src/primitives/prune_project/moves.rs',
-        '    for path in tracked.iter().filter(|path| *path != from) {',
-        '    for path in tracked.iter().filter(|_| true) {',
+        '    for path in tracked.decoded.iter().filter(|path| *path != from) {',
+        '    for path in tracked.decoded.iter().filter(|_| true) {',
         'primitives::prune_project::tests::a_preview_lists_the_candidate_and_the_search_for_its_referrers_writing_nothing',
     ),
     (

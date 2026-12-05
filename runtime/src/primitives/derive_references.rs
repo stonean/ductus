@@ -323,7 +323,7 @@ fn compute_between(
     let mut absent = Vec::new();
     let mut not_examined = Vec::new();
     let mut read_count: usize = 0;
-    for spec in &tracked {
+    for spec in &tracked.decoded {
         let path = repo.join(spec);
         if super::leaves_project(repo, spec) {
             // As `derive-dependencies`: a tracked path whose link leaves the
@@ -396,6 +396,9 @@ fn compute_between(
         }
         updated.push(spec.clone());
     }
+    // As `derive-dependencies`: a tracked spec whose path is not UTF-8 is
+    // never opened, since its lossy name would read as absent (022 task 77).
+    unparseable.extend(tracked.undecodable);
 
     Ok(Derived {
         drift: !updated.is_empty(),
@@ -2198,6 +2201,33 @@ mod tests {
                 "write {write}"
             );
         }
+    }
+
+    /// As `derive-dependencies`: a tracked spec whose path is not UTF-8 is
+    /// named lossily in `unparseable`, never as `absent` and never counted in
+    /// `examined` (022 task 77).
+    #[test]
+    fn a_tracked_spec_path_that_is_not_utf8_is_unparseable_not_dropped() {
+        use crate::primitives::git_fixture;
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        git_fixture::write(
+            &tmp.path().join("specs/001-a/spec.md"),
+            "---\nstatus: done\ndependencies: []\n---\n\n# A\n",
+        );
+        git_fixture::commit_all(&repository, "feat: spec");
+        git_fixture::track_bytes(&repository, b"specs/002-caf\xe9/spec.md");
+        let result = compute(
+            &DeriveReferencesArgs {
+                write: false,
+                staged: false,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(result.unparseable, vec!["specs/002-caf\u{FFFD}/spec.md"]);
+        assert_eq!(result.absent, [] as [String; 0]);
+        assert_eq!(result.examined, 1);
     }
 
     /// A block that opens and never closes has nothing derived from it: it

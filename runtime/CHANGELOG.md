@@ -9,7 +9,8 @@ reads a commit's tree first and its message only for a tag that breaks the
 ties the tree leaves (spec 083), so for the same history an open spec's
 `scope`, `excluded`, `review-owed` and `commits-unclaimed`, and
 `check-unreviewed-code`'s report, change, though no field is added, removed
-or retyped. Otherwise additive: three result fields on each of two
+or retyped; and `check-corpus-links` gains a `skipped` reason,
+`path-not-utf8`, a new value of a closed set (spec 022). Otherwise additive: three result fields on each of two
 primitives, two on each of `prune-project`'s searches, three optional
 fields on `writeSpecBody`'s request, two
 configuration keys, and two errors that only a project writing one of those
@@ -117,6 +118,17 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **A tracked path that is not UTF-8 is named unread, never dropped (spec
+  022).** The readers of the git index's tracked paths dropped each path it
+  holds that is not UTF-8 without a trace, so a hit, a referrer, a link or a
+  spec in such a file read as absent or clean. Each now names it, lossily,
+  in the list it keeps for a subject it did not read: `prune-project`'s
+  catalog and move searches in `unreadable`, `derive-dependencies` and
+  `derive-references` in `unparseable`, as a spec linked out of the project
+  is, and `check-corpus-links`' repository scope in `skipped` as
+  `path-not-utf8`. The first two are entries in existing lists, additive by
+  `BE-COMPAT-001`; the new reason is a new value of a closed set, breaking
+  within major version zero.
 - **A link inside a one-line HTML comment links no part (spec 087).** The
   parts reader skipped a link in a comment spanning lines but read one in a
   comment that opens and closes on its line, against 087's plan (*Linkage*)

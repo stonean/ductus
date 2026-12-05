@@ -796,8 +796,10 @@ fn next_line_is_indented(lines: &[&str], i: usize) -> bool {
 /// index — setting each such entry's `hits`. Each file is read once, unless
 /// it is, or lies under, a symbolic link resolving outside the project: that
 /// one is not read and is named in `outside-project`. A file whose read
-/// fails is named in `unreadable`, so a hit it might hold is never read as
-/// absent. With no identifier to look for, nothing is read.
+/// fails is named in `unreadable`, and so is one whose tracked path is not
+/// UTF-8, named lossily after the files read ([`super::TrackedPaths`]), so a
+/// hit either might hold is never read as absent. With no identifier to look
+/// for, nothing is read, and neither list names a file.
 fn search(
     repo: &Path,
     root: &str,
@@ -819,6 +821,7 @@ fn search(
     };
     let prefix = format!("{root}/");
     let candidates: Vec<String> = tracked
+        .decoded
         .into_iter()
         .filter(|path| !path.starts_with(&prefix))
         .filter(|path| !excluded.contains(&path.as_str()))
@@ -861,6 +864,14 @@ fn search(
                 }
             }
         }
+        // Left out as a decoded path is: a part's name is listed lossily too.
+        unreadable.extend(
+            tracked
+                .undecodable
+                .into_iter()
+                .filter(|path| !path.starts_with(&prefix))
+                .filter(|path| !excluded.contains(&path.as_str())),
+        );
     }
     Ok(ProjectSearch {
         state: SearchState::Ran,
@@ -988,7 +999,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::*;
-    use crate::primitives::git_fixture::{commit_all, write};
+    use crate::primitives::git_fixture::{commit_all, track_bytes, write};
     use crate::schema::primitives::{EntryReplacement, FileMove};
 
     const AGENTS: &str = "\
@@ -1820,6 +1831,51 @@ Codes use `snake_case`.
         assert_eq!(hits, Some(vec!["src/orders.rs".to_string()]));
     }
 
+    /// A tracked path that is not UTF-8 has no spelling a read can open, so
+    /// the search names it lossily in `unreadable`, never as searched and
+    /// holding no hit, and leaves one under the spec root out, as it leaves
+    /// every file there out (022 task 77).
+    #[test]
+    fn the_search_names_a_tracked_path_that_is_not_utf8_unread() {
+        let dir = project();
+        let repository = git2::Repository::init(dir.path()).unwrap();
+        write(
+            &dir.path().join("src/orders.rs"),
+            "emit(\"order.created\");\n",
+        );
+        commit_all(&repository, "fixture");
+        track_bytes(&repository, b"src/caf\xe9.rs");
+        track_bytes(&repository, b"specs/n\xf6tes.md");
+
+        let result = preview(dir.path());
+        let search = result.search.as_ref().unwrap();
+        assert_eq!(search.state, SearchState::Ran);
+        assert_eq!(
+            search.unreadable,
+            Some(vec!["src/caf\u{FFFD}.rs".to_string()])
+        );
+        assert_eq!(search.unreadable_count, Some(1));
+        assert_eq!(search.files_searched, Some(1));
+    }
+
+    /// With no identifier to look for the search reads nothing, so it names
+    /// no tracked path unread, one that is not UTF-8 included.
+    #[test]
+    fn with_no_identifier_the_search_names_no_path_unread() {
+        let dir = project();
+        write(&dir.path().join("specs/events.md"), "# Events\n");
+        write(&dir.path().join("specs/errors.md"), "# Errors\n");
+        let repository = git2::Repository::init(dir.path()).unwrap();
+        commit_all(&repository, "fixture");
+        track_bytes(&repository, b"src/caf\xe9.rs");
+
+        let result = preview(dir.path());
+        let search = result.search.as_ref().unwrap();
+        assert_eq!(search.state, SearchState::Ran);
+        assert_eq!(search.files_searched, Some(0));
+        assert_eq!(search.unreadable, Some(Vec::new()));
+    }
+
     /// Past the read size the files the search could not read are in the
     /// lists file under `unreadable`, their count inline (`BE-PAYLOAD-001`).
     #[test]
@@ -2499,6 +2555,26 @@ No component writes a file of its own.
             .map(|r| r.path.as_str())
             .collect();
         assert!(!referrers.contains(&"src/c.rs"), "{referrers:?}");
+    }
+
+    /// The move's search names a tracked path that is not UTF-8 lossily in
+    /// `unreadable`, since no read can open it, and does not count it in
+    /// `files-searched` (022 task 77).
+    #[test]
+    fn the_moves_search_names_a_tracked_path_that_is_not_utf8_unread() {
+        let (dir, repository) = movable();
+        let readable = run(&moving(&[], false), dir.path()).unwrap();
+        let searched = readable.move_search.as_ref().unwrap().files_searched;
+        track_bytes(&repository, b"docs/caf\xe9.md");
+
+        let result = run(&moving(&[], false), dir.path()).unwrap();
+        let search = result.move_search.as_ref().unwrap();
+        assert_eq!(
+            search.unreadable,
+            Some(vec!["docs/caf\u{FFFD}.md".to_string()])
+        );
+        assert_eq!(search.unreadable_count, Some(1));
+        assert_eq!(search.files_searched, searched);
     }
 
     /// A found referrer the operator left out is kept as it is, so a record

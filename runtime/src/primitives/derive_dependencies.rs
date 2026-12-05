@@ -215,7 +215,7 @@ fn compute_between(
     let mut absent = Vec::new();
     let mut read_count: usize = 0;
 
-    for spec in &tracked {
+    for spec in &tracked.decoded {
         let path = repo.join(spec);
         if super::leaves_project(repo, spec) {
             // The index names a path the repository holds, and a link on it
@@ -300,6 +300,10 @@ fn compute_between(
         }
         updated.push(spec.clone());
     }
+    // A tracked spec whose path is not UTF-8 is never opened: its lossy name
+    // would read as absent, and its `dependencies:` is unknown, as a linked
+    // one's is (022 task 77).
+    unparseable.extend(tracked.undecodable);
 
     let cycles = find_cycles(&graph);
 
@@ -1260,6 +1264,34 @@ mod tests {
             &serde_json::to_value(&result).unwrap(),
             &lists,
         );
+    }
+
+    /// A tracked spec whose path is not UTF-8 is never opened: it is named
+    /// lossily in `unparseable`, never as `absent`, which its lossy name
+    /// would read as, and never counted in `examined` (022 task 77).
+    #[test]
+    fn a_tracked_spec_path_that_is_not_utf8_is_unparseable_not_dropped() {
+        let tmp = tempfile::tempdir().unwrap();
+        tracked_repo(
+            tmp.path(),
+            &[(
+                "001-a",
+                "---\nstatus: draft\ndependencies: []\n---\n\n# A\n",
+            )],
+        );
+        let repository = git2::Repository::open(tmp.path()).unwrap();
+        crate::primitives::git_fixture::track_bytes(&repository, b"specs/002-caf\xe9/spec.md");
+        let result = run(
+            &DeriveDependenciesArgs {
+                write: false,
+                staged: false,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(result.unparseable, vec!["specs/002-caf\u{FFFD}/spec.md"]);
+        assert_eq!(result.absent, [] as [String; 0]);
+        assert_eq!(result.examined, 1);
     }
 
     /// A block that opens and never closes has nothing derived from it: it
