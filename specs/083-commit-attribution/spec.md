@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 dependencies: [079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed]
 cross-spec-impact: [019-config-decisions, 020-code-review, 022-deterministic-runtime, 051-branch-scoped-spec-numbering, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 084-reopen-for-owed-code-review-every-code-change, 086-review-records-hold-only-what-their-scope-judged]
 next-criterion: 32
