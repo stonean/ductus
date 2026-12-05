@@ -1734,16 +1734,7 @@ fn record_skip(skipped: &mut Vec<SkippedTarget>, family: &str, reason: &str, pat
 /// `reviewed-against` sha and describes the state at that commit, so its prose
 /// is correct as written and would flag systematically.
 fn scanned_artifacts(feature_dir: &Path, outward: &super::OutwardLinks) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = ["spec.md", "plan.md", "tasks.md"]
-        .iter()
-        .map(|name| feature_dir.join(name))
-        .filter(|path| !outward.covers(path) && path.is_file())
-        .collect();
-    out.extend(scenario_artifact_paths(
-        &feature_dir.join("scenarios"),
-        outward,
-    ));
-    out
+    feature_artifacts(feature_dir, outward, &["spec.md", "plan.md", "tasks.md"])
 }
 
 /// The distinct sibling-link targets in `block`, in first-appearance order.
@@ -5137,6 +5128,64 @@ mod tests {
                     result.findings
                 );
             }
+        }
+    }
+
+    /// A dangling `plan.md` or `tasks.md` link is an artifact
+    /// `link-adjacent-drift` scans and cannot read, so below `done` it records
+    /// it as an unreadable target, as the families that read it beside it do,
+    /// never dropping it unseen (`QUAL-CLAIM-001`).
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_scanned_artifact_link_is_recorded_as_unreadable() {
+        for name in ["plan.md", "tasks.md"] {
+            let tmp = tempdir().unwrap();
+            seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
+            let link = tmp.path().join(format!("specs/{FEATURE}/{name}"));
+            fs::remove_file(&link).unwrap();
+            std::os::unix::fs::symlink(tmp.path().join("gone"), &link).unwrap();
+            let result = run(&args(), tmp.path()).unwrap();
+            let path = format!("specs/{FEATURE}/{name}");
+            assert!(
+                result
+                    .skipped
+                    .iter()
+                    .any(|s| s.family == "link-adjacent-drift"
+                        && s.reason == "artifact-unreadable"
+                        && s.path == path),
+                "{name}: {:?}",
+                result.skipped
+            );
+        }
+    }
+
+    /// At `done` the same dangling link is a blocking `link-adjacent-drift`
+    /// finding, not a clean scan.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_scanned_artifact_link_blocks_a_done_spec() {
+        for name in ["plan.md", "tasks.md"] {
+            let tmp = tempdir().unwrap();
+            seed_feature(tmp.path(), "done", Some(CLEAN_REVIEW), Some(CLEAN_ANALYZE));
+            write(tmp.path(), &format!("specs/{FEATURE}/tasks.md"), GOOD_TASKS);
+            let link = tmp.path().join(format!("specs/{FEATURE}/{name}"));
+            if link.symlink_metadata().is_ok() {
+                fs::remove_file(&link).unwrap();
+            }
+            std::os::unix::fs::symlink(tmp.path().join("gone"), &link).unwrap();
+            let result = run_every_family(&args(), tmp.path()).unwrap();
+            let path = format!("specs/{FEATURE}/{name}");
+            assert!(
+                result
+                    .findings
+                    .iter()
+                    .any(|f| f.family == "link-adjacent-drift"
+                        && f.severity == AnalyzeSeverity::Blocking
+                        && f.message.contains("unreadable artifact")
+                        && f.path == path),
+                "{name}: {:?}",
+                result.findings
+            );
         }
     }
 

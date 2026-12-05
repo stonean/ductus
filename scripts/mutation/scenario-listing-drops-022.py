@@ -2,9 +2,9 @@
 `list_scenario_files` returns the `.md` entries it could not offer as scenarios
 beside the files it listed, and each caller reports them in the list it keeps
 for a subject it did not read; `refuse_outward_link` prints a link's name and
-resolved path on one line; `feature_artifacts` hands the body-path and
-line-number families those entries and each fixed-name artifact that exists as
-any entry, a dangling link included; `read_spec` tells an unreadable `review.md`
+resolved path on one line; `feature_artifacts` hands the body-path,
+line-number and link-adjacent-drift families those entries and each
+fixed-name artifact that exists as any entry, a dangling link included; `read_spec` tells an unreadable `review.md`
 from an absent one. Each mutation removes one of those.
 
 M2 is run in the Linux container, as `undecodable-feature-dirs-022.py`'s
@@ -96,14 +96,14 @@ MUTATIONS = [
         'primitives::tests::an_outward_link_whose_target_has_a_newline_in_its_name_is_refused_on_one_line',
     ),
     (
-        'M11 the body-path and line-number families list no entry the listing could not offer',
+        'M11 the families reading through feature_artifacts list no entry the listing could not offer',
         'src/primitives/check_artifacts.rs',
         '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())\n        .collect();\n    out.extend(scenario_artifact_paths(\n        &feature_dir.join("scenarios"),\n        outward,\n    ));',
         '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())\n        .collect();\n    out.extend(\n        unlinked_scenario_files(&feature_dir.join("scenarios"), outward)\n            .files\n            .iter()\n            .map(|name| feature_dir.join("scenarios").join(name))\n            .filter(|path| !outward.covers(path)),\n    );',
         'primitives::check_artifacts::tests::a_dangling_scenario_link_blocks_a_done_spec',
     ),
     (
-        'M12 the body-path and line-number families drop a fixed-name artifact that is a dangling link',
+        'M12 the families reading through feature_artifacts drop a fixed-name artifact that is a dangling link',
         'src/primitives/check_artifacts.rs',
         '        .filter(|path| !outward.covers(path) && path.symlink_metadata().is_ok())',
         '        .filter(|path| !outward.covers(path) && path.is_file())',
@@ -129,5 +129,19 @@ MUTATIONS = [
         '    if spec.review_unreadable {',
         '    if false {',
         'primitives::check_artifacts::tests::an_unparseable_review_record_is_recorded_as_unreadable',
+    ),
+    (
+        'M16 link-adjacent-drift drops a plan.md or tasks.md that is a dangling link',
+        'src/primitives/check_artifacts.rs',
+        '    feature_artifacts(feature_dir, outward, &["spec.md", "plan.md", "tasks.md"])\n',
+        '    let mut out: Vec<PathBuf> = ["spec.md", "plan.md", "tasks.md"]\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| !outward.covers(path) && path.is_file())\n        .collect();\n    out.extend(scenario_artifact_paths(\n        &feature_dir.join("scenarios"),\n        outward,\n    ));\n    out\n',
+        'primitives::check_artifacts::tests::a_dangling_scanned_artifact_link_blocks_a_done_spec',
+    ),
+    (
+        'M17 the same family drops it below done as well',
+        'src/primitives/check_artifacts.rs',
+        '    feature_artifacts(feature_dir, outward, &["spec.md", "plan.md", "tasks.md"])\n',
+        '    let mut out: Vec<PathBuf> = ["spec.md", "plan.md", "tasks.md"]\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| !outward.covers(path) && path.is_file())\n        .collect();\n    out.extend(scenario_artifact_paths(\n        &feature_dir.join("scenarios"),\n        outward,\n    ));\n    out\n',
+        'primitives::check_artifacts::tests::a_dangling_scanned_artifact_link_is_recorded_as_unreadable',
     ),
 ]

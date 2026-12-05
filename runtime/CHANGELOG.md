@@ -13,7 +13,7 @@ or retyped; `check-corpus-links` gains a `skipped` reason, `path-not-utf8`,
 and `prune-plan` and `prune-tasks` one, `name-not-utf8`, each a new value
 of a closed set; a spec root that exists and cannot be listed is an error
 where it listed no features, and a scenario entry that cannot be read is a
-finding where it was dropped, as is a dangling optional artifact or a
+finding where it was dropped, as is a dangling artifact link or a
 `review.md` that does not parse in `check-artifacts` (spec 022). Otherwise
 additive: three result fields on each
 of two primitives, two on each of `prune-project`'s searches, two on
@@ -124,11 +124,13 @@ release carries as a minor bump.
 
 ### Fixed
 
-- **BREAKING: `check-artifacts` no longer reads clean over an optional
-  artifact it could not read (spec 022).** A dangling `data-model.md` or
-  `research.md` link inside the project is now named `artifact-unreadable` by
-  the body-path and line-number families (a skipped target below `done`,
-  blocking at `done`), and a `review.md` that exists but does not parse is
+- **BREAKING: `check-artifacts` no longer reads clean over an artifact it
+  could not read (spec 022).** A dangling `plan.md`, `tasks.md`,
+  `data-model.md` or `research.md` link inside the project is now named
+  `artifact-unreadable` by each of the body-path, line-number and
+  link-adjacent-drift families that reads it (a skipped target below `done`,
+  blocking at `done`), and a `review.md`
+  that exists but does not parse is
   named the same under `review-state-drift`; an absent `review.md` keeps the
   grandfather exemption, and `validate-frontmatter`'s hard fail is unchanged.
 
@@ -145,8 +147,9 @@ release carries as a minor bump.
   not UTF-8 (named lossily) and an entry the directory read could not return
   are now named in `read-spec`'s `scenario-files-unreadable`, recorded by
   `check-artifacts` as an `artifact-unreadable` skipped target (blocking at
-  `done`) under `scenario-open-questions`, `link-adjacent-drift` and
-  `line-number-citations`, a hard-fail finding of `validate-frontmatter`, and
+  `done`) under `scenario-open-questions`, and under `link-adjacent-drift`,
+  `body-path-existence` and `line-number-citations` too when their read of it
+  fails, a hard-fail finding of `validate-frontmatter`, and
   a detail-less entry in a fold's source scenarios. `dashboard` still discards
   them, as the scenario `unreadable-scenario-is-reported` decides.
 
