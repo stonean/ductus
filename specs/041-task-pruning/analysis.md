@@ -1,13 +1,13 @@
 ---
 spec: 041-task-pruning
-last-run: 2026-12-05T16:25:45Z
-analyzed-against: 92953203b3c2edc97710828dc282d43b7039563d
+last-run: 2026-12-05T18:35:01Z
+analyzed-against: 6162d11690a6183cc5d89b477004a71cd8a2156a
 hard-fail: 0
 blocking-findings: 0
-advisory: 1
+advisory: 4
 unexamined: 29
 analyzed-digest:
-  data-model.md: 6c1820b6d562d24956f82db5bff7b932b09d18463d8ff7e870f3c35ca4faf9d0
+  data-model.md: feb418fb6628272db1bfb2e8ea3e403101bbd7184038a66632bdc298cadb3d1c
   plan.md: ff953250275aaf641af70ab37977b8efeb658619de7b650951c3142f33783310
   review.md: 892e1d31c349d78fbb421ba3dde715276ef9a542a3da0490b45b6381a2c7adda
   scenarios/a-plan-edit-does-not-reopen-a-done-spec.md: 24af928b2434d298b9d3b1e9fe389193e4488a61ce1af643ac3bfb4094e7ac72
@@ -57,7 +57,7 @@ section-digest:
   "data-model.md#Walking every spec": b33b9fe591e4845a
   "data-model.md#`prune-plan`": 4cb2701d78b2f374
   "data-model.md#`prune-project`": d2d72dd587421673
-  "data-model.md#`prune-review`": 7115f766a64f4b76
+  "data-model.md#`prune-review`": 63f435f19dec484e
   "data-model.md#`prune-tasks` — reduce a feature's `tasks.md`": 27e5c88bc62897a9
   "data-model.md#keep-pending (default)": 899238a182a261ce
   "data-model.md#reset (`--reset`)": 93a936f0f93535d2
@@ -160,20 +160,20 @@ rule-verdicts:
   BE-COMPAT-001: {verdict: addressed, cite: "spec.md#Acceptance Criteria"}
   BE-ERR-002: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-ERR-004: {verdict: addressed, cite: "plan.md#Error taxonomy"}
-  BE-INPUT-001: {verdict: addressed, cite: "plan.md#Error taxonomy"}
-  BE-INPUT-002: {verdict: addressed, cite: "plan.md#Error taxonomy"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#`prune-project` — the four project files"}
+  BE-INPUT-001: {verdict: addressed, cite: "data-model.md#`prune-review`"}
+  BE-INPUT-002: {verdict: addressed, cite: "data-model.md#`prune-review`"}
+  BE-INPUT-004: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-INPUT-008: {verdict: addressed, cite: "plan.md#Error taxonomy"}
   BE-LOCK-001: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
   BE-LOCK-002: {verdict: addressed, cite: "data-model.md#The write guard"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "plan.md#`--all` repeats a one-spec reduction per spec"}
-  BE-RACE-001: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
-  BE-RACE-003: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`prune-review`"}
+  BE-RACE-001: {verdict: addressed, cite: "data-model.md#The write guard"}
+  BE-RACE-003: {verdict: addressed, cite: "data-model.md#The write guard"}
   BE-TIMEOUT-001: {verdict: addressed, cite: "data-model.md#The write guard"}
-  BE-TXN-002: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
-  BE-TXN-004: {verdict: addressed, cite: "plan.md#An apply refuses a file that changed since it read it"}
+  BE-TXN-002: {verdict: addressed, cite: "data-model.md#The write guard"}
+  BE-TXN-004: {verdict: addressed, cite: "data-model.md#The write guard"}
   CFG-CONST-002: {verdict: addressed, cite: "plan.md#The design record is the plan template's `##` headings"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#Walking every spec"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#`prune-review`"}
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/a-suffixed-task-number-is-a-task.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "plan.md#The design record is the plan template's `##` headings"}
   QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Affected Files"}
@@ -183,13 +183,28 @@ blocking: false
 dispositions:
   fixed: 0
   deferred: 0
-  waived: 1
+  waived: 4
   undispositioned: 0
 decisions:
-  - key: "scenario-consistency — specs/041-task-pruning/scenarios/a-plan-edit-does-not-reopen-a-done-spec.md: behavior"
+  - key: "grounding — §`prune-plan` — fence-aware sections states \"this repository's 60 plans hold 7 `##` heading lines inside fenced blocks, across 010, 026 and 027\" as fact, with no command, query or method for the count"
     outcome: waived
-    reason: the two bullets record how the rule was delivered and checked; separating them from the scenario's Behavior is a rewrite of a done spec's scenario, not a mechanical edit, and it changes no requirement
-    decided-at: 2026-12-05T16:25:45Z
+    reason: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement.
+    decided-at: 2026-12-05T18:35:01Z
+    decided-by: rule
+  - key: grounding — §`prune-plan` — fence-aware sections states that none of those lines sits inside a real HTML comment and that 058's plan mentions `<!-- Rules:` in code font ahead of its last three sections, citing no scan or command
+    outcome: waived
+    reason: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement.
+    decided-at: 2026-12-05T18:35:01Z
+    decided-by: rule
+  - key: grounding — §`--all` repeats a one-spec reduction per spec states 842 task sections and 161,841 bytes over 60 specs, and 15,373 bytes for the compact lines, with no command or method behind the counts
+    outcome: waived
+    reason: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement.
+    decided-at: 2026-12-05T18:35:01Z
+    decided-by: rule
+  - key: grounding — §Error taxonomy states `serde_norway` is a data-only YAML parser that constructs nothing from tags, a claim about an external crate with no citation to its documentation or a test
+    outcome: waived
+    reason: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement.
+    decided-at: 2026-12-05T18:35:01Z
     decided-by: rule
 ---
 
@@ -197,7 +212,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 1 advisory; not blocking. 29 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 1 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 4 advisory; not blocking. 29 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 4 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -209,7 +224,10 @@ decisions:
 
 ## Advisory findings
 
-- scenario-consistency — scenarios/a-plan-edit-does-not-reopen-a-done-spec.md: Behavior's last two bullets (constitution size-ceiling fit, replaying the 2026-10-16 edits) are delivery and one-time verification conditions, not stated behavior. — `specs/041-task-pruning/scenarios/a-plan-edit-does-not-reopen-a-done-spec.md` — **waived**: the two bullets record how the rule was delivered and checked; separating them from the scenario's Behavior is a rewrite of a done spec's scenario, not a mechanical edit, and it changes no requirement (decided by the rule)
+- grounding — §`prune-plan` — fence-aware sections states "this repository's 60 plans hold 7 `##` heading lines inside fenced blocks, across 010, 026 and 027" as fact, with no command, query or method for the count — `specs/041-task-pruning/plan.md` — **waived**: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement. (decided by the rule)
+- grounding — §`prune-plan` — fence-aware sections states that none of those lines sits inside a real HTML comment and that 058's plan mentions `<!-- Rules:` in code font ahead of its last three sections, citing no scan or command — `specs/041-task-pruning/plan.md` — **waived**: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement. (decided by the rule)
+- grounding — §`--all` repeats a one-spec reduction per spec states 842 task sections and 161,841 bytes over 60 specs, and 15,373 bytes for the compact lines, with no command or method behind the counts — `specs/041-task-pruning/plan.md` — **waived**: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement. (decided by the rule)
+- grounding — §Error taxonomy states `serde_norway` is a data-only YAML parser that constructs nothing from tags, a claim about an external crate with no citation to its documentation or a test — `specs/041-task-pruning/plan.md` — **waived**: 041's `plan.md` is unchanged since its analysis of 2026-12-05 (analyzed against 92953203b), whose step-15 reading raised no grounding finding on it; this run re-analyzes 041 for one sentence of its data model, which 083's review corrected. The claim records a measurement or a dependency fact with the decision it supports, so grounding it means re-deriving it at a tree it was not taken at, which is no mechanical edit and changes no requirement. (decided by the rule)
 
 ## Deferred to other specs
 
