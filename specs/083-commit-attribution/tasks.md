@@ -1,5 +1,5 @@
 ---
-next-task: 28
+next-task: 29
 ---
 
 # 083 — Commit attribution Tasks
@@ -124,3 +124,10 @@ Task 14 left three constraints on this sweep. 081's AC11, as task 14 corrected i
 - [x] Tests, each proven to fail without its behavior, on an index or tree entry written without a file, or on Linux, since APFS refuses such a name
 
 - **Done when**: no commit-attribution reader drops a spec directory or path that is not UTF-8 or gives it to a decoded spec, each names it unread, and the tests pass and fail with the behavior removed
+
+## 28. Re-analyze the done specs whose contracts 083 edited
+
+- [ ] `/ductus:analyze` each of 066, 084, 078 and 041, whose data models, and 086, whose plan, task 27's commit, `fix(083) task 27: commit attribution names every spec directory and path it cannot decode`, edited to name `unreadable` and the `not-examined` reasons (the operator's costing on task 27, 2026-12-05): each stays `done`, its analysis record stale on the edited file, which `check-audit-records` does not report. 066's data model is now 50,830 bytes, past the 50,000-byte read size, so its analysis reports the advisory size finding the costing named
+- [ ] `/ductus:analyze` each of 019, 020 and 081, whose `spec.md` 083 edited by meaning after its last analysis: task 15's sweep all three, task 14's 081's AC9 and AC10, and 083's review over 477671c6's window a signpost in 020's (the agent's recommendation, adopted by the operator, 2026-12-05). 083's rename sweep is mechanical, which the analysis digest's rename exemption reads as no change. These are the specs 083 left stale by meaning that the item above does not name: by that digest less its rename exemption, 69 of the 79 `done` specs' records do not match their subjects as they stand, so a stale record on a `done` spec is not by itself 083's
+
+- **Done when**: each of the eight specs carries an `analysis.md` current with its edited files, every finding fixed, deferred or waived
