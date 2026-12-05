@@ -5,15 +5,11 @@ Defines the structures the four prune primitives own. `prune-tasks` reduces
 **classification**, the two reduction **modes**, and its request/response
 **schema**. `prune-plan` reduces `plan.md`: its section segmentation, the
 **design record** a section is classified against, the **finding** it shares
-with `/{project}:analyze`, and its schema (see *`prune-plan`* below). The
-**serialized** types — `PruneTasksArgs`, `PruneMode`, `Classification`,
-`PruneGate`, `PruneAction`, `SizeSummary`, `PruneSection`,
-`PruneTasksSummary`, `PruneTasksLine`, `PruneTasksResult`, `PrunePlanArgs`,
-`PlanRemoval`, `PlanFinding`, `PlanSection`, `PrunePlanSummary`,
-`PrunePlanResult`, `PruneWalk`, `PruneWalkEntry`, `SkippedFeature`,
-`SkipReason`, `UnexaminedTail` and `TailCause` — live in
-`runtime/src/schema/primitives.rs` with `serde::{Serialize, Deserialize}`
-derives; their serialized JSON is the stable host contract, consistent with
+with `/{project}:analyze`, and its schema (see *`prune-plan`* below);
+`prune-review` and `prune-project` follow. The **serialized** types of all
+four primitives live in `runtime/src/schema/primitives.rs` with
+`serde::{Serialize, Deserialize}` derives; their serialized JSON is the
+stable host contract, consistent with
 the primitive-schema convention in
 [022 — Deterministic Runtime](../022-deterministic-runtime/data-model.md).
 
