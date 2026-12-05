@@ -108,8 +108,8 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 78. The untracked-spec listing names every path it cannot decode
 
-- [ ] `list_untracked_specs` (`runtime/src/primitives/mod.rs`) stops dropping a status entry whose path is not UTF-8: a spec path among them, named lossily, joins `derive-dependencies`' and `derive-references`' `untracked-skipped`, and its comment, which says such a path cannot be a spec though `parse_sequential` leaves a sequential slug unchecked, is corrected. Found while pricing task 77 (the agent's recommendation, adopted by the operator, 2026-12-04)
-- [ ] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): an untracked spec whose directory name is not UTF-8 is named in each primitive's `untracked-skipped`. APFS refuses such a name, so the tests run where the filesystem accepts one (Linux), compiled out elsewhere by a `cfg` that says why
+- [x] `list_untracked_specs` (`runtime/src/primitives/mod.rs`) stops dropping a status entry whose path is not UTF-8: a spec path among them, named lossily, joins `derive-dependencies`' and `derive-references`' `untracked-skipped`, and its comment, which says such a path cannot be a spec though `parse_sequential` leaves a sequential slug unchecked, is corrected. Found while pricing task 77 (the agent's recommendation, adopted by the operator, 2026-12-04)
+- [x] Tests, each proven to fail without its behavior (`QUAL-TEST-001`): an untracked spec whose directory name is not UTF-8 is named in each primitive's `untracked-skipped`. APFS refuses such a name, so the tests run where the filesystem accepts one (Linux), compiled out elsewhere by a `cfg` that says why
 
 - **Done when**: no untracked spec whose path is not UTF-8 is left out of `untracked-skipped`, and the tests pass on Linux and fail there with the behavior removed
 

@@ -308,7 +308,10 @@ fn compute_between(
     // class structurally invisible to the pre-commit hook, for any number of
     // commits (scenario `derive-references-unstaged-drift-is-reported`).
     let tracked = super::list_tracked_specs(repo, &specs_root)?;
+    // As `derive-dependencies`: an untracked spec whose path is not UTF-8 is
+    // named lossily after the decoded ones.
     let untracked = super::list_untracked_specs(repo, &specs_root)?;
+    let untracked = [untracked.decoded, untracked.undecodable].concat();
     let staged = if args.staged {
         Some(super::list_staged_specs(repo, &specs_root)?)
     } else {
@@ -2201,6 +2204,41 @@ mod tests {
                 "write {write}"
             );
         }
+    }
+
+    /// As `derive-dependencies`: an untracked spec whose path is not UTF-8 is
+    /// named lossily in `untracked-skipped`, never dropped (022 task 78).
+    /// Compiled where the filesystem accepts such a name, since APFS refuses
+    /// one.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_untracked_spec_path_that_is_not_utf8_is_skipped_not_dropped() {
+        use crate::primitives::git_fixture;
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        git_fixture::write(
+            &tmp.path().join("specs/001-a/spec.md"),
+            "---\nstatus: done\ndependencies: []\n---\n\n# A\n",
+        );
+        git_fixture::commit_all(&repository, "feat: spec");
+        git_fixture::write_bytes_path(
+            tmp.path(),
+            b"specs/002-caf\xe9/spec.md",
+            "---\nstatus: draft\ndependencies: []\n---\n\n# B\n",
+        );
+        let result = compute(
+            &DeriveReferencesArgs {
+                write: false,
+                staged: false,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(
+            result.untracked_skipped,
+            vec!["specs/002-caf\u{FFFD}/spec.md".to_string()]
+        );
+        assert_eq!(result.examined, 1);
     }
 
     /// As `derive-dependencies`: a tracked spec whose path is not UTF-8 is

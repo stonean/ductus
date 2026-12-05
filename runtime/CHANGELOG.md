@@ -118,7 +118,7 @@ release carries as a minor bump.
 
 ### Fixed
 
-- **A tracked path that is not UTF-8 is named unread, never dropped (spec
+- **A path git lists that is not UTF-8 is named unread, never dropped (spec
   022).** The readers of the git index's tracked paths dropped each path it
   holds that is not UTF-8 without a trace, so a hit, a referrer, a link or a
   spec in such a file read as absent or clean. Each now names it, lossily,
@@ -126,9 +126,11 @@ release carries as a minor bump.
   catalog and move searches in `unreadable`, `derive-dependencies` and
   `derive-references` in `unparseable`, as a spec linked out of the project
   is, and `check-corpus-links`' repository scope in `skipped` as
-  `path-not-utf8`. The first two are entries in existing lists, additive by
-  `BE-COMPAT-001`; the new reason is a new value of a closed set, breaking
-  within major version zero.
+  `path-not-utf8`. Both derive primitives also name an untracked spec whose
+  path is not UTF-8 in `untracked-skipped`, which dropped it the same way.
+  The entries in existing lists are additive by `BE-COMPAT-001`; the new
+  reason is a new value of a closed set, breaking within major version
+  zero.
 - **A link inside a one-line HTML comment links no part (spec 087).** The
   parts reader skipped a link in a comment spanning lines but read one in a
   comment that opens and closes on its line, against 087's plan (*Linkage*)

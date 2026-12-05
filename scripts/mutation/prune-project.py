@@ -46,8 +46,8 @@ MUTATIONS = [
     (
         'M5 the search reads the spec root',
         'src/primitives/prune_project.rs',
-        '        .filter(|path| !path.starts_with(&prefix))\n',
-        '',
+        '        .decoded\n        .into_iter()\n        .filter(|path| !path.starts_with(&prefix))\n',
+        '        .decoded\n        .into_iter()\n',
         'prune_project::tests::the_literal_search_reports_each_tracked_hit_outside_the_spec_root',
     ),
     (

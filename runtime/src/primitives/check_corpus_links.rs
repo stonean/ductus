@@ -255,7 +255,7 @@ pub fn compute(args: &CheckCorpusLinksArgs, repo: &Path) -> Result<CorpusLinks> 
 /// the corpus anyone is claiming about, and a worktree walk would descend
 /// into `runtime/target`. Each one whose path is not UTF-8 goes to
 /// `undecodable` instead, named lossily from the project root, for the caller
-/// to report unread ([`super::TrackedPaths`]). Returns `false` when there is
+/// to report unread ([`super::ListedPaths`]). Returns `false` when there is
 /// no index to read — no git repository contains the project, or its index
 /// could not be read — so the repository scope has no subject at all, which
 /// the caller turns into `guidance` rather than a clean verdict.

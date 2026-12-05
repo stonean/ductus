@@ -122,7 +122,7 @@ pub(super) fn check(repo: &Path, mv: &FileMove, candidates: &[MoveCandidate]) ->
 /// outside the project is not read and is named in `outside-project`, and
 /// one whose read fails is named in `unreadable`, as is one whose tracked
 /// path is not UTF-8, named lossily after the files read
-/// ([`crate::primitives::TrackedPaths`]), so a referrer either might be is
+/// ([`crate::primitives::ListedPaths`]), so a referrer either might be is
 /// never read as absent; with no repository the search is `unavailable` and
 /// lists no referrer, never zero of them.
 pub(super) fn search(

@@ -797,7 +797,7 @@ fn next_line_is_indented(lines: &[&str], i: usize) -> bool {
 /// it is, or lies under, a symbolic link resolving outside the project: that
 /// one is not read and is named in `outside-project`. A file whose read
 /// fails is named in `unreadable`, and so is one whose tracked path is not
-/// UTF-8, named lossily after the files read ([`super::TrackedPaths`]), so a
+/// UTF-8, named lossily after the files read ([`super::ListedPaths`]), so a
 /// hit either might hold is never read as absent. With no identifier to look
 /// for, nothing is read, and neither list names a file.
 fn search(

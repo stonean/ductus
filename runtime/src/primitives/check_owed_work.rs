@@ -107,7 +107,12 @@ struct CorpusOwed {
 /// Every `done` spec's owed work, in corpus order, with each spec it could not
 /// judge, at any status, in `skipped`.
 fn corpus_owed(repo: &Path, root: &str) -> Result<CorpusOwed> {
-    let untracked: BTreeSet<String> = list_untracked_specs(repo, root)?.into_iter().collect();
+    // Matched against the decoded feature names `list_feature_dirs` gives, so
+    // a lossy name is never matched (`ListedPaths`).
+    let untracked: BTreeSet<String> = list_untracked_specs(repo, root)?
+        .decoded
+        .into_iter()
+        .collect();
     let mut found = CorpusOwed {
         specs: Vec::new(),
         examined: 0,

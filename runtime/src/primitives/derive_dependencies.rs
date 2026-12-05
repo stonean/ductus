@@ -199,7 +199,10 @@ fn compute_between(
     let specs_dir = repo.join(&specs_root);
 
     let tracked = super::list_tracked_specs(repo, &specs_root)?;
+    // An untracked spec whose path is not UTF-8 is named lossily after the
+    // decoded ones: skipped and never read, so its lossy name opens nothing.
     let untracked = super::list_untracked_specs(repo, &specs_root)?;
+    let untracked = [untracked.decoded, untracked.undecodable].concat();
     let staged = if args.staged {
         Some(super::list_staged_specs(repo, &specs_root)?)
     } else {
@@ -1264,6 +1267,41 @@ mod tests {
             &serde_json::to_value(&result).unwrap(),
             &lists,
         );
+    }
+
+    /// An untracked spec whose path is not UTF-8 is named lossily in
+    /// `untracked-skipped`, never dropped, so an empty `updated` beside it is
+    /// not read as in sync (022 task 78). Compiled where the filesystem
+    /// accepts such a name, since APFS refuses one.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_untracked_spec_path_that_is_not_utf8_is_skipped_not_dropped() {
+        let tmp = tempfile::tempdir().unwrap();
+        tracked_repo(
+            tmp.path(),
+            &[(
+                "001-a",
+                "---\nstatus: draft\ndependencies: []\n---\n\n# A\n",
+            )],
+        );
+        crate::primitives::git_fixture::write_bytes_path(
+            tmp.path(),
+            b"specs/002-caf\xe9/spec.md",
+            "---\nstatus: draft\ndependencies: []\n---\n\n# B\n",
+        );
+        let result = run(
+            &DeriveDependenciesArgs {
+                write: false,
+                staged: false,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert_eq!(
+            result.untracked_skipped,
+            vec!["specs/002-caf\u{FFFD}/spec.md".to_string()]
+        );
+        assert_eq!(result.examined, 1);
     }
 
     /// A tracked spec whose path is not UTF-8 is never opened: it is named

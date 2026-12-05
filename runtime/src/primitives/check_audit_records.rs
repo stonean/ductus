@@ -103,7 +103,10 @@ fn compute_reading(
     let specs_root = paths::Paths::load(repo)?.specs_root;
     let project = Host::load(repo)?.project;
     open_root(repo, &specs_root)?;
+    // Matched against the decoded feature names `list_feature_dirs` gives, so
+    // a lossy name is never matched (`ListedPaths`).
     let untracked: BTreeSet<String> = list_untracked_specs(repo, &specs_root)?
+        .decoded
         .into_iter()
         .collect();
     let mut walk = Walk::default();
