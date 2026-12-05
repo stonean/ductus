@@ -1,5 +1,5 @@
 ---
-next-task: 77
+next-task: 78
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -97,3 +97,11 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] Twelve mutation lists' docstrings say `run.py runs unit tests only`, false since task 38 (`7ba38698`, 2026-11-16) gave `scripts/mutation/run.py` its `--test NAME` and `--bin NAME` filters: `artifact-size-bounded.py`, `departures-bounded.py`, `merge-permissions-canonical.py`, `merge-status-hook.py`, `process-decisions-results-bounded.py`, `render-help.py`, `resolve-constitutions-size.py`, `review-departures-bounded.py`, `scope-results-bounded.py`, `status-view-identity.py`, `tool-loading.py` and `waivers-bounded.py`, all under `scripts/mutation/`. Found while implementing task 74, which corrected the same claim in `.ductus/docs/agents/developing-ductus.md`: each docstring states what its filters run and why an integration test it names is not one, or takes it as a killer through `--test`
 
 - **Done when**: no live artifact says `run.py` runs unit tests only, and each of the twelve docstrings states what its own filters run
+
+## 77. The tracked-file listing names every index path it cannot decode, and each caller reports it unread
+
+- [ ] `tracked_project_paths` (`runtime/src/primitives/mod.rs`) stops dropping an index entry whose path is not UTF-8 in silence: it returns each such path, named lossily, beside the decoded ones
+- [ ] Each caller reports those paths unread rather than as searched or absent: both prune-project searches (`prune_project.rs`' `search`, `prune_project/moves.rs`' `search`) in their `unreadable` lists, `check_corpus_links.rs`, and `list_tracked_specs`' callers, with a test per caller that fails when the paths are dropped again
+- [ ] A `runtime/CHANGELOG.md` entry classified under `BE-COMPAT-001`, and mutants for the new paths
+
+- **Done when**: no caller of `tracked_project_paths` reads a non-UTF-8 tracked path as searched, absent or clean, each names it unread, and a test per caller proves it on a fixture tracking such a name. Found by 041's review of 2026-12-04 (`QUAL-CLAIM-001`); deferred here by the operator, as 022 owns the runtime's shared surfaces
