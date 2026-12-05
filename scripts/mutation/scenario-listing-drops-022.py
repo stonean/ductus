@@ -3,8 +3,9 @@
 beside the files it listed, and each caller reports them in the list it keeps
 for a subject it did not read; `refuse_outward_link` prints a link's name and
 resolved path on one line; `feature_artifacts` hands the body-path,
-line-number and link-adjacent-drift families those entries and each
-fixed-name artifact that exists as any entry, a dangling link included; `read_spec` tells an unreadable `review.md`
+line-number and link-adjacent-drift families those entries, a `scenarios/`
+that refuses a listing, and each fixed-name artifact that exists as any
+entry, a dangling link included; `read_spec` tells an unreadable `review.md`
 from an absent one. Each mutation removes one of those.
 
 M2 is run in the Linux container, as `undecodable-feature-dirs-022.py`'s
@@ -143,5 +144,19 @@ MUTATIONS = [
         '    feature_artifacts(feature_dir, outward, &["spec.md", "plan.md", "tasks.md"])\n',
         '    let mut out: Vec<PathBuf> = ["spec.md", "plan.md", "tasks.md"]\n        .iter()\n        .map(|name| feature_dir.join(name))\n        .filter(|path| !outward.covers(path) && path.is_file())\n        .collect();\n    out.extend(scenario_artifact_paths(\n        &feature_dir.join("scenarios"),\n        outward,\n    ));\n    out\n',
         'primitives::check_artifacts::tests::a_dangling_scanned_artifact_link_is_recorded_as_unreadable',
+    ),
+    (
+        'M18 the scanning families read a scenarios/ that refuses a listing as one with no scenarios',
+        'src/primitives/check_artifacts.rs',
+        '        .chain(refused.then(|| scenarios_dir.to_path_buf()))\n',
+        '',
+        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_scanning_family',
+    ),
+    (
+        'M19 the same families read it so below done as well',
+        'src/primitives/check_artifacts.rs',
+        '        .chain(refused.then(|| scenarios_dir.to_path_buf()))\n',
+        '',
+        'primitives::check_artifacts::tests::a_scenarios_directory_that_refuses_a_listing_is_recorded_by_each_scanning_family',
     ),
 ]

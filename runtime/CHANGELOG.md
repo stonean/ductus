@@ -153,7 +153,10 @@ release carries as a minor bump.
   `body-path-existence` and `line-number-citations` too when their read of it
   fails, a hard-fail finding of `validate-frontmatter`, and
   a detail-less entry in a fold's source scenarios. `dashboard` still discards
-  them, as the scenario `unreadable-scenario-is-reported` decides.
+  them, as the scenario `unreadable-scenario-is-reported` decides. A
+  `scenarios/` that refuses a listing, which `scenario-open-questions` already
+  named, is now recorded the same way at its own path by those three
+  scanning families, where they read it as holding no scenarios.
 
 - **A refusal of a link that leaves the project prints on one line (spec
   022).** The link's name and its resolved path are flattened

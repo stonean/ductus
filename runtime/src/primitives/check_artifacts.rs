@@ -963,14 +963,25 @@ fn unlinked_scenario_files(
 /// ones in listing order, then each entry the listing could not offer as a
 /// scenario, which the family's read of it then fails and records as an
 /// unreadable artifact, as it records a file that cannot be read
-/// (`QUAL-CLAIM-001`). A path under a link leaving the project is dropped.
+/// (`QUAL-CLAIM-001`). A `scenarios/` directory that exists and refuses a
+/// listing lists as empty, so it is handed over itself, its read failing the
+/// same way, as `read-spec` names it for `scenario-open-questions`; an absent
+/// one is the one genuinely empty case. A path under a link leaving the
+/// project is dropped.
 fn scenario_artifact_paths(scenarios_dir: &Path, outward: &super::OutwardLinks) -> Vec<PathBuf> {
     let listed = unlinked_scenario_files(scenarios_dir, outward);
+    // Contained first: a directory behind a link leaving the project is never
+    // stat'ed or opened (`BE-INPUT-004`), as `unlinked_scenario_files` lists it.
+    let refused = !outward.covers(scenarios_dir)
+        && scenarios_dir.is_dir()
+        && std::fs::read_dir(scenarios_dir)
+            .is_err_and(|err| err.kind() != std::io::ErrorKind::NotFound);
     listed
         .files
         .iter()
         .map(|name| scenarios_dir.join(name))
         .chain(listed.unreadable)
+        .chain(refused.then(|| scenarios_dir.to_path_buf()))
         .filter(|path| !outward.covers(path))
         .collect()
 }
@@ -5210,6 +5221,84 @@ mod tests {
                 [format!("specs/{FEATURE}/scenarios")],
                 "{:?}",
                 result.skipped
+            );
+        }
+    }
+
+    /// The families that scan scenarios record a `scenarios/` that refuses a
+    /// listing too, as the directory itself, never reading it as one with no
+    /// scenarios (`QUAL-CLAIM-001`).
+    #[cfg(unix)]
+    #[test]
+    fn a_scenarios_directory_that_refuses_a_listing_is_recorded_by_each_scanning_family() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempdir().unwrap();
+        seed_for_drift(tmp.path(), "# Plan\n\nNothing to see.\n");
+        let dir = tmp.path().join(format!("specs/{FEATURE}/scenarios"));
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = fs::read_dir(&dir).is_err();
+        let result = run(&args(), tmp.path());
+        // Restore before asserting, so a failure cannot leave the tempdir
+        // undeletable.
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        let result = result.unwrap();
+        let path = format!("specs/{FEATURE}/scenarios");
+        for family in [
+            "link-adjacent-drift",
+            "body-path-existence",
+            "line-number-citations",
+        ] {
+            assert!(
+                result.skipped.iter().any(|s| s.family == family
+                    && s.reason == "artifact-unreadable"
+                    && s.path == path),
+                "{family}: {:?}",
+                result.skipped
+            );
+        }
+    }
+
+    /// At `done` each scanning family's record of that directory blocks.
+    #[cfg(unix)]
+    #[test]
+    fn a_scenarios_directory_that_refuses_a_listing_blocks_a_done_spec_in_each_scanning_family() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempdir().unwrap();
+        seed_feature(tmp.path(), "done", Some(CLEAN_REVIEW), Some(CLEAN_ANALYZE));
+        write(tmp.path(), &format!("specs/{FEATURE}/tasks.md"), GOOD_TASKS);
+        write(
+            tmp.path(),
+            &format!("specs/{FEATURE}/scenarios/retry-on-timeout.md"),
+            SCENARIO_SETTLED,
+        );
+        let dir = tmp.path().join(format!("specs/{FEATURE}/scenarios"));
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o000)).unwrap();
+        let unlistable = fs::read_dir(&dir).is_err();
+        let result = run_every_family(&args(), tmp.path());
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            unlistable,
+            "permissions do not bind (running as root?): no directory can be made unlistable"
+        );
+        let result = result.unwrap();
+        let path = format!("specs/{FEATURE}/scenarios");
+        for family in [
+            "link-adjacent-drift",
+            "body-path-existence",
+            "line-number-citations",
+        ] {
+            assert!(
+                result.findings.iter().any(|f| f.family == family
+                    && f.severity == AnalyzeSeverity::Blocking
+                    && f.message.contains("unreadable artifact")
+                    && f.path == path),
+                "{family}: {:?}",
+                result.findings
             );
         }
     }

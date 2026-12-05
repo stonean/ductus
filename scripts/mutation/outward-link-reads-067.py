@@ -30,8 +30,8 @@ MUTATIONS = [
     (
         'M3 scenario_artifact_paths, which scanned_artifacts and body_artifacts share, lists a scenario linked outside the project',
         'src/primitives/check_artifacts.rs',
-        '        .chain(listed.unreadable)\n        .filter(|path| !outward.covers(path))\n',
-        '        .chain(listed.unreadable)\n',
+        '        .chain(refused.then(|| scenarios_dir.to_path_buf()))\n        .filter(|path| !outward.covers(path))\n',
+        '        .chain(refused.then(|| scenarios_dir.to_path_buf()))\n',
         'check_artifacts::tests::a_linked_body_is_read_by_no_family',
     ),
     (
