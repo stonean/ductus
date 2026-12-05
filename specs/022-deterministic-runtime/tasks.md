@@ -123,6 +123,6 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 80. Disposition out-of-spec finding: framework-checks' step (u) stops at the first mutation list with an invalid anchor
 
-- [ ] .github/workflows/framework-checks.yml step (u) — its loop runs `run.py --check` over every `scripts/mutation/*.py` and stops at the first failing list, so every later list goes unchecked and a broken anchor there stays hidden until the first is fixed: 022 task 77's run reported only `project-parts-087.py` M53, and `prune-project.py`'s M5, broken by the same commit, surfaced one run later (2026-12-04). Found while implementing 022 task 77. Owner: 073 task 15's step
+- [x] .github/workflows/framework-checks.yml step (u) — its loop runs `run.py --check` over every `scripts/mutation/*.py` and stops at the first failing list, so every later list goes unchecked and a broken anchor there stays hidden until the first is fixed: 022 task 77's run reported only `project-parts-087.py` M53, and `prune-project.py`'s M5, broken by the same commit, surfaced one run later (2026-12-04). Found while implementing 022 task 77. Owner: 073 task 15's step — fixed: the step checks every list, then fails naming each failing list and the count checked, proven in a scratch clone with two lists broken, where the old step stopped after 76 of 139 (the agent's recommendation, adopted by the operator, 2026-12-05)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

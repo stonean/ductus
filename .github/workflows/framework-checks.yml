@@ -281,24 +281,34 @@ jobs:
       # A mutation whose anchor no longer occurs exactly once cannot run, so
       # the proof it stood for stops silently: 21 anchors in six lists went
       # stale that way, found only by hand (spec 073 task 15). `run.py
-      # --check` validates anchors without running cargo. The step fails on
-      # the first list that fails it, and when it finds no list at all, rather
-      # than passing over nothing.
+      # --check` validates anchors without running cargo. The step checks
+      # every list before it fails, naming each list that failed, so a second
+      # stale list is not hidden behind the first until the next run (022 task
+      # 80), and fails when it finds no list at all, rather than passing over
+      # nothing.
       - name: (u) Mutation-list anchors match the code
         run: |
           checked=0
+          failed=()
           for list in scripts/mutation/*.py; do
             if [ "$(basename "$list")" = run.py ]; then
               continue
             fi
-            python3 scripts/mutation/run.py --check "$list"
             checked=$((checked + 1))
+            if ! python3 scripts/mutation/run.py --check "$list"; then
+              failed+=("$list")
+            fi
           done
           if [ "$checked" -eq 0 ]; then
             echo "no mutation list found under scripts/mutation/" >&2
             exit 1
           fi
           echo "$checked mutation lists checked"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "${#failed[@]} of $checked mutation lists have an anchor that no longer matches:" >&2
+            printf '  %s\n' "${failed[@]}" >&2
+            exit 1
+          fi
 
       # (v) The local command that runs these workflows' steps (spec 079,
       # task 38) reports each step from its own exit status, never a skipped
