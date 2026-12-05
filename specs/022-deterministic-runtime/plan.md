@@ -393,6 +393,22 @@ A walk of the real `framework/commands/fold.md` halted at step 7's `create-scena
 
 **`BE-COMPAT-001`:** additive: no message, field, error code or argument changes; a fold walk that exited `1` at step 7 now completes having written nothing, and one on the scenario route skips step 6 with a `progress` envelope where it asked `writeSpecBody`.
 
+### Contract changes of tasks 77 to 81 and 022's review of 2026-12-05
+
+These change no message type or argument of the `ductus exec` protocol. They change what some results and requests carry, and two refusals. `runtime/CHANGELOG.md`'s `[Unreleased]` entries list each with its spec.
+
+**`BE-COMPAT-001`:** breaking within major version zero, so the change ships at the next minor bump:
+
+- `ductus exec fold` halts with a new error, `scenarios-unlistable`, on a source `scenarios/` it cannot list whole, where the walk went on (task 81).
+- `check-corpus-links` gains a `skipped` reason, `path-not-utf8` (task 77), and `prune-plan` and `prune-tasks` gain one, `name-not-utf8` (task 79). Each is a new value of a closed set.
+- A spec root that exists and cannot be listed is an error, where it listed no features.
+- `check-artifacts` names, where it read clean, a scenario entry it could not read, a `scenarios/` that refuses a listing, a dangling artifact link and a `review.md` that does not parse (the review's fixes).
+
+Additive:
+
+- Task 79 adds three fields: `routeInboxItem`'s request gains an optional `unread-specs`, absent when there are none, `dashboard` gains `specs-unread` with its count, and `resolve-feature` gains `unread`.
+- `writeCode`'s free-text `task-unexaminable` reads `task-not-found: {feature} holds no incomplete task` where the request named the first task (the review's fixes).
+
 ### `fetch-archive` transport
 
 `fetch-archive` is the runtime's one outbound HTTP path (the `reqwest` entry under Trade-offs). Code holds its transport commitments, not configuration:
