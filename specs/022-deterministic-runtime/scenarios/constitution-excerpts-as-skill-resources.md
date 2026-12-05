@@ -14,14 +14,9 @@ Origin: inbox item surfaced 2026-05-19 during runtime-improvement investigation,
 
 ## Behavior
 
-**Resolved 2026-08-30: no shape ships.** `writeCode` continues to carry `constitution-excerpts` as an inlined `Vec<String>`, leading the cache-anchored prefix exactly as `spec.md` §LLM extension points describes, while the request fits `[artifacts] read-size-bytes`. Past it the array moves to the request's lists file with `constitution-excerpts-count` and `request-lists-file` left inline (022's `specs/022-deterministic-runtime/data-model.md` §Request bodies past the read size, task 37): the bound holds the whole request to the read size, so it is not a reference shape, and the runtime still selects and reads each anchor, with only the carrier changed. This scenario is the record of the shape decision, not a change to be implemented.
+`writeCode` carries `constitution-excerpts` as an inlined `Vec<String>`, leading the cache-anchored prefix exactly as `spec.md` §LLM extension points describes, while the request fits `[artifacts] read-size-bytes`. Past it the array moves to the request's lists file with `constitution-excerpts-count` and `request-lists-file` left inline (022's `specs/022-deterministic-runtime/data-model.md` §Request bodies past the read size, task 37): the bound holds the whole request to the read size, so it is not a reference shape, and the runtime still selects and reads each anchor, with only the carrier changed.
 
-Two shapes were considered and both rejected:
-
-1. **Reference-passing** — the request carries `{path, anchor}` pairs and the host performs the read. Rejected: it converts a failure that is currently impossible into one that is silent. A host that never reads the named resource produces a `writeCode` response written with no constitutional context, and nothing in the envelope reveals it.
-2. **Bundled `references/`** — the excerpts are materialized beside the installed command skill under progressive disclosure. Rejected: no registry agent installs dir-form skills, so it needs a new skill packaging for both the `claude-style` and `pi` layouts — a packaging change larger than this scenario, on a surface with no automated per-layout behavior gate.
-
-The measurement that settles it is recorded under Resolved Questions: the transport cost the bundled-resource idea existed to remove is already gone, taken partly by the cache-breakpoint contract and partly by the host's own constitution load.
+No reference shape ships: Resolved Questions hold the two considered, reference-passing and a bundled `references/`, why each was rejected, and the measurement that settles it.
 
 These constraints stand, and are what any future proposal on this seam must satisfy — they outlive the decision:
 

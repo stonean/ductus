@@ -14,7 +14,7 @@ The blanket fix is not available: the subprocess interpreter binds every primiti
 
 An MCP tool call whose arguments contain a field outside the target primitive's known set is rejected with a clear error naming the unknown field, rather than silently defaulting it. The subprocess interpreter's superset-context binding is unaffected — it continues to ignore the context keys a given primitive does not consume.
 
-The mechanism is a per-primitive field allowlist applied at the MCP surface (e.g. validating the incoming object's keys against the primitive's `Args` field names before deserialization, or a wrapper type that is strict on the MCP path and lenient on the exec path) — not a blanket attribute on the shared `Args` structs.
+The mechanism is a pass at the MCP router, `reject_unknown_fields`, which the server runs on every route it builds. It reads each route's field names from the `properties` of the input schema `schemars` derives from the primitive's `Args`, and it rejects any incoming argument key outside that set with an `invalid_params` error naming the field, before the arguments are deserialized. It is not a blanket attribute on the shared `Args` structs, and the exec path never builds this router.
 
 ## Edge Cases
 

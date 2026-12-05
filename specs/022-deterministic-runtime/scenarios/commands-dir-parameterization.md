@@ -6,7 +6,7 @@ section: "Follow-on scenarios"
 
 ## Context
 
-The runtime resolves command files at two callsites that both hardcode `.claude/commands/ductus/`:
+The runtime resolves command files at two callsites that both hardcode `.claude/commands/gov/`:
 
 - `runtime/src/main.rs` — `run_exec`'s candidate list for `ductus exec <command>`. The middle entry is `repo.join(".claude/commands/gov").join(format!("{command}.md"))`.
 - `runtime/src/interpreter/payload.rs` — `locate_command_file`, used during anchor extraction (resolving `Reference: §<anchor>` lines under the `## Scope Boundaries` section of a command file). Same middle-entry shape.
@@ -14,7 +14,7 @@ The runtime resolves command files at two callsites that both hardcode `.claude/
 Both paths bake in two assumptions that hold in this repo but break for adopters:
 
 1. **The host's config dir is `.claude/`.** True for Claude Code, false for Pi (`.pi/`) and any future host. The constitution already establishes `{cli-config-dir}` as a template variable for exactly this reason (the configure-permission flow uses it), but the runtime's lookup table doesn't honor that variable.
-2. **The project's slash-command namespace is `gov/`.** True for this repo (the framework's own dogfooded slash commands live under `/ductus:*`), false for any adopter (`/acme:*` lives under `.claude/commands/acme/`, `/globex:*` under `.claude/commands/globex/`, etc.). The constitution establishes `{project}` as the namespace variable.
+2. **The project's slash-command namespace is `gov/`.** True for this repo (the framework's own dogfooded slash commands live under `/gov:*`), false for any adopter (`/acme:*` lives under `.claude/commands/acme/`, `/globex:*` under `.claude/commands/globex/`, etc.). The constitution establishes `{project}` as the namespace variable.
 
 In this repo the bug is invisible because `framework/commands/<name>.md` (the first candidate) always wins the search — the source files are sitting right there. In an adopter project that has only run `/ductus` (so they have `.claude/commands/<project>/*.md` but no `framework/commands/` tree), the runtime never finds the command file and `ductus exec` errors out.
 
