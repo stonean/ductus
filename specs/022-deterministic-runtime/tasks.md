@@ -1,5 +1,5 @@
 ---
-next-task: 81
+next-task: 82
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -126,3 +126,9 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] .github/workflows/framework-checks.yml step (u) — its loop runs `run.py --check` over every `scripts/mutation/*.py` and stops at the first failing list, so every later list goes unchecked and a broken anchor there stays hidden until the first is fixed: 022 task 77's run reported only `project-parts-087.py` M53, and `prune-project.py`'s M5, broken by the same commit, surfaced one run later (2026-12-04). Found while implementing 022 task 77. Owner: 073 task 15's step — fixed: the step checks every list, then fails naming each failing list and the count checked, proven in a scratch clone with two lists broken, where the old step stopped after 76 of 139 (the agent's recommendation, adopted by the operator, 2026-12-05)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 81. Disposition out-of-spec finding: the scenario listing reads a `scenarios/` it cannot list as empty
+
+- [ ] `runtime/src/primitives/mod.rs` `list_scenario_files` — `let Ok(entries) = std::fs::read_dir(scenarios_dir) else { return ListedScenarios::default() }` returns, for a `scenarios/` directory that exists and cannot be listed, the listing an absent one returns (`QUAL-CLAIM-001`, SHOULD, high confidence; 083's review of 2026-12-05, which deferred it here, the agent's recommendation, adopted by the operator). Probed in a `git clone --local` copy with `specs/022-deterministic-runtime/scenarios` at mode 000, the release build of `47a6d9478`: `read-spec` names `scenarios/` in `scenario-files-unreadable` and `check-artifacts` records it once, under its `scenario-open-questions` family, through that scan; `check-artifacts`' other families that list scenarios (`scenario_artifact_paths`, `scenario_slugs`) examine none and say nothing; `dashboard` reports `scenarios-count: 0`; and the fold payload's `load_fold_source_scenarios` (`runtime/src/interpreter/payload.rs`) gets the empty listing, by the code (not driven). `read-spec` and `validate-frontmatter` re-probe the directory themselves. Fix: name the directory in `ListedScenarios::unreadable` on any error but `NotFound`, retire the two callers' own probes, decide whether a fold names such a directory or halts, and keep `dashboard`'s discard a decision, with a test per caller and a mutant in `scripts/mutation/scenario-listing-drops-022.py`
+
+- **Done when**: no caller of `list_scenario_files` reads a `scenarios/` directory it cannot list as one holding no scenario, each names it unread or halts, and a test per caller proves it fails with the behaviour removed
