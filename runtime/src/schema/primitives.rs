@@ -1172,6 +1172,16 @@ pub struct ProcessWaiversResult {
     /// Why ownership was not examined, present only then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ownership_reason: Option<String>,
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// Each file the spec's ownership walk found a commit attributed to it changed
+    /// whose name is not UTF-8, by its lossy spelling, which no reader opens (spec
+    /// 083, AC31): no record entry, which is text, can name one, so it decides no
+    /// verdict and `ownership` stays `examined`. Sorted by the files' bytes; absent
+    /// when none, and in the file form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// Ordered notice lines: `waiver expired: …`, `waiver dropped: …`, `waiver
     /// retained: …`, `malformed waiver …`, and `duplicate waiver: …`, in entry
     /// order. Absent in the file form.
@@ -1326,6 +1336,16 @@ pub struct ProcessDecisionsResult {
     /// Why ownership was not examined, present only then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ownership_reason: Option<String>,
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// Each file the spec's ownership walk found a commit attributed to it changed
+    /// whose name is not UTF-8, by its lossy spelling, which no reader opens (spec
+    /// 083, AC31): no record entry, which is text, can name one, so it decides no
+    /// verdict and `ownership` stays `examined`. Sorted by the files' bytes; absent
+    /// when none, and in the file form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// Ordered notice lines: `decision expired: …`, `decision dropped: …`,
     /// `deferral lapsed: …`, `deferral target unreadable: …`, `malformed
     /// decision …`, and `duplicate decision: …`, in entry order, then one `N
@@ -1468,6 +1488,19 @@ pub struct ComputeReviewScopeResult {
     /// Why ownership was not examined, present only then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ownership_reason: Option<String>,
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// Each path the window, a fold or a first review gives the spec that its
+    /// review owes and cannot read (spec 083, AC31): one whose name is not UTF-8,
+    /// by its lossy spelling, which no reader opens, and of a commit a spec
+    /// directory whose name is not UTF-8 claims, one outside the spec's own
+    /// directory, whose owner no reader can tell. None is in `scope`, and each
+    /// keeps `review-owed` true until a review's committed record moves the
+    /// window past it. Sorted by the paths' bytes; absent when none, and in the
+    /// file form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// Entries in `criteria-owing`, in either form; absent when zero.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub criteria_owing_count: usize,
@@ -1506,7 +1539,7 @@ pub struct ComputeReviewScopeResult {
     pub excluded: Option<Vec<String>>,
     /// In the file form, the file holding the lists whole, from the project
     /// root: a JSON object with `diff-base`, `scope`, `modified-since`,
-    /// `plan-affected`, `deleted`, `excluded`, `criteria-owing` and
+    /// `plan-affected`, `deleted`, `excluded`, `criteria-owing`, `unreadable` and
     /// `exempt-paths`, one entry per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
@@ -1614,7 +1647,9 @@ pub enum RoundKind {
     /// No changed path is left to re-read: each is an analyze subject of the
     /// feature that is not a durable contract, which `/{project}:analyze` reads
     /// again before `done` but for a criterion's tick, outside the analysis
-    /// digest, or was changed only by commits another spec claims (spec 079).
+    /// digest, was changed only by commits another spec claims (spec 079), or
+    /// has a name that is not UTF-8, which no re-read can open and the review of
+    /// the window holding it names (spec 083, AC31).
     Exempt,
     /// Anything else: the round needs a re-read.
     ReRead,
@@ -1636,6 +1671,16 @@ pub struct BriefReReadResult {
     pub exempt_count: usize,
     /// Entries in `excluded`, in either form.
     pub excluded_count: usize,
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// The round's changed paths whose names are not UTF-8, by their lossy
+    /// spellings in the order of their bytes (spec 083, AC31): never in `paths`,
+    /// since no re-read can open one, and named in the brief as not to be read.
+    /// One only another review's commits changed is in `excluded`. Absent when
+    /// none, and in the file form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// The round's paths: files inside the project that differ between the
     /// base and a snapshot of the working tree this call takes, from the project
     /// root, sorted, without the feature's own `review.md` and the paths `exempt`
@@ -1873,6 +1918,16 @@ pub struct CheckPrescriptionsResult {
     pub unprescribed_count: usize,
     /// Entries in `failed`, in either form.
     pub failed_count: usize,
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// Files changed since the previous re-read's snapshot whose names are not
+    /// UTF-8, by their lossy spellings in the order of their bytes (spec 083,
+    /// AC31): no edit can name one, so none is in `unprescribed`, whose files the
+    /// host opens, and none changes the verdict; the review of the window holding
+    /// it names it. Absent when none, and in the file form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// Prescribed files the working tree holds neither with every edit
     /// applied nor with only their MUST and SHOULD findings' edits.
     /// Absent in the file form.
@@ -5812,6 +5867,16 @@ pub struct PruneReviewSummary {
     /// Why ownership was not examined, present only then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ownership_reason: Option<String>,
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// Each file the spec's ownership walk found a commit attributed to it changed
+    /// whose name is not UTF-8, by its lossy spelling, which no reader opens (spec
+    /// 083, AC31): no record entry, which is text, can name one, so it decides no
+    /// verdict and `ownership` stays `examined`. Sorted by the files' bytes; absent
+    /// when none, and in the file form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
     /// Whether the record was written: `false` on a preview, and on an apply with
     /// nothing to drop or rewrite.
     pub applied: bool,
@@ -8490,8 +8555,19 @@ pub struct DiffCrossSpecResult {
     pub form: ListsForm,
     /// Entries in `cross-spec-paths`, in either form.
     pub cross_spec_count: usize,
-    /// In the file form, the file holding `cross-spec-paths` whole, from the
-    /// project root: a JSON object with that one key, one entry per line.
+    /// Entries in `unreadable`, in either form; absent when zero.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unreadable_count: usize,
+    /// Each sibling path, as `cross-spec-paths` takes them, whose name is not
+    /// UTF-8, by its lossy spelling, which no reader opens (spec 083, AC31). A path
+    /// in a spec directory whose name is not UTF-8 is never this spec's, whatever
+    /// its number. Sorted by the paths' bytes; absent when none, and in the file
+    /// form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unreadable: Vec<String>,
+    /// In the file form, the file holding `cross-spec-paths` and `unreadable`
+    /// whole, from the project root: a JSON object with those two keys, one entry
+    /// per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
     /// Next-step guidance, present only when the window cannot be placed:
@@ -12305,6 +12381,8 @@ mod tests {
             cross_spec_paths: Some(vec!["specs/007-sibling/spec.md".into()]),
             form: ListsForm::Inline,
             cross_spec_count: 1,
+            unreadable_count: 0,
+            unreadable: Vec::new(),
             lists_file: None,
             guidance: None,
         };
@@ -12312,6 +12390,8 @@ mod tests {
         assert_eq!(rv["cross-spec-paths"][0], "specs/007-sibling/spec.md");
         // Absent on an ordinary window, so no existing consumer sees a new key.
         assert!(rv.get("guidance").is_none());
+        assert!(rv.get("unreadable").is_none());
+        assert!(rv.get("unreadable-count").is_none());
         assert_eq!(round_trip(&result), result);
     }
 

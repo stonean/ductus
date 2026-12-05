@@ -38,12 +38,14 @@ use crate::primitives::check_stuck::{
     history_of, leaves_done, reopening_is_open, spec_root_listing,
 };
 use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut, PathClass};
-use crate::primitives::commit_attribution::{Attributor, CommitClaims, SpecShare};
+use crate::primitives::commit_attribution::{
+    Attributor, CommitClaims, Share, SpecPlace, SpecShare, spec_place,
+};
 use crate::primitives::spec_ownership::{self, Ownership};
 use crate::primitives::{
-    FeatureForm, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE, Result, blob_text,
-    check_unreviewed_code, frontmatter_status, is_project_artifact, load_review_record,
-    parse_affected_files, parse_feature_dir, split_frontmatter,
+    ChangedPaths, FeatureForm, PathBytes, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE,
+    Result, blob_text, check_unreviewed_code, frontmatter_status, is_project_artifact,
+    load_review_record, parse_affected_files, parse_feature_dir, split_frontmatter,
 };
 use crate::schema::paths;
 use crate::schema::primitives::{
@@ -84,6 +86,8 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         ownership_reason: scope.ownership_reason.clone(),
         criteria_owing_count: scope.criteria_owing.len(),
         criteria_owing: scope.criteria_owing.clone(),
+        unreadable_count: scope.unreadable.len(),
+        unreadable: scope.unreadable.clone(),
         scope: Some(scope.scope.clone()),
         modified_since: Some(scope.modified_since.clone()),
         plan_affected: Some(scope.plan_affected.clone()),
@@ -91,7 +95,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         excluded: Some(excluded.clone()),
         lists_file: None,
     };
-    let lists = serde_json::json!({
+    let mut lists = serde_json::json!({
         "diff-base": scope.diff_base,
         "scope": scope.scope,
         "modified-since": scope.modified_since,
@@ -101,6 +105,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         "criteria-owing": scope.criteria_owing,
         "exempt-paths": exempt_paths,
     });
+    super::bounded_lists::add_unreadable(&mut lists, &scope.unreadable);
     if let Some(file) =
         super::bounded_lists::place(repo, "compute-review-scope", &args.feature, &result, &lists)?
     {
@@ -111,6 +116,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         result.deleted = None;
         result.excluded = None;
         result.criteria_owing = Vec::new();
+        result.unreadable = Vec::new();
         result.exempt_paths = None;
         result.lists_file = Some(file);
     }
@@ -136,6 +142,9 @@ pub(crate) struct ReviewScope {
     pub(crate) owed_by: Vec<String>,
     /// See [`ComputeReviewScopeResult::criteria_owing`].
     pub(crate) criteria_owing: Vec<String>,
+    /// See [`ComputeReviewScopeResult::unreadable`]: each path's name, in the order
+    /// of its bytes.
+    pub(crate) unreadable: Vec<String>,
     /// See [`ComputeReviewScopeResult::scope`].
     pub(crate) scope: Vec<String>,
     /// See [`ComputeReviewScopeResult::modified_since`].
@@ -229,11 +238,8 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     let (diff_base, base_source, carried) =
         resolve_base(args, &project, &layout.specs_root, &feature_dir)?;
 
-    let modified_since = if diff_base.is_empty() {
-        Vec::new()
-    } else {
-        diff_since(&project, &diff_base)?
-    };
+    // A changed path whose name is not UTF-8 is apart, never in `scope` (spec 083, AC31).
+    let (modified_since, undecodable) = changed_since(&project, &diff_base)?;
 
     let plan_affected = read_plan_affected(&feature_dir)?;
 
@@ -305,13 +311,16 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
         (&mut scope, &mut excluded),
     )?;
 
-    let owed_by = paths_owing_a_review(
+    let owned = ownership.as_ref().map(|(_, _, owned)| owned);
+    let unreadable = owed_unreadable(&window, &undecodable, &modified_since, &uncommitted, owned);
+    let mut owed_by = paths_owing_a_review(
         &layout.specs_root,
         (&scope, &deleted, &not_its_own),
         &window,
         &uncommitted,
         left_open,
     );
+    owed_by.extend(unreadable.iter().cloned());
     // Taken after `owed_by`, so only a change or an open finding owes a review.
     join_unread(&unread, &plan_affected, repo, (&mut scope, &mut excluded));
     let record = load_review_record(&feature_dir);
@@ -335,14 +344,15 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
         owed_at,
         owed_by,
         criteria_owing,
+        unreadable,
         scope: scope.into_iter().collect(),
         modified_since,
         plan_affected,
         deleted: deleted.into_iter().collect(),
         excluded,
         commits: window.commits,
-        ownership: ownership.as_ref().map(|(state, _)| *state),
-        ownership_reason: ownership.and_then(|(_, reason)| reason),
+        ownership: ownership.as_ref().map(|(state, _, _)| *state),
+        ownership_reason: ownership.and_then(|(_, reason, _)| reason),
         left_out,
     })
 }
@@ -472,7 +482,7 @@ fn first_review_reads(
     (plan_affected, deleted): (&[String], &BTreeSet<String>),
     (scope, excluded): (&mut BTreeSet<String>, &mut BTreeSet<String>),
     (working, left_out): (&CodeRule, &mut LeftOut),
-) -> (OwnershipState, Option<String>) {
+) -> (OwnershipState, Option<String>, BTreeSet<PathBytes>) {
     // A plan entry comes with no commit, so the working tree's rule judges it, and what
     // that rule leaves out is not read (spec 081). An entry that leaves the project is
     // not read either: it is built from committed text (spec 022 plan §Path arguments).
@@ -486,12 +496,17 @@ fn first_review_reads(
     // A file the spec changed is judged by the trees of the commits that changed it, so
     // a later pin, unpin or entry reclassifies none of them (spec 081, AC15): one some
     // such commit held as code is read, and one every such commit left out is not.
+    // One whose name is not UTF-8 is owed and never read, named whether or not it is
+    // still on disk, since nothing probes it (spec 083, AC31).
     let ownership = spec_ownership::of_spec_or_why(project, repo, specs_root, feature);
+    let mut unreadable = BTreeSet::new();
     if let Ownership::Examined(owned) = &ownership {
         hold_in_scope(owned.kept().iter(), repo, scope, excluded);
         left_out.join(owned.left_out().clone());
+        unreadable.extend(owned.unreadable_paths().iter().cloned());
     }
-    ownership.state()
+    let (state, reason) = ownership.state();
+    (state, reason, unreadable)
 }
 
 /// The paths of `modified_since` the working tree reports not found, or under a
@@ -513,6 +528,39 @@ fn deleted_paths(repo: &Path, modified_since: &[String]) -> BTreeSet<String> {
         })
         .cloned()
         .collect()
+}
+
+/// What the spec owes and cannot read (spec 083, AC31), by name in the order of the
+/// paths' bytes: each path a commit gave it as such that still differs from the window's
+/// start, a decoded one a commit also gave it to read or that is uncommitted aside; each
+/// uncommitted one in no other spec's directory; and each a fold or a first review's
+/// ownership names, wherever the window starts. Each owes a review, which names it.
+fn owed_unreadable(
+    window: &WindowClaims,
+    changed_undecodable: &[PathBytes],
+    modified_since: &[String],
+    uncommitted: &BTreeSet<String>,
+    owned: Option<&BTreeSet<PathBytes>>,
+) -> Vec<String> {
+    let mut unreadable: BTreeSet<PathBytes> = window
+        .unreadable
+        .iter()
+        .filter(|path| match std::str::from_utf8(&path.bytes) {
+            Ok(text) => {
+                modified_since
+                    .binary_search_by(|changed| changed.as_str().cmp(text))
+                    .is_ok()
+                    && !window.own.contains(text)
+                    && !uncommitted.contains(text)
+            }
+            Err(_) => changed_undecodable.binary_search(path).is_ok(),
+        })
+        .cloned()
+        .collect();
+    unreadable.extend(window.uncommitted_unreadable.iter().cloned());
+    unreadable.extend(window.folded_unreadable.iter().cloned());
+    unreadable.extend(owned.into_iter().flatten().cloned());
+    unreadable.into_iter().map(|path| path.name).collect()
 }
 
 /// Whether a review is owed: no run recorded, or one holding what only a review
@@ -768,9 +816,13 @@ fn split_changes(
         .iter()
         .filter(|path| !deleted.contains(*path))
     {
-        if window.others.contains(path) && !window.own.contains(path) && !uncommitted.contains(path)
-        {
+        let committed_elsewhere = !window.own.contains(path) && !uncommitted.contains(path);
+        if committed_elsewhere && window.others.contains(path) {
             excluded.insert(path.clone());
+        } else if committed_elsewhere
+            && window.unreadable.contains(&PathBytes::new(path.as_bytes()))
+        {
+            // Owed and not readable as this spec's (spec 083, AC31): in `unreadable`.
         } else {
             scope.insert(path.clone());
         }
@@ -786,8 +838,9 @@ fn split_changes(
 /// What the spec `feature` has of the window from `diff_base`: the paths its commits
 /// give it and leave to others ([`attribute_window`]), the paths changed from `HEAD` to
 /// the working tree, and of them those in another spec's directory
-/// ([`in_other_spec_directories`]) or another open spec's plan holds ([`held_elsewhere`]).
-/// All are empty when there is no window.
+/// ([`in_other_spec_directories`]) or another open spec's plan holds ([`held_elsewhere`]),
+/// with the window's claims holding the uncommitted paths whose names are not UTF-8 in no
+/// other spec's directory (spec 083, AC31). All are empty when there is no window.
 fn window_and_uncommitted(
     project: &ProjectRepository,
     repo: &Path,
@@ -800,7 +853,7 @@ fn window_and_uncommitted(
         return Ok(Default::default());
     }
     let specs_root = &layout.specs_root;
-    let window = attribute_window(
+    let mut window = attribute_window(
         project,
         repo,
         (specs_root, feature),
@@ -813,10 +866,25 @@ fn window_and_uncommitted(
         .peel_to_commit()?
         .id()
         .to_string();
-    let uncommitted: BTreeSet<String> = diff_since(project, &head)?.into_iter().collect();
+    let ChangedPaths {
+        decoded,
+        undecodable,
+    } = diff_since(project, &head)?;
+    let uncommitted: BTreeSet<String> = decoded.into_iter().collect();
     let mut elsewhere =
         held_elsewhere(project, repo, layout, plan_affected, &uncommitted, &window)?;
     elsewhere.extend(in_other_spec_directories(specs_root, feature, &uncommitted));
+    // An uncommitted path whose name is not UTF-8 is this spec's to owe unless it lies
+    // in another spec's directory, read by its bytes; no plan can name one (AC31).
+    let own = parse_feature_dir(feature);
+    window.uncommitted_unreadable = undecodable
+        .into_iter()
+        .filter(|path| match spec_place(path, specs_root) {
+            SpecPlace::Decoded(form) => own.as_ref().is_none_or(|own| *own == form),
+            SpecPlace::Unnamed(_) => false,
+            SpecPlace::Elsewhere => true,
+        })
+        .collect();
     Ok((window, uncommitted, elsewhere))
 }
 
@@ -1339,6 +1407,14 @@ struct WindowClaims {
     kept: BTreeSet<String>,
     /// Paths of `own` a giving commit's rule left out (spec 081, AC15 and AC16).
     left_out: LeftOut,
+    /// Paths a commit or a fold gave this spec that its review owes and cannot read
+    /// (spec 083, AC31; [`Share::unreadable`]).
+    unreadable: BTreeSet<PathBytes>,
+    /// Those a fold brought, named wherever the window starts ([`Brought::unreadable`]).
+    folded_unreadable: BTreeSet<PathBytes>,
+    /// The uncommitted paths whose names are not UTF-8 in no other spec's directory,
+    /// which no commit attributes ([`window_and_uncommitted`]).
+    uncommitted_unreadable: BTreeSet<PathBytes>,
 }
 
 /// Walk `base..HEAD` and give each commit's paths to this spec or to the others, as
@@ -1384,7 +1460,12 @@ fn attribute_window(
     for (oid, claims) in commits {
         let commit = repository.find_commit(oid)?;
         folded.extend(fold.committed(&commit, &claims.paths)?);
-        let (own, others) = share.split(claims)?;
+        let Share {
+            own,
+            others,
+            unreadable,
+        } = share.split(claims)?;
+        window.unreadable.extend(unreadable);
         if !own.is_empty() {
             let rule = rules.of(&commit.tree()?)?;
             for path in &own {
@@ -1401,6 +1482,7 @@ fn attribute_window(
     let brought = fold.brought(head, &on_disk, &folded, rules)?;
     window.folded_in = brought.kept;
     window.folded_left_out = brought.left_out;
+    window.folded_unreadable = brought.unreadable;
     Ok(window)
 }
 
@@ -1570,7 +1652,14 @@ impl FoldTest<'_> {
             }
             let mut paths: Vec<String> = Vec::new();
             if belongs {
-                paths = self.attributor.claims(&commit)?.paths;
+                let claims = self.attributor.claims(&commit)?;
+                brought.unreadable.extend(
+                    claims
+                        .undecodable
+                        .into_iter()
+                        .filter(|path| !path.is_under(&specs_prefix)),
+                );
+                paths = claims.paths;
             } else {
                 // The diff is read only for a commit that may give a staging spec a
                 // path by its plan or its tag (spec 083, AC18 and AC28).
@@ -1581,6 +1670,18 @@ impl FoldTest<'_> {
                 }
                 if gives {
                     let claims = self.attributor.claims(&commit)?;
+                    brought.unreadable.extend(
+                        claims
+                            .undecodable
+                            .iter()
+                            .filter(|path| {
+                                !path.is_under(&specs_prefix)
+                                    && staging.iter().any(|form| {
+                                        claims.gives_undecodable(form, path, self.specs_root)
+                                    })
+                            })
+                            .cloned(),
+                    );
                     paths = claims
                         .paths
                         .iter()
@@ -1630,6 +1731,10 @@ pub(crate) struct Brought {
     pub(crate) left_out: LeftOut,
     /// The commits that brought a path their rule held as code.
     pub(crate) commits: BTreeSet<Oid>,
+    /// Each path whose name is not UTF-8 a bringing commit gave a staging spec,
+    /// outside the spec root, which the target owes and cannot read (spec 083,
+    /// AC31): named whether or not it is still on disk, since nothing probes it.
+    pub(crate) unreadable: BTreeSet<PathBytes>,
 }
 
 /// A plan's `Affected Files` entries, as a test of whether one names a path. An
@@ -1792,7 +1897,7 @@ pub(crate) fn transition_parent(repository: &Repository, sha: &str) -> Result<St
 /// The working tree, because that is what the review reads. A `..HEAD` diff
 /// left out every uncommitted change, which in the pipeline's natural order —
 /// review before the one commit at the end — is the whole change.
-fn diff_since(project: &ProjectRepository, base_sha: &str) -> Result<Vec<String>> {
+fn diff_since(project: &ProjectRepository, base_sha: &str) -> Result<ChangedPaths> {
     let repo = &project.repository;
     let base_tree = repo.find_commit(Oid::from_str(base_sha)?)?.tree()?;
 
@@ -1803,6 +1908,23 @@ fn diff_since(project: &ProjectRepository, base_sha: &str) -> Result<Vec<String>
     opts.include_untracked(true).recurse_untracked_dirs(true);
     let diff = repo.diff_tree_to_workdir_with_index(Some(&base_tree), Some(&mut opts))?;
     project_paths(project, &diff)
+}
+
+/// [`diff_since`] the window's start, the paths that are UTF-8 apart from those that are
+/// not, both empty when there is no window.
+///
+/// # Errors
+///
+/// As [`diff_since`].
+fn changed_since(project: &ProjectRepository, base: &str) -> Result<(Vec<String>, Vec<PathBytes>)> {
+    if base.is_empty() {
+        return Ok(Default::default());
+    }
+    let ChangedPaths {
+        decoded,
+        undecodable,
+    } = diff_since(project, base)?;
+    Ok((decoded, undecodable))
 }
 
 /// Diff options bounded to the project directory, so a project in a
@@ -1822,20 +1944,31 @@ pub(crate) fn project_diff_options(project: &ProjectRepository) -> DiffOptions {
 }
 
 /// Every path `diff` changes inside the project, named from the project root
-/// and sorted. A change outside the project directory is another project's
-/// work and is left out.
+/// and sorted, those that are not UTF-8 apart and by their bytes (spec 083,
+/// AC31): a lossy spelling would name another file or a spec of its number. Each
+/// is read by its bytes, placed in the project as one that is UTF-8 is. A change
+/// outside the project directory is another project's work and is left out.
 pub(crate) fn project_paths(
     project: &ProjectRepository,
     diff: &git2::Diff<'_>,
-) -> Result<Vec<String>> {
-    let mut files: BTreeSet<String> = BTreeSet::new();
+) -> Result<ChangedPaths> {
+    let mut decoded: BTreeSet<String> = BTreeSet::new();
+    let mut undecodable: BTreeSet<PathBytes> = BTreeSet::new();
     diff.foreach(
         &mut |delta, _| {
-            let path = delta.new_file().path().or_else(|| delta.old_file().path());
-            if let Some(path) = path
-                && let Some(inside) = project.to_project(&path.to_string_lossy())
-            {
-                files.insert(inside.to_string());
+            let path = delta
+                .new_file()
+                .path_bytes()
+                .or_else(|| delta.old_file().path_bytes());
+            if let Some(inside) = path.and_then(|path| project.to_project_bytes(path)) {
+                match std::str::from_utf8(inside) {
+                    Ok(text) => {
+                        decoded.insert(text.to_string());
+                    }
+                    Err(_) => {
+                        undecodable.insert(PathBytes::new(inside));
+                    }
+                }
             }
             true
         },
@@ -1843,7 +1976,10 @@ pub(crate) fn project_paths(
         None,
         None,
     )?;
-    Ok(files.into_iter().collect())
+    Ok(ChangedPaths {
+        decoded: decoded.into_iter().collect(),
+        undecodable: undecodable.into_iter().collect(),
+    })
 }
 
 /// Parse a feature's `plan.md` `## Affected Files` section into a list of file
@@ -4183,6 +4319,43 @@ mod tests {
         assert!(!has(&scope, "src/u.rs"), "{:?}", scope.scope);
         assert!(has(&scope, "src/old.rs"), "{:?}", scope.scope);
         assert!(scope.owed_by.iter().any(|path| path == "src/s.rs"));
+    }
+
+    /// A path whose name is not UTF-8 a staging spec's commit changed, by its directory
+    /// or by a tag naming it, is brought to its target below `done` as unreadable, owing
+    /// a review, never in the scope (spec 083, AC31). The files are on disk, so no
+    /// uncommitted deletion names them: Linux alone accepts such a name.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_fold_below_done_brings_an_undecodable_path_as_unreadable() {
+        use crate::primitives::git_fixture::write_bytes_path;
+        let (tmp, repo) = done_upstream();
+        stage(&tmp, &repo, "in-progress", Some("001-x"));
+        write(
+            &tmp.path().join("specs/1234.1-foo/tasks.md"),
+            "- [x] t\n- [x] odd\n",
+        );
+        write_bytes_path(tmp.path(), b"src/caf\xe9.rs", "fn c() {}\n");
+        commit_all(&repo, "feat(1234.1): an odd name");
+        // A commit no spec directory claims, its tag naming the staging spec (AC28).
+        write_bytes_path(tmp.path(), b"src/tag\xe9.rs", "fn t() {}\n");
+        commit_all(&repo, "fix(1234.1): tagged");
+        remove_staging(&tmp, true);
+        commit_all(&repo, "fold(1234.1): into 001-x");
+
+        let scope = x(&tmp);
+        assert_eq!(
+            scope.unreadable,
+            ["src/caf\u{FFFD}.rs", "src/tag\u{FFFD}.rs"]
+        );
+        assert!(scope.review_owed);
+        assert!(
+            scope
+                .owed_by
+                .iter()
+                .any(|path| path == "src/caf\u{FFFD}.rs")
+        );
+        assert!(has(&scope, "src/s.rs"), "{:?}", scope.scope);
     }
 
     /// `done` says its own review read the code, so the fold brings nothing, and the
@@ -7190,5 +7363,132 @@ mod tests {
         assert!(scope.deleted.contains(&command.to_owned()));
         assert!(!scope.review_owed, "{:?}", scope.owed_by);
         assert!(deleted_in_reopening("src/retired.rs").review_owed);
+    }
+
+    /// A path whose name is not UTF-8 that a commit gives the spec, and one uncommitted in
+    /// no other spec's directory, are named unreadable, out of the scope, and owe a review,
+    /// which names them in its Summary; a spec directory whose name is not UTF-8 gives the
+    /// decoded spec of its number none of its commit's code; and the review's committed
+    /// record moves the window past them (spec 083, AC31).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_path_whose_name_is_not_utf8_is_unreadable_and_owes_one_review() {
+        use crate::primitives::git_fixture::write_bytes_path;
+        let (tmp, _) = repo_with_progress();
+        let repo = Repository::open(tmp.path()).unwrap();
+        write_bytes_path(tmp.path(), b"src/caf\xe9.rs", "fn c() {}\n");
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] implement\n- [x] odd\n",
+        );
+        commit_all(&repo, "feat(001): odd");
+        write_bytes_path(tmp.path(), b"specs/001-caf\xe9/notes.md", "n\n");
+        write(&tmp.path().join("src/d.rs"), "fn d() {}\n");
+        commit_all(&repo, "fix(001): an odd directory");
+        // A commit 001-x shares with such a directory: its other paths' owner is unknown.
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] implement\n- [x] odd\n- [x] shared\n",
+        );
+        write_bytes_path(tmp.path(), b"specs/056-caf\xe9/x.md", "x\n");
+        write(&tmp.path().join("src/e.rs"), "fn e() {}\n");
+        commit_all(&repo, "feat(001): shared");
+        write_bytes_path(tmp.path(), b"src/th\xe9.rs", "fn t() {}\n");
+        let scope = compute(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(
+            scope.unreadable,
+            [
+                "specs/056-caf\u{FFFD}/x.md",
+                "src/caf\u{FFFD}.rs",
+                "src/e.rs",
+                "src/th\u{FFFD}.rs"
+            ]
+        );
+        assert_eq!(scope.ownership, Some(OwnershipState::NotExamined));
+        assert!(
+            !scope
+                .scope
+                .iter()
+                .any(|path| path.contains('\u{FFFD}') || path == "src/d.rs" || path == "src/e.rs"),
+            "{:?}",
+            scope.scope
+        );
+        assert!(scope.review_owed);
+        assert!(scope.owed_by.contains(&"src/caf\u{FFFD}.rs".to_string()));
+        let result = run(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(result.unreadable_count, 4);
+
+        let head = repo
+            .head()
+            .unwrap()
+            .peel_to_commit()
+            .unwrap()
+            .id()
+            .to_string();
+        crate::primitives::write_review::run(
+            &crate::schema::primitives::WriteReviewArgs {
+                feature: Some("001-x".into()),
+                reviewed_at: "2026-12-05T00:00:00Z".into(),
+                reviewed_against: head,
+                diff_base: scope.diff_base.clone(),
+                unread: Some(Vec::new()),
+                ..Default::default()
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        let record = fs::read_to_string(tmp.path().join("specs/001-x/review.md")).unwrap();
+        assert!(
+            record.contains("could not be read") && record.contains("`src/th\u{FFFD}.rs`"),
+            "{record}"
+        );
+        commit_all(&repo, "review(001): the window");
+        let after = compute(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(after.unreadable, [] as [&str; 0]);
+        assert!(!after.review_owed, "{:?}", after.owed_by);
+    }
+
+    /// A first review's ownership names each file a commit attributed to the spec changed
+    /// whose name is not UTF-8 as unreadable, wherever the window starts, and stays
+    /// examined (spec 083, AC31; spec 086, AC6). The file is on disk, so no uncommitted
+    /// deletion names it: Linux alone accepts such a name.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_first_review_names_an_owned_undecodable_file_unreadable() {
+        use crate::primitives::git_fixture::write_bytes_path;
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(tmp.path()).unwrap();
+        write(&tmp.path().join("specs/001-x/spec.md"), &spec("planned"));
+        write(&tmp.path().join("specs/001-x/tasks.md"), "- [x] early\n");
+        write_bytes_path(tmp.path(), b"src/early\xe9.rs", "fn e() {}\n");
+        commit_all(&repo, "feat(001): early");
+        write(
+            &tmp.path().join("specs/001-x/spec.md"),
+            &spec("in-progress"),
+        );
+        commit_all(&repo, "chore: begin");
+        let scope = compute(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(scope.ownership, Some(OwnershipState::Examined));
+        assert_eq!(scope.unreadable, ["src/early\u{FFFD}.rs"]);
+        assert!(
+            scope
+                .owed_by
+                .iter()
+                .any(|path| path == "src/early\u{FFFD}.rs")
+        );
+        // Past the read size the list moves to the lists file, its count inline.
+        read_size(&tmp, 1);
+        let bounded = run(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!((bounded.unreadable_count, bounded.unreadable.len()), (1, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["unreadable"],
+            serde_json::json!(["src/early\u{FFFD}.rs"])
+        );
     }
 }

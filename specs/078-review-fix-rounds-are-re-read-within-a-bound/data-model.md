@@ -46,6 +46,7 @@ Result:
 - `paths` — as `ductus brief-re-read --help` states. Its diff is tree to tree, never `modified-since`, whose diff runs through the index and would report every unstaged edit a snapshot base already holds; the project bound is `compute-review-scope`'s (`runtime/src/primitives/compute_review_scope.rs`, `project_diff_options` and `project_paths`), and the feature's own `review.md` is left out by `runtime/src/primitives/fix_rounds.rs`, `round_paths` (scenario `a-reviews-own-record-is-no-fix-round`).
 - `kind` — as `ductus brief-re-read --help` states: `exempt` holds each analyze subject that is not a durable contract (`runtime/src/primitives/analyze_subjects.rs`, `is_analyze_subject` and not `is_review_contract`), and a round that takes a snapshot makes it the next base, so a later round never re-includes this one's changes.
 - `re-reads-off` — as `ductus brief-re-read --help` states: the `[review] re-reads-off` reason, with no snapshot and no brief.
+- `unreadable` and `unreadable-count` — the round's changed paths whose names are not UTF-8, by their lossy spellings (083's AC31): never in `paths`, named in the brief as not to be read, a round holding nothing else `exempt`; absent when none.
 - `form`, `paths-count` and `lists-file` — the result's bound (scenario `fix-round-results-have-a-bounded-size`, `BE-PAYLOAD-001`), whose form and maximum size `ductus brief-re-read --help` states: a file-form result's `lists-file` is under `.ductus/results/brief-re-read/{feature}/`, written through `bounded_lists::place` as 066's `compute-review-scope` result is. `round.toml` and the brief carry every path in either form.
 - `rounds`, `re-reads-with-findings`, `elapsed-seconds` and `elapsed-absent-reason` — the loop's figures (AC17), counted from the round directory and never from the host, in every result whatever its `kind`:
 
@@ -103,6 +104,7 @@ Result: `{ "verdict": "matched", "snapshot": "<sha>", "examined": 3, "form": "in
 - The edits apply, and the result is compared with the working tree, as `ductus check-prescriptions --help` states, including each `failed` entry's fields and the files `differing` and `unprescribed` name (AC5; `compare`, `apply_edits`).
 - `verdict`, `snapshot` and `open` are `ductus check-prescriptions --help`'s, including each `could-not-run` cause (AC15): a prescription-less result is one because a match over it would pass vacuously.
 - `form`, the three counts and `lists-file` — the result's bound, as `ductus check-prescriptions --help` states (scenario `fix-round-results-have-a-bounded-size`, `BE-PAYLOAD-001`): the list file is written through `bounded_lists::place` as 066's `compute-review-scope` result is.
+- `unreadable` and `unreadable-count` — the files changed since the snapshot whose names are not UTF-8, never in `unprescribed` and changing no verdict (083's AC31); absent when none.
 - What it writes is as `ductus check-prescriptions --help` states.
 
 ## `write-review` — the loop's argument and record fields

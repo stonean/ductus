@@ -445,8 +445,8 @@ MUTATIONS = [
     (
         'M61 the list file holds no drops',
         'src/primitives/prune_review.rs',
-        '            (Some(summary), _) => serde_json::json!({ "drops": &summary.drops }),',
-        '            (Some(summary), _) => serde_json::json!({ "drops-count": summary.drops_count }),',
+        '                let mut lists = serde_json::json!({ "drops": &summary.drops });',
+        '                let mut lists = serde_json::json!({ "drops-count": summary.drops_count });',
         'primitives::prune_review::tests::a_result_past_the_read_size_moves_its_lists_to_a_file',
     ),
     (

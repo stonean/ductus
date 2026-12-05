@@ -14,10 +14,12 @@ use std::path::Path;
 use git2::{DiffOptions, Oid};
 
 use crate::primitives::check_stuck::find_in_progress_commit;
-use crate::primitives::commit_attribution::Attributor;
+use crate::primitives::commit_attribution::{Attributor, SpecPlace, spec_place};
 use crate::primitives::compute_review_scope::{transition_is_uncommitted, transition_parent};
 use crate::primitives::derive_boundary::first_commit_for_prefix;
-use crate::primitives::{PrimitiveError, ProjectRepository, Result, parse_feature_dir};
+use crate::primitives::{
+    FeatureForm, PathBytes, PrimitiveError, ProjectRepository, Result, parse_feature_dir,
+};
 use crate::schema::paths;
 use crate::schema::primitives::{DiffCrossSpecArgs, DiffCrossSpecResult, ListsForm};
 
@@ -37,16 +39,20 @@ pub fn run(args: &DiffCrossSpecArgs, repo: &Path) -> Result<DiffCrossSpecResult>
         current_head: cross.current_head,
         cross_spec_count: cross.cross_spec_paths.len(),
         cross_spec_paths: Some(cross.cross_spec_paths.clone()),
+        unreadable_count: cross.unreadable.len(),
+        unreadable: cross.unreadable.clone(),
         form: ListsForm::Inline,
         lists_file: None,
         guidance: cross.guidance,
     };
-    let lists = serde_json::json!({ "cross-spec-paths": cross.cross_spec_paths });
+    let mut lists = serde_json::json!({ "cross-spec-paths": cross.cross_spec_paths });
+    super::bounded_lists::add_unreadable(&mut lists, &cross.unreadable);
     if let Some(file) =
         super::bounded_lists::place(repo, "diff-cross-spec", &args.feature, &result, &lists)?
     {
         result.form = ListsForm::File;
         result.cross_spec_paths = None;
+        result.unreadable = Vec::new();
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -62,6 +68,8 @@ pub(crate) struct ImpactSurface {
     pub(crate) current_head: String,
     /// See [`DiffCrossSpecResult::cross_spec_paths`].
     pub(crate) cross_spec_paths: Vec<String>,
+    /// See [`DiffCrossSpecResult::unreadable`].
+    pub(crate) unreadable: Vec<String>,
     /// See [`DiffCrossSpecResult::guidance`].
     pub(crate) guidance: Option<String>,
 }
@@ -109,6 +117,7 @@ pub(crate) fn compute(args: &DiffCrossSpecArgs, repo: &Path) -> Result<ImpactSur
         window_base: String::new(),
         current_head: String::new(),
         cross_spec_paths: Vec::new(),
+        unreadable: Vec::new(),
         guidance: Some(guidance),
     };
     let window_base = match window_base(&project, &layout.specs_root, &args.feature, &feature_dir) {
@@ -147,16 +156,26 @@ pub(crate) fn compute(args: &DiffCrossSpecArgs, repo: &Path) -> Result<ImpactSur
             && !own_directory(path)
             && path != inbox_rel
     };
+    let is_undecodable_sibling = |path: &PathBytes| {
+        undecodable_sibling(path, &layout.specs_root, &spec_prefix, form.as_ref())
+    };
+    let siblings = Siblings {
+        decoded: &is_sibling,
+        undecodable: &is_undecodable_sibling,
+    };
 
     // What differs across the window, so a change made and undone inside it is
     // no impact, and what is uncommitted, which nothing can attribute.
-    let changed = sibling_changes(&project, &layout.specs_root, window_base, &is_sibling)?;
-    let uncommitted = sibling_changes(&project, &layout.specs_root, head.id(), &is_sibling)?;
+    let (changed, changed_undecodable) =
+        sibling_changes(&project, &layout.specs_root, window_base, &siblings)?;
+    let (uncommitted, uncommitted_undecodable) =
+        sibling_changes(&project, &layout.specs_root, head.id(), &siblings)?;
 
     // The commits that belong to this spec. A feature directory
     // `parse_feature_dir` does not recognize can be claimed by no commit, so its
     // window keeps every committed sibling change rather than reading as clean.
     let mut own: BTreeSet<String> = BTreeSet::new();
+    let mut own_undecodable: BTreeSet<PathBytes> = BTreeSet::new();
     if form.is_some() && window_base != head.id() {
         let attributor = Attributor::new(&project, repo, &layout.specs_root)?;
         let mut walk = repository.revwalk()?;
@@ -166,6 +185,7 @@ pub(crate) fn compute(args: &DiffCrossSpecArgs, repo: &Path) -> Result<ImpactSur
             let claims = attributor.claims(&repository.find_commit(oid?)?)?;
             if form.as_ref().is_some_and(|form| claims.is_claimed_by(form)) {
                 own.extend(claims.paths);
+                own_undecodable.extend(claims.undecodable);
             }
         }
     }
@@ -174,13 +194,47 @@ pub(crate) fn compute(args: &DiffCrossSpecArgs, repo: &Path) -> Result<ImpactSur
         .into_iter()
         .filter(|path| form.is_none() || own.contains(path) || uncommitted.contains(path))
         .collect();
+    let unreadable = changed_undecodable
+        .into_iter()
+        .filter(|path| {
+            form.is_none()
+                || own_undecodable.contains(path)
+                || uncommitted_undecodable.contains(path)
+        })
+        .map(|path| path.name)
+        .collect();
 
     Ok(ImpactSurface {
         window_base: window_base.to_string(),
         current_head: head.id().to_string(),
         cross_spec_paths,
+        unreadable,
         guidance: None,
     })
+}
+
+/// Whether `path`, whose name is not UTF-8, is a sibling: under the spec root `specs_root`
+/// and outside the spec's own directory `spec_prefix`, read by its bytes, a directory whose
+/// name is not UTF-8 never this spec's, whatever its number (spec 083, AC31).
+fn undecodable_sibling(
+    path: &PathBytes,
+    specs_root: &str,
+    spec_prefix: &str,
+    form: Option<&FeatureForm>,
+) -> bool {
+    path.is_under(&format!("{specs_root}/"))
+        && !path.is_under(spec_prefix)
+        && !matches!(
+            spec_place(path, specs_root),
+            SpecPlace::Decoded(directory) if form == Some(&directory)
+        )
+}
+
+/// Which changed paths are siblings: those that are UTF-8, by their text, and those
+/// that are not, by their bytes (spec 083, AC31).
+struct Siblings<'a> {
+    decoded: &'a dyn Fn(&str) -> bool,
+    undecodable: &'a dyn Fn(&PathBytes) -> bool,
 }
 
 /// Where the window starts: `HEAD` while the spec's move into `in-progress` is
@@ -211,7 +265,8 @@ fn window_base(
 }
 
 /// The sibling paths that differ between `base`'s tree and the working tree,
-/// from the project root. Untracked files (a brand-new sibling scenario) surface
+/// from the project root, those whose names are not UTF-8 apart and by their bytes
+/// (spec 083, AC31). Untracked files (a brand-new sibling scenario) surface
 /// too. The pathspec is literal: the project's path from the work tree may hold
 /// `*`, `?` or `[`, which as a glob would match no file, and the empty result
 /// would read as no impact (QUAL-CLAIM-001).
@@ -219,8 +274,8 @@ fn sibling_changes(
     project: &ProjectRepository,
     specs_root: &str,
     base: Oid,
-    is_sibling: &dyn Fn(&str) -> bool,
-) -> Result<BTreeSet<String>> {
+    siblings: &Siblings<'_>,
+) -> Result<(BTreeSet<String>, BTreeSet<PathBytes>)> {
     let repository = &project.repository;
     let tree = repository.find_commit(base)?.tree()?;
     let mut opts = DiffOptions::new();
@@ -231,17 +286,27 @@ fn sibling_changes(
     let diff = repository.diff_tree_to_workdir_with_index(Some(&tree), Some(&mut opts))?;
 
     let mut paths = BTreeSet::new();
+    let mut undecodable = BTreeSet::new();
     diff.foreach(
         &mut |delta, _| {
-            for path in [delta.old_file().path(), delta.new_file().path()]
+            for path in [delta.old_file().path_bytes(), delta.new_file().path_bytes()]
                 .into_iter()
                 .flatten()
             {
-                let s = path.to_string_lossy().replace('\\', "/");
-                if let Some(inside) = project.to_project(&s)
-                    && is_sibling(inside)
-                {
-                    paths.insert(inside.to_string());
+                let Some(inside) = project.to_project_bytes(path) else {
+                    continue;
+                };
+                match std::str::from_utf8(inside) {
+                    Ok(text) if (siblings.decoded)(text) => {
+                        paths.insert(text.to_string());
+                    }
+                    Ok(_) => {}
+                    Err(_) => {
+                        let path = PathBytes::new(inside);
+                        if (siblings.undecodable)(&path) {
+                            undecodable.insert(path);
+                        }
+                    }
                 }
             }
             true
@@ -250,7 +315,7 @@ fn sibling_changes(
         None,
         None,
     )?;
-    Ok(paths)
+    Ok((paths, undecodable))
 }
 
 #[cfg(test)]
@@ -839,5 +904,56 @@ mod tests {
         let wire = serde_json::to_value(run(&args("020-demo"), tmp.path()).unwrap()).unwrap();
         assert_eq!(wire["window-base"], parent);
         assert!(wire.get("first-commit").is_none(), "{wire}");
+    }
+
+    /// A sibling path whose name is not UTF-8 is named unreadable by its lossy spelling,
+    /// never among `cross-spec-paths`, and one in a directory of this spec's number whose
+    /// name is not UTF-8 is never this spec's own (spec 083, AC31).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_sibling_path_whose_name_is_not_utf8_is_named_unreadable() {
+        use crate::primitives::git_fixture::write_bytes_path;
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(tmp.path()).unwrap();
+        write(
+            &tmp.path().join("specs/020-demo/spec.md"),
+            "---\nstatus: in-progress\n---\n\n# 020\n",
+        );
+        write(
+            &tmp.path().join("specs/007-sibling/spec.md"),
+            "---\nstatus: done\n---\n\n# 007\n",
+        );
+        commit_all(&repo, "feat(020): start");
+        write_bytes_path(tmp.path(), b"specs/007-sibling/caf\xe9.md", "x\n");
+        write_bytes_path(tmp.path(), b"specs/020-d\xe9mo/notes.md", "y\n");
+        let result = run(&args("020-demo"), tmp.path()).unwrap();
+        assert_eq!(
+            result.unreadable,
+            [
+                "specs/007-sibling/caf\u{FFFD}.md",
+                "specs/020-d\u{FFFD}mo/notes.md"
+            ]
+        );
+        assert_eq!(result.unreadable_count, 2);
+        assert_eq!(result.cross_spec_count, 0);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        );
+        let bounded = run(&args("020-demo"), tmp.path()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!((bounded.unreadable_count, bounded.unreadable.len()), (2, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["unreadable"],
+            serde_json::json!([
+                "specs/007-sibling/caf\u{FFFD}.md",
+                "specs/020-d\u{FFFD}mo/notes.md"
+            ])
+        );
     }
 }

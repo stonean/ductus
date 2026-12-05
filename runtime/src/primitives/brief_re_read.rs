@@ -55,7 +55,9 @@ const RESULT_CONTRACT: &str = r#"```json
 /// [`fix_rounds::round_paths`]),
 /// [`PrimitiveError::Git`] when `base` names no commit or any libgit2 call
 /// fails, [`PrimitiveError::Io`] when the round's files or a list file
-/// cannot be written, and [`PrimitiveError::InvalidReadSize`] for a malformed
+/// cannot be written, or, once a commit landed between `base` and the
+/// snapshot, the spec root exists and cannot be listed (as
+/// [`fix_rounds::round_paths`]), and [`PrimitiveError::InvalidReadSize`] for a malformed
 /// `[artifacts] read-size-bytes`. An error is never an empty round: the host
 /// counts the round as not re-read.
 pub fn run(args: &BriefReReadArgs, repo: &Path) -> Result<BriefReReadResult> {
@@ -91,12 +93,13 @@ pub fn run(args: &BriefReReadArgs, repo: &Path) -> Result<BriefReReadResult> {
         Some(feature_rel) => split_exempt(round.paths, &format!("{feature_rel}/")),
         None => (Vec::new(), round.paths),
     };
-    let kind = classify(&paths, &exempt, &round.excluded);
+    let kind = classify(&paths, &exempt, &round.excluded, &round.unreadable);
     let mut result = BriefReReadResult {
         kind,
         paths: Some(paths.clone()),
         exempt: Some(exempt),
         excluded: Some(round.excluded),
+        unreadable: round.unreadable.clone(),
         re_reads_off,
         ..BriefReReadResult::default()
     };
@@ -130,6 +133,7 @@ pub fn run(args: &BriefReReadArgs, repo: &Path) -> Result<BriefReReadResult> {
             base: &base,
             snapshot: &snapshot,
             paths: &paths,
+            unreadable: &round.unreadable,
             result_rel: &result_rel,
         });
         write_atomic(&round_dir.join(BRIEF_FILE), &brief)?;
@@ -165,7 +169,9 @@ fn bounded(
     result.paths_count = paths.len();
     result.exempt_count = exempt.len();
     result.excluded_count = excluded.len();
-    let lists = serde_json::json!({ "paths": paths, "exempt": exempt, "excluded": excluded });
+    result.unreadable_count = result.unreadable.len();
+    let mut lists = serde_json::json!({ "paths": paths, "exempt": exempt, "excluded": excluded });
+    super::bounded_lists::add_unreadable(&mut lists, &result.unreadable);
     if let Some(file) =
         super::bounded_lists::place(repo, "brief-re-read", feature, &result, &lists)?
     {
@@ -173,6 +179,7 @@ fn bounded(
         result.paths = None;
         result.exempt = None;
         result.excluded = None;
+        result.unreadable = Vec::new();
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -193,12 +200,18 @@ fn split_exempt(paths: Vec<String>, feature_prefix: &str) -> (Vec<String>, Vec<S
 }
 
 /// What a round needs: any path left to re-read makes it `re-read`, whatever
-/// else changed (spec 079, AC13). Otherwise a change the exemption covers or
-/// another spec's commits made is `exempt`, and no change at all is `empty`.
-fn classify(paths: &[String], exempt: &[String], excluded: &[String]) -> RoundKind {
+/// else changed (spec 079, AC13). Otherwise a change the exemption covers,
+/// another spec's commits made, or to a path whose name is not UTF-8, which no
+/// re-read can open (spec 083, AC31), is `exempt`, and no change at all is `empty`.
+fn classify(
+    paths: &[String],
+    exempt: &[String],
+    excluded: &[String],
+    unreadable: &[String],
+) -> RoundKind {
     if !paths.is_empty() {
         RoundKind::ReRead
-    } else if exempt.is_empty() && excluded.is_empty() {
+    } else if exempt.is_empty() && excluded.is_empty() && unreadable.is_empty() {
         RoundKind::Empty
     } else {
         RoundKind::Exempt
@@ -227,6 +240,9 @@ struct Brief<'a> {
     base: &'a str,
     snapshot: &'a str,
     paths: &'a [String],
+    /// The round's changed paths whose names are not UTF-8, by their lossy
+    /// spellings, which the re-read is told not to open (spec 083, AC31).
+    unreadable: &'a [String],
     result_rel: &'a str,
 }
 
@@ -250,6 +266,16 @@ fn render_brief(brief: &Brief<'_>) -> String {
     };
     // `Value`'s alternate `Display` is pretty JSON and cannot fail.
     let paths = format!("{:#}", serde_json::Value::from(brief.paths.to_vec()));
+    let unreadable = if brief.unreadable.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "- **Paths it changed whose names are not UTF-8**, by lossy spellings that may name \
+             another file or none: do not open or judge them; the review of the window holding \
+             them names them.\n\n````json\n{:#}\n````\n",
+            serde_json::Value::from(brief.unreadable.to_vec())
+        )
+    };
     format!(
         "# Re-read of a fix round — {name}
 
@@ -264,7 +290,7 @@ You are re-reading one round of fixes made during a review of {reviewed}. You di
 ````json
 {paths}
 ````
-
+{unreadable}
 ## Severity
 
 {SEVERITY_BAR}
@@ -876,6 +902,7 @@ mod tests {
                 base: &base,
                 snapshot: &snapshot,
                 paths: result.paths.as_deref().unwrap(),
+                unreadable: &[],
                 result_rel: &result_rel,
             })
         );
@@ -1136,6 +1163,66 @@ mod tests {
         assert!(
             matches!(err, PrimitiveError::InvalidArgument { .. }),
             "{err:?}"
+        );
+    }
+
+    /// A changed path whose name is not UTF-8 is named unreadable, never among the round's
+    /// paths: alone it leaves the round exempt, beside a fix the brief says not to open it,
+    /// and one only another spec's commit changed is set apart by its bytes (spec 083,
+    /// AC31).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_changed_path_whose_name_is_not_utf8_is_named_unreadable() {
+        use crate::primitives::git_fixture::write_bytes_path;
+        let tmp = fixture_with_a_sibling();
+        let base = start(&tmp);
+        write_bytes_path(tmp.path(), b"src/caf\xe9.rs", "fn c() {}\n");
+        let alone = brief(&tmp, &base).unwrap();
+        assert_eq!(alone.kind, RoundKind::Exempt);
+        assert_eq!(alone.unreadable, ["src/caf\u{FFFD}.rs"]);
+        assert_eq!(alone.paths.as_deref().unwrap(), [] as [&str; 0]);
+
+        write(&tmp.path().join("src/a.rs"), "fn a() { 1 }\n");
+        write_bytes_path(tmp.path(), b"src/th\xe9.rs", "fn t() {}\n");
+        let mixed = brief(&tmp, &alone.snapshot.unwrap()).unwrap();
+        assert_eq!(mixed.kind, RoundKind::ReRead);
+        assert_eq!(mixed.unreadable, ["src/th\u{FFFD}.rs"]);
+        let text = fs::read_to_string(tmp.path().join(mixed.brief.unwrap())).unwrap();
+        assert!(
+            text.contains("src/th\u{FFFD}.rs") && text.contains("do not open"),
+            "{text}"
+        );
+
+        write_bytes_path(tmp.path(), b"src/oth\xe9r.rs", "fn o() {}\n");
+        commit_for(&tmp, "002-y", "src/other.rs", "feat(002): its landing");
+        let other = brief(&tmp, &mixed.snapshot.unwrap()).unwrap();
+        assert_eq!(other.unreadable, [] as [&str; 0]);
+        assert!(
+            other
+                .excluded
+                .as_deref()
+                .unwrap()
+                .contains(&"src/oth\u{FFFD}r.rs".to_string()),
+            "{:?}",
+            other.excluded
+        );
+
+        write_bytes_path(tmp.path(), b"src/l\xe9st.rs", "fn l() {}\n");
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        );
+        let bounded = brief(&tmp, &other.snapshot.unwrap()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!((bounded.unreadable_count, bounded.unreadable.len()), (1, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["unreadable"],
+            serde_json::json!(["src/l\u{FFFD}st.rs"])
         );
     }
 }

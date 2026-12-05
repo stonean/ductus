@@ -103,7 +103,7 @@ pub fn run(args: &ProcessDecisionsArgs, repo: &Path) -> Result<ProcessDecisionsR
             notices.push(class.summary(count, classified.ownership_reason.as_deref()));
         }
     }
-    let lists = serde_json::json!({
+    let mut lists = serde_json::json!({
         "matched": &classified.matched,
         "expired": &classified.expired,
         "retained": &classified.retained,
@@ -112,6 +112,7 @@ pub fn run(args: &ProcessDecisionsArgs, repo: &Path) -> Result<ProcessDecisionsR
         "notices": &notices,
         "retained-notices": &retained_notices,
     });
+    super::bounded_lists::add_unreadable(&mut lists, &classified.unreadable);
     let any_retained = !classified.retained.is_empty();
     let mut result = ProcessDecisionsResult {
         form: ListsForm::Inline,
@@ -128,6 +129,8 @@ pub fn run(args: &ProcessDecisionsArgs, repo: &Path) -> Result<ProcessDecisionsR
         dropped: Some(classified.dropped),
         ownership: classified.ownership,
         ownership_reason: classified.ownership_reason,
+        unreadable_count: classified.unreadable.len(),
+        unreadable: classified.unreadable,
         notices: Some(notices),
         lists_file: None,
     };
@@ -141,6 +144,7 @@ pub fn run(args: &ProcessDecisionsArgs, repo: &Path) -> Result<ProcessDecisionsR
         result.lapsed = None;
         result.dropped = None;
         result.notices = None;
+        result.unreadable = Vec::new();
         result.lists_file = Some(file);
     } else if any_retained {
         result.lists_file = Some(super::bounded_lists::write(
@@ -171,6 +175,8 @@ pub(crate) struct Classified {
     pub(crate) ownership: Option<crate::schema::primitives::OwnershipState>,
     /// See [`ProcessDecisionsResult::ownership_reason`].
     pub(crate) ownership_reason: Option<String>,
+    /// See [`ProcessDecisionsResult::unreadable`].
+    pub(crate) unreadable: Vec<String>,
     /// See [`ProcessDecisionsResult::notices`]. Holds each retained
     /// decision's own notice, which [`run`] moves to the list file.
     pub(crate) notices: Vec<String>,
@@ -416,6 +422,7 @@ pub(crate) fn compute(args: &ProcessDecisionsArgs, repo: &Path) -> Result<Classi
     }
     if let Some(ownership) = &ownership {
         (result.ownership, result.ownership_reason) = ownership.state();
+        result.unreadable = ownership.unreadable();
     }
     Ok(result)
 }
@@ -1712,6 +1719,46 @@ mod tests {
             !tmp.path()
                 .join(".ductus/results/process-decisions")
                 .exists()
+        );
+    }
+
+    /// The spec's ownership names each file it owns whose name is not UTF-8, which no
+    /// decision can name, in `unreadable`, and stays examined (spec 083, AC31).
+    #[test]
+    fn an_owned_file_whose_name_is_not_utf8_is_named_unreadable() {
+        use crate::primitives::git_fixture::{commit_index, stage, track_bytes, write};
+        let foreign = "bug: a finding — `src/foreign.rs:3`";
+        let tmp = windowed_after(&["src/foreign.rs"], &[foreign]);
+        let repository = git2::Repository::open(tmp.path()).unwrap();
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] new\n- [x] odd\n",
+        );
+        stage(&repository, "specs/001-x/tasks.md");
+        track_bytes(&repository, b"src/caf\xe9.rs");
+        commit_index(&repository, "feat(001): odd");
+        let out = run(&args(DecisionRecord::Review, &[], false), tmp.path()).unwrap();
+        assert_eq!(
+            out.ownership,
+            Some(crate::schema::primitives::OwnershipState::Examined)
+        );
+        assert_eq!(out.unreadable, ["src/caf\u{FFFD}.rs"]);
+        assert_eq!(out.unreadable_count, 1);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        );
+        let bounded = run(&args(DecisionRecord::Review, &[], false), tmp.path()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!((bounded.unreadable_count, bounded.unreadable.len()), (1, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["unreadable"],
+            serde_json::json!(["src/caf\u{FFFD}.rs"])
         );
     }
 }

@@ -582,6 +582,7 @@ The deterministic half of `/{project}:prune`'s review-record step (spec 086, AC3
 - `rewrites-count` — the `## Excluded from scope` lines still naming their path's claimants, each rewritten as the path alone. A count, never a list, since the digest covers the record and nothing reads the paths (086's plan).
 - `digest` — the sha256 of the record as read and of `drops`, so a commit that changes what belongs refuses an apply as a change to the record does.
 - `ownership` — `not-examined`, with `ownership-reason`, drops nothing; rewrites still apply.
+- `unreadable` — each owned file whose name is not UTF-8, by its lossy spelling, which no entry can name (083's AC31).
 
 A walk takes the shape in *Walking every spec*: `features` lists each record with a drop, a rewrite or ownership not examined, as the summary above, and `skipped` gives `no-review-record`, `fix-rounds-open`, `record-unreadable`, `outside-project`, `unsplicable` and, under `apply`, `changed-since-read`, with the error as `detail`. An applying walk writes each record whose edits are still those its `digests` entry names, skips one whose edits differ, leaves unwritten one it holds no digest for, and refuses a key naming no feature directory before it writes.
 

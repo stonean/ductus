@@ -34,6 +34,12 @@ With no box checked and a tag, the tagged spec takes every path outside each oth
 
 With neither, `CommitClaims` carries `done_before`: the claimants `done` in the commit's parent, read from the parent's spec root by `FeatureForm`, so a slug renamed in the commit is the same spec. A claimant the parent does not hold is below `done`, and so is one whose status there cannot be read, which then takes its share rather than losing it to the others. While a claimant below `done` exists, a spec in `done_before` takes only its own directory's paths, and each claimant below `done` takes its directory's paths, the paths its `plan.md` lists as the commit's own tree holds it, and every path no such plan lists outside the other claimants' directories (AC21). When every claimant is `done`, each takes its directory's paths, its plan's paths and every path no claimant's plan lists. Status is read before the commit so the commit that sets a spec `done` keeps that spec's share (the agent's recommendation, adopted by the operator, 2026-12-03).
 
+### Names that are not UTF-8
+
+A name that is not UTF-8 is read on its bytes and never decoded for attribution (spec Edge Cases, AC31; 022 task 79's rule for a listing). `project_paths` reads each delta by `DiffFile::path_bytes`, as `path` unwraps UTF-8 off Unix, and returns the UTF-8 paths apart from the others, each kept as its project-relative bytes beside its lossy spelling (`Undecodable`), placed by `to_project_bytes`; a tree is searched for one by a `Path` built from its bytes (`OsStrExt`, every release target being Unix). `Attributor::claims` reads a path's spec directory from its first component under the spec root by bytes: a UTF-8 feature directory claims the commit whether or not the rest decodes, and one that is not UTF-8 but whose lossy spelling `is_feature_slug` accepts goes to `CommitClaims::unnamed`, never parsed into a `FeatureForm`, whose equality is by number. `CommitClaims::undecodable` holds the commit's other such paths. A commit with an `unnamed` claimant reads no box, tag, status or plan: each decoded claimant takes its own directory's paths, and every other path is unreadable for each of them. Otherwise an undecodable path is placed as a path no plan names, in a claimant's directory by its bytes' prefix, else to the spec taking the commit's unplanned paths, its tag's, or the project's. `SpecShare::split` and `project_share` return a `Share` of what the recipient reads, what it leaves, and what it owes and cannot read, so each changed path lands in one place; `is_unclaimed` and the tag's read count an undecodable path as one no plan names. `Attributor::at_tree` lists the tree's undecodable spec directories by `name_bytes`. `Attributor::new`'s decoded listing, `spec_root_listing`, `belongs_to` and `check-stuck` stay lookups by a decoded name or a number, which never matching a lossy name answers, and `uncommitted()` reads branch-scoped names, which a lossy name never is.
+
+Each primitive whose result attribution decides names what it cannot read. `compute-review-scope` lists the window's unreadable paths, a first review's owned undecodable files among them, in `unreadable` with `unreadable-count`, out of `scope`, and joins them to the paths owing a review, so `review-owed` holds until a review's committed record moves the window past them; `write-review` names them in the `## Summary` and `check-review-gate` names them with what changed. `diff-cross-spec` lists an undecodable spec-root path outside the feature's own directory, by its bytes, in `unreadable`, its own working-tree diff read by bytes too. `check-unreviewed-code` adds a `not-examined` entry for each undecodable spec directory `at`'s tree holds and for each subject whose window holds an unreadable path, beside the subject's other code. The ownership walk (`spec_ownership`) stays `examined` and names each undecodable file it owns, which `prune-review`, `process-decisions`, `process-waivers` and a first review report in `unreadable`, and is `not-examined` where a commit the spec shares with an `unnamed` directory leaves its other paths' owner unknown. A fix round lists its undecodable changed paths in `RoundPaths::unreadable`, one only another review's commits changed set apart into `excluded` by the same tree-entry test a decoded path takes. `brief-re-read` names them in `unreadable` and its brief says not to open them, a round holding nothing else being `exempt`, since no re-read can judge one, and `check-prescriptions` names them in its own `unreadable`, never in `unprescribed`, whose files the host opens, with no change to its verdict: the review of the window holding such a path owes and names it (the operator's decisions, 2026-12-05, task 27).
+
 ### Counting in the window walk
 
 `attribute_window` in `runtime/src/primitives/compute_review_scope.rs` counts each commit its walk visits as examined, and one as unclaimed when `CommitClaims::is_unclaimed` holds, before its paths are placed: the commit leaves a path to no spec, a commit with a `tagged` spec leaving none. The paths it leaves to no spec go to `excluded`. A clean merge has no paths, since `Attributor::own_paths` keeps only what a merge changed itself, so it is examined and never unclaimed. The counts travel on `WindowClaims` into `ReviewScope` as an `Option`: `None` on the branch of `compute` that skips `attribute_window` because `diff_base` is empty, and `Some` with zeros for a window that walks no commit.
@@ -83,22 +89,25 @@ The rule applies to every commit, whenever made (the agent's recommendation, ado
 | File | Action | Purpose |
 | --- | --- | --- |
 | `runtime/src/primitives/commit_tag.rs` | Create | `Template`: parse, the default, and the tag a summary carries (AC24) |
-| `runtime/src/primitives/mod.rs` | Modify | The `commit_tag` module, and the error a malformed template halts with |
-| `runtime/src/primitives/commit_attribution.rs` | Modify | `marked`, `done_before` and `tagged`; `SpecShare::split` by them; the per-commit template memo; `may_give` admits the tag's spec (AC20, AC21, AC25 to AC27) |
+| `runtime/src/primitives/mod.rs` | Modify | The `commit_tag` module, and the error a malformed template halts with; `PathBytes` and `ChangedPaths` (AC31) |
+| `runtime/src/primitives/commit_attribution.rs` | Modify | `marked`, `done_before` and `tagged`; `SpecShare::split` by them; the per-commit template memo; `may_give` admits the tag's spec (AC20, AC21, AC25 to AC27); `undecodable`, `unnamed`, `Share` and `at_tree`'s undecodable listing (AC31) |
 | `runtime/src/primitives/code_rule.rs` | Modify | `commit-tag` in `RuleReview`, validated by `CodeRule::strict`; `config_in` shared (AC25) |
 | `runtime/src/schema/config_keys.rs` | Modify | `commit-tag` among the `[review]` keys, and its registry tests (AC29) |
-| `runtime/src/primitives/compute_review_scope.rs` | Modify | Fixtures for AC20, AC21, AC26 to AC28 and the AC17 to AC19 directions; `FoldTest::brought` reads `tagged`; the doc comment naming 081's AC10 |
-| `runtime/src/primitives/check_unreviewed_code.rs` | Modify | Fixtures: a swept `done` spec reports nothing, a tagged path is reported under its `done` spec (AC20, AC21, AC27) |
-| `runtime/src/primitives/spec_ownership.rs` | Modify | Tests the tag flips |
-| `runtime/src/primitives/diff_cross_spec.rs` | Modify | Tests and comments the tag flips |
-| `runtime/src/primitives/brief_re_read.rs` | Modify | Comments stating a subject attributes nothing |
+| `runtime/src/primitives/compute_review_scope.rs` | Modify | Fixtures for AC20, AC21, AC26 to AC28 and the AC17 to AC19 directions; `FoldTest::brought` reads `tagged`; the doc comment naming 081's AC10; `project_paths` by bytes and `unreadable` (AC31) |
+| `runtime/src/primitives/check_unreviewed_code.rs` | Modify | Fixtures: a swept `done` spec reports nothing, a tagged path is reported under its `done` spec (AC20, AC21, AC27); `not-examined` for an unreadable path or an undecodable directory (AC31) |
+| `runtime/src/primitives/spec_ownership.rs` | Modify | Tests the tag flips; an owned undecodable file named, a commit shared with an undecodable directory not examined (AC31) |
+| `runtime/src/primitives/diff_cross_spec.rs` | Modify | Tests and comments the tag flips; its diff by bytes and `unreadable` (AC31) |
+| `runtime/src/primitives/brief_re_read.rs` | Modify | Comments stating a subject attributes nothing; `unreadable` and the brief's line (AC31) |
+| `runtime/src/primitives/fix_rounds.rs` | Modify | `RoundPaths::unreadable`, another review's set apart by bytes (AC31) |
+| `runtime/src/primitives/check_prescriptions.rs` | Modify | `unreadable` (AC31) |
+| `runtime/src/primitives/prune_review.rs`, `runtime/src/primitives/process_decisions.rs`, `runtime/src/primitives/process_waivers.rs` | Modify | `unreadable` from the ownership walk (AC31) |
 | `runtime/tests/fix_rounds.rs` | Modify | A mid-round fix tagged to the spec stays in its round |
 | `runtime/src/primitives/read_tasks.rs` | Modify | Checked box lines counted by text, beside `unchecked_lines` |
-| `runtime/src/primitives/write_review.rs` | Modify | The Summary line of the window's counts, and its tests |
+| `runtime/src/primitives/write_review.rs` | Modify | The Summary line of the window's counts, and its tests; the line naming unreadable paths (AC31) |
 | `runtime/src/primitives/write_review/project_record.rs` | Modify | Its test asserting the Summary line |
-| `runtime/src/schema/primitives.rs` | Modify | `commits-examined` and `commits-unclaimed` on the result |
+| `runtime/src/schema/primitives.rs` | Modify | `commits-examined` and `commits-unclaimed` on the result; `unreadable` on nine results (AC31) |
 | `runtime/src/main.rs` | Modify | `HOW_A_COMMIT_IS_CLAIMED` states the tag's two ties |
-| `runtime/src/schema/descriptions.rs` | Modify | `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` (AC17, AC26, AC27) |
+| `runtime/src/schema/descriptions.rs` | Modify | `COMPUTE_REVIEW_SCOPE` and `CHECK_UNREVIEWED_CODE` (AC17, AC26, AC27); each description whose result names unreadable paths (AC31) |
 | `runtime/tests/mcp.rs` | Modify | The pin of what both descriptions state |
 | `runtime/tests/config_unknown_keys.rs` | Modify | `commit-tag` read as a known key |
 | `scripts/mutation/scope-attribution.py` | Modify | Mutants for AC20, AC21 and AC24 to AC28, anchors the change moved |
@@ -120,12 +129,15 @@ The rule applies to every commit, whenever made (the agent's recommendation, ado
 | `specs/081-reviews-and-checks-follow-what-changed/plan.md` | Modify | Passages stating the subject rule (AC30) |
 | `specs/084-reopen-for-owed-code-review-every-code-change/spec.md` | Modify | Signpost, Behavior; reference to 081's AC10 (AC30) |
 | `specs/084-reopen-for-owed-code-review-every-code-change/plan.md` | Modify | Reference to 081's AC10; passages stating the subject rule |
-| `specs/086-review-records-hold-only-what-their-scope-judged/plan.md` | Modify | `may_claim`'s reading (AC30) |
+| `specs/086-review-records-hold-only-what-their-scope-judged/plan.md` | Modify | `may_claim`'s reading (AC30); the ownership walk's `unreadable` and its not-examined case (AC31) |
 | `specs/086-review-records-hold-only-what-their-scope-judged/spec.md` | Modify | Signpost naming AC27 (AC30) |
 | `specs/020-code-review/spec.md` | Modify | Signposts (AC30) |
 | `specs/019-config-decisions/spec.md` | Modify | Signpost linking back to 083 for `[review] commit-tag` |
 | `specs/022-deterministic-runtime/spec.md` | Modify | Signpost linking back to 083 for the registry's key |
-| `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | The two fields and the re-measured Size figures; `commits-unclaimed` counted path by path, a tag claiming |
+| `specs/066-audit-records-and-the-completion-gate/data-model.md` | Modify | The two fields and the re-measured Size figures; `commits-unclaimed` counted path by path, a tag claiming; `unreadable` on `compute-review-scope`, `diff-cross-spec` and the two classifiers (AC31) |
+| `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md` | Modify | `not-examined` for an unreadable path or an undecodable directory (AC31) |
+| `specs/078-review-fix-rounds-are-re-read-within-a-bound/data-model.md` | Modify | `unreadable` on `brief-re-read` and `check-prescriptions` (AC31) |
+| `specs/041-task-pruning/data-model.md` | Modify | `unreadable` on `prune-review` (AC31) |
 | `specs/066-audit-records-and-the-completion-gate/spec.md` | Modify | Signpost linking back to 083 |
 | `specs/051-branch-scoped-spec-numbering/spec.md` | Modify | Signpost linking back to 083 for AC18 and AC28 |
 

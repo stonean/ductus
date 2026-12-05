@@ -2,7 +2,7 @@
 status: in-progress
 dependencies: [079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed]
 cross-spec-impact: [019-config-decisions, 020-code-review, 022-deterministic-runtime, 051-branch-scoped-spec-numbering, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 084-reopen-for-owed-code-review-every-code-change, 086-review-records-hold-only-what-their-scope-judged]
-next-criterion: 31
+next-criterion: 32
 ---
 
 # 083 — Commit attribution
@@ -50,6 +50,7 @@ next-criterion: 31
 - **A tag naming a spec the tree does not hold.** It names none, with no reading on to a later piece: `fix(999, 022): x` carries no tag when the commit's tree holds no 999.
 - **A template that does not parse**, one with no `{spec}`, more than one, or a brace left open, halts a primitive when the tree it ends at holds it, naming the setting, the value, the file and the accepted form, and in a walked commit's tree reads no tag, as 081's reading of that tree's pins exempts nothing (`CommitRules` in `runtime/src/primitives/code_rule.rs`).
 - **A squash merge on the host.** It carries the code and the tick in one commit, as a squash makes one commit whose effect is that of merging the branch (`--squash` in `git help merge`; a host's squash merge is assumed to do the same), so the spec still claims it. A merge commit claims nothing and contributes only what it changed itself, as before (`Attributor::own_paths` in `runtime/src/primitives/commit_attribution.rs`), and where a plan may give its own path, so may its tag.
+- **A name that is not UTF-8.** A spec directory, or a path a commit changed, whose name is not UTF-8 is read on its bytes and never decoded: its lossy spelling names no spec, matches no decoded name and is never opened, and each primitive whose result commit attribution decides names it unread. A path inside a decoded spec's directory is that spec's, so the directory still claims the commit; one elsewhere goes where a path no plan lists goes. A spec directory whose name is not UTF-8 is a spec no reader can name: of a commit it claims, each other claimant takes only its own directory's paths, and every other path is unread for each of them. An unread path owes one review, as any changed path does: `review-owed` holds while a window holds one, the review names it in its `## Summary`, and its committed record moves the window past it; `check-unreviewed-code` names it under `not-examined` until then, and such a directory while the tree holds it. An ownership walk names each such path its spec owns and stays `examined`, since no record entry can name one, and is `not-examined` where a commit the spec shares with such a directory leaves its other paths' owner unknown.
 
 ## Acceptance Criteria
 
@@ -73,6 +74,7 @@ next-criterion: 31
 - [x] AC28: A fold from below `done` brings to the upstream spec each path a commit's tag naming the staging spec gave it, as AC18 brings the paths its plan gave. A fixture proves it with a project review between such a commit and the fold.
 - [x] AC29: `[review] commit-tag` is in the runtime's configuration-key registry, `docs/configuration.md`'s `[review]` section, `framework/bootstrap/ductus.md` §Project Configuration and `framework/commands/review.md`'s Inputs, and the registry's tests fail when one of them omits it.
 - [x] AC30: No file under `framework/`, `.ductus/docs/`, `docs/` or `runtime/src/`, no line of `AGENTS.md`, and no spec stating current behavior says that no commit message is read, or that the specs a subject names review a commit's code beyond the ties a tag breaks: the Behavior, Edge Cases and signposts of 020, 051, 066, 079, 081, 084 and 086, `framework/reference/review.md` §Window and coverage and `framework/reference/implement.md` §Walk through tasks (per task, in order) point here for whose change a commit is or state this rule. A Motivation, Cost or Resolved Question recording what was measured or decided under an earlier rule keeps it.
+- [ ] AC31: A spec directory or a changed path whose name is not UTF-8 names no spec and is never opened, and each primitive whose result commit attribution decides names it unread. A fixture with such a name in a commit's tree proves that a decoded spec of its number is given none of its paths, that a decoded directory claims a commit through such a file, that a path so named keeps `review-owed` true until a review's committed record moves the window past it, and that ownership stays `examined` for such a path a spec owns and is `not-examined` for a commit the spec shares with such a directory.
 
 ## Applicable Rules
 

@@ -29,8 +29,8 @@ MUTATIONS = [
     (
         'M1 a clean merge counts as unclaimed',
         'src/primitives/commit_attribution.rs',
-        'self.claimants.is_empty()\n            && self.tagged.is_none()\n            && self\n                .paths\n                .iter()\n                .any(|path| !self.planned.contains_key(path))',
-        'self.claimants.is_empty()\n            && self.tagged.is_none()',
+        '            && self.tagged.is_none()\n            && (!self.undecodable.is_empty()\n                || self\n                    .paths\n                    .iter()\n                    .any(|path| !self.planned.contains_key(path)))',
+        '            && self.tagged.is_none()',
         'compute_review_scope::tests::a_clean_merge_is_examined_and_never_unclaimed',
     ),
     (
@@ -85,22 +85,22 @@ MUTATIONS = [
     (
         'M11 a supplied Summary leaves out the commit line',
         'src/primitives/write_review.rs',
-        '        let _ = write!(summary, "\\n\\n{}", commits_summary(record.commits));\n',
+        '        let _ = write!(summary, "\\n\\n{}", commits_summary(record.window.commits));\n',
         '',
         'write_review::tests::a_supplied_summary_carries_the_loops_account',
     ),
     (
         'M12 a generated Summary leaves out the commit line',
         'src/primitives/write_review.rs',
-        "    summary.push(' ');\n    summary.push_str(&commits_summary(record.commits));\n",
+        "    summary.push(' ');\n    summary.push_str(&commits_summary(record.window.commits));\n",
         '',
         'write_review::tests::the_summary_counts_the_windows_unclaimed_commits',
     ),
     (
         'M13 write-review drops the window counts',
         'src/primitives/write_review.rs',
-        '        result.excluded,\n        result.commits,\n    ))',
-        '        result.excluded,\n        None,\n    ))',
+        '            commits: result.commits,\n            unreadable: result.unreadable,',
+        '            commits: None,\n            unreadable: result.unreadable,',
         'write_review::tests::the_summary_counts_the_windows_unclaimed_commits',
     ),
     (
@@ -127,8 +127,8 @@ MUTATIONS = [
     (
         'M17 no plan gives a path of a commit no spec claims',
         'src/primitives/commit_attribution.rs',
-        '        let planned = if touched.is_empty() {',
-        '        let planned = if false {',
+        '        let planned = if claimed {',
+        '        let planned = if true {',
         'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
     ),
     (
@@ -155,8 +155,8 @@ MUTATIONS = [
     (
         "M21 a spec's share takes no path its plan gives",
         'src/primitives/commit_attribution.rs',
-        '                .partition(|path| claims.gives_path(form, path, specs_root)));',
-        '                .partition(|_: &String| false));',
+        '                .partition(|path| claims.gives_path(form, path, specs_root));',
+        '                .partition(|_: &String| false);',
         'compute_review_scope::tests::a_path_one_plan_lists_is_its_specs_and_the_rest_the_projects',
     ),
     (
@@ -183,8 +183,8 @@ MUTATIONS = [
     (
         'M26 a merge touching a spec directory gives a path by a plan',
         'src/primitives/commit_attribution.rs',
-        '        let planned = if touched.is_empty() {',
-        '        let planned = if touched.is_empty() || commit.parent_count() > 1 {',
+        '        let planned = if claimed {',
+        '        let planned = if claimed && commit.parent_count() < 2 {',
         'commit_attribution::tests::a_merge_touching_a_spec_directory_gives_no_path_by_a_plan',
     ),
     (

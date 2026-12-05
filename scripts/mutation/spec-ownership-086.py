@@ -34,8 +34,8 @@ MUTATIONS = [
     (
         'M3 a commit the spec claims gives it every path, another claimant\'s share included',
         'src/primitives/spec_ownership.rs',
-        '                let (own, _) = shares[index].split(claims.clone())?;',
-        '                let own = claims.paths.clone();\n                let _ = &mut shares;',
+        '                let Share {\n                    own, unreadable, ..\n                } = shares[index].split(claims.clone())?;',
+        '                let Share { unreadable, .. } = shares[index].split(claims.clone())?;\n                let own = claims.paths.clone();',
         'primitives::spec_ownership::tests::a_file_only_an_unclaimed_commit_or_another_specs_share_changed_does_not_belong',
     ),
     (

@@ -91,6 +91,8 @@ pub(crate) struct Classified {
     pub(crate) dropped: Vec<WaiverRef>,
     pub(crate) ownership: Option<crate::schema::primitives::OwnershipState>,
     pub(crate) ownership_reason: Option<String>,
+    /// See [`ProcessWaiversResult::unreadable`].
+    pub(crate) unreadable: Vec<String>,
     pub(crate) notices: Vec<String>,
 }
 
@@ -110,18 +112,20 @@ const REQUIRED_FIELDS: &[&str] = &["rule", "anchors", "reason", "waived-at", "wa
 /// read size or a list file that cannot be written.
 pub fn run(args: &ProcessWaiversArgs, repo: &Path) -> Result<ProcessWaiversResult> {
     let classified = compute(args, repo)?;
-    let lists = serde_json::json!({
+    let mut lists = serde_json::json!({
         "applied": &classified.applied,
         "expired": &classified.expired,
         "retained": &classified.retained,
         "dropped": &classified.dropped,
         "notices": &classified.notices,
     });
+    bounded_lists::add_unreadable(&mut lists, &classified.unreadable);
     let nothing = classified.applied.is_empty()
         && classified.expired.is_empty()
         && classified.retained.is_empty()
         && classified.dropped.is_empty()
-        && classified.notices.is_empty();
+        && classified.notices.is_empty()
+        && classified.unreadable.is_empty();
     let mut result = ProcessWaiversResult {
         form: ListsForm::Inline,
         applied_count: classified.applied.len(),
@@ -135,6 +139,8 @@ pub fn run(args: &ProcessWaiversArgs, repo: &Path) -> Result<ProcessWaiversResul
         dropped: Some(classified.dropped),
         ownership: classified.ownership,
         ownership_reason: classified.ownership_reason,
+        unreadable_count: classified.unreadable.len(),
+        unreadable: classified.unreadable,
         notices: Some(classified.notices),
         lists_file: None,
     };
@@ -154,6 +160,7 @@ pub fn run(args: &ProcessWaiversArgs, repo: &Path) -> Result<ProcessWaiversResul
         result.retained = None;
         result.dropped = None;
         result.notices = None;
+        result.unreadable = Vec::new();
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -221,6 +228,7 @@ pub(crate) fn compute(args: &ProcessWaiversArgs, repo: &Path) -> Result<Classifi
         dropped: Vec::new(),
         ownership: None,
         ownership_reason: None,
+        unreadable: Vec::new(),
         notices: Vec::new(),
     };
     let mut seen: Vec<(String, String, Option<String>)> = Vec::new();
@@ -306,6 +314,7 @@ pub(crate) fn compute(args: &ProcessWaiversArgs, repo: &Path) -> Result<Classifi
 
     if let Some(ownership) = &pass.ownership {
         (classified.ownership, classified.ownership_reason) = ownership.state();
+        classified.unreadable = ownership.unreadable();
     }
     Ok(classified)
 }
@@ -1818,6 +1827,50 @@ mod tests {
         assert!(
             matches!(err, PrimitiveError::InvalidReadSize { .. }),
             "{err}"
+        );
+    }
+
+    /// The spec's ownership names each file it owns whose name is not UTF-8, which no
+    /// anchor can name, in `unreadable`, and stays examined (spec 083, AC31).
+    #[test]
+    fn an_owned_file_whose_name_is_not_utf8_is_named_unreadable() {
+        use crate::primitives::git_fixture::{commit_index, stage, track_bytes};
+        let tmp = setup_unclaimed_first(
+            "001-x",
+            TWO_FILES,
+            &["src/foreign.ts"],
+            &["src/owned.ts"],
+            &[],
+        );
+        let repository = git2::Repository::open(tmp.path()).unwrap();
+        std::fs::write(tmp.path().join("specs/001-x/tasks.md"), "- [x] odd\n").unwrap();
+        stage(&repository, "specs/001-x/tasks.md");
+        track_bytes(&repository, b"src/caf\xe9.rs");
+        commit_index(&repository, "feat(001): odd");
+        let out = super::run(&args("001-x", &[]), tmp.path()).unwrap();
+        assert_eq!(
+            out.ownership,
+            Some(crate::schema::primitives::OwnershipState::Examined)
+        );
+        assert_eq!(out.unreadable, ["src/caf\u{FFFD}.rs"]);
+        assert_eq!(out.unreadable_count, 1);
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(
+            tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        )
+        .unwrap();
+        let bounded = super::run(&args("001-x", &[]), tmp.path()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!((bounded.unreadable_count, bounded.unreadable.len()), (1, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["unreadable"],
+            serde_json::json!(["src/caf\u{FFFD}.rs"])
         );
     }
 }

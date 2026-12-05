@@ -31,6 +31,15 @@
 //! [`parse_feature_dir`], the corpus's single membership rule. A commit touching
 //! a spec's directory claims for it whether or not the spec is still on disk,
 //! which is how a retired spec's commits stay its own.
+//!
+//! A name that is not UTF-8 is read on its bytes and never decoded (spec 083,
+//! AC31): a spec directory whose name is not UTF-8, [`CommitClaims::unnamed`], is
+//! a claimant no reader can name, so of a commit it claims each decoded claimant
+//! takes only its own directory's paths and every other path is unreadable for
+//! each of them, and a changed path whose name is not UTF-8,
+//! [`CommitClaims::undecodable`], goes where a path no plan names goes, a reader
+//! naming it unreadable ([`Share::unreadable`]) and never opening its lossy
+//! spelling.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -47,8 +56,9 @@ use crate::primitives::compute_review_scope::{
 };
 use crate::primitives::read_tasks::checks_a_box;
 use crate::primitives::{
-    FeatureForm, ProjectRepository, Result, blob_text, frontmatter_status, leaves_project,
-    list_feature_dirs, parse_affected_files, parse_feature_dir, spec_feature_slug,
+    ChangedPaths, FeatureForm, PathBytes, ProjectRepository, Result, blob_text, frontmatter_status,
+    is_feature_slug, leaves_project, list_feature_dirs, parse_affected_files, parse_feature_dir,
+    spec_feature_slug,
 };
 
 /// What one commit contributes to a window, and who it belongs to.
@@ -89,6 +99,17 @@ pub(crate) struct CommitClaims {
     /// tag acts as a checked box for the first and gives the second each such path.
     /// `None` for every other commit, whose tree decides it whatever its tag.
     pub(crate) tagged: Option<FeatureForm>,
+    /// The paths the commit changed whose names are not UTF-8, as [`Self::paths`]
+    /// holds the others, by their bytes (spec 083, AC31). None names a spec or is
+    /// named by a plan, and each goes where a path no plan names goes.
+    pub(crate) undecodable: Vec<PathBytes>,
+    /// Each spec directory the commit touches whose name is not UTF-8, from the
+    /// project root by its bytes: a claimant no reader can name, never parsed into
+    /// a [`FeatureForm`], whose equality is by number (AC31). Of a commit it claims,
+    /// no box, tag, status or plan is read, each of [`Self::claimants`] takes only its
+    /// own directory's paths, and every other path is unreadable for each of them.
+    /// Empty for a merge, which claims nothing.
+    pub(crate) unnamed: Vec<PathBytes>,
 }
 
 impl CommitClaims {
@@ -129,28 +150,104 @@ impl CommitClaims {
     /// attribution path by path (spec 083).
     pub(crate) fn is_unclaimed(&self) -> bool {
         self.claimants.is_empty()
+            && self.unnamed.is_empty()
             && self.tagged.is_none()
-            && self
-                .paths
-                .iter()
-                .any(|path| !self.planned.contains_key(path))
+            && (!self.undecodable.is_empty()
+                || self
+                    .paths
+                    .iter()
+                    .any(|path| !self.planned.contains_key(path)))
     }
+
+    /// Whether the commit gives the spec `form`, whose directory it does not
+    /// touch, the path `path`, whose name is not UTF-8 (AC31): as a path no plan
+    /// names, when the commit's tag names the spec and the path lies in no
+    /// claimant's directory, read by its bytes. A commit an [`Self::unnamed`]
+    /// directory claims reads no tag, so it gives none this way.
+    pub(crate) fn gives_undecodable(
+        &self,
+        form: &FeatureForm,
+        path: &PathBytes,
+        specs_root: &str,
+    ) -> bool {
+        self.tagged.as_ref() == Some(form)
+            && !matches!(
+                spec_place(path, specs_root),
+                SpecPlace::Decoded(claimant) if self.claimants.contains(&claimant)
+            )
+    }
+}
+
+/// Where a path lies under the spec root, read by its bytes (spec 083, AC31).
+pub(crate) enum SpecPlace {
+    /// In the feature directory of this spec, its name UTF-8.
+    Decoded(FeatureForm),
+    /// In a feature directory whose name is not UTF-8: the directory, from the
+    /// project root.
+    Unnamed(PathBytes),
+    /// Outside every feature directory.
+    Elsewhere,
+}
+
+/// [`SpecPlace`] of `path`: its first component under `specs_root`, a feature
+/// directory when its name is UTF-8 and [`parse_feature_dir`] reads it, or when it
+/// is not and its lossy spelling is one's, as `list_feature_dirs` lists it.
+pub(crate) fn spec_place(path: &PathBytes, specs_root: &str) -> SpecPlace {
+    let Some(rest) = path
+        .bytes
+        .strip_prefix(specs_root.as_bytes())
+        .and_then(|rest| rest.strip_prefix(b"/"))
+    else {
+        return SpecPlace::Elsewhere;
+    };
+    let component = rest.split(|byte| *byte == b'/').next().unwrap_or_default();
+    match std::str::from_utf8(component) {
+        Ok(name) => parse_feature_dir(name).map_or(SpecPlace::Elsewhere, SpecPlace::Decoded),
+        Err(_) if is_feature_slug(&String::from_utf8_lossy(component)) => {
+            let length = specs_root.len() + 1 + component.len();
+            SpecPlace::Unnamed(PathBytes::new(&path.bytes[..length]))
+        }
+        Err(_) => SpecPlace::Elsewhere,
+    }
+}
+
+/// A recipient's share of a commit, each path the commit changed landing in one
+/// of its lists or in another recipient's ([`SpecShare::split`], [`project_share`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Share {
+    /// The paths its review reads.
+    pub(crate) own: Vec<String>,
+    /// The paths it leaves to another review.
+    pub(crate) others: Vec<String>,
+    /// The paths its review owes and cannot read (spec 083, AC31): each whose
+    /// name is not UTF-8 that it would be given, and of a commit a spec directory
+    /// whose name is not UTF-8 claims, each it shares with that directory outside
+    /// its own, whose owner no reader can tell. In path-byte order.
+    pub(crate) unreadable: Vec<PathBytes>,
 }
 
 /// The project record's share of a commit: [`SpecShare`]'s rule inverted (spec
 /// 084, AC6). Of a commit no spec claims and no tag names a spec, every path no
-/// plan alone names is the project's, and one any spec claims or a tag gives
-/// gives the project nothing, since that spec's review reads it. Returns the paths
-/// the project's review reads, and those it leaves to a spec's.
-pub(crate) fn project_share(claims: CommitClaims) -> (Vec<String>, Vec<String>) {
-    if !claims.claimants.is_empty() || claims.tagged.is_some() {
-        return (Vec::new(), claims.paths);
+/// plan alone names is the project's, a path whose name is not UTF-8 among them
+/// as one it owes and cannot read (spec 083, AC31), and one any spec claims or a
+/// tag gives gives the project nothing, since that spec's review reads it.
+pub(crate) fn project_share(claims: CommitClaims) -> Share {
+    if !claims.claimants.is_empty() || !claims.unnamed.is_empty() || claims.tagged.is_some() {
+        return Share {
+            others: claims.paths,
+            ..Share::default()
+        };
     }
     let planned = claims.planned;
-    claims
+    let (own, others) = claims
         .paths
         .into_iter()
-        .partition(|path| !planned.contains_key(path))
+        .partition(|path| !planned.contains_key(path));
+    Share {
+        own,
+        others,
+        unreadable: claims.undecodable,
+    }
 }
 
 /// Attributes commits for one project. Built once per walk, since it lists the
@@ -163,6 +260,12 @@ pub(crate) struct Attributor<'a> {
     /// The specs its source holds with their directories: where another
     /// claimant's files lie, and which specs a staging spec's fold left.
     known: Vec<(FeatureForm, String)>,
+    /// For [`Self::at_tree`], each directory under the tree's spec root whose name
+    /// is not UTF-8 and whose lossy spelling is a feature directory's, by that
+    /// spelling, in byte order (spec 083, AC31). A commit's own such directory is
+    /// met through its paths ([`CommitClaims::unnamed`]), so the disk's listing
+    /// keeps none.
+    unnamed: Vec<String>,
     /// The commit's tree the specs and their plans are read from, or `None` for
     /// the working tree.
     tree: Option<Tree<'a>>,
@@ -214,17 +317,19 @@ impl<'a> Attributor<'a> {
     ///
     /// [`crate::primitives::PrimitiveError::InvalidPath`] when the spec root is
     /// or runs through a symbolic link leaving the project: the listing is
-    /// refused, never followed (`BE-INPUT-004`); and as [`commit_tag::working_tree`]
-    /// for the working tree's configuration.
+    /// refused, never followed (`BE-INPUT-004`);
+    /// [`crate::primitives::PrimitiveError::Io`], naming the root, when it exists
+    /// and cannot be listed, as [`list_feature_dirs`] answers it; and as
+    /// [`commit_tag::working_tree`] for the working tree's configuration.
     pub(crate) fn new(
         project: &'a ProjectRepository,
         repo: &'a Path,
         specs_root: &'a str,
     ) -> Result<Self> {
         commit_tag::working_tree(repo)?;
-        // Only the decoded names: a lossy one would collide with a decoded
-        // spec of its number. Naming it unread is 083's task, with this
-        // walker's other two drops.
+        // Only the decoded names, which name a claimant's directory: a lossy one
+        // would collide with a decoded spec of its number, and a commit's own
+        // directory whose name is not UTF-8 is met through its paths (AC31).
         let known = list_feature_dirs(repo, specs_root)?
             .decoded
             .into_iter()
@@ -235,6 +340,7 @@ impl<'a> Attributor<'a> {
             repo,
             specs_root,
             known,
+            unnamed: Vec::new(),
             tree: None,
             plans: RefCell::default(),
             tags: RefCell::default(),
@@ -258,23 +364,37 @@ impl<'a> Attributor<'a> {
         tree: &Tree<'a>,
     ) -> Result<Self> {
         let root = project.to_git(specs_root);
-        let known = match tree.get_path(Path::new(&root)) {
-            Ok(entry) => entry
-                .to_object(&project.repository)?
-                .peel_to_tree()?
-                .iter()
-                .filter(|entry| entry.kind() == Some(git2::ObjectType::Tree))
-                .filter_map(|entry| entry.name().ok().map(str::to_string))
-                .filter_map(|name| parse_feature_dir(&name).map(|form| (form, name)))
-                .collect(),
-            Err(err) if err.code() == git2::ErrorCode::NotFound => Vec::new(),
+        let mut known = Vec::new();
+        let mut unnamed: Vec<(Vec<u8>, String)> = Vec::new();
+        match tree.get_path(Path::new(&root)) {
+            Ok(entry) => {
+                let listing = entry.to_object(&project.repository)?.peel_to_tree()?;
+                for entry in listing
+                    .iter()
+                    .filter(|entry| entry.kind() == Some(git2::ObjectType::Tree))
+                {
+                    if let Ok(name) = std::str::from_utf8(entry.name_bytes()) {
+                        if let Some(form) = parse_feature_dir(name) {
+                            known.push((form, name.to_string()));
+                        }
+                    } else {
+                        let lossy = String::from_utf8_lossy(entry.name_bytes()).into_owned();
+                        if is_feature_slug(&lossy) {
+                            unnamed.push((entry.name_bytes().to_vec(), lossy));
+                        }
+                    }
+                }
+            }
+            Err(err) if err.code() == git2::ErrorCode::NotFound => {}
             Err(err) => return Err(err.into()),
-        };
+        }
+        unnamed.sort();
         Ok(Self {
             project,
             repo,
             specs_root,
             known,
+            unnamed: unnamed.into_iter().map(|(_, lossy)| lossy).collect(),
             tree: Some(tree.clone()),
             plans: RefCell::default(),
             tags: RefCell::default(),
@@ -284,6 +404,12 @@ impl<'a> Attributor<'a> {
     /// Each spec the attributor's source holds, with its directory.
     pub(crate) fn specs(&self) -> &[(FeatureForm, String)] {
         &self.known
+    }
+
+    /// Each directory [`Self::at_tree`]'s tree holds under the spec root whose name is
+    /// not UTF-8 but whose lossy spelling is a feature directory's, by that spelling.
+    pub(crate) fn unnamed_specs(&self) -> &[String] {
+        &self.unnamed
     }
 
     /// The Affected Files entries of the plan the spec directory `directory` holds,
@@ -428,7 +554,10 @@ impl<'a> Attributor<'a> {
     /// be read, so a commit that could not be attributed never reads as one no
     /// spec claims or one checking no box.
     pub(crate) fn claims(&self, commit: &Commit<'_>) -> Result<CommitClaims> {
-        let paths = self.own_paths(commit)?;
+        let ChangedPaths {
+            decoded: paths,
+            undecodable,
+        } = self.own_paths(commit)?;
         let mut touched: Vec<FeatureForm> = Vec::new();
         for form in paths
             .iter()
@@ -439,14 +568,30 @@ impl<'a> Attributor<'a> {
                 touched.push(form);
             }
         }
-        let planned = if touched.is_empty() {
-            self.planned(commit, &paths)?
-        } else {
+        // A path whose name is not UTF-8 is placed by its bytes: in a decoded
+        // directory it claims for that spec, and in an undecodable one for a spec no
+        // reader can name (AC31).
+        let mut unnamed: Vec<PathBytes> = Vec::new();
+        for path in &undecodable {
+            match spec_place(path, self.specs_root) {
+                SpecPlace::Decoded(form) if !touched.contains(&form) => touched.push(form),
+                SpecPlace::Unnamed(directory) if !unnamed.contains(&directory) => {
+                    unnamed.push(directory);
+                }
+                _ => {}
+            }
+        }
+        unnamed.sort();
+        let claimed = !touched.is_empty() || !unnamed.is_empty();
+        let planned = if claimed {
             BTreeMap::new()
+        } else {
+            self.planned(commit, &paths)?
         };
         // A path of a commit touching no spec directory that no plan alone names is
-        // left open by the tree.
-        let unplanned = touched.is_empty() && paths.iter().any(|path| !planned.contains_key(path));
+        // left open by the tree, as is one whose name is not UTF-8, which no plan names.
+        let unplanned = !claimed
+            && (!undecodable.is_empty() || paths.iter().any(|path| !planned.contains_key(path)));
         if commit.parent_count() > 1 {
             let tagged = if unplanned {
                 self.tag_of(commit)?
@@ -457,6 +602,19 @@ impl<'a> Attributor<'a> {
                 paths,
                 planned,
                 tagged,
+                undecodable,
+                ..CommitClaims::default()
+            });
+        }
+        // A claimant no reader can name leaves the division unknowable: no box, tag,
+        // status or plan is read, and [`SpecShare::split`] gives each decoded
+        // claimant only its own directory's paths (AC31).
+        if !unnamed.is_empty() {
+            return Ok(CommitClaims {
+                claimants: touched,
+                paths,
+                undecodable,
+                unnamed,
                 ..CommitClaims::default()
             });
         }
@@ -485,6 +643,8 @@ impl<'a> Attributor<'a> {
             paths,
             planned,
             tagged,
+            undecodable,
+            unnamed,
         })
     }
 
@@ -805,8 +965,9 @@ impl<'a> Attributor<'a> {
     }
 
     /// The paths `commit` changed itself: for a merge, only those differing
-    /// from every parent, so a clean merge contributes none.
-    fn own_paths(&self, commit: &Commit<'_>) -> Result<Vec<String>> {
+    /// from every parent, so a clean merge contributes none. Those that are not
+    /// UTF-8 are apart, compared on their bytes.
+    fn own_paths(&self, commit: &Commit<'_>) -> Result<ChangedPaths> {
         let tree = commit.tree()?;
         let mut parents = commit.parents();
         let Some(first) = parents.next() else {
@@ -815,13 +976,18 @@ impl<'a> Attributor<'a> {
         let mut paths = self.paths_from(Some(&first.tree()?), &tree)?;
         for parent in parents {
             let others = self.paths_from(Some(&parent.tree()?), &tree)?;
-            paths.retain(|path| others.binary_search(path).is_ok());
+            paths
+                .decoded
+                .retain(|path| others.decoded.binary_search(path).is_ok());
+            paths
+                .undecodable
+                .retain(|path| others.undecodable.binary_search(path).is_ok());
         }
         Ok(paths)
     }
 
     /// The sorted project paths that differ between `old` and `new`.
-    fn paths_from(&self, old: Option<&Tree<'_>>, new: &Tree<'_>) -> Result<Vec<String>> {
+    fn paths_from(&self, old: Option<&Tree<'_>>, new: &Tree<'_>) -> Result<ChangedPaths> {
         let mut options = project_diff_options(self.project);
         let diff = self
             .project
@@ -883,22 +1049,34 @@ impl<'a> SpecShare<'a> {
         }
     }
 
-    /// Divide a commit's paths: those the spec's review reads, and those it leaves
-    /// to another spec's review or the project's.
+    /// Divide a commit's paths: those the spec's review reads, those it leaves to
+    /// another spec's review or the project's, and those it owes and cannot read
+    /// (spec 083, AC31).
     ///
     /// # Errors
     ///
     /// As [`Attributor::plan_of`], for another claimant's plan.
-    pub(crate) fn split(&mut self, claims: CommitClaims) -> Result<(Vec<String>, Vec<String>)> {
+    pub(crate) fn split(&mut self, claims: CommitClaims) -> Result<Share> {
+        let specs_root = self.attributor.specs_root;
         if !claims.is_claimed_by(self.form) {
-            let (form, specs_root) = (self.form, self.attributor.specs_root);
-            return Ok(claims
+            let form = self.form;
+            let (own, others) = claims
                 .paths
                 .iter()
                 .cloned()
-                .partition(|path| claims.gives_path(form, path, specs_root)));
+                .partition(|path| claims.gives_path(form, path, specs_root));
+            let unreadable = claims
+                .undecodable
+                .iter()
+                .filter(|path| claims.gives_undecodable(form, path, specs_root))
+                .cloned()
+                .collect();
+            return Ok(Share {
+                own,
+                others,
+                unreadable,
+            });
         }
-        let specs_root = self.attributor.specs_root;
         let others_directories: Vec<String> = claims
             .claimants
             .iter()
@@ -906,6 +1084,14 @@ impl<'a> SpecShare<'a> {
             .filter_map(|claimant| self.attributor.directory_of(claimant))
             .map(|directory| format!("{specs_root}/{directory}/"))
             .collect();
+        let anothers = |path: &PathBytes| {
+            others_directories
+                .iter()
+                .any(|prefix| path.is_under(prefix))
+        };
+        if !claims.unnamed.is_empty() {
+            return Ok(self.split_beside_unnamed(claims, &anothers));
+        }
         let marked_here = claims.marked.contains(self.form);
         if claims.marked.is_empty() && claims.tagged.is_none() {
             for claimant in &claims.claimants {
@@ -917,6 +1103,8 @@ impl<'a> SpecShare<'a> {
                 }
             }
         }
+        // A path whose name is not UTF-8 is placed as one no plan names, by its bytes.
+        let unreadable = self.owed_undecodable(&claims, &anothers);
         let (mut own, mut others) = (Vec::new(), Vec::new());
         for path in claims.paths {
             let anothers = others_directories
@@ -949,7 +1137,72 @@ impl<'a> SpecShare<'a> {
                 others.push(path);
             }
         }
-        Ok((own, others))
+        Ok(Share {
+            own,
+            others,
+            unreadable,
+        })
+    }
+
+    /// [`Self::split`] of a commit a spec directory whose name is not UTF-8 claims beside
+    /// this spec (spec 083, AC31): no reader can name that claimant, so none can tell who
+    /// takes what lies outside the decoded claimants' directories, and each of them owes
+    /// it unread and reads only its own directory's files.
+    fn split_beside_unnamed(
+        &self,
+        claims: CommitClaims,
+        anothers: &dyn Fn(&PathBytes) -> bool,
+    ) -> Share {
+        let mut share = Share::default();
+        for path in claims.paths {
+            let bytes = PathBytes::new(path.as_bytes());
+            if path.starts_with(&self.own_prefix) {
+                share.own.push(path);
+            } else if anothers(&bytes) {
+                share.others.push(path);
+            } else {
+                share.unreadable.push(bytes);
+            }
+        }
+        share.unreadable.extend(
+            claims
+                .undecodable
+                .into_iter()
+                .filter(|path| !anothers(path)),
+        );
+        share.unreadable.sort();
+        share
+    }
+
+    /// Of a commit this spec claims and no undecodable directory does, each path whose
+    /// name is not UTF-8 [`Self::split`] would give it, placed as a path no plan names,
+    /// by its bytes (spec 083, AC31).
+    fn owed_undecodable(
+        &self,
+        claims: &CommitClaims,
+        anothers: &dyn Fn(&PathBytes) -> bool,
+    ) -> Vec<PathBytes> {
+        let below_done =
+            claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();
+        let marked_here = claims.marked.contains(self.form);
+        claims
+            .undecodable
+            .iter()
+            .filter(|path| {
+                let outside = !anothers(path);
+                let by_share = if !claims.marked.is_empty() {
+                    marked_here && outside
+                } else if let Some(tagged) = &claims.tagged {
+                    tagged == self.form && outside
+                } else if below_done {
+                    !claims.done_before.contains(self.form) && outside
+                } else {
+                    outside
+                };
+                path.is_under(&self.own_prefix) || by_share
+            })
+            .cloned()
+            .collect()
     }
 }
 
@@ -960,6 +1213,12 @@ mod tests {
     use super::*;
     use crate::primitives::git_fixture::{commit_all, subdirectory_project, write};
     use git2::{Oid, Repository, Signature};
+
+    /// A share's read and left paths, asserting it owes none it cannot read.
+    fn read_and_left(share: Share) -> (Vec<String>, Vec<String>) {
+        assert_eq!(share.unreadable, Vec::new());
+        (share.own, share.others)
+    }
 
     fn seq(number: u32) -> FeatureForm {
         FeatureForm::Sequential { number }
@@ -1000,14 +1259,14 @@ mod tests {
         let unclaimed = claims_for(tmp.path(), &repository, "src/lib.rs", "chore: tidy");
         assert!(unclaimed.is_unclaimed());
         assert_eq!(
-            project_share(unclaimed),
+            read_and_left(project_share(unclaimed)),
             (vec!["src/lib.rs".to_string()], Vec::new())
         );
         write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
         let claimed = claims_for(tmp.path(), &repository, "src/lib.rs", "chore: claimed");
         assert!(!claimed.is_unclaimed());
         assert_eq!(
-            project_share(claimed),
+            read_and_left(project_share(claimed)),
             (
                 Vec::new(),
                 vec!["specs/012-a/notes.md".to_string(), "src/lib.rs".to_string()]
@@ -1015,7 +1274,10 @@ mod tests {
         );
         let empty = CommitClaims::default();
         assert!(!empty.is_unclaimed());
-        assert_eq!(project_share(empty), (Vec::new(), Vec::new()));
+        assert_eq!(
+            read_and_left(project_share(empty)),
+            (Vec::new(), Vec::new())
+        );
     }
 
     /// A plan listing `entries` under Affected Files.
@@ -1105,7 +1367,7 @@ mod tests {
                 }
             ]
         );
-        let project = project_share(claims);
+        let project = read_and_left(project_share(claims));
         if tagged {
             assert_eq!(project.0, Vec::<String>::new());
         } else {
@@ -1117,7 +1379,7 @@ mod tests {
         let only_planned = claims_for(tmp.path(), &repository, "src/one.rs", message);
         assert!(!only_planned.is_unclaimed());
         assert_eq!(only_planned.tagged, None);
-        assert_eq!(project_share(only_planned).0, Vec::<String>::new());
+        assert_eq!(project_share(only_planned).own, Vec::<String>::new());
 
         write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
         let claimed = claims_for(tmp.path(), &repository, "src/one.rs", "fix(012): x");
@@ -1602,7 +1864,7 @@ mod tests {
                 SpecShare::new(&attributor, &form, directory, &plan)
                     .split(claims.clone())
                     .unwrap()
-                    .0
+                    .own
             })
             .collect()
     }
@@ -1717,7 +1979,7 @@ mod tests {
                 strings(&["src/listed.rs", "src/other.rs"])
             ]
         );
-        assert_eq!(project_share(claims).0, Vec::<String>::new());
+        assert_eq!(project_share(claims).own, Vec::<String>::new());
 
         tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n");
         let oid = sweep("fix(034): a box checked in 012");
@@ -2157,7 +2419,7 @@ mod tests {
         assert!(!claims.is_unclaimed());
         assert!(claims.gives_path(&seq(12), "src/evil.rs", "specs"));
         assert_eq!(
-            project_share(claims),
+            read_and_left(project_share(claims)),
             (Vec::new(), vec!["src/evil.rs".to_string()])
         );
     }
@@ -2271,6 +2533,240 @@ mod tests {
                 Err(crate::primitives::PrimitiveError::InvalidPath { .. })
             ),
             "the spec root was listed"
+        );
+    }
+
+    /// Stage each of `paths`, bytes that need not be UTF-8, with no file behind it,
+    /// commit them with whatever else the work tree holds under `subject`, and
+    /// attribute the commit.
+    fn claims_with_bytes(
+        root: &Path,
+        repository: &Repository,
+        paths: &[&[u8]],
+        subject: &str,
+    ) -> CommitClaims {
+        for path in paths {
+            crate::primitives::git_fixture::track_bytes(repository, path);
+        }
+        let oid = crate::primitives::git_fixture::commit_all_keeping_bytes(repository, subject);
+        attribute(root, oid)
+    }
+
+    /// The share of the spec numbered `number`, whose directory is `directory`, of
+    /// `claims`, read from the disk's specs.
+    fn share_of(root: &Path, number: u32, directory: &str, claims: &CommitClaims) -> Share {
+        let project = ProjectRepository::discover(root).unwrap();
+        let attributor = Attributor::new(&project, root, "specs").unwrap();
+        let plan = PlanEntries::new(&[]);
+        let form = seq(number);
+        SpecShare::new(&attributor, &form, directory, &plan)
+            .split(claims.clone())
+            .unwrap()
+    }
+
+    fn named(paths: &[&str]) -> Vec<String> {
+        strings(paths)
+    }
+
+    /// A spec directory whose name is not UTF-8 claims nothing for the decoded spec of
+    /// its number, whose lossy spelling it shares: it is a claimant no reader can name,
+    /// so the code its commit changed is neither that spec's nor the project's, and its
+    /// tag is not read (spec 083, AC31).
+    #[test]
+    fn an_undecodable_directory_claims_nothing_for_the_spec_of_its_number() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        write(&tmp.path().join("src/x.rs"), "x\n");
+        let claims = claims_with_bytes(
+            tmp.path(),
+            &repository,
+            &[b"specs/012-caf\xe9/spec.md"],
+            "fix(012): x",
+        );
+        assert_eq!(claims.claimants, Vec::<FeatureForm>::new());
+        assert_eq!(claims.unnamed, vec![PathBytes::new(b"specs/012-caf\xe9")]);
+        assert_eq!(
+            claims.undecodable,
+            vec![PathBytes::new(b"specs/012-caf\xe9/spec.md")]
+        );
+        assert_eq!(claims.tagged, None);
+        assert!(!claims.gives_to(&seq(12)));
+        assert!(!claims.is_unclaimed());
+        assert_eq!(
+            share_of(tmp.path(), 12, "012-a", &claims),
+            Share {
+                others: named(&["src/x.rs"]),
+                ..Share::default()
+            }
+        );
+        assert_eq!(
+            project_share(claims),
+            Share {
+                others: named(&["src/x.rs"]),
+                ..Share::default()
+            }
+        );
+    }
+
+    /// A decoded spec directory claims a commit through a file inside it whose name is
+    /// not UTF-8, which its review owes and cannot read, as it owes a code path of that
+    /// commit whose name is not UTF-8 (spec 083, AC31).
+    #[test]
+    fn a_decoded_directory_claims_through_an_undecodable_file_inside_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let claims = claims_with_bytes(
+            tmp.path(),
+            &repository,
+            &[b"specs/012-a/caf\xe9.md"],
+            "chore: x",
+        );
+        assert_eq!(
+            (claims.claimants.clone(), claims.unnamed.clone()),
+            (vec![seq(12)], vec![])
+        );
+        assert_eq!(
+            share_of(tmp.path(), 12, "012-a", &claims),
+            Share {
+                unreadable: vec![PathBytes::new(b"specs/012-a/caf\xe9.md")],
+                ..Share::default()
+            }
+        );
+        assert_eq!(share_of(tmp.path(), 34, "034-b", &claims), Share::default());
+
+        write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
+        let claims = claims_with_bytes(tmp.path(), &repository, &[b"src/caf\xe9.rs"], "chore: y");
+        assert_eq!(
+            share_of(tmp.path(), 12, "012-a", &claims),
+            Share {
+                own: named(&["specs/012-a/notes.md"]),
+                unreadable: vec![PathBytes::new(b"src/caf\xe9.rs")],
+                ..Share::default()
+            }
+        );
+        assert_eq!(project_share(claims).unreadable, Vec::new());
+    }
+
+    /// Of a commit a spec directory whose name is not UTF-8 shares, no box is read and
+    /// each decoded claimant takes only its own directory's paths: every other path is
+    /// unreadable for it, its owner unknown (spec 083, AC31).
+    #[test]
+    fn a_commit_an_undecodable_directory_shares_leaves_its_other_paths_unreadable() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = two_specs_with_tasks(tmp.path());
+        tasks(tmp.path(), "012-a", "## 1. Work\n\n- [x] one\n- [ ] two\n");
+        write(&tmp.path().join("src/y.rs"), "y\n");
+        let claims = claims_with_bytes(
+            tmp.path(),
+            &repository,
+            &[b"specs/056-caf\xe9/notes.md"],
+            "feat(012): y",
+        );
+        assert_eq!(claims.claimants, vec![seq(12)]);
+        assert_eq!(claims.unnamed, vec![PathBytes::new(b"specs/056-caf\xe9")]);
+        assert_eq!(
+            (claims.marked.clone(), claims.tagged.clone()),
+            (vec![], None)
+        );
+        assert_eq!(
+            share_of(tmp.path(), 12, "012-a", &claims),
+            Share {
+                own: named(&["specs/012-a/tasks.md"]),
+                others: Vec::new(),
+                unreadable: vec![
+                    PathBytes::new(b"specs/056-caf\xe9/notes.md"),
+                    PathBytes::new(b"src/y.rs"),
+                ],
+            }
+        );
+        assert_eq!(
+            share_of(tmp.path(), 34, "034-b", &claims),
+            Share {
+                others: named(&["specs/012-a/tasks.md", "src/y.rs"]),
+                ..Share::default()
+            }
+        );
+
+        // Two decoded claimants and no box: the tie its tag would break is not read.
+        write(&tmp.path().join("specs/012-a/notes.md"), "n\n");
+        write(&tmp.path().join("specs/034-b/notes.md"), "n\n");
+        write(&tmp.path().join("src/z.rs"), "z\n");
+        let tied = claims_with_bytes(
+            tmp.path(),
+            &repository,
+            &[b"specs/056-caf\xe9/more.md"],
+            "fix(034): z",
+        );
+        assert_eq!(tied.claimants, vec![seq(12), seq(34)]);
+        assert_eq!((tied.tagged.clone(), tied.marked.clone()), (None, vec![]));
+        assert!(!tied.gives_path(&seq(34), "src/z.rs", "specs"));
+        assert_eq!(
+            share_of(tmp.path(), 34, "034-b", &tied),
+            Share {
+                own: named(&["specs/034-b/notes.md"]),
+                others: named(&["specs/012-a/notes.md"]),
+                unreadable: vec![
+                    PathBytes::new(b"specs/056-caf\xe9/more.md"),
+                    PathBytes::new(b"src/z.rs"),
+                ],
+            }
+        );
+    }
+
+    /// A path whose name is not UTF-8 goes where a path no plan names goes: of a commit
+    /// no spec directory claims, to the project untagged, which counts the commit
+    /// unclaimed, and to the spec a tag names (spec 083, AC27 and AC31).
+    #[test]
+    fn an_undecodable_path_goes_where_a_path_no_plan_names_goes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let untagged = claims_with_bytes(tmp.path(), &repository, &[b"src/caf\xe9.rs"], "chore: x");
+        assert!(untagged.is_unclaimed());
+        assert_eq!(
+            share_of(tmp.path(), 34, "034-b", &untagged),
+            Share::default()
+        );
+        assert_eq!(
+            project_share(untagged),
+            Share {
+                unreadable: vec![PathBytes::new(b"src/caf\xe9.rs")],
+                ..Share::default()
+            }
+        );
+
+        let tagged = claims_with_bytes(tmp.path(), &repository, &[b"src/th\xe9.rs"], "fix(034): y");
+        assert_eq!(tagged.tagged, Some(seq(34)));
+        assert!(!tagged.is_unclaimed());
+        assert_eq!(
+            share_of(tmp.path(), 34, "034-b", &tagged).unreadable,
+            vec![PathBytes::new(b"src/th\xe9.rs")]
+        );
+        assert_eq!(share_of(tmp.path(), 12, "012-a", &tagged), Share::default());
+        assert_eq!(project_share(tagged), Share::default());
+    }
+
+    /// A tree's attributor names each spec directory the tree holds whose name is not
+    /// UTF-8 and whose lossy spelling is a feature directory's, apart from the specs it
+    /// knows (spec 083, AC31).
+    #[test]
+    fn a_trees_attributor_names_each_undecodable_spec_directory_it_holds() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        for path in [&b"specs/056-caf\xe9/spec.md"[..], b"specs/caf\xe9/notes.md"] {
+            crate::primitives::git_fixture::track_bytes(&repository, path);
+        }
+        let oid =
+            crate::primitives::git_fixture::commit_all_keeping_bytes(&repository, "chore: names");
+        let project = ProjectRepository::discover(tmp.path()).unwrap();
+        let tree = project.repository.find_commit(oid).unwrap().tree().unwrap();
+        let attributor = Attributor::at_tree(&project, tmp.path(), "specs", &tree).unwrap();
+        assert_eq!(attributor.unnamed_specs(), ["056-caf\u{FFFD}"]);
+        assert_eq!(
+            attributor.specs(),
+            [
+                (seq(12), "012-a".to_string()),
+                (seq(34), "034-b".to_string())
+            ]
         );
     }
 }

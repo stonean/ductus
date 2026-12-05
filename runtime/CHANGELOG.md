@@ -16,8 +16,10 @@ where it listed no features, and a scenario entry that cannot be read is a
 finding where it was dropped, as is a dangling artifact link or a
 `review.md` that does not parse in `check-artifacts` (spec 022). Otherwise
 additive: three result fields on each
-of two primitives, two on each of `prune-project`'s searches, two on
-`dashboard`, one on `resolve-feature`, three optional fields on
+of two primitives, two on each of `prune-project`'s searches, `unreadable`
+and its count on seven of the primitives whose result commit attribution
+decides (spec 083), two on `dashboard`, one on
+`resolve-feature`, three optional fields on
 `writeSpecBody`'s request and one on `routeInboxItem`'s, two
 configuration keys, and two errors that only a project writing one of those
 keys can meet. Narrowing what is code is a behavior change, which a pre-1.0
@@ -213,8 +215,32 @@ release carries as a minor bump.
   `name-not-utf8`, and `dashboard` (`specs-unread`, and its count in the file
   form), `resolve-feature` (`unread`) and `routeInboxItem`'s request
   (`unread-specs`) gain a field, `render-status` an `Unread specs:` line.
-  Commit attribution's own listing reads only the decoded names, its
-  reporting left to 083.
+  Commit attribution's own listing reads only the decoded names, a commit's
+  own such directory being met through its paths (spec 083, below).
+- **Commit attribution names every spec directory and path that is not
+  UTF-8, never decoding one (spec 083, AC31).** A commit's paths were read
+  lossily, so `specs/090-caf\xe9/…` was spec 090's and gave its code to a
+  decoded spec of that number, and a tree's undecodable spec directory was
+  dropped. Attribution now reads names on their bytes: a decoded directory
+  claims through an undecodable file inside it, a directory whose name is not
+  UTF-8 is a claimant no reader can name, so of a commit it claims each other
+  claimant takes only its own directory's paths and the rest is unreadable
+  for each of them, and an undecodable path goes where a path no plan names
+  goes. Each result attribution decides names what it cannot read:
+  `compute-review-scope` in `unreadable`, out of `scope` and owing a review,
+  which `check-review-gate` names and `write-review`'s Summary lists;
+  `diff-cross-spec`, `prune-review`, `process-decisions`, `process-waivers`,
+  `brief-re-read` and `check-prescriptions` in `unreadable`; and
+  `check-unreviewed-code` under `not-examined`, for an undecodable spec
+  directory its tree holds and beside each subject whose window holds such a
+  path, so under `[review] unreviewed-push = "block"` a push stops until a
+  review of that subject moves its window past the path. A spec's ownership
+  stays `examined` for an undecodable file it owns, which no record entry can
+  name, and is `not-examined` for a commit it shares with an undecodable
+  directory. A diff is read by `DiffFile::path_bytes`, as `path` unwraps
+  UTF-8 off Unix. Additive by `BE-COMPAT-001`: optional fields, absent when
+  none, and entries in an existing list; a path that read as a decoded
+  spec's or was dropped now owes a review.
 - **A link inside a one-line HTML comment links no part (spec 087).** The
   parts reader skipped a link in a comment spanning lines but read one in a
   comment that opens and closes on its line, against 087's plan (*Linkage*)

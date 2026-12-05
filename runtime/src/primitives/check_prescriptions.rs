@@ -39,8 +39,10 @@ use crate::schema::primitives::{
 /// once a commit landed between the re-read's snapshot and the fresh one (as
 /// [`fix_rounds::round_paths`]),
 /// [`PrimitiveError::Git`] when `base` names no commit or a libgit2 call
-/// fails, [`PrimitiveError::Io`] when a round file exists but cannot be read
-/// or a list file cannot be written, and [`PrimitiveError::InvalidReadSize`]
+/// fails, [`PrimitiveError::Io`] when a round file exists but cannot be read,
+/// a list file cannot be written, or, once a commit landed between the
+/// re-read's snapshot and the fresh one, the spec root exists and cannot be
+/// listed (as [`fix_rounds::round_paths`]), and [`PrimitiveError::InvalidReadSize`]
 /// for a malformed `[artifacts] read-size-bytes`. A missing, incomplete or
 /// unparseable round file is the `could-not-run` verdict, not an error;
 /// neither is ever a match.
@@ -82,12 +84,12 @@ pub fn run(args: &CheckPrescriptionsArgs, repo: &Path) -> Result<CheckPrescripti
         specs_root: &layout.specs_root,
         feature: review.feature(),
     };
-    let unprescribed: Vec<String> =
-        fix_rounds::round_paths(&project, subject, &record.snapshot, &now)?
-            .paths
-            .into_iter()
-            .filter(|path| !prescribed.contains(path.as_str()))
-            .collect();
+    let round = fix_rounds::round_paths(&project, subject, &record.snapshot, &now)?;
+    let unprescribed: Vec<String> = round
+        .paths
+        .into_iter()
+        .filter(|path| !prescribed.contains(path.as_str()))
+        .collect();
 
     let verdict = if failed.is_empty() && differing.is_empty() && unprescribed.is_empty() {
         PrescriptionVerdict::Matched
@@ -105,6 +107,7 @@ pub fn run(args: &CheckPrescriptionsArgs, repo: &Path) -> Result<CheckPrescripti
             differing: Some(differing),
             unprescribed: Some(unprescribed),
             failed: Some(failed),
+            unreadable: round.unreadable,
             open,
             ..CheckPrescriptionsResult::default()
         },
@@ -128,11 +131,13 @@ fn bounded(
     result.differing_count = differing.len();
     result.unprescribed_count = unprescribed.len();
     result.failed_count = failed.len();
-    let lists = serde_json::json!({
+    result.unreadable_count = result.unreadable.len();
+    let mut lists = serde_json::json!({
         "differing": differing,
         "unprescribed": unprescribed,
         "failed": failed,
     });
+    super::bounded_lists::add_unreadable(&mut lists, &result.unreadable);
     result.differing = Some(differing);
     result.unprescribed = Some(unprescribed);
     result.failed = Some(failed);
@@ -143,6 +148,7 @@ fn bounded(
         result.differing = None;
         result.unprescribed = None;
         result.failed = None;
+        result.unreadable = Vec::new();
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -747,5 +753,34 @@ mod tests {
             matches!(err, PrimitiveError::InvalidArgument { .. }),
             "{err:?}"
         );
+    }
+
+    /// A file changed since the snapshot whose name is not UTF-8 is named unreadable,
+    /// never unprescribed, and leaves a match a match (spec 083, AC31).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_changed_file_whose_name_is_not_utf8_is_named_unreadable() {
+        use crate::primitives::git_fixture::write_bytes_path;
+        let (tmp, base) = briefed(AGAIN);
+        write(&tmp.path().join("a.txt"), "hello world, once more\n");
+        write_bytes_path(tmp.path(), b"caf\xe9.txt", "c\n");
+        let result = check(&tmp, &base);
+        assert_eq!(result.verdict, PrescriptionVerdict::Matched, "{result:?}");
+        assert_eq!(result.unreadable, ["caf\u{FFFD}.txt"]);
+        assert_eq!(result.unreadable_count, 1);
+        assert_eq!(result.unprescribed.as_deref().unwrap(), [] as [&str; 0]);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1\n",
+        );
+        let bounded = check(&tmp, &base);
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!((bounded.unreadable_count, bounded.unreadable.len()), (1, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(lists["unreadable"], serde_json::json!(["caf\u{FFFD}.txt"]));
     }
 }

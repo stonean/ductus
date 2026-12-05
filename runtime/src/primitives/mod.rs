@@ -3214,6 +3214,13 @@ pub(crate) mod git_fixture {
         );
     }
 
+    /// Stage the work tree's file `rel`, a path from the repository's root.
+    pub(crate) fn stage(repository: &git2::Repository, rel: &str) {
+        let mut index = repository.index().unwrap();
+        index.add_path(Path::new(rel)).unwrap();
+        index.write().unwrap();
+    }
+
     /// Stage every change in the work tree and commit it.
     pub(crate) fn commit_all(repository: &git2::Repository, message: &str) -> git2::Oid {
         let mut index = repository.index().unwrap();
@@ -3221,6 +3228,30 @@ pub(crate) mod git_fixture {
             .add_all(["*"], git2::IndexAddOption::DEFAULT, None)
             .unwrap();
         index.write().unwrap();
+        commit_index(repository, message)
+    }
+
+    /// [`commit_all`], keeping each index entry whose path is not UTF-8, as
+    /// [`track_bytes`] stages one with no file behind it where the filesystem refuses
+    /// such a name: `add_all` would stage its removal.
+    pub(crate) fn commit_all_keeping_bytes(
+        repository: &git2::Repository,
+        message: &str,
+    ) -> git2::Oid {
+        let mut index = repository.index().unwrap();
+        let mut keep = |path: &Path, _: &[u8]| -> i32 {
+            i32::from(std::str::from_utf8(path.as_os_str().as_encoded_bytes()).is_err())
+        };
+        index
+            .add_all(["*"], git2::IndexAddOption::DEFAULT, Some(&mut keep))
+            .unwrap();
+        index.write().unwrap();
+        commit_index(repository, message)
+    }
+
+    /// Commit the index as it stands, leaving the work tree's other changes out.
+    pub(crate) fn commit_index(repository: &git2::Repository, message: &str) -> git2::Oid {
+        let mut index = repository.index().unwrap();
         let tree = repository.find_tree(index.write_tree().unwrap()).unwrap();
         let signature = git2::Signature::now("Test", "test@example.com").unwrap();
         let parent = repository
@@ -4419,6 +4450,55 @@ pub(crate) struct ListedPaths {
     /// Two paths that differ only in their invalid bytes are each named, the
     /// same lossy name twice.
     pub(crate) undecodable: Vec<String>,
+}
+
+/// A path from the project root by its bytes, which a tree is searched by and a
+/// directory's prefix is tested on, with the name a result gives it: its text,
+/// or for a name that is not UTF-8 its lossy spelling, each invalid sequence as
+/// `U+FFFD`, which nothing opens or matches against a decoded name, since it may
+/// spell another file or none (spec 083, AC31; [`ListedPaths`]). Ordered by its
+/// bytes, so two paths sharing a lossy spelling stay two.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct PathBytes {
+    /// The path's bytes, as git stores them.
+    pub(crate) bytes: Vec<u8>,
+    /// Its text, lossy when the bytes are not UTF-8.
+    pub(crate) name: String,
+}
+
+impl PathBytes {
+    /// The path `bytes` names.
+    pub(crate) fn new(bytes: &[u8]) -> Self {
+        Self {
+            bytes: bytes.to_vec(),
+            name: String::from_utf8_lossy(bytes).into_owned(),
+        }
+    }
+
+    /// Whether the path lies under `prefix`, a decoded directory ending in `/`,
+    /// tested on the bytes, since a decoded name may itself hold `U+FFFD`.
+    pub(crate) fn is_under(&self, prefix: &str) -> bool {
+        self.bytes.starts_with(prefix.as_bytes())
+    }
+
+    /// The path, for a tree's search by its bytes. Every release target is Unix,
+    /// where a path is bytes.
+    #[cfg(unix)]
+    pub(crate) fn as_path(&self) -> &Path {
+        use std::os::unix::ffi::OsStrExt;
+        Path::new(std::ffi::OsStr::from_bytes(&self.bytes))
+    }
+}
+
+/// The paths a diff changed inside the project, from the project root: each
+/// that is UTF-8, sorted, apart from each that is not, by its bytes, sorted on
+/// them ([`PathBytes`]; spec 083, AC31).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ChangedPaths {
+    /// Each changed path that is UTF-8.
+    pub(crate) decoded: Vec<String>,
+    /// Each changed path that is not.
+    pub(crate) undecodable: Vec<PathBytes>,
 }
 
 /// Every path the git index tracks inside the project, each once (an index

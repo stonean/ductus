@@ -34,9 +34,9 @@ use git2::Oid;
 
 use crate::primitives::check_stuck::{TreeListings, history_of};
 use crate::primitives::code_rule::{CommitRules, LeftOut};
-use crate::primitives::commit_attribution::{Attributor, SpecShare};
+use crate::primitives::commit_attribution::{Attributor, Share, SpecShare};
 use crate::primitives::compute_review_scope::PlanEntries;
-use crate::primitives::{FeatureForm, ProjectRepository, Result, parse_feature_dir};
+use crate::primitives::{FeatureForm, PathBytes, ProjectRepository, Result, parse_feature_dir};
 use crate::schema::paths;
 use crate::schema::primitives::OwnershipState;
 
@@ -53,9 +53,26 @@ pub(crate) struct Owned {
     /// Each path of `changed` every giving commit's own tree's rule left out, under
     /// the class or entry it was first met under.
     left_out: LeftOut,
+    /// Each path a commit attributed to the spec gave it whose name is not UTF-8,
+    /// by its bytes (spec 083, AC31). None can be a record entry's, which is text,
+    /// so it decides no verdict, and a result names it unreadable.
+    unreadable: BTreeSet<PathBytes>,
 }
 
 impl Owned {
+    /// The names of [`Self::unreadable`], in the order of their bytes.
+    pub(crate) fn unreadable(&self) -> Vec<String> {
+        self.unreadable
+            .iter()
+            .map(|path| path.name.clone())
+            .collect()
+    }
+
+    /// Each path a commit attributed to the spec gave it whose name is not UTF-8.
+    pub(crate) fn unreadable_paths(&self) -> &BTreeSet<PathBytes> {
+        &self.unreadable
+    }
+
     /// Whether `path`, from the project root, belongs to the spec: a plan entry
     /// names it, or a commit attributed to the spec changed it.
     pub(crate) fn belongs(&self, path: &str) -> bool {
@@ -88,19 +105,28 @@ struct Gathered {
     changed: BTreeSet<String>,
     kept: BTreeSet<String>,
     left_out: LeftOut,
+    unreadable: BTreeSet<PathBytes>,
+    /// Why the spec's files cannot be told, when a commit it shares with a spec
+    /// directory whose name is not UTF-8 leaves the owner of its other paths
+    /// unknown (spec 083, AC31).
+    unknown: Option<String>,
 }
 
 impl Gathered {
     /// The spec's ownership, from its plan and what the walk gathered.
-    fn owned(mut self, plan: PlanEntries) -> Owned {
+    fn ownership(mut self, plan: PlanEntries) -> Ownership {
+        if let Some(reason) = self.unknown {
+            return Ownership::NotExamined { reason };
+        }
         let kept = &self.kept;
         self.left_out.retain(|path| !kept.contains(path));
-        Owned {
+        Ownership::Examined(Owned {
             plan,
             changed: self.changed,
             kept: self.kept,
             left_out: self.left_out,
-        }
+            unreadable: self.unreadable,
+        })
     }
 }
 
@@ -116,6 +142,15 @@ pub(crate) enum Ownership {
 }
 
 impl Ownership {
+    /// A result's `unreadable`: each file the spec owns whose name is not UTF-8, by its
+    /// lossy spelling (spec 083, AC31), and none when not examined.
+    pub(crate) fn unreadable(&self) -> Vec<String> {
+        match self {
+            Self::Examined(owned) => owned.unreadable(),
+            Self::NotExamined { .. } => Vec::new(),
+        }
+    }
+
     /// A result's `ownership` and `ownership-reason`, the reason present only when not
     /// examined.
     pub(crate) fn state(&self) -> (OwnershipState, Option<String>) {
@@ -154,6 +189,11 @@ impl<'a> LazyOwnership<'a> {
             Ownership::Examined(owned) => Ok(owned.belongs(path)),
             Ownership::NotExamined { reason } => Err(reason),
         }
+    }
+
+    /// A result's `unreadable` ([`Ownership::unreadable`]): none when no caller asked.
+    pub(crate) fn unreadable(&self) -> Vec<String> {
+        self.cell.get().map_or_else(Vec::new, Ownership::unreadable)
     }
 
     /// A result's `ownership` and `ownership-reason`: both absent when no caller asked.
@@ -275,7 +315,7 @@ pub(crate) fn of_spec(
     }
     let [(_, _, plan)] = asked;
     let [gathered] = gathered;
-    Ok(Ownership::Examined(gathered.owned(plan)))
+    Ok(gathered.ownership(plan))
 }
 
 /// What each spec directory in `features`, under `specs_root`, owns, keyed by its
@@ -290,8 +330,9 @@ pub(crate) fn of_spec(
 /// configuration, [`crate::primitives::PrimitiveError::Toml`] when it does not
 /// parse and [`crate::primitives::PrimitiveError::InvalidCommitTag`] for a
 /// malformed `[review] commit-tag` among them;
-/// [`crate::primitives::PrimitiveError::Io`] when a plan exists and cannot be
-/// read; and [`crate::primitives::PrimitiveError::Git`] for any libgit2 failure,
+/// [`crate::primitives::PrimitiveError::Io`] when the spec root exists and
+/// cannot be listed, as [`Attributor::new`] answers it, or a plan exists and
+/// cannot be read; and [`crate::primitives::PrimitiveError::Git`] for any libgit2 failure,
 /// so a commit that could not be attributed never reads as one that gave nothing.
 pub(crate) fn of_specs(
     project: &ProjectRepository,
@@ -327,7 +368,7 @@ pub(crate) fn of_specs(
             Some(reason) => Ownership::NotExamined {
                 reason: reason.clone(),
             },
-            None => Ownership::Examined(gathered.owned(plan)),
+            None => gathered.ownership(plan),
         };
         owners.insert(feature.to_string(), ownership);
     }
@@ -394,7 +435,13 @@ fn walk(
         let claims = attributor.claims(&commit)?;
         for (index, (_, form, _)) in asked.iter().enumerate() {
             if claims.gives_to(form) {
-                let (own, _) = shares[index].split(claims.clone())?;
+                let unnamed = claims
+                    .unnamed
+                    .first()
+                    .map(|directory| directory.name.clone());
+                let Share {
+                    own, unreadable, ..
+                } = shares[index].split(claims.clone())?;
                 // A rule that cannot be read leaves each path code, so it can only
                 // add to what a first review reads.
                 let rule = commit.tree().ok().and_then(|tree| rules.of(&tree).ok());
@@ -408,6 +455,18 @@ fn walk(
                     }
                 }
                 spec.changed.extend(own);
+                match unnamed {
+                    Some(directory) if spec.unknown.is_none() => {
+                        spec.unknown = Some(format!(
+                            "`{}` shares commit `{}` with the spec directory `{directory}`, \
+                             whose name is not UTF-8, so who owns its other paths is unknown",
+                            asked[index].0,
+                            short(oid)
+                        ));
+                    }
+                    Some(_) => {}
+                    None => spec.unreadable.extend(unreadable),
+                }
             }
         }
     }
@@ -754,5 +813,37 @@ mod tests {
         assert!(!owned(tmp.path(), "012-a").belongs("src/theirs.rs"));
         assert!(owned(tmp.path(), "034-b").belongs("src/theirs.rs"));
         assert!(!owned(tmp.path(), "034-b").belongs("src/mine.rs"));
+    }
+
+    /// A file a commit attributed to the spec changed whose name is not UTF-8 is named
+    /// unreadable and leaves the spec's ownership examined, since no record entry can
+    /// name it; a commit the spec shares with a spec directory whose name is not UTF-8
+    /// leaves its ownership not examined, since who owns its other paths is unknown, and
+    /// another spec's ownership examined (spec 083, AC31).
+    #[test]
+    fn an_owned_undecodable_file_is_named_and_a_shared_undecodable_directory_is_not_examined() {
+        use crate::primitives::git_fixture::{commit_all_keeping_bytes, track_bytes};
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = two_specs(tmp.path());
+        // The tracked names have no file behind them, so each commit keeps them.
+        let tick = |file: &str, subject: &str| {
+            let tasks = tmp.path().join("specs/012-a/tasks.md");
+            let held = std::fs::read_to_string(&tasks).unwrap_or_default();
+            write(&tasks, &format!("{held}- [x] {subject}\n"));
+            write(&tmp.path().join(file), &format!("{subject}\n"));
+            commit_all_keeping_bytes(&repository, subject);
+        };
+        track_bytes(&repository, b"src/caf\xe9.rs");
+        tick("src/mine.rs", "feat(012): mine");
+        let mine = owned(tmp.path(), "012-a");
+        assert!(mine.belongs("src/mine.rs"));
+        assert_eq!(mine.unreadable(), ["src/caf\u{FFFD}.rs"]);
+        assert_eq!(owned(tmp.path(), "034-b").unreadable(), [] as [&str; 0]);
+
+        track_bytes(&repository, b"specs/056-caf\xe9/notes.md");
+        tick("src/shared.rs", "feat(012): shared");
+        let reason = not_examined(tmp.path(), "012-a");
+        assert!(reason.contains("`specs/056-caf\u{FFFD}`"), "{reason}");
+        assert!(!owned(tmp.path(), "034-b").belongs("src/shared.rs"));
     }
 }

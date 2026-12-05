@@ -56,15 +56,15 @@ MUTATIONS = [
     (
         'M6 a path an in-progress spec shares is reported',
         'src/primitives/check_unreviewed_code.rs',
-        '                    && candidate.status.as_deref() == Some("in-progress")',
-        '                    && candidate.status.as_deref() == Some("never")',
+        '                && candidate.status.as_deref() == Some("in-progress")',
+        '                && candidate.status.as_deref() == Some("never")',
         'check_unreviewed_code::tests::a_path_an_in_progress_spec_also_claims_passes',
     ),
     (
         'M7 a path a spec at any other status shares passes',
         'src/primitives/check_unreviewed_code.rs',
-        '                    && candidate.status.as_deref() == Some("in-progress")',
-        '                    && candidate.status.as_deref() != Some("done")',
+        '                && candidate.status.as_deref() == Some("in-progress")',
+        '                && candidate.status.as_deref() != Some("done")',
         'check_unreviewed_code::tests::a_path_an_in_progress_spec_also_claims_passes',
     ),
     (

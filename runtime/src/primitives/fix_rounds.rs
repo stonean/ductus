@@ -11,11 +11,13 @@ use std::time::SystemTime;
 
 use git2::{IndexAddOption, Oid, Signature};
 
-use crate::primitives::commit_attribution::{Attributor, SpecShare, project_share};
+use crate::primitives::commit_attribution::{Attributor, Share, SpecShare, project_share};
 use crate::primitives::compute_review_scope::{PlanEntries, project_diff_options, project_paths};
 use crate::primitives::discover_rule_files::{MIN_REASON_LEN, rendered, toml_type_name};
 use crate::primitives::review_subject::ReviewSubject;
-use crate::primitives::{PrimitiveError, ProjectRepository, Result, parse_feature_dir};
+use crate::primitives::{
+    ChangedPaths, PathBytes, PrimitiveError, ProjectRepository, Result, parse_feature_dir,
+};
 use crate::schema::paths;
 use crate::schema::primitives::{ReReadFinding, ReReadSeverity};
 
@@ -636,6 +638,12 @@ pub(crate) struct RoundPaths {
     /// The paths only commits another review reads changed (spec 079, AC3):
     /// another spec's, or for the project subject any spec's (spec 084).
     pub(crate) excluded: Vec<String>,
+    /// The round's paths whose names are not UTF-8, by their lossy spellings in
+    /// the order of their bytes (spec 083, AC31): changed in the round, owed a
+    /// re-read and never opened. One only another review's commits changed is set
+    /// apart from them as a decoded path is, by its bytes, and named with
+    /// `excluded`.
+    pub(crate) unreadable: Vec<String>,
 }
 
 /// Whose review a round belongs to, and where its project keeps its specs.
@@ -672,12 +680,25 @@ pub(crate) fn round_paths(
     snapshot: &str,
 ) -> Result<RoundPaths> {
     let record = ReviewSubject::of(subject.feature).record_rel(subject.specs_root);
-    let others = changed_only_by_other_specs(project, subject, base, snapshot)?;
-    let (excluded, paths) = changed_between(project, base, snapshot)?
+    let (others, others_undecodable) =
+        changed_only_by_other_specs(project, subject, base, snapshot)?;
+    let ChangedPaths {
+        decoded,
+        undecodable,
+    } = changed_between(project, base, snapshot)?;
+    let (mut excluded, paths): (Vec<String>, Vec<String>) = decoded
         .into_iter()
         .filter(|path| *path != record)
         .partition(|path| others.contains(path));
-    Ok(RoundPaths { paths, excluded })
+    let (apart, unreadable): (Vec<PathBytes>, Vec<PathBytes>) = undecodable
+        .into_iter()
+        .partition(|path| others_undecodable.contains(path));
+    excluded.extend(apart.into_iter().map(|path| path.name));
+    Ok(RoundPaths {
+        paths,
+        excluded,
+        unreadable: unreadable.into_iter().map(|path| path.name).collect(),
+    })
 }
 
 /// The paths a commit between the round's two snapshots changed for another
@@ -696,11 +717,11 @@ fn changed_only_by_other_specs(
     subject: RoundSubject<'_>,
     base: &str,
     snapshot: &str,
-) -> Result<BTreeSet<String>> {
+) -> Result<(BTreeSet<String>, BTreeSet<PathBytes>)> {
     // The project subject comes first: it has no directory name to parse, and
     // a feature whose name parses as none can be claimed by no commit.
     let form = match subject.feature.map(parse_feature_dir) {
-        Some(None) => return Ok(BTreeSet::new()),
+        Some(None) => return Ok(Default::default()),
         Some(Some(form)) => Some(form),
         None => None,
     };
@@ -709,7 +730,7 @@ fn changed_only_by_other_specs(
     let snapshot = repository.find_commit(Oid::from_str(snapshot)?)?;
     let (base_head, snapshot_head) = (head_under(&base), head_under(&snapshot));
     if base_head.id() == snapshot_head.id() {
-        return Ok(BTreeSet::new());
+        return Ok(Default::default());
     }
 
     let attributor = Attributor::new(project, subject.repo, subject.specs_root)?;
@@ -726,32 +747,57 @@ fn changed_only_by_other_specs(
     walk.hide(base_head.id())?;
     let mut others: BTreeSet<String> = BTreeSet::new();
     let mut own: BTreeSet<String> = BTreeSet::new();
+    let mut others_undecodable: BTreeSet<PathBytes> = BTreeSet::new();
+    let mut own_undecodable: BTreeSet<PathBytes> = BTreeSet::new();
     for oid in walk {
         let claims = attributor.claims(&repository.find_commit(oid?)?)?;
+        let undecodable = claims.undecodable.clone();
         // The project's share is a spec's inverted: unclaimed is its own.
-        let (mine, left) = match share.as_mut() {
+        let Share {
+            own: mine,
+            others: left,
+            unreadable,
+        } = match share.as_mut() {
             Some(share) => share.split(claims)?,
             None => project_share(claims),
         };
         own.extend(mine);
         others.extend(left);
+        // A path whose name is not UTF-8 the share does not owe is another review's.
+        others_undecodable.extend(
+            undecodable
+                .into_iter()
+                .filter(|path| !unreadable.contains(path)),
+        );
+        own_undecodable.extend(unreadable);
     }
 
     let (base_tree, base_head_tree) = (base.tree()?, head_tree(&base, &base_head)?);
     let (snapshot_tree, snapshot_head_tree) =
         (snapshot.tree()?, head_tree(&snapshot, &snapshot_head)?);
+    let unedited = |git_path: &Path| {
+        tree_entry(Some(&base_tree), git_path) == tree_entry(base_head_tree.as_ref(), git_path)
+            && tree_entry(Some(&snapshot_tree), git_path)
+                == tree_entry(snapshot_head_tree.as_ref(), git_path)
+    };
     let mut left = BTreeSet::new();
     for path in others.into_iter().filter(|path| !own.contains(path)) {
-        let git_path = project.to_git(&path);
-        let unedited = tree_entry(Some(&base_tree), &git_path)
-            == tree_entry(base_head_tree.as_ref(), &git_path)
-            && tree_entry(Some(&snapshot_tree), &git_path)
-                == tree_entry(snapshot_head_tree.as_ref(), &git_path);
-        if unedited {
+        if unedited(Path::new(&project.to_git(&path))) {
             left.insert(path);
         }
     }
-    Ok(left)
+    let prefix = project.to_git("");
+    let mut left_undecodable = BTreeSet::new();
+    for path in others_undecodable
+        .into_iter()
+        .filter(|path| !own_undecodable.contains(path))
+    {
+        let git_path = PathBytes::new(&[prefix.as_bytes(), &path.bytes].concat());
+        if unedited(git_path.as_path()) {
+            left_undecodable.insert(path);
+        }
+    }
+    Ok((left, left_undecodable))
 }
 
 /// The commit `HEAD` named when `commit` was taken: a snapshot's parent, and
@@ -789,9 +835,9 @@ fn head_tree<'r>(
 /// A path's entry in `tree` as git stores it, its blob and its mode, so a mode
 /// change is an edit as a content change is; none when there is no tree or it
 /// does not hold the path.
-fn tree_entry(tree: Option<&git2::Tree<'_>>, git_path: &str) -> Option<(Oid, i32)> {
+fn tree_entry(tree: Option<&git2::Tree<'_>>, git_path: &Path) -> Option<(Oid, i32)> {
     tree?
-        .get_path(Path::new(git_path))
+        .get_path(git_path)
         .ok()
         .map(|entry| (entry.id(), entry.filemode()))
 }
@@ -812,7 +858,7 @@ pub(crate) fn changed_between(
     project: &ProjectRepository,
     base: &str,
     snapshot: &str,
-) -> Result<Vec<String>> {
+) -> Result<ChangedPaths> {
     let repository = &project.repository;
     let tree = |sha: &str| -> Result<git2::Tree<'_>> {
         Ok(repository.find_commit(Oid::from_str(sha)?)?.tree()?)

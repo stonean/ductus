@@ -555,7 +555,7 @@ fn run_between(
     let record = record_snapshot(repo, &root, subject).inspect(|_| after_snapshot())?;
     refuse_while_implementation_is_open(args, &root, subject, &feature_dir)?;
     // The denominator `examined` is a claim against — see `resolve_scope`.
-    let (scope, excluded, commits) = resolve_scope(args, subject, repo)?;
+    let (scope, excluded, window) = resolve_scope(args, subject, repo)?;
     refuse_an_empty_scope_over_a_finding(args, &feature_dir, scope)?;
     let (spec, departures) = read_the_spec(subject, &feature_dir, repo, &root)?;
     let waivers = run_waivers(args, &feature_dir, departures)?;
@@ -640,7 +640,7 @@ fn run_between(
             excluded: &excluded,
             open_findings: &open_findings,
             criteria: criteria.as_ref(),
-            commits,
+            window: &window,
         },
         contracts.as_ref(),
     );
@@ -923,14 +923,14 @@ fn resolve_scope(
     args: &WriteReviewArgs,
     subject: ReviewSubject<'_>,
     repo: &Path,
-) -> Result<(u32, BTreeSet<String>, Option<WindowCommits>)> {
+) -> Result<(u32, BTreeSet<String>, ScopeWindow)> {
     let ReviewSubject::Feature(feature) = subject else {
         return resolve_project_scope(args, repo);
     };
     if args.diff_base.is_empty() {
         refuse_unread_outside_the_scope(args, &BTreeSet::new())?;
         refuse_outcomes_outside_the_scope(args, &RunScope::of([], &[]), true)?;
-        return Ok((0, BTreeSet::new(), None));
+        return Ok((0, BTreeSet::new(), ScopeWindow::default()));
     }
     // The window's default start, when it is the run's own diff-base, also hands the
     // scope what the record it starts at leaves open or left unread (spec 079), which
@@ -972,7 +972,10 @@ fn resolve_scope(
     Ok((
         u32::try_from(entries.len()).unwrap_or(u32::MAX),
         result.excluded,
-        result.commits,
+        ScopeWindow {
+            commits: result.commits,
+            unreadable: result.unreadable,
+        },
     ))
 }
 
@@ -987,7 +990,7 @@ fn resolve_scope(
 fn resolve_project_scope(
     args: &WriteReviewArgs,
     repo: &Path,
-) -> Result<(u32, BTreeSet<String>, Option<WindowCommits>)> {
+) -> Result<(u32, BTreeSet<String>, ScopeWindow)> {
     use crate::primitives::check_unreviewed_code::project_scope;
     let refuse = |reason: String| PrimitiveError::InvalidArgument {
         primitive: "write-review".into(),
@@ -1018,7 +1021,10 @@ fn resolve_project_scope(
     Ok((
         u32::try_from(scope.scope.len()).unwrap_or(u32::MAX),
         BTreeSet::new(),
-        Some(scope.commits),
+        ScopeWindow {
+            commits: Some(scope.commits),
+            unreadable: scope.unreadable.into_iter().map(|path| path.name).collect(),
+        },
     ))
 }
 
@@ -1714,9 +1720,17 @@ struct Record<'a> {
     /// The criteria step's verdicts; `None` when the run passed none, which
     /// writes no criteria field.
     criteria: Option<&'a CriteriaRecord>,
-    /// The window's commit counts, which the Summary states; `None` when the scope
-    /// had no window (spec 083).
+    /// What the window says beside the scope, which the Summary states.
+    window: &'a ScopeWindow,
+}
+
+/// What a run's window says beside its scope ([`resolve_scope`]).
+#[derive(Default)]
+struct ScopeWindow {
+    /// The window's commit counts; `None` when the scope had no window (spec 083).
     commits: Option<WindowCommits>,
+    /// Each path the window owes the review and no review can read (spec 083, AC31).
+    unreadable: Vec<String>,
 }
 
 /// The criteria step's verdicts as the record keeps them (066 task 27).
@@ -2112,7 +2126,10 @@ fn report_summary(
             Some(loop_record) => format!("{}\n\n{}", summary.trim_end(), loop_summary(loop_record)),
             None => summary.to_string(),
         };
-        let _ = write!(summary, "\n\n{}", commits_summary(record.commits));
+        let _ = write!(summary, "\n\n{}", commits_summary(record.window.commits));
+        if let Some(unreadable) = unreadable_summary(&record.window.unreadable) {
+            let _ = write!(summary, "\n\n{unreadable}");
+        }
         if let Some(criteria) = record.criteria {
             let _ = write!(summary, "\n\n{}", criteria_summary(criteria));
         }
@@ -2139,7 +2156,11 @@ fn report_summary(
         );
     }
     summary.push(' ');
-    summary.push_str(&commits_summary(record.commits));
+    summary.push_str(&commits_summary(record.window.commits));
+    if let Some(unreadable) = unreadable_summary(&record.window.unreadable) {
+        summary.push(' ');
+        summary.push_str(&unreadable);
+    }
     if let Some(criteria) = record.criteria {
         summary.push(' ');
         summary.push_str(&criteria_summary(criteria));
@@ -2158,6 +2179,25 @@ fn commits_summary(commits: Option<WindowCommits>) -> String {
         ),
         None => "The scope had no window, so no commit was examined.".to_string(),
     }
+}
+
+/// The paths the window owes the review and no review can read, as the Summary names
+/// them (spec 083, AC31): each whose name is not UTF-8, by its lossy spelling, and each
+/// whose owner a spec directory whose name is not UTF-8 leaves unknown. `None` when
+/// there are none, so a record with none reads as before.
+fn unreadable_summary(unreadable: &[String]) -> Option<String> {
+    if unreadable.is_empty() {
+        return None;
+    }
+    let names: Vec<String> = unreadable.iter().map(|path| format!("`{path}`")).collect();
+    Some(format!(
+        "{} path{} in the window could not be read, its name not UTF-8 or its owner unknown, \
+         and {} named here unread: {}.",
+        names.len(),
+        if names.len() == 1 { "" } else { "s" },
+        if names.len() == 1 { "is" } else { "are" },
+        names.join(", ")
+    ))
 }
 
 /// A deterministic one-line Summary derived from the counts.
@@ -8651,6 +8691,26 @@ mod tests {
                 "{case} wrote a record"
             );
         }
+    }
+
+    /// The Summary names each path the window owes the review and no review can read,
+    /// by its lossy spelling, and says nothing when there is none (spec 083, AC31).
+    #[test]
+    fn the_summary_names_each_path_no_review_can_read() {
+        assert_eq!(unreadable_summary(&[]), None);
+        assert_eq!(
+            unreadable_summary(&["src/caf\u{FFFD}.rs".to_string()]).as_deref(),
+            Some(
+                "1 path in the window could not be read, its name not UTF-8 or its owner \
+                 unknown, and is named here unread: `src/caf\u{FFFD}.rs`."
+            )
+        );
+        let two = unreadable_summary(&["a".to_string(), "b".to_string()]).unwrap();
+        assert!(two.starts_with("2 paths in the window"), "{two}");
+        assert!(
+            two.ends_with("and are named here unread: `a`, `b`."),
+            "{two}"
+        );
     }
 }
 

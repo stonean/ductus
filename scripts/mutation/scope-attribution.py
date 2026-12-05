@@ -36,8 +36,8 @@ MUTATIONS = [
     (
         "M7 a merge's paths are its first-parent diff",
         'src/primitives/commit_attribution.rs',
-        'paths.retain(|path| others.binary_search(path).is_ok());',
-        'let _ = &others;',
+        '                .retain(|path| others.decoded.binary_search(path).is_ok());',
+        '                .retain(|_| true);',
         'commit_attribution::tests::a_clean_merge_claims_nothing_and_contributes_no_path commit_attribution::tests::a_merge_contributes_only_what_it_changed_itself',
     ),
     (
@@ -57,8 +57,8 @@ MUTATIONS = [
     (
         "M16 a subdirectory project's paths are read as the work tree names them",
         'src/primitives/compute_review_scope.rs',
-        '&& let Some(inside) = project.to_project(&path.to_string_lossy())\n            {\n                files.insert(inside.to_string());',
-        '&& let Some(inside) = Some(path.to_string_lossy())\n            {\n                files.insert(inside.to_string());',
+        '            if let Some(inside) = path.and_then(|path| project.to_project_bytes(path)) {',
+        '            if let Some(inside) = path {',
         'commit_attribution::tests::a_project_in_a_subdirectory_claims_only_its_own_spec_directories',
     ),
     (
@@ -155,15 +155,15 @@ MUTATIONS = [
     (
         'M35 uncommitted work can leave the scope',
         'src/primitives/compute_review_scope.rs',
-        'if window.others.contains(path) && !window.own.contains(path) && !uncommitted.contains(path)',
-        'if window.others.contains(path) && !window.own.contains(path)',
+        'let committed_elsewhere = !window.own.contains(path) && !uncommitted.contains(path);',
+        'let committed_elsewhere = !window.own.contains(path);',
         'compute_review_scope::tests::uncommitted_work_joins_whole_even_on_another_specs_path',
     ),
     (
         'M36 a path this spec also changed leaves the scope',
         'src/primitives/compute_review_scope.rs',
-        'if window.others.contains(path) && !window.own.contains(path) && !uncommitted.contains(path)',
-        'if window.others.contains(path) && !uncommitted.contains(path)',
+        'let committed_elsewhere = !window.own.contains(path) && !uncommitted.contains(path);',
+        'let committed_elsewhere = !uncommitted.contains(path);',
         'compute_review_scope::tests::a_path_another_specs_commit_also_changed_stays_in_scope',
     ),
     (
@@ -365,15 +365,15 @@ MUTATIONS = [
     (
         'M68 an uncommitted edit at the new snapshot does not keep the path',
         'src/primitives/fix_rounds.rs',
-        '            && tree_entry(Some(&snapshot_tree), &git_path)\n                == tree_entry(snapshot_head_tree.as_ref(), &git_path);',
-        ';',
+        '            && tree_entry(Some(&snapshot_tree), git_path)\n                == tree_entry(snapshot_head_tree.as_ref(), git_path)\n    };',
+        '    };',
         'brief_re_read::tests::an_uncommitted_edit_on_another_specs_path_stays_in_the_round',
     ),
     (
         'M69 an uncommitted edit at the base does not keep the path',
         'src/primitives/fix_rounds.rs',
-        'let unedited = tree_entry(Some(&base_tree), &git_path)\n            == tree_entry(base_head_tree.as_ref(), &git_path)\n            && ',
-        'let unedited = ',
+        '        tree_entry(Some(&base_tree), git_path) == tree_entry(base_head_tree.as_ref(), git_path)\n            && ',
+        '        ',
         'brief_re_read::tests::an_uncommitted_edit_at_the_base_on_another_specs_path_stays_in_the_round',
     ),
     (
@@ -386,8 +386,8 @@ MUTATIONS = [
     (
         "M71 a subdirectory project's content is read by the wrong name",
         'src/primitives/fix_rounds.rs',
-        '        let git_path = project.to_git(&path);',
-        '        let git_path = path.clone();',
+        '        if unedited(Path::new(&project.to_git(&path))) {',
+        '        if unedited(Path::new(&path)) {',
         'brief_re_read::tests::a_project_in_a_subdirectory_leaves_another_specs_commit_out',
     ),
     (
@@ -400,8 +400,8 @@ MUTATIONS = [
     (
         "M73 a round holding only another spec's commit is empty",
         'src/primitives/brief_re_read.rs',
-        '    } else if exempt.is_empty() && excluded.is_empty() {',
-        '    } else if exempt.is_empty() {',
+        '    } else if exempt.is_empty() && excluded.is_empty() && unreadable.is_empty() {',
+        '    } else if exempt.is_empty() && unreadable.is_empty() {',
         'brief_re_read::tests::only_another_specs_commit_leaves_the_round_with_nothing_to_re_read',
     ),
     (
@@ -701,8 +701,8 @@ MUTATIONS = [
     (
         'M117 a round compares text, so a binary edit reads as none',
         'src/primitives/fix_rounds.rs',
-        '            && tree_entry(Some(&snapshot_tree), &git_path)\n                == tree_entry(snapshot_head_tree.as_ref(), &git_path);',
-        '            && (tree_entry(Some(&snapshot_tree), &git_path)\n                == tree_entry(snapshot_head_tree.as_ref(), &git_path)\n                || git_path.ends_with(".bin"));',
+        '            && tree_entry(Some(&snapshot_tree), git_path)\n                == tree_entry(snapshot_head_tree.as_ref(), git_path)\n    };',
+        '            && (tree_entry(Some(&snapshot_tree), git_path)\n                == tree_entry(snapshot_head_tree.as_ref(), git_path)\n                || git_path.extension().is_some_and(|extension| extension == "bin"))\n    };',
         'brief_re_read::tests::an_uncommitted_edit_to_a_binary_file_on_another_specs_path_stays_in_the_round',
     ),
     (
@@ -1675,7 +1675,7 @@ MUTATIONS = [
     (
         'M266 an empty base is derived, and refuses',
         'src/primitives/write_review.rs',
-        '    if args.diff_base.is_empty() {\n        refuse_unread_outside_the_scope(args, &BTreeSet::new())?;\n        refuse_outcomes_outside_the_scope(args, &RunScope::of([], &[]), true)?;\n        return Ok((0, BTreeSet::new(), None));\n    }\n',
+        '    if args.diff_base.is_empty() {\n        refuse_unread_outside_the_scope(args, &BTreeSet::new())?;\n        refuse_outcomes_outside_the_scope(args, &RunScope::of([], &[]), true)?;\n        return Ok((0, BTreeSet::new(), ScopeWindow::default()));\n    }\n',
         '',
         'write_review::tests::an_empty_base_is_an_empty_scope',
     ),
@@ -1935,8 +1935,8 @@ MUTATIONS = [
     (
         "M352 an unclaimed path stays out once the spec's own commit changes it",
         'src/primitives/compute_review_scope.rs',
-        '        if window.others.contains(path) && !window.own.contains(path) && !uncommitted.contains(path)',
-        '        if window.others.contains(path) && !uncommitted.contains(path)',
+        '        let committed_elsewhere = !window.own.contains(path) && !uncommitted.contains(path);',
+        '        let committed_elsewhere = !uncommitted.contains(path);',
         'compute_review_scope::tests::a_later_change_of_the_specs_own_brings_an_unclaimed_path_back',
     ),
     (
@@ -2075,15 +2075,15 @@ MUTATIONS = [
     (
         'M374 only the first spec whose box a commit checks takes its code (083, AC20)',
         'src/primitives/commit_attribution.rs',
-        'let marked_here = claims.marked.contains(self.form);',
-        'let marked_here = claims.marked.first() == Some(self.form);',
+        'let marked_here = claims.marked.contains(self.form);\n        if claims.marked.is_empty()',
+        'let marked_here = claims.marked.first() == Some(self.form);\n        if claims.marked.is_empty()',
         'compute_review_scope::tests::a_commit_checking_a_box_in_two_specs_gives_each_its_code',
     ),
     (
         'M375 a commit checking a box still divides its code by the plans (083, AC20)',
         'src/primitives/commit_attribution.rs',
-        'let by_share = if !claims.marked.is_empty() {',
-        'let by_share = if false {',
+        '                claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();\n            let by_share = if !claims.marked.is_empty() {',
+        '                claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();\n            let by_share = if false {',
         'compute_review_scope::tests::a_claimant_whose_box_a_commit_does_not_check_takes_only_its_directory check_unreviewed_code::tests::a_commit_checking_a_box_gives_its_spec_the_code_of_a_sweep_whatever_its_message',
     ),
     (
@@ -2201,8 +2201,8 @@ MUTATIONS = [
     (
         'M392 a commit whose every claimant was done is divided as one an open claimant shares (083, AC21)',
         'src/primitives/commit_attribution.rs',
-        'claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();',
-        'claims.claimants.len() > 1 && claims.done_before.len() <= claims.claimants.len();',
+        '            let below_done =\n                claims.claimants.len() > 1 && claims.done_before.len() < claims.claimants.len();',
+        '            let below_done =\n                claims.claimants.len() > 1 && claims.done_before.len() <= claims.claimants.len();',
         'commit_attribution::tests::a_spec_done_before_a_commit_keeps_its_directory_while_an_open_one_shares_it',
     ),
     (
@@ -2215,8 +2215,8 @@ MUTATIONS = [
     (
         "M394 a spec's share of a commit no spec claims takes every path, so an untagged fix stays in its round (083, AC27)",
         'src/primitives/commit_attribution.rs',
-        '                .partition(|path| claims.gives_path(form, path, specs_root)));',
-        '                .partition(|_: &String| true));',
+        '                .partition(|path| claims.gives_path(form, path, specs_root));',
+        '                .partition(|_: &String| true);',
         '--test fix_rounds a_fix_committed_mid_round_tagged_the_spec_stays_in_its_round',
     ),
     (
@@ -2278,8 +2278,8 @@ MUTATIONS = [
     (
         "M404 the working tree's malformed template halts no attributor (083, AC25)",
         'src/primitives/commit_attribution.rs',
-        '        commit_tag::working_tree(repo)?;\n        // Only the decoded names:',
-        '        // Only the decoded names:',
+        '        commit_tag::working_tree(repo)?;\n        // Only the decoded names, which',
+        '        // Only the decoded names, which',
         'commit_attribution::tests::a_commits_tag_is_read_by_the_template_its_own_tree_holds',
     ),
     (
@@ -2341,15 +2341,15 @@ MUTATIONS = [
     (
         'M413 a tagged commit touching no spec directory counts as unclaimed (083, AC27)',
         'src/primitives/commit_attribution.rs',
-        '            && self.tagged.is_none()\n            && self\n',
-        '            && self\n',
+        '            && self.tagged.is_none()\n            && (!self.undecodable.is_empty()',
+        '            && (!self.undecodable.is_empty()',
         'commit_attribution::tests::a_message_naming_a_spec_claims_nothing',
     ),
     (
         "M414 the project record reviews a tagged commit's unplanned paths (083, AC27)",
         'src/primitives/commit_attribution.rs',
-        '    if !claims.claimants.is_empty() || claims.tagged.is_some() {',
-        '    if !claims.claimants.is_empty() {',
+        '    if !claims.claimants.is_empty() || !claims.unnamed.is_empty() || claims.tagged.is_some() {',
+        '    if !claims.claimants.is_empty() || !claims.unnamed.is_empty() {',
         'commit_attribution::tests::a_commit_no_spec_claims_gives_a_path_one_plan_lists_to_its_spec',
     ),
     (

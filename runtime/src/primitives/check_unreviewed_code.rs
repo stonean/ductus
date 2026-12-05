@@ -44,14 +44,16 @@ use git2::{Commit, Oid, Repository, Sort, Tree};
 
 use crate::primitives::check_stuck::{TreeListings, commits_between, tree_entry_id};
 use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut};
-use crate::primitives::commit_attribution::{Attributor, CommitClaims, SpecShare, project_share};
+use crate::primitives::commit_attribution::{
+    Attributor, CommitClaims, Share, SpecShare, project_share,
+};
 use crate::primitives::compute_review_scope::{
     FoldTest, PlanEntries, ReviewEnd, WindowCommits, base_at, last_review_commit, record_at,
 };
 use crate::primitives::review_subject::ReviewSubject;
 use crate::primitives::{
-    FeatureForm, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE, Result, blob_text,
-    frontmatter_status, is_project_artifact, read_text,
+    FeatureForm, PathBytes, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE, Result,
+    blob_text, frontmatter_status, is_project_artifact, read_text,
 };
 use crate::schema::primitives::{
     CheckUnreviewedCodeArgs, CheckUnreviewedCodeResult, ListsForm, UnreviewedCodeCounts,
@@ -206,6 +208,10 @@ pub(crate) struct UnclaimedCode {
     /// The paths such commits changed that each one's own tree's rule left out
     /// (spec 081, AC15 and AC16).
     pub(crate) left_out: LeftOut,
+    /// Each path no spec claims whose name is not UTF-8 (spec 083, AC31), which a
+    /// project review owes and cannot read: no rule classifies it, since a lossy
+    /// spelling matches no entry.
+    pub(crate) unreadable: BTreeSet<PathBytes>,
 }
 
 /// The code no spec claims that the commits after `start`, up to `at`, changed.
@@ -251,12 +257,15 @@ pub(crate) fn unclaimed_code(
     };
     for (oid, claims) in commits {
         let rule = rules.of(&repository.find_commit(oid)?.tree()?)?;
-        let changed: Vec<String> = project_share(claims)
-            .0
+        let Share {
+            own, unreadable, ..
+        } = project_share(claims);
+        let changed: Vec<String> = own
             .into_iter()
             .filter(|path| code.left_out.keeps(&rule, path, specs_root))
             .collect();
-        code.code_commits += usize::from(!changed.is_empty());
+        code.code_commits += usize::from(!changed.is_empty() || !unreadable.is_empty());
+        code.unreadable.extend(unreadable);
         for path in changed {
             if holds(project, &tree, &path) {
                 code.paths.insert(path);
@@ -292,6 +301,9 @@ pub(crate) struct ProjectScope {
     pub(crate) commits: WindowCommits,
     /// The paths the window's commits left out by their own trees' rules.
     pub(crate) left_out: LeftOut,
+    /// Each path no spec claims whose name is not UTF-8 that a commit in the window
+    /// changed, which the project review owes and cannot read (spec 083, AC31).
+    pub(crate) unreadable: BTreeSet<PathBytes>,
 }
 
 /// The scope of a project review at `HEAD`: the window [`project_window`]
@@ -373,6 +385,7 @@ fn project_scope_at(
         code_commits: code.code_commits,
         commits: code.commits,
         left_out: code.left_out,
+        unreadable: code.unreadable,
     }))
 }
 
@@ -782,6 +795,9 @@ fn check_at(
         specs: &specs,
         ends,
     };
+    checked
+        .not_examined
+        .extend(unnamed_not_examined(attributor.unnamed_specs()));
     for (index, spec) in specs.iter().enumerate() {
         match spec.status.as_deref() {
             Some("done") => {}
@@ -797,9 +813,10 @@ fn check_at(
             }
         }
         match subject.code(index, &mut shares, memo, &mut checked.left_out)? {
-            Ok(found) => {
+            Ok(DoneCode { found, unreadable }) => {
                 checked.examined += 1;
                 checked.done_specs.extend(found);
+                note_unreadable(&mut checked.not_examined, &spec.directory, &unreadable);
             }
             Err(reason) => checked.not_examined.push(UnreviewedNotExamined {
                 subject: spec.directory.clone(),
@@ -823,6 +840,7 @@ fn check_at(
         Ok(scope) => {
             checked.examined += 1;
             checked.left_out.join(scope.left_out);
+            note_unreadable(&mut checked.not_examined, PROJECT, &scope.unreadable);
             if !scope.scope.is_empty() || !scope.deleted.is_empty() {
                 checked.unclaimed = Some(UnreviewedUnclaimed {
                     window_start: scope.diff_base,
@@ -894,6 +912,36 @@ impl DoneSubject<'_> {
         Ok(Ok(start))
     }
 
+    /// What the shares of `claims` held by the `in-progress` specs that claim it, beside
+    /// the `done` spec at `index`, give them: the paths their gates review, and those they
+    /// owe and cannot read (spec 083, AC31).
+    ///
+    /// # Errors
+    ///
+    /// As [`SpecShare::split`].
+    fn in_hand(
+        &self,
+        index: usize,
+        shares: &mut [SpecShare<'_>],
+        claims: &CommitClaims,
+    ) -> Result<(BTreeSet<String>, BTreeSet<PathBytes>)> {
+        let mut in_hand = (BTreeSet::new(), BTreeSet::new());
+        for (other, share) in shares.iter_mut().enumerate() {
+            let candidate = &self.specs[other];
+            if other != index
+                && candidate.status.as_deref() == Some("in-progress")
+                && claims.is_claimed_by(&candidate.form)
+            {
+                let Share {
+                    own, unreadable, ..
+                } = share.split(claims.clone())?;
+                in_hand.0.extend(own);
+                in_hand.1.extend(unreadable);
+            }
+        }
+        Ok(in_hand)
+    }
+
     /// The unreviewed code of the `done` spec at `index`: `None` when it holds
     /// none, and the reason as the inner `Err` when its window cannot be placed.
     ///
@@ -911,7 +959,7 @@ impl DoneSubject<'_> {
         shares: &mut [SpecShare<'_>],
         memo: &mut ClaimsMemo,
         left_out: &mut LeftOut,
-    ) -> Result<std::result::Result<Option<UnreviewedDoneSpec>, String>> {
+    ) -> Result<std::result::Result<DoneCode, String>> {
         let repository = &self.project.repository;
         let spec = &self.specs[index];
         let start = match self.window_start(spec)? {
@@ -926,6 +974,7 @@ impl DoneSubject<'_> {
         };
         let window = commits_between(repository, self.at.id(), Oid::from_str(&start)?)?;
         let mut changed: BTreeSet<String> = BTreeSet::new();
+        let mut unreadable: BTreeSet<PathBytes> = BTreeSet::new();
         let mut folded = Vec::new();
         let mut giving: BTreeSet<Oid> = BTreeSet::new();
         for oid in window {
@@ -949,28 +998,25 @@ impl DoneSubject<'_> {
             if !claims.gives_to(&spec.form) {
                 continue;
             }
-            let mut in_hand: BTreeSet<String> = BTreeSet::new();
-            for (other, share) in shares.iter_mut().enumerate() {
-                let candidate = &self.specs[other];
-                if other != index
-                    && candidate.status.as_deref() == Some("in-progress")
-                    && claims.is_claimed_by(&candidate.form)
-                {
-                    in_hand.extend(share.split(claims.clone())?.0);
-                }
-            }
+            let (in_hand, unreadable_in_hand) = self.in_hand(index, shares, &claims)?;
             let rule = self.ends.rules.of(&commit.tree()?)?;
-            let own: Vec<String> = shares[index]
-                .split(claims)?
-                .0
+            let share = shares[index].split(claims)?;
+            let own: Vec<String> = share
+                .own
                 .into_iter()
                 .filter(|path| !in_hand.contains(path))
                 .filter(|path| left_out.keeps(&rule, path, self.specs_root))
                 .collect();
-            if !own.is_empty() {
+            let owed: Vec<PathBytes> = share
+                .unreadable
+                .into_iter()
+                .filter(|path| !unreadable_in_hand.contains(path))
+                .collect();
+            if !own.is_empty() || !owed.is_empty() {
                 giving.insert(oid);
             }
             changed.extend(own);
+            unreadable.extend(owed);
         }
         let in_tree = |path: &str| holds(self.project, self.tree, path);
         // Each path a fold brought is judged by the rule of the commit that brought
@@ -990,18 +1036,79 @@ impl DoneSubject<'_> {
         );
         giving.extend(brought.commits);
         left_out.join(brought.left_out);
+        unreadable.extend(brought.unreadable);
         if changed.is_empty() {
-            return Ok(Ok(None));
+            return Ok(Ok(DoneCode {
+                found: None,
+                unreadable,
+            }));
         }
         let (paths, deleted) = changed.into_iter().partition(|path| in_tree(path));
-        Ok(Ok(Some(UnreviewedDoneSpec {
-            feature: spec.directory.clone(),
-            window_start: start,
-            paths,
-            deleted,
-            commits: giving.len(),
-        })))
+        Ok(Ok(DoneCode {
+            found: Some(UnreviewedDoneSpec {
+                feature: spec.directory.clone(),
+                window_start: start,
+                paths,
+                deleted,
+                commits: giving.len(),
+            }),
+            unreadable,
+        }))
     }
+}
+
+/// What a `done` spec's window holds that no review has read ([`DoneSubject::code`]).
+struct DoneCode {
+    /// Its unreviewed code, `None` when there is none.
+    found: Option<UnreviewedDoneSpec>,
+    /// Each path its window owes it that no review can read (spec 083, AC31).
+    unreadable: BTreeSet<PathBytes>,
+}
+
+/// Each spec directory a commit's tree holds whose name is not UTF-8, by its lossy
+/// spelling, as a subject not examined: it is never opened, so whether it is `done` and
+/// what it owes are unknown while the tree holds it (spec 083, AC31).
+fn unnamed_not_examined(
+    directories: &[String],
+) -> impl Iterator<Item = UnreviewedNotExamined> + '_ {
+    directories.iter().map(|directory| UnreviewedNotExamined {
+        subject: directory.clone(),
+        reason: "its name is not UTF-8, so it is never opened, and whether it is `done` and \
+                 what code it owes are unknown"
+            .into(),
+    })
+}
+
+/// Note `subject` not examined when its window holds `unreadable`, paths no review can
+/// read, beside the code reported for it (spec 083, AC31).
+fn note_unreadable(
+    not_examined: &mut Vec<UnreviewedNotExamined>,
+    subject: &str,
+    unreadable: &BTreeSet<PathBytes>,
+) {
+    if !unreadable.is_empty() {
+        not_examined.push(UnreviewedNotExamined {
+            subject: subject.to_string(),
+            reason: unreadable_reason(unreadable),
+        });
+    }
+}
+
+/// The `not-examined` reason of a subject whose window holds `unreadable`, paths no
+/// review can read (spec 083, AC31), each named by its lossy spelling, which no
+/// reader opens.
+fn unreadable_reason(unreadable: &BTreeSet<PathBytes>) -> String {
+    let names: Vec<String> = unreadable
+        .iter()
+        .map(|path| format!("`{}`", path.name))
+        .collect();
+    format!(
+        "its window holds {} path{} no review can read, its name not UTF-8 or its owner \
+         unknown, which a review of it names and moves past: {}",
+        names.len(),
+        if names.len() == 1 { "" } else { "s" },
+        names.join(", ")
+    )
 }
 
 #[cfg(test)]
@@ -3553,5 +3660,82 @@ mod tests {
             [".claude/commands/acme/x.md".to_owned()].into()
         );
         assert_eq!(found.left_out.exempt_counts().len(), 1);
+    }
+
+    /// No review can read a path whose name is not UTF-8, so a subject whose window owes
+    /// one is not examined, beside the code reported for it, until a review of it moves
+    /// its window past the path, and a spec directory whose name is not UTF-8 that the
+    /// commit's tree holds is never examined (spec 083, AC31).
+    #[test]
+    fn a_window_owing_an_unreadable_path_and_an_undecodable_directory_are_not_examined() {
+        use crate::primitives::git_fixture::{commit_all_keeping_bytes, track_bytes};
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_a_spec(tmp.path());
+        let added = install(tmp.path(), &repository);
+        a_done_spec(tmp.path(), &repository);
+        // The tracked names have no file behind them, so each commit keeps them.
+        let tasks = tmp.path().join("specs/002-b/tasks.md");
+        let held = std::fs::read_to_string(&tasks).unwrap_or_default();
+        write(&tasks, &format!("{held}- [x] while done\n"));
+        write(&tmp.path().join("src/b3.rs"), "b\n");
+        track_bytes(&repository, b"src/caf\xe9.rs");
+        commit_all_keeping_bytes(&repository, "fix(002): while done");
+        track_bytes(&repository, b"src/th\xe9.rs");
+        commit_all_keeping_bytes(&repository, "chore: nobody's");
+        let found = check(tmp.path());
+        assert_eq!(found.state(), UnreviewedState::NotExamined);
+        assert_eq!(found.examined, 2, "002-b and the project were read");
+        assert_eq!(found.done_specs.len(), 1);
+        assert_eq!(found.done_specs[0].paths, strings(&["src/b3.rs"]));
+        let subjects: Vec<(&str, bool)> = found
+            .not_examined
+            .iter()
+            .map(|entry| (entry.subject.as_str(), entry.reason.contains("not UTF-8")))
+            .collect();
+        assert_eq!(subjects, [("002-b", true), ("project", true)]);
+        assert!(
+            found.not_examined[0]
+                .reason
+                .contains("`src/caf\u{FFFD}.rs`")
+        );
+        assert!(found.not_examined[1].reason.contains("`src/th\u{FFFD}.rs`"));
+
+        write(
+            &tmp.path().join("specs/002-b/review.md"),
+            &clean_record("002-b", "2026-11-02T00:00:00Z"),
+        );
+        commit_all_keeping_bytes(&repository, "review(002): the code changed while done");
+        // A supplied Summary still names them, as the generated one does.
+        let tip = repository.head().unwrap().peel_to_commit().unwrap().id();
+        write_review::run(
+            &WriteReviewArgs {
+                reviewed_at: "2026-11-24T00:00:00Z".into(),
+                reviewed_against: tip.to_string(),
+                diff_base: added.to_string(),
+                unread: Some(Vec::new()),
+                summary: Some("Read the scope whole.".into()),
+                ..WriteReviewArgs::default()
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        let record = std::fs::read_to_string(tmp.path().join("specs/review.md")).unwrap();
+        assert!(
+            record.contains("could not be read") && record.contains("`src/th\u{FFFD}.rs`"),
+            "{record}"
+        );
+        commit_all_keeping_bytes(&repository, "review: the project");
+        assert_eq!(check(tmp.path()).state(), UnreviewedState::None);
+
+        track_bytes(&repository, b"specs/090-caf\xe9/spec.md");
+        commit_all_keeping_bytes(&repository, "chore: an odd directory");
+        let odd = check(tmp.path());
+        assert_eq!(odd.state(), UnreviewedState::NotExamined);
+        let subjects: Vec<&str> = odd
+            .not_examined
+            .iter()
+            .map(|entry| entry.subject.as_str())
+            .collect();
+        assert_eq!(subjects, ["090-caf\u{FFFD}"]);
     }
 }

@@ -43,7 +43,7 @@ MUTATIONS = [
     (
         'M4 the scope reports no ownership',
         'src/primitives/compute_review_scope.rs',
-        '        ownership: ownership.as_ref().map(|(state, _)| *state),',
+        '        ownership: ownership.as_ref().map(|(state, _, _)| *state),',
         '        ownership: None,',
         'primitives::compute_review_scope::tests::a_first_review_reads_each_file_the_specs_commits_changed primitives::compute_review_scope::tests::a_cut_history_gives_a_first_review_its_plan_alone_and_says_so',
     ),
@@ -57,7 +57,7 @@ MUTATIONS = [
     (
         'M6 a history not examined gives no reason',
         'src/primitives/compute_review_scope.rs',
-        '        ownership_reason: ownership.and_then(|(_, reason)| reason),',
+        '        ownership_reason: ownership.and_then(|(_, reason, _)| reason),',
         '        ownership_reason: ownership.and(None),',
         'primitives::compute_review_scope::tests::a_cut_history_gives_a_first_review_its_plan_alone_and_says_so',
     ),

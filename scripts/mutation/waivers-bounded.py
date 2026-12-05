@@ -135,8 +135,8 @@ MUTATIONS = [
     (
         'M16 a result whose only list is notices is never bounded',
         'src/primitives/process_waivers.rs',
-        '        && classified.dropped.is_empty()\n        && classified.notices.is_empty();',
-        '        && classified.dropped.is_empty();',
+        '        && classified.notices.is_empty()\n        && classified.unreadable.is_empty();',
+        '        && classified.unreadable.is_empty();',
         'process_waivers::tests::the_lists_past_the_read_size',
     ),
     (

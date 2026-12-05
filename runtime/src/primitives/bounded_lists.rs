@@ -115,6 +115,15 @@ pub(crate) fn counted_lists(primitive: &str, result: &Map<String, Value>) -> Vec
         .collect()
 }
 
+/// Add `unreadable`, the paths a result names that no reader can open (spec 083,
+/// AC31), to the list file's object `lists`, only when there is one, so a result
+/// naming none writes the file it wrote before.
+pub(crate) fn add_unreadable(lists: &mut Value, unreadable: &[String]) {
+    if let (false, Value::Object(object)) = (unreadable.is_empty(), lists) {
+        object.insert("unreadable".to_string(), Value::from(unreadable.to_vec()));
+    }
+}
+
 /// Where a result's lists go: `None` when `inline`, serialized, fits the
 /// configured read size; otherwise the path, from the project root, of the
 /// file `lists` was written to whole.
@@ -473,5 +482,19 @@ mod tests {
             place(tmp.path(), "p", "001-x", &["a"], &["a"]),
             Err(PrimitiveError::Io { .. })
         ));
+    }
+
+    /// A list file gains `unreadable` only when a result names one, so a result naming
+    /// none writes the file it wrote before (spec 083, AC31).
+    #[test]
+    fn unreadable_joins_a_list_file_only_when_there_is_one() {
+        let mut lists = serde_json::json!({ "paths": [] });
+        add_unreadable(&mut lists, &[]);
+        assert_eq!(lists, serde_json::json!({ "paths": [] }));
+        add_unreadable(&mut lists, &["caf\u{FFFD}".to_string()]);
+        assert_eq!(
+            lists,
+            serde_json::json!({ "paths": [], "unreadable": ["caf\u{FFFD}"] })
+        );
     }
 }

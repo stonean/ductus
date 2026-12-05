@@ -26,8 +26,8 @@ MUTATIONS = [
     (
         'M2 a commit a spec claims is the project\'s too',
         'src/primitives/commit_attribution.rs',
-        '    if !claims.claimants.is_empty() || claims.tagged.is_some() {\n        return (Vec::new(), claims.paths);',
-        '    if false {\n        return (Vec::new(), claims.paths);',
+        '    if !claims.claimants.is_empty() || !claims.unnamed.is_empty() || claims.tagged.is_some() {\n        return Share {',
+        '    if false {\n        return Share {',
         'commit_attribution::tests::the_projects_share_is_the_commits_no_spec_claims',
     ),
     (

@@ -100,7 +100,11 @@ pub fn run(args: &PruneReviewArgs, repo: &Path) -> Result<PruneReviewResult> {
 impl BoundedPruneResult for PruneReviewResult {
     fn lists(&self) -> serde_json::Value {
         match (&self.summary, &self.walk) {
-            (Some(summary), _) => serde_json::json!({ "drops": &summary.drops }),
+            (Some(summary), _) => {
+                let mut lists = serde_json::json!({ "drops": &summary.drops });
+                super::bounded_lists::add_unreadable(&mut lists, &summary.unreadable);
+                lists
+            }
             (None, Some(walk)) => {
                 serde_json::json!({ "features": &walk.features, "skipped": &walk.skipped })
             }
@@ -113,6 +117,7 @@ impl BoundedPruneResult for PruneReviewResult {
         self.lists_file = Some(file);
         if let Some(summary) = &mut self.summary {
             summary.drops = None;
+            summary.unreadable = Vec::new();
         }
         if let Some(walk) = &mut self.walk {
             walk.features = None;
@@ -483,6 +488,8 @@ impl Record {
             digest: None,
             ownership: None,
             ownership_reason: None,
+            unreadable_count: 0,
+            unreadable: Vec::new(),
             applied: false,
             size_before: size_of(""),
             size_after: size_of(""),
@@ -497,6 +504,7 @@ impl Record {
         applied: bool,
     ) -> PruneReviewSummary {
         let (state, reason) = ownership.map(Ownership::state).unzip();
+        let unreadable = ownership.map(Ownership::unreadable).unwrap_or_default();
         let drops = edits.map(|edits| edits.drops.clone()).unwrap_or_default();
         PruneReviewSummary {
             path: self.rel.clone(),
@@ -508,6 +516,8 @@ impl Record {
             digest: edits.map(|edits| edits.digest.clone()),
             ownership: state,
             ownership_reason: reason.flatten(),
+            unreadable_count: unreadable.len(),
+            unreadable,
             applied,
             size_before: size_of(&self.text),
             size_after: size_of(edits.map_or(self.text.as_str(), |edits| edits.after.as_str())),
@@ -1823,6 +1833,39 @@ mod tests {
                 .as_deref()
                 .is_some_and(|d| d.contains("not UTF-8")),
             "{skipped:?}"
+        );
+    }
+
+    /// A file a commit attributed to the spec changed whose name is not UTF-8, which no
+    /// entry can name, is named in `unreadable` and leaves ownership examined (spec 083,
+    /// AC31).
+    #[test]
+    fn an_owned_file_whose_name_is_not_utf8_is_named_unreadable() {
+        let tmp = project(&full_record());
+        let repository = git2::Repository::open(tmp.path()).unwrap();
+        crate::primitives::git_fixture::track_bytes(&repository, b"src/caf\xe9.rs");
+        write(
+            &tmp.path().join("specs/001-x/tasks.md"),
+            "- [x] own\n- [x] odd\n",
+        );
+        crate::primitives::git_fixture::commit_all_keeping_bytes(&repository, "feat(001): odd");
+        let summary = summary(&preview(), tmp.path()).unwrap();
+        assert_eq!(summary.ownership, Some(OwnershipState::Examined));
+        assert_eq!(summary.unreadable, ["src/caf\u{FFFD}.rs"]);
+        assert_eq!(summary.unreadable_count, 1);
+        set_read_size(tmp.path(), "1");
+        let bounded = super::run(&preview(), tmp.path()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        let summary = bounded.summary.as_ref().unwrap();
+        assert_eq!((summary.unreadable_count, summary.unreadable.len()), (1, 0));
+        let lists: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(bounded.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            lists["unreadable"],
+            serde_json::json!(["src/caf\u{FFFD}.rs"])
         );
     }
 }
