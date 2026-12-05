@@ -23,7 +23,9 @@ use std::path::{Path, PathBuf};
 use crate::primitives::check_corpus_links::{
     LinkFilePart, lexical_join, link_base, link_file_part, link_targets,
 };
-use crate::primitives::{SkipScanner, leaves_project, rel_path, scenario_name_cmp};
+use crate::primitives::{
+    SkipScanner, leaves_project, rel_path, scenario_name_cmp, without_inline_comments,
+};
 use crate::schema::primitives::{PartFinding, PartFindingKind, ProjectFileKind};
 
 /// The directory under the project root that holds every parts directory,
@@ -134,8 +136,24 @@ pub(crate) fn list_dir(base: &Path, dir_rel: &str) -> Listing {
         return listing;
     }
     let dir = base.join(dir_rel);
-    if !dir.is_dir() {
-        return listing;
+    // An absent directory, or one under a file, holds no part; one that
+    // cannot be looked at, such as under a parent that cannot be searched,
+    // is unlisted, never read as absent.
+    match std::fs::metadata(&dir) {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(_) => return listing,
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            return listing;
+        }
+        Err(_) => {
+            listing.unlisted.push(dir_rel.to_string());
+            return listing;
+        }
     }
     let Ok(entries) = std::fs::read_dir(&dir) else {
         listing.unlisted.push(dir_rel.to_string());
@@ -402,7 +420,11 @@ pub(crate) fn index_links(text: &str, file: &str, repo: &Path) -> Vec<String> {
         if skip.skip(line) {
             continue;
         }
-        for target in link_targets(line) {
+        // `SkipScanner` keeps a line whose comment opens and closes on it, so
+        // the comment is removed here, as every other reader of kept content
+        // removes it.
+        let content = without_inline_comments(line);
+        for target in link_targets(&content) {
             let LinkFilePart::File(rel) = link_file_part(target) else {
                 continue;
             };
@@ -663,6 +685,34 @@ mod tests {
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(kinds(&parts), Vec::new(), "{:?}", parts.findings);
         assert_eq!(parts.unlisted, vec![".ductus/docs/system".to_string()]);
+    }
+
+    /// A parts directory under a parent that cannot be searched cannot be
+    /// looked at, so it is unlisted, never read as absent with its links
+    /// reported missing.
+    #[test]
+    #[cfg(unix)]
+    fn a_parts_directory_under_a_parent_that_cannot_be_searched_is_unlisted() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempdir().unwrap();
+        let repo = tmp.path();
+        clean(repo);
+        let docs = repo.join(".ductus/docs");
+        fs::set_permissions(&docs, fs::Permissions::from_mode(0o444)).unwrap();
+        let parts = project_parts(repo, "specs");
+        fs::set_permissions(&docs, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            parts.unlisted.contains(&".ductus/docs/system".to_string()),
+            "{:?}",
+            parts.unlisted
+        );
+        assert!(
+            !kinds(&parts)
+                .iter()
+                .any(|(kind, _)| *kind == PartFindingKind::MissingPart),
+            "{:?}",
+            parts.findings
+        );
     }
 
     /// A non-markdown entry that is a link leaving the project is never
@@ -1028,7 +1078,8 @@ mod tests {
             repo,
             "specs/system.md",
             "# System\n\n<!--\nSee [storage](../.ductus/docs/system/storage.md).\n-->\n\n```\n\
-             [errors](../.ductus/docs/system/gone.md)\n```\n",
+             [errors](../.ductus/docs/system/gone.md)\n```\n\n\
+             Kept. <!-- [old](../.ductus/docs/system/gone.md) --> Kept too.\n",
         );
         let parts = project_parts(repo, "specs");
         assert_eq!(

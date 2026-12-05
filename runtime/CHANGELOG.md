@@ -117,6 +117,19 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **A link inside a one-line HTML comment links no part (spec 087).** The
+  parts reader skipped a link in a comment spanning lines but read one in a
+  comment that opens and closes on its line, against 087's plan (*Linkage*)
+  and its own doc comment, so a commented-out pointer linked a part or
+  reported it missing in `check-artifact-size` and `prune-project`. It now
+  removes such a comment before reading a line's links, as the other readers
+  of kept content do. This restores the documented behavior, so by
+  `BE-COMPAT-001` it changes no contract.
+- **A parts directory that cannot be looked at is unlisted, never absent
+  (spec 087).** One under a parent that cannot be searched read as absent, so
+  its project file's links read as missing parts. It is now named in
+  `unlisted`, as a parts directory that cannot be listed already is: an entry
+  in an existing list, additive by `BE-COMPAT-001`.
 - **`apply-manifest` substitutes each placeholder once (spec 022).** It
   replaced keys in order over the running text, so a value naming a later
   key's placeholder was substituted again: a project description naming

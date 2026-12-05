@@ -838,4 +838,18 @@ MUTATIONS = [
         '',
         'primitives::prune_project::tests::past_the_read_size_the_moves_lists_are_in_the_file_with_their_counts_inline',
     ),
+    (
+        'M116 a link inside a one-line HTML comment links a part',
+        'src/primitives/project_parts.rs',
+        '        let content = without_inline_comments(line);\n',
+        '        let content = std::borrow::Cow::Borrowed(line);\n',
+        'primitives::project_parts::tests::a_link_inside_an_html_comment_or_a_fence_links_no_part',
+    ),
+    (
+        'M117 a parts directory that cannot be looked at reads as absent',
+        'src/primitives/project_parts.rs',
+        '        Err(_) => {\n            listing.unlisted.push(dir_rel.to_string());\n            return listing;\n        }\n    }\n',
+        '        Err(_) => {\n            return listing;\n        }\n    }\n',
+        'primitives::project_parts::tests::a_parts_directory_under_a_parent_that_cannot_be_searched_is_unlisted',
+    ),
 ]
