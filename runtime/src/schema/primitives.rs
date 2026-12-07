@@ -322,7 +322,8 @@ pub struct Dispositions {
     #[serde(alias = "discarded")]
     pub waived: u32,
     /// Live findings with no disposition. Recorded and reported; the gate
-    /// does not read it, since only a gating finding holds `done`.
+    /// does not read it, since only a gating finding holds `done`, and a review's
+    /// open real bug does so through `open-findings` (spec 079, AC31).
     pub undispositioned: u32,
 }
 

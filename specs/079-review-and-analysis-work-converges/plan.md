@@ -109,8 +109,8 @@ AC10, AC11 and AC16 landed with their decisions. The window and `--since` entrie
 
 `BE-COMPAT-001` asks a plan to classify a change to a primitive's interface or result. This spec's narrowings and removals are **breaking**, and what it only adds is additive:
 
-- Breaking: `diff-cross-spec`'s `window-base` replaces `first-commit`, and its `cross-spec-paths` narrows to the spec's own commits; `compute-review-scope`'s `scope` narrows, another spec's paths moving to `excluded`; `brief-re-read`'s `paths` narrows to a round's non-exempt paths; `check-review-gate`'s `blocked-by` gains `fix-round-loop-open`, `review-owed` and `unchecked-task`, in a closed set (`ReviewGateBlock` in `runtime/src/schema/primitives.rs`); and `write-review` and `write-analysis` refuse while `tasks.md` holds an unchecked box.
-- Additive: the result fields and arguments `data-model.md` adds, and the new primitive, `measure-reopenings`.
+- Breaking: `diff-cross-spec`'s `window-base` replaces `first-commit`, and its `cross-spec-paths` narrows to the spec's own commits; `compute-review-scope`'s `scope` narrows, another spec's paths moving to `excluded`; `brief-re-read`'s `paths` narrows to a round's non-exempt paths; `check-review-gate`'s `blocked-by` gains `fix-round-loop-open`, `review-owed` and `unchecked-task`, in a closed set (`ReviewGateBlock` in `runtime/src/schema/primitives.rs`); and `write-review` and `write-analysis` refuse while `tasks.md` holds an unchecked box; and `write-review` leaves out of `open-findings` a broken contract deferred to an external work item alone, which it listed (AC31).
+- Additive: the result fields and arguments `data-model.md` adds, `real-bug` on `write-review`'s and `performReview`'s observations and on a stored review decision (AC31), and the new primitive, `measure-reopenings`.
 
 The runtime is pre-1.0, so these ship in a minor bump, 0.60.0, which that release already owes (071's plan), with their consumers in the same release (§runtime-boundary).
 

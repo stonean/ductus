@@ -64,7 +64,7 @@ It needs at least 1,156 bytes out: 49,911, plus 244 for AC1's bullet, less 49,00
 - **Copies of a primitive's rules cut to a pointer.**
   - *An anchor reference resolves by line*, to `resolve-anchor`.
   - *Detect, decide, re-check, record*, to the analyze reference's *Finding dispositions*, whose order bullet task 3 keeps.
-  - The last sentence of *Of a run record's findings, only a gating one holds `done`*, which `check-review-gate`'s description states (the dispositions-map block). The rest of that bullet stays, since 076's plan describes its tiers.
+  - The last sentence of *Of a run record's findings, only a gating one or an open real bug holds `done`* (so led since 079's AC31), which `check-review-gate`'s description states (the dispositions-map block). The rest of that bullet stays, since 076's plan describes its tiers.
 - **Tightened** under §text-first-artifacts' as-short-as rule:
   - §runtime-host-integration's host paragraph;
   - *Prefer the source to the recollection*, which §grounding's opening states;

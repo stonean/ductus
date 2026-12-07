@@ -25,7 +25,7 @@ dispositions:
 | `fixed` | u32 | Findings fixed in the run. A fixed finding is gone from the re-check, so it is counted from the run's first pass. |
 | `deferred` | u32 | As [076's data model](../076-waived-and-deferred-findings-are-distinct-dispositions/data-model.md) defines it. |
 | `waived` | u32 | As [076's data model](../076-waived-and-deferred-findings-are-distinct-dispositions/data-model.md) defines it. |
-| `undispositioned` | u32 | Live findings with neither. Recorded and reported; the gate does not read it, since only a gating finding holds `done`. |
+| `undispositioned` | u32 | Live findings with neither. Recorded and reported; the gate does not read it, since only a gating finding holds `done`, and a review's open real bug does so through `open-findings` (079, AC31). |
 
 **Notes.**
 
