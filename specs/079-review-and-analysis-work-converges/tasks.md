@@ -1,5 +1,5 @@
 ---
-next-task: 46
+next-task: 47
 ---
 
 # 079 — Review and analysis work converges Tasks
@@ -28,9 +28,19 @@ The exec case is settled: under `ductus exec`, a real bug a review cannot fix me
 
 ## 45. After task 44, re-judge every stored waiver against AC31 (AC33)
 
-- [ ] Start only once task 44's rule has landed, since each waiver is judged against it
+Its writes go through task 46's primitive, so its judging waits on task 46 (the agent's recommendation, adopted by the operator, 2026-12-07; spec.md's Resolved Question on AC31 to AC33).
+
+- [x] Start only once task 44's rule has landed, since each waiver is judged against it
 - [ ] The population is pinned at `f8277b86`: each `outcome: waived` entry of the `decisions:` list in `specs/*/review.md` and `specs/review.md`, 1,606 in 71 records (837 `decided-by: rule`, 769 a person's), counted by splitting each record's frontmatter `decisions:` list at its `- key:` entries
-- [ ] Settle how a re-judged decision is written into its record (a review run per record, or a primitive) before judging, never by hand
+- [x] Settle how a re-judged decision is written into its record (a review run per record, or a primitive) before judging, never by hand
 - [ ] Each rule waiver showing a real bug is fixed when mechanical and otherwise put to the operator one at a time; a person's waiver goes back only when its reason does not address the bug
 
 - **Done when**: AC33 holds: no record keeps the rule's waiver of a real bug, each person's waiver put back has the operator's answer, and the count judged matches the pinned population
+
+## 46. A primitive rewrites one named decision in a review record (AC33)
+
+- [ ] Design it in plan.md and data-model.md: its name, its arguments (the feature or the project record, the decision's key, the new disposition with its companion, the real-bug mark, decided-by), its result, its refusals, and the compare-before-persist guard (BE-TXN-002); and state in spec.md what a run of it costs and which primitive it retires, or why none
+- [ ] Register it at the seven sites .ductus/docs/agents/developing-ductus.md §Adding or removing a runtime primitive lists, with its one description in runtime/src/schema/descriptions.rs
+- [ ] Tests and mutants for the rewrite and each refusal, and a runtime/CHANGELOG.md entry
+
+- **Done when**: the primitive rewrites one named decision in a review record and leaves every other byte as it was, refuses what it must, and each test's mutant is killed
