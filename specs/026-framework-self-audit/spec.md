@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 dependencies: [022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out]
 next-criterion: 28
 retired-rules: [BE-AUTHN-009, BE-AUTHN-013]

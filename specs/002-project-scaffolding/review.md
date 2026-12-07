@@ -276,10 +276,13 @@ decisions:
     decided-at: 2026-11-11T15:37:23Z
     decided-by: rule
   - key: convention — the release workflow's retry honors Retry-After only as seconds and keeps every redirect hop's headers — `.github/workflows/runtime-release.yml`
-    outcome: waived
-    reason: BE-RETRY-003's hint is advisory and the comment states the seconds-only form; tail reads the last header written, the final hop's when it carries one.
-    decided-at: 2026-11-13T14:55:29Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/061-updates-track-the-latest-release-tag/tasks.md
+    task: "26"
+    reason: "a real bug (AC31): BE-RETRY-003 unmet on a valid header; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
 ---
 
 # Review — 002-project-scaffolding

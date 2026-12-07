@@ -225,10 +225,13 @@ decisions:
     decided-at: 2026-11-16T03:06:01Z
     decided-by: rule
   - key: bug — find skips a path token that follows ':' or '@', which is meant for a URL's host and user@host:22, but it also leaves a citation in a URL's path (`https://github.com/o/r/blob/main/a.rs:12`) and after a bare colon (`see:src/a.rs:12`) unreported; the `#LN` form of the same URL is reported. Fixture at HEAD confirms. The exclusion is stated in the module doc and tested for hosts only. — `runtime/src/primitives/line_citations.rs`
-    outcome: waived
-    reason: line_citations::find is 066's shared definition, which the mechanical-strip rule reads too, and the exclusion after ':' or '@' is its stated, tested design; no spec artifact in the corpus cites a URL path by `:N`, and a change to the rule belongs to 066's definition, not to a mechanical fix in 067's family.
-    decided-at: 2026-11-18T02:54:49Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/066-audit-records-and-the-completion-gate/tasks.md
+    task: "35"
+    reason: a real bug (AC31) against 067's AC5; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
   - key: "bug: `check-artifacts` aborts with an I/O error (exit 1, no result) on a non-UTF-8 `tasks.md`, at every status, instead of recording `artifact-unreadable` as `plan.md`, scenarios, `data-model.md` and `research.md` are; the failure is loud so it never reads as a pass — `runtime/src/primitives/check_artifacts.rs`"
     outcome: waived
     reason: The abort is the documented `PrimitiveError::Io` result of `check-artifacts`, a distinct non-passing outcome that never reads as clean, so `QUAL-CLAIM-001` holds; recording a `tasks.md` the task parser cannot read as an `artifact-unreadable` skip or finding would be a new behavior for 067's data model to state, not a mechanical fix, and AC3's finding-or-skip form holds for every artifact the families record.

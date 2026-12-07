@@ -58,10 +58,13 @@ decisions:
     decided-at: 2026-11-18T20:44:54Z
     decided-by: rule
   - key: "bug: which `# {Language}` header a template shared by two languages takes across runs is undecided — `framework/bootstrap/ductus.md`"
-    outcome: waived
-    reason: duplicate ignore patterns change no file's status, and within one run the shared template is appended once
-    decided-at: 2026-11-18T20:44:54Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/002-project-scaffolding/tasks.md
+    task: "8"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:26:43Z
+    decided-by: andy@stone.dev
   - key: "other: no live 003 criterion owns the .gitignore merge — `specs/003-bootstrap-automation/spec.md`"
     outcome: waived
     reason: 003 retired AC5 to AC17 with /ductus:init; the scenario is the live requirement, and 007's AC5 holds idempotency

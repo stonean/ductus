@@ -13,6 +13,8 @@ unread:
   - .ductus/reference/clarify.md
 excluded: 781
 contract-breaks: 0
+open-findings:
+  - framework/bootstrap/hooks/ductus-pre-commit
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -184,10 +186,13 @@ decisions:
     decided-at: 2026-11-13T14:31:31Z
     decided-by: andy@stone.dev
   - key: bug — a hung probe or a failed mktemp halts the hook with 'It has no <primitive> subcommand', naming the wrong cause — `framework/bootstrap/hooks/ductus-pre-commit`
-    outcome: waived
-    reason: "By design: the hook reads a probe its watchdog ended as a failed probe, as its comment says, and halts either way naming the binary and its --version; a message per cause is a new branch and test, not a mechanical fix."
-    decided-at: 2026-11-13T14:31:31Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/048-govern-acquired-runtime/tasks.md
+    task: "37"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: other — State A's pointer check adds a restart notice for any re-make, a missing or dangling pointer included — `framework/bootstrap/ductus.md`
     outcome: waived
     reason: The extra restart is the conservative direction and never leaves a stale server running; telling the cases apart would rest on how the live server was spawned, which the procedure cannot see.
@@ -234,10 +239,13 @@ decisions:
     decided-at: 2026-11-13T14:31:31Z
     decided-by: rule
   - key: convention — the release workflow's retry honors Retry-After only as seconds and keeps every redirect hop's headers — `.github/workflows/runtime-release.yml`
-    outcome: waived
-    reason: BE-RETRY-003's hint is advisory and the comment states the seconds-only form; tail reads the last header written, the final hop's when it carries one.
-    decided-at: 2026-11-13T14:31:31Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/061-updates-track-the-latest-release-tag/tasks.md
+    task: "26"
+    reason: "a real bug (AC31): BE-RETRY-003 unmet on a valid header; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
   - key: other — Screen::new's Proxy::all filter changes no fetch's outcome, since run refuses a fetch whose proxy parse failed — `runtime/src/primitives/fetch_archive.rs`
     outcome: waived
     reason: A unit test, only_named_proxies_reqwest_accepts_are_exempt, builds a Screen from a rejected proxy and pins the filter, which keeps the screen right whatever order run checks in.

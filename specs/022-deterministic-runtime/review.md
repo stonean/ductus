@@ -11,6 +11,9 @@ scope: 64
 unread: []
 excluded: 84
 contract-breaks: 0
+open-findings:
+  - runtime/src/interpreter/payload.rs
+  - runtime/src/primitives/mod.rs
 skipped-passes: []
 fix-rounds: 2
 re-reads: 2
@@ -544,10 +547,13 @@ decisions:
     decided-at: 2026-11-17T16:58:33Z
     decided-by: rule
   - key: security — the .gitignore layer of the writeCode secret guard answers 'not ignored' when libgit2 errors (is_gitignored unwrap_or(false)) and is skipped when the project sits in no readable work tree, so a check that could not run looks like one that passed; secret_pattern on the file's basename and its canonical target stays the floor — `runtime/src/interpreter/payload.rs:1964`
-    outcome: waived
-    reason: the degradation is stated on is_gitignored and on load_plan_relevant_files (gitignore is an opt-in second layer, the secret-pattern check the floor) and writecode-payload-bundling requires no failure mode for the layer; the guard only refuses, so a skipped layer sends no more than the plan's own listed files inside the project
-    decided-at: 2026-11-17T16:58:33Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/022-deterministic-runtime/tasks.md
+    task: "82"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: other — routeFold's load_fold_source_scenarios gives a scenario whose section frontmatter cannot be read an empty section (read_scenario_section unwrap_or_default), the same unreadable-looks-empty shape unreadable-scenario-is-reported names for read-spec — `runtime/src/interpreter/payload.rs:1136`
     outcome: waived
     reason: the scenario is still listed by slug, so the fold's host sees it exists, and the section is context the route decision does not key on (the scenario crosses over unchanged, as the builder's doc states); unreadable-scenario-is-reported governs the open-question collector, which this reader is not
@@ -694,10 +700,13 @@ decisions:
     decided-at: 2026-11-17T16:58:33Z
     decided-by: rule
   - key: security — ductus-procedure.md Hook Installation case 5 and the manual snippet interpolate H and P (from git rev-parse --show-prefix, the project's directory path) into git config core.hooksPath {H} and ./{P}.githooks/ductus-pre-commit without quoting; a subdirectory project whose path holds a space or shell metacharacter would split or alter the command the agent runs (BE-INPUT-003's vector-argument requirement, applied as in 064's quoting fix for the release URL). At the work tree root H is the constant .githooks. — `framework/bootstrap/ductus-procedure.md:254`
-    outcome: waived
-    reason: BE-INPUT-003 does not fire against a markdown step an agent renders, and the path is the operator's own project directory, not caller input. Quoting only the non-empty-P case is a design choice, since the seed's exact rule for git config core.hooksPath .githooks matches the unquoted constant and a blanket quote would make every root project prompt; it is not a mechanical edit.
-    decided-at: 2026-11-17T16:58:33Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/059-project-in-a-repository-subdirectory/tasks.md
+    task: "23"
+    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
   - key: reuse — amend.md step 3 of Confirm target and analyze.md step 6 each restate near-verbatim the derive-dependencies handling of unwritable-count and unparseable-count (name each spec from the list or the lists file, edit the key by hand, never read as in sync). — `framework/commands/amend.md:44`
     outcome: waived
     reason: An observation about the pipeline's own machinery made while reviewing framework work. Each command source is read alone as its own instruction set, so a shared reference section would add a lookup step to a safety-net step; the two copies are one primitive's contract and are checked against its description.
@@ -874,20 +883,26 @@ decisions:
     decided-at: 2026-11-24T01:24:19Z
     decided-by: rule
   - key: "other: `claim_rank` trims `/` from both sides, so a directory named without its slash (`src/api`) matches a plan's `src/api/` entry as an exact claim and ranks ahead of a glob, where `compute-review-scope` would not match the pair — `runtime/src/primitives/derive_routing_candidates.rs`"
-    outcome: waived
-    reason: "Not mechanical: whether a directory named exactly as a plan's directory entry is an exact or a directory claim is a ranking choice the scenario does not make, and either reading ranks it above every word match."
-    decided-at: 2026-11-24T01:24:19Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/067-analyze-and-audit-checks/tasks.md
+    task: "46"
+    reason: "a real bug (AC31): two primitives read one plan entry two ways; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:30:24Z
+    decided-by: andy@stone.dev
   - key: "perf: `claim_rank` compiles an `entry_pattern` regex once per plan entry and named path, and `runtime_home` re-reads plans `derive_path_claims` already read when a runtime signal fires — `runtime/src/primitives/derive_routing_candidates.rs`"
     outcome: waived
     reason: "Not measured, and no performance rule file is loaded for review: the work is plans times the paths one description names, a small product, and nothing shows it costs a run."
     decided-at: 2026-11-24T01:24:19Z
     decided-by: rule
   - key: "convention: `section_label_lines` and `check-rule-ids`' heading-ID scan read fenced lines while `parse_rule_sections` and `other_headings` skip them, so a project's rule file with a fenced example heading would be read two ways — `runtime/src/primitives/rule_sections.rs`"
-    outcome: waived
-    reason: "Not mechanical: skipping a fenced ID changes which IDs a rule file defines to `check-rule-ids`, which the rule-ID grammar in 008's data model does not decide, and no rule file in this project holds a fenced heading."
-    decided-at: 2026-11-24T01:24:19Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/008-security-rules/tasks.md
+    task: "52"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:27:16Z
+    decided-by: andy@stone.dev
   - key: "perf: the `ReviewGateBlock` variant doc comments are 8,210 bytes of the 16,087-byte `check-review-gate` output schema `ductus mcp` advertises, and carry incident narrative and dates (`2026-09-05` crates.io release) that specs 047 and 066 already hold — `runtime/src/schema/primitives.rs` — `runtime/src/schema/primitives.rs`"
     outcome: waived
     reason: Observation about the pipeline's own machinery, made while reviewing framework work (AGENTS.md); no loaded rule governs doc-comment length, the schema is fetched lazily per tool, and the claims are accurate. Trimming is a design choice with its own spec, not a defect of the window.
@@ -999,10 +1014,13 @@ decisions:
     decided-at: 2026-11-29T20:10:33Z
     decided-by: rule
   - key: "bug: `parse_atx_heading` strips every trailing `#` from a heading with `trim_end_matches('#')`, so a heading ending in an unspaced `#` such as `### 3. Port to C#` reads as `3. Port to C`, where `CommonMark` closes a heading only on a `#` run after a space. — `runtime/src/primitives/mod.rs`"
-    outcome: waived
-    reason: no heading in this repository ends in an unspaced `#`, and `append_task.rs` `pending_task_matching` and its test `dedup_title_matches_a_title_ending_in_a_hash` rely on the trim; adopting CommonMark's closing-sequence rule is a requirement change across both, not a chore
-    decided-at: 2026-11-29T20:10:33Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/022-deterministic-runtime/tasks.md
+    task: "82"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: "other: `parse_entry_removal` repeats `parse_plan_removal`'s split-on-first-colon grammar for the CLI `--remove <digest>:<...>` form, and only the latter has a test (`a_cli_removal_splits_at_the_first_colon`), so `prune-project`'s `--remove` form is pinned by no test — `runtime/src/schema/primitives.rs`"
     outcome: waived
     reason: the two parse different forms, a CLI flag value and a list entry, so sharing them is a refactor, and a test of the CLI `--remove` form is new coverage, not a chore

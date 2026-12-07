@@ -12,6 +12,8 @@ unread:
   - runtime/CHANGELOG.md
 excluded: 796
 contract-breaks: 0
+open-findings:
+  - framework/rules/security-backend.md
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -116,9 +118,12 @@ decisions:
     decided-at: 2026-10-20T15:42:12Z
     decided-by: andy@stone.dev
   - key: "other: BE-API-001's Statement requires frame protection on all HTTP responses while its Verification table sets frame-ancestors on HTML responses only — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: predates this window; OWASP's HTTP Headers Cheat Sheet, which BE-API-001 cites, says X-Frame-Options gives no security on a redirect or a JSON API response, while its REST Security Cheat Sheet recommends frame-ancestors 'none' on API responses, so aligning the two decides what the rule requires
-    decided-at: 2026-10-20T15:42:12Z
+    outcome: deferred
+    target: specs/008-security-rules/tasks.md
+    task: "52"
+    reason: a real bug (AC31) the waiver's reason left undecided; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:27:16Z
     decided-by: andy@stone.dev
   - key: "security: BE-AUTHN-018's newer-token invalidation would cancel a code issued by one method when a code by another is issued in the same recovery — `framework/rules/security-backend.md`"
     outcome: waived
@@ -216,10 +221,13 @@ decisions:
     decided-at: 2026-11-08T14:04:07Z
     decided-by: rule
   - key: "other: BE-AUTHN-017 and security-frontend.md FE-STORAGE-004 both warn on a session cookie's unjustified Domain attribute in a full-stack project, and neither names the other — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: "Not mechanical: both warn alike at SHOULD, so the double report gives no wrong result, and it predates this window; choosing an owner is an overlap decision of task 30's kind."
-    decided-at: 2026-11-08T14:04:07Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/008-security-rules/tasks.md
+    task: "52"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:27:16Z
+    decided-by: andy@stone.dev
   - key: "other: BE-AUTHN-018 (d)'s 'asking the user instead does not comply' is stricter than its OWASP source, a reason only its pre-cut Rationale recorded — `framework/rules/security-backend.md`"
     outcome: waived
     reason: The rule format states no reason for a Statement (scenario rules-are-as-short-as-their-required-content, owner, 2026-10-28), and the cut kept (d)'s obligation; recording why a rule is stricter than its source is a new record of the kind 008 task 43's first item made by an owner's call.
@@ -231,15 +239,21 @@ decisions:
     decided-at: 2026-11-08T14:04:07Z
     decided-by: rule
   - key: "other: BE-ERR-002's Verification reaches a request-response protocol a process serves over its stdio, while AGENTS.md's gotcha says BE-ERR-002's correlation ID never fires against the runtime and an MCP tool error carries no code — `AGENTS.md`"
-    outcome: waived
-    reason: "Not mechanical, and 077's review waived the same tension by the rule: AGENTS.md's gotcha is this repository's reading of the rule against its own local runtime, naming the parts that assume a deployed service, while the rule states what an adopter's API owes, and the two meet at the gotcha's 'Name the boundary first'."
-    decided-at: 2026-11-08T14:04:07Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/022-deterministic-runtime/tasks.md
+    task: "82"
+    reason: "a real bug (AC31): a rule and AGENTS.md disagree; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: "other: CFG-ENV-006 and FE-STORAGE-003 yield a sensitive configuration value the build injects into a client artifact to CFG-ENV-010, which bars only secrets, so a build-injected PII value has no owner — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: "Not mechanical: CFG-ENV-010 holds every injected value public and neither Statement names a PII value in a build, so barring one is a new obligation, decided with its sources as tasks 43 and 44 decided theirs."
-    decided-at: 2026-11-08T14:04:07Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/017-derive-dont-ask/tasks.md
+    task: "51"
+    reason: a real bug (AC31), a missing requirement; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:28:05Z
+    decided-by: andy@stone.dev
   - key: "other: BE-ERR-003's Statement requires a structured 5xx while its Verification reaches an API that is not an HTTP API, which has no 5xx — `framework/rules/security-backend.md`"
     outcome: waived
     reason: Its Verification holds a non-HTTP API to the handler's existence and to no unhandled exception reaching the client, as its last Not-flagged sentence says, and leaves the response's shape to BE-ERR-002; the 5xx names the HTTP case, and restating the Statement is a rule decision.
@@ -341,10 +355,13 @@ decisions:
     decided-at: 2026-11-23T17:01:12Z
     decided-by: rule
   - key: "other: BE-ERR-001 and BE-ERR-003 can both fire on an unhandled exception whose stack trace reaches a production client, and neither Verification names the other — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: "Not mechanical and predates the window: the old Verification flagged the same internal-detail case, and double-reporting needs a spec that both lacks a global handler and returns the raw trace; naming an owner between the two is a rule-boundary decision for 008's owner."
-    decided-at: 2026-12-03T12:49:30Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/008-security-rules/tasks.md
+    task: "52"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:27:16Z
+    decided-by: andy@stone.dev
 ---
 
 # Review — 008-security-rules

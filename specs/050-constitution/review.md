@@ -330,10 +330,13 @@ decisions:
     decided-at: 2026-11-28T01:33:14Z
     decided-by: rule
   - key: "perf: the Claude copy of review loads no `check-unreviewed-code` in its one-search tool line, though `--project` and `--all` call it at step 1, so a project review fetches its schema in a second search; `apply-manifest` refuses a primitive named outside a numbered step, so the fix is not a rewording — `.claude/commands/ductus/review.md`"
-    outcome: waived
-    reason: "`apply-manifest` refuses a primitive named outside a numbered step, so the omission is the tool-loading parser's design, not a wording slip in the command"
-    decided-at: 2026-11-28T01:33:14Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/080-deterministic-runtime-efficiency/tasks.md
+    task: "66"
+    reason: a real bug (AC31) against 080's AC29; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:30:24Z
+    decided-by: andy@stone.dev
   - key: "convention: `specs/050-constitution/spec.md` AC23 says `scripts/lint-governing-size.sh` holds the constitution at 'at most 50,000 bytes', but the script's CEILINGS row for `framework/constitution.md` is 49000 and `scripts/tests/test-lint-governing-size.sh` check H demands a governing ceiling below DEFAULT_READ_SIZE_BYTES (spec 089); the file is 48,974 bytes. — `specs/050-constitution/spec.md`"
     outcome: waived
     reason: the criterion's at-most-50,000-byte bound holds at the 49,000-byte ceiling spec 089 set, which tightens it without superseding it

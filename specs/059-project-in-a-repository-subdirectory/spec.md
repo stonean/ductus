@@ -1,5 +1,5 @@
 ---
-status: done
+status: in-progress
 dependencies: [058-findings-route-at-discovery]
 next-criterion: 12
 cross-spec-impact: [018-adopter-owned-pre-commit]

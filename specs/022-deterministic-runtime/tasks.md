@@ -1,5 +1,5 @@
 ---
-next-task: 82
+next-task: 83
 ---
 
 # 022 — Deterministic Runtime Tasks
@@ -132,3 +132,12 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 - [x] `runtime/src/primitives/mod.rs` `list_scenario_files` — `let Ok(entries) = std::fs::read_dir(scenarios_dir) else { return ListedScenarios::default() }` returns, for a `scenarios/` directory that exists and cannot be listed, the listing an absent one returns (`QUAL-CLAIM-001`, SHOULD, high confidence; 083's review of 2026-12-05, which deferred it here, the agent's recommendation, adopted by the operator). Probed in a `git clone --local` copy with `specs/022-deterministic-runtime/scenarios` at mode 000, the release build of `47a6d9478`: `read-spec` names `scenarios/` in `scenario-files-unreadable` and `check-artifacts` records it once, under its `scenario-open-questions` family, through that scan; `check-artifacts`' other families that list scenarios (`scenario_artifact_paths`, `scenario_slugs`) examine none and say nothing; `dashboard` reports `scenarios-count: 0`; and the fold payload's `load_fold_source_scenarios` (`runtime/src/interpreter/payload.rs`) gets the empty listing, by the code (not driven). `read-spec` and `validate-frontmatter` re-probe the directory themselves. Fix: name the directory in `ListedScenarios::unreadable` on any error but `NotFound`, retire the two callers' own probes, decide whether a fold names such a directory or halts, and keep `dashboard`'s discard a decision, with a test per caller and a mutant in `scripts/mutation/scenario-listing-drops-022.py`
 
 - **Done when**: no caller of `list_scenario_files` reads a `scenarios/` directory it cannot list as one holding no scenario, each names it unread or halts, and a test per caller proves it fails with the behaviour removed
+
+## 82. Fix the real bugs 079's re-judging of stored waivers deferred here (AC31)
+
+- [ ] `BE-ERR-002`'s Verification reaches a request-response protocol a process serves over stdio, while `AGENTS.md`'s gotcha says its correlation ID never fires against the runtime and its stable code on `ductus exec`'s `Error.code` still does, and no departure is recorded: record what departs, with its reason, or amend the rule through 008
+- [ ] The `writeCode` secret guard's `.gitignore` layer (`runtime/src/interpreter/payload.rs` `is_gitignored`) answers not ignored on a libgit2 error and is skipped with no work tree, without a word, though the scenario `writecode-payload-bundling` item 6 says the guard respects `.gitignore`: decide fail-closed or naming the skipped layer, state it in the scenario, and test it
+- [ ] `runtime/src/primitives/mod.rs` `parse_atx_heading` trims an unspaced trailing `#` (`Port to C#` reads `Port to C`) while `runtime/src/primitives/resolve_anchor.rs` `heading_lines` keeps a closing run (`## Foo ##` reads `Foo ##`), and `tool_loading.rs`'s scanners disagree with both: take CommonMark's closing-sequence rule for every heading reader, `append-task`'s title dedup and its test with it
+- [ ] No check catches a removed tool missing from `RETIRED_ALLOW` (`runtime/src/primitives/merge_permissions.rs`) and `framework/bootstrap/configure/claude.md` step 4, so retiring its allow entry rests on `.ductus/docs/agents/developing-ductus.md`'s procedure alone: add a check that fails on such a removal
+
+- **Done when**: each is fixed or decided as its item says, each code change with a test that fails without it; deferred here by 079's task 52 (the agent's recommendation, applied under the operator's delegation, 2026-12-07)

@@ -1,5 +1,5 @@
 ---
-next-task: 31
+next-task: 32
 ---
 
 # 041 — Spec Directory Pruning Tasks
@@ -14,3 +14,9 @@ The same `ProjectSearch` field serves 087's move search (087's task 18), so the 
 - [x] A test with an unreadable tracked file names it and fails with the listing removed
 
 - **Done when**: a catalog search that could not read a tracked file names it and counts it, so a removal proposal with no referrer no longer reads the same over a file nobody read
+
+## 31. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+
+- [ ] After `prune --reset`, `/plan` writes `## 1.` onward by hand, reissuing numbers the reset removed, while AC21's first clause and the scenario `a-pruned-task-number-is-never-reissued`'s Behavior say a task number in use before a prune is never assigned to a new task and the scenario says the rule is `append-task`'s: decide which governs, then make `/plan` number from the `next-task:` counter, or narrow AC21 and the scenario to `append-task`
+
+- **Done when**: no number a prune or reset removed is assigned again by any writer AC21 binds, and AC21 and the scenario say which writers those are; deferred here by 079's task 52 (the agent's recommendation, applied under the operator's delegation, 2026-12-07)

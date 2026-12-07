@@ -17,6 +17,8 @@ unread:
   - runtime/CHANGELOG.md
 excluded: 65
 contract-breaks: 0
+open-findings:
+  - AGENTS.md
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -58,10 +60,13 @@ decisions:
     decided-at: 2026-11-27T15:38:56Z
     decided-by: rule
   - key: "convention: task 1 moved four code-convention Gotchas (the set -e trap, check-artifacts' skipped array, the ductus-vX.Y.Z literal, the CLI boolean flag) into developing-ductus.md, which /ductus:review does not load as normative — `AGENTS.md`"
-    outcome: waived
-    reason: the owner approved task 1's disposition table (4a4ab858), 089's spec and plan set no route for code conventions, and the four take 1,375 bytes where AGENTS.md has 257 under its 39,000 ceiling, so returning them is the owner's call, not a chore
-    decided-at: 2026-11-27T15:38:56Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/tasks.md
+    task: "10"
+    reason: "a real bug (AC31): a missing load of conventions /review applied; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:30:24Z
+    decided-by: andy@stone.dev
   - key: "other: 050's AC23 says the lint holds the constitution at most 50,000 bytes while the lint now holds it to 49,000 — `specs/050-constitution/spec.md`"
     outcome: waived
     reason: "AC23 still holds as written: a 49,000 ceiling keeps the constitution at most 50,000 bytes, so no claim is false"

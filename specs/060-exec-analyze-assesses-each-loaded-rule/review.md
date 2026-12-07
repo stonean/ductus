@@ -11,6 +11,9 @@ scope: 16
 unread: []
 excluded: 324
 contract-breaks: 0
+open-findings:
+  - scripts/analyze/split.py
+  - specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -102,15 +105,21 @@ decisions:
     decided-at: 2026-11-25T19:51:00Z
     decided-by: rule
   - key: "other: the edge case 'Cells that disagree on a rule' in scenario `rule-judging-runs-from-repo-scripts` says they are never settled silently and settling is the host's, but `combine.py` resolves addressed-against-not-fired itself (printed as 'cells differ', not UNSETTLED); only finding-against-other is left to the host — `specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md`"
-    outcome: waived
-    reason: combine.py prints 'cells differ' when an addressed answer stands beside not fired, so no disagreement passes silently, and it applies the merge rule `.ductus/docs/agents/developing-ductus.md` §Sizing an analysis's judges states, leaving only a finding beside a cell that found none to the host; narrowing the scenario's requirement to that rule rewrites a requirement, which is the owner's call, not a chore
-    decided-at: 2026-11-27T18:16:46Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md
+    task: "16"
+    reason: "a real bug (AC31): two requirements disagree; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
   - key: "bug: with `--rules-json FILE` older than a rule-file edit, `split.py` takes the rule text from FILE but records `rule-file-digest` from the files as they stand, so the new refusal cannot see that the shares hold old text — `scripts/analyze/split.py`"
-    outcome: waived
-    reason: "no procedure passes `--rules-json`: `.ductus/docs/agents/developing-ductus.md` runs `split.py` after `detect.py` without it, and `split.py` refuses detection older than any rule-file edit, so the stale shares need a host to save the call's result, edit a rule file and re-run detection before passing the old file, an input this repository's analyses never produce"
-    decided-at: 2026-11-27T18:16:46Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md
+    task: "16"
+    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
 ---
 
 # Review — 060-exec-analyze-assesses-each-loaded-rule

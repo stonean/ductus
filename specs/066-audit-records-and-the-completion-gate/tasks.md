@@ -1,5 +1,5 @@
 ---
-next-task: 35
+next-task: 36
 ---
 
 # 066 — Audit Records and the Completion Gate Tasks
@@ -26,3 +26,10 @@ Once every box here is ticked, 066 owes `/ductus:review`, which judges AC7, with
 - [x] `runtime/src/interpreter/mod.rs` — `handle_primitive` merges step 11's blocked `check-review-gate` result into the context and the walk goes on, and `handle_gate` never reads its `passed`, so a confirmed step-12 `gate-confirm`, whose prompt is the step's static prose rather than the gate's message, dispatches step 13's `set-status` to `done` with the gate blocked; `runtime/tests/golden/implement-basic.jsonl` reaches that gate-confirm with the fixture's `review.md` at `last-run: null`. Found by reading those two while implementing task 33 (the handoff's unexamined question), then confirmed by running `runtime/target/release/ductus exec implement` at `65f6f782` over copies of `runtime/tests/fixtures/implement-basic/` built outside the tree as `runtime/tests/parity.rs`' `stage_fixture` builds them, the gate blocked on `markdown-lint` each time: confirmed, step 13's `set-status` is dispatched and fails only on the stale `from` its session seeded (`planned`); and with the spec at `in-progress` and the session seeded `from = "in-progress"`, `to = "done"`, step 4's `set-status`, which `framework/commands/implement.md` says to skip on an `in-progress` spec, writes `done` before any task is walked, so the spec ends `done` with the gate blocked. Both `set-status` steps take the session's one `from` and `to`. 022's scenario `implement-completion-gate` states the halt at step 11 and the `set-status` after step 12 that the walk breaks — deferred to `specs/022-deterministic-runtime/tasks.md` task 66, reopening 022 `done` → `in-progress` (the agent's recommendation, adopted by the operator, 2026-11-30)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 35. Fix the real bugs 079's re-judging of stored waivers deferred here (AC31)
+
+- [ ] On the `ductus exec` path, `mark_each_verdict` (`runtime/src/interpreter/mod.rs`) returns the first `mark-criterion` error, a changed-since-read refusal included, so the walk halts with earlier verdicts ticked, while the scenario `criteria-are-verified-in-review` says a refused tick leaves the criterion as it was and is reported beside its verdict: report each refusal in `criteria-marked` beside its verdict and go on, with a test
+- [ ] `runtime/src/primitives/line_citations.rs` `find` skips any token after `:` or `@`, meant for a URL's host and `user@host:22`, so a citation in a URL's path (`https://github.com/o/r/blob/main/a.rs:12`) or after a bare colon (`see:src/a.rs:12`) goes unreported, against 067's AC5 (no citation is exempt): narrow the exclusion to a URL's authority, or record the wider one in 067's AC5, with a test
+
+- **Done when**: a refused tick is reported beside its verdict and the walk goes on, and the citation exclusion is the one AC5 states, each tested; deferred here by 079's task 52 (the agent's recommendation, applied under the operator's delegation, 2026-12-07)

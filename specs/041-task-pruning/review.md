@@ -14,6 +14,8 @@ unread:
   - runtime/src/schema/primitives.rs
 excluded: 612
 contract-breaks: 0
+open-findings:
+  - specs/041-task-pruning/scenarios/a-pruned-task-number-is-never-reissued.md
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -183,10 +185,13 @@ decisions:
     decided-at: 2026-11-15T19:22:01Z
     decided-by: rule
   - key: other — AC21 and the scenario bind `append-task`'s numbering, so after a `--reset` the counter is kept but `/plan`, which the spec's re-derivation contract has the operator run to repopulate, writes `## 1.` onward by hand and so assigns numbers the reset removed. The counter then sits above the new numbers (a gap, never a duplicate for a later append). The scenario's Behavior states `a task number in use before the prune is never assigned to a new task` generally, while its mechanism and AC21 bind only append-task. — `specs/041-task-pruning/scenarios/a-pruned-task-number-is-never-reissued.md:13`
-    outcome: waived
-    reason: AC21 and the owner's 2026-11-12 resolution bind append-task's numbering and rest on the counter, which derives from the artifact; /plan's hand-numbered tasks are outside both, and a reset the operator chose with --reset or --force is the stated destructive path
-    decided-at: 2026-11-15T19:22:01Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/041-task-pruning/tasks.md
+    task: "31"
+    reason: "a real bug (AC31): the scenario's Behavior and its mechanism disagree; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: "other — a symbolic-link loop at a project file reads `outside-project` though it leaves nothing. `validate_contained` answers InvalidPath for a link it cannot resolve, and `read_subject` and `search` map every InvalidPath to the outside state. Run on a fixture where AGENTS.md is a link to itself, the built binary printed state `outside-project`. The descriptions, data model and prune.md say \"resolving outside the project\". — `runtime/src/primitives/prune_project.rs:243`"
     outcome: waived
     reason: the file is neither read nor written either way, and prune.md has the host report it as not examined with its path, so the safe direction holds; a link loop is no file the walk could examine

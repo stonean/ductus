@@ -14,6 +14,8 @@ unread:
   - runtime/src/schema/primitives.rs
 excluded: 87
 contract-breaks: 0
+open-findings:
+  - runtime/src/interpreter/mod.rs
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -211,10 +213,13 @@ decisions:
     decided-at: 2026-11-19T00:38:50Z
     decided-by: rule
   - key: other — on the exec path mark_each_verdict returns the first mark-criterion error, a changed-since-read refusal included, so the walk halts with earlier verdicts ticked and no record written, where the host path reports a refusal beside its verdict and goes on — `runtime/src/interpreter/mod.rs`
-    outcome: waived
-    reason: the walker halts on any primitive error by design; the refused criterion is left as it was and no record is written, so the review stays owed and compute-review-scope names every criterion not judged met, the scenario's outcome
-    decided-at: 2026-11-19T00:38:50Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/066-audit-records-and-the-completion-gate/tasks.md
+    task: "35"
+    reason: "a real bug (AC31): the exec path breaks the scenario; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:53Z
+    decided-by: andy@stone.dev
   - key: other — plan.md's Affected Files omits files task 27's commits changed, among them criterion_verdicts.rs, invalidate_review.rs, main.rs, mod.rs, tests/mcp.rs, tests/review_command.rs, the fixtures, framework/reference/audit.md, docs/slash-commands.md and four mutation lists — `specs/066-audit-records-and-the-completion-gate/plan.md`
     outcome: waived
     reason: compute-review-scope reads Affected Files to attribute paths in commits several specs claim, so adding a path changes what 066 claims, the owner's plan decision rather than a mechanical edit; each is already in the window through the commit naming 066 that changed it
@@ -271,10 +276,13 @@ decisions:
     decided-at: 2026-11-27T23:11:21Z
     decided-by: rule
   - key: "convention: the Claude copy's ToolSearch line omits check-unreviewed-code, the first call of a project review — `.claude/commands/ductus/review.md`"
-    outcome: waived
-    reason: a project run costs one more ToolSearch call; the line is derived from the numbered steps by tool_loading::step_tools, the generator's code rather than 066's
-    decided-at: 2026-11-27T23:11:21Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/080-deterministic-runtime-efficiency/tasks.md
+    task: "66"
+    reason: a real bug (AC31) against 080's AC29; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:30:24Z
+    decided-by: andy@stone.dev
   - key: "other: `mechanical_sweep.rs`'s module and function docs explain the rule through the retired Family 19 — `runtime/src/primitives/mechanical_sweep.rs`"
     outcome: waived
     reason: each comment narrates that history accurately beside the rule as it holds now, and code comments are outside 050's AC27 sweep of spec bodies, scenarios, plans and data models

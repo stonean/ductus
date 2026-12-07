@@ -117,10 +117,13 @@ dispositions:
   undispositioned: 0
 decisions:
   - key: "convention: Adding or removing a runtime primitive names six sites but neither /configure step 4 retired list, and no check catches a removed tool missing from them — `.ductus/docs/agents/developing-ductus.md`"
-    outcome: waived
-    reason: "the pipeline's own maintainer procedure: a doc line would rest the next removal on the remover's memory, and a check deriving retired MCP entries from history is a new audit family, not a mechanical fix; this run retired the three entries the gap left"
-    decided-at: 2026-11-07T23:21:03Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/022-deterministic-runtime/tasks.md
+    task: "82"
+    reason: "a real bug (AC31): the procedure now names both lists (079 task 47), but no check catches a missing entry; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: "convention: 016's AC8 names its spec, template and validate changes by the command's old name — `specs/016-cross-cutting-rules/spec.md`"
     outcome: waived
     reason: the phrase records the changes 016 made under the command's name at the time, outside AC21's four-form claim, and editing the criterion would reopen 016 for one token

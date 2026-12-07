@@ -114,10 +114,13 @@ decisions:
     decided-at: 2026-11-25T22:55:14Z
     decided-by: rule
   - key: "other: a groom spec edit adding an open question to a `done` spec leaves it `done` — `framework/commands/groom.md`"
-    outcome: waived
-    reason: "not 084's change: §spec-lifecycle's edge to `draft` is `/amend`'s, and `/ductus:analyze` reports a `done` spec's open question"
-    decided-at: 2026-11-25T22:55:14Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/011-brownfield-process/tasks.md
+    task: "6"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:28:04Z
+    decided-by: andy@stone.dev
   - key: "convention: AC23's text omits that an uncommitted path stays when a commit of the spec's own changed it — `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`"
     outcome: waived
     reason: AC23 states a necessary condition the code meets, and `COMPUTE_REVIEW_SCOPE` states the own-commit clause; rewording a criterion is not a mechanical fix
@@ -179,10 +182,13 @@ decisions:
     decided-at: 2026-11-25T22:55:14Z
     decided-by: rule
   - key: "bug: /ductus:review's Claude Code ToolSearch line omits check-unreviewed-code, which a project review (`--project`, and the last run of `--all`) calls at its step 1, so a session following the line has that deferred tool unloaded when the call is made (source: `framework/commands/review.md`) — `.claude/commands/ductus/review.md`"
-    outcome: waived
-    reason: "the `select:` line is derived from numbered steps (spec 080's `step_tools`), and naming `check-unreviewed-code` in step 1 puts a second primitive in a step, a shape 022's task 72 retired: a change to that derivation, not a mechanical fix; a host loads the tool with its own `ToolSearch`"
-    decided-at: 2026-12-02T01:21:48Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/080-deterministic-runtime-efficiency/tasks.md
+    task: "66"
+    reason: a real bug (AC31) against 080's AC29; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:30:24Z
+    decided-by: andy@stone.dev
   - key: "convention: the review command's description and the generated help table row say review 'blocks done on MUST violations', while the constitution and AGENTS.md also hold done on an unwaived SHOULD and the command's own body adds a criterion judged not met (sources: `framework/commands/review.md`, `scripts/gen-help-tables.sh`) — `.claude/commands/ductus/review.md`"
     outcome: waived
     reason: the description names the record's main blocking trigger, the command body states the whole rule and the SHOULD hold is the completion gate's; rewording a description every host lists is not a mechanical fix

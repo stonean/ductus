@@ -11,6 +11,8 @@ scope: 11
 unread: []
 excluded: 492
 contract-breaks: 0
+open-findings:
+  - .githooks/pre-commit
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -142,9 +144,12 @@ decisions:
     decided-at: 2026-10-20T16:20:20Z
     decided-by: andy@stone.dev
   - key: "other: BE-API-001's Statement requires frame protection on all HTTP responses while its Verification table sets frame-ancestors on HTML responses only — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: predates this window; OWASP's HTTP Headers Cheat Sheet, which BE-API-001 cites, says X-Frame-Options gives no security on a redirect or a JSON API response, while its REST Security Cheat Sheet recommends frame-ancestors 'none' on API responses, so aligning the two decides what the rule requires
-    decided-at: 2026-10-20T16:20:20Z
+    outcome: deferred
+    target: specs/008-security-rules/tasks.md
+    task: "52"
+    reason: a real bug (AC31) the waiver's reason left undecided; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:27:16Z
     decided-by: andy@stone.dev
   - key: "security: BE-AUTHN-018's newer-token invalidation would cancel a code issued by one method when a code by another is issued in the same recovery — `framework/rules/security-backend.md`"
     outcome: waived
@@ -547,10 +552,13 @@ decisions:
     decided-at: 2026-11-14T03:58:06Z
     decided-by: rule
   - key: other — staged_names, staged_md and the changed-path loop parse `git diff --name-only` output, which core.quotepath quotes for non-ASCII or control characters, while the raw -z list is unquoted; a staged path so quoted would never match, so its scratch-run change would be dropped rather than carried — `.githooks/pre-commit:139`
-    outcome: waived
-    reason: "latent only: measured 0 of 1304 tracked paths contain a non-ASCII character, and a fix (`--name-only -z` throughout) is a design change to a hook the owner reshaped on 2026-11-11; an observation about the pipeline's own machinery"
-    decided-at: 2026-11-14T03:58:06Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/017-derive-dont-ask/tasks.md
+    task: "51"
+    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:28:05Z
+    decided-by: andy@stone.dev
   - key: other — the test holds no case for the hook's stated swallow branches (the npx fallback exiting 1, a local linter exit other than 1); the fixture installs a local stub, so removing the `mdlint_local` condition would break no test — `scripts/tests/test-pre-commit-staging.sh:318`
     outcome: waived
     reason: QUAL-TEST-001 judges a test that exists against the behavior it names, and no test names this behavior; a new case is new work the owner has not asked for, and the branch's blast radius is a lint CI runs again; an observation about the pipeline's own machinery
@@ -597,10 +605,13 @@ decisions:
     decided-at: 2026-11-20T04:19:48Z
     decided-by: rule
   - key: "other: the shipped `framework/bootstrap/hooks/ductus-pre-commit`, in a path-list commit, skips `derive-dependencies --staged` and `derive-references --staged` without a word (the runtime reads the repository's own index, never `GIT_INDEX_FILE`, so the named spec reads as unstaged: a body link to a sibling committed beside `dependencies: []`), and leaves the `label-criteria` rewrite staged in the temporary index only, so the shared index holds the unlabelled blob — `framework/bootstrap/hooks/ductus-pre-commit`"
-    outcome: waived
-    reason: the shipped hook is spec 018's, outside the code under review, and the fix is a design change to the adopter hook (the carry this spec added to the repository's own hook, plus a staged-set the runtime can read from the temporary index); an observation about the pipeline's own machinery, which the generators CI step also catches for the derivation half
-    decided-at: 2026-11-26T04:09:35Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/018-adopter-owned-pre-commit/tasks.md
+    task: "13"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:28:05Z
+    decided-by: andy@stone.dev
 ---
 
 # Review — 017-derive-dont-ask

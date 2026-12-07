@@ -530,10 +530,13 @@ decisions:
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
   - key: "convention: Adding or removing a runtime primitive names seven sites but neither /configure step 4 retired list, and no check catches a removed tool missing from them — `.ductus/docs/agents/developing-ductus.md`"
-    outcome: waived
-    reason: "the pipeline's own maintainer procedure: a doc line would rest the next removal on the remover's memory, and a check deriving the retired entries is new design, not a chore"
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/022-deterministic-runtime/tasks.md
+    task: "82"
+    reason: "a real bug (AC31): the procedure now names both lists (079 task 47), but no check catches a missing entry; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: "contract: whether the per-agent configure commands carry the host-integration pointer is undecided — `framework/bootstrap/configure/claude.md`"
     outcome: waived
     reason: a design question the configure files leave open; no rule or 071 contract requires the pointer there, and lint-tool-coverage examines framework/commands/ alone

@@ -1,5 +1,5 @@
 ---
-next-task: 37
+next-task: 38
 ---
 
 # 048 — Ductus-Acquired Runtime Tasks
@@ -22,3 +22,9 @@ Handoff state, 2026-10-30. The review record is written (`0af1f01a`: three re-re
 - [x] In the commit that makes them true, 048's scenario `release-halves-publish-together`, its plan's release-surface decision and Affected Files, a Resolved Question recording the owner's rule and the adopted option (2026-12-02), and `.ductus/docs/agents/developing-ductus.md` §Cutting a release state that a tag publishes only once the push CI passes on its commit; sweep by meaning every live artifact stating what `publish` waits for
 
 - **Done when**: `actionlint` passes on the four workflows, the lint passes on `runtime-release.yml` and its test passes with every new case failing without the fifth property, and every artifact the sweep found states that the publish needs the push CI
+
+### 37. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+
+- [ ] `framework/bootstrap/hooks/ductus-pre-commit` halts with "It has no <primitive> subcommand" when its probe's `mktemp` fails or its watchdog ends a hung probe, naming the wrong cause: name each cause in the halt, with a case in `scripts/audit/adopter-shell-behavior.sh`
+
+- **Done when**: each way the probe can fail halts naming its own cause, tested; deferred here by 079's task 52 (the agent's recommendation, applied under the operator's delegation, 2026-12-07)

@@ -15,6 +15,8 @@ unread:
   - runtime/src/schema/primitives.rs
 excluded: 68
 contract-breaks: 0
+open-findings:
+  - scripts/audit/lib.sh
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -227,10 +229,13 @@ decisions:
     decided-at: 2026-11-15T19:09:11Z
     decided-by: rule
   - key: other — specs_root in lib.sh reads only .ductus/config.toml and takes the first double-quoted specs-root line in the file whatever its table, while the runtime's Paths::load resolves the key from the newest existing tier of the three-tier CONFIG_CHAIN and parses TOML (a single-quoted literal string or a key outside [paths] would differ). Families 7, 8, 27 and 37 would then name a directory other than the runtime's; containment still holds because the built path is contained, but the comparison reads the wrong tree. — `scripts/audit/lib.sh:123`
-    outcome: waived
-    reason: the audit is a maintainer-only gate run in this repository, whose only config is .ductus/config.toml with no specs-root key (the default applies) and whose two retired tiers are absent; lib.sh's comment says the function reads and does not contain, and scripts/tests/test-audit-path-containment.sh exercises a configured root.
-    decided-at: 2026-11-15T21:14:46Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/026-framework-self-audit/tasks.md
+    task: "9"
+    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: "other — a glob is expanded before its matches are contained when the symbolic link sits inside the pattern: Family 10b with target_paths framework/*/x.md and framework/link pointing at an outside directory holding x.md reports 'matched framework/link/x.md, which resolves outside the repository and was not probed', yet the shell's expansion had already tested that outside path for existence; Family 17's '*/' glob over .claude/commands likewise tests an outward link for being a directory before admit reports it. Both reported the link and neither read or opened anything outside, as fixtures showed; the plan's wording is 'the pattern is contained before it is expanded and each match after', which both meet. — `scripts/audit/migration-coverage.sh:145`"
     outcome: waived
     reason: the plan decision contains the pattern before expansion and each match after, as both families do, and the expansion's existence test opens and reads nothing; the finding is reported either way. Closing it would replace the shell glob with a readdir walk, a new design the plan does not ask for.
@@ -252,10 +257,13 @@ decisions:
     decided-at: 2026-11-19T13:36:29Z
     decided-by: rule
   - key: "other - reuse: three ATX heading scanners (`parse_atx_heading`, `heading_lines`, `atx_headings`) serve this primitive's two halves and disagree on a closing-hash heading — `runtime/src/primitives/tool_loading.rs` — `runtime/src/primitives/tool_loading.rs`"
-    outcome: waived
-    reason: "Pipeline machinery: no shipped reference uses a closing-hash heading, the failure is loud (an unreached-section finding), and unifying the scanners is a refactor across 022's and 080's shared helpers, not a defect in 026's change."
-    decided-at: 2026-11-20T00:35:00Z
-    decided-by: rule
+    outcome: deferred
+    target: specs/022-deterministic-runtime/tasks.md
+    task: "82"
+    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    real-bug: true
+    decided-at: 2026-12-07T23:29:03Z
+    decided-by: andy@stone.dev
   - key: bug - sections are reached by heading text, so two `##` sections with the same text in one reference are judged as one — `runtime/src/primitives/check_step_references.rs` — `runtime/src/primitives/check_step_references.rs`
     outcome: waived
     reason: A citation names a section by its heading text, so two same-text sections cannot be cited apart by any step; no shipped reference holds a duplicate `##` heading (checked over `framework/reference/*.md`), so it is a latent false negative with no instance.

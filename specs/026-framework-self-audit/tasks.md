@@ -1,5 +1,5 @@
 ---
-next-task: 9
+next-task: 10
 ---
 
 # 026 — Framework self-audit (`/audit`) Tasks
@@ -43,3 +43,9 @@ Blocked on task 1: the store tests run against the migrated schema.
 - **Done when**: the README link resolves to the new path.
 
 -->
+
+## 9. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+
+- [ ] `scripts/audit/lib.sh` `specs_root` reads only `.ductus/config.toml` and takes its first double-quoted `specs-root` line in any table, while the runtime's `Paths::load` parses `[paths] specs-root` as TOML from the newest config tier, so a single-quoted value or a key in another table makes Families 7, 8, 27 and 37 compare another tree: read it the runtime's way, with a case in `scripts/tests/test-audit-path-containment.sh`
+
+- **Done when**: the audit's spec root is the runtime's for every valid config, tested; deferred here by 079's task 52 (the agent's recommendation, applied under the operator's delegation, 2026-12-07)
