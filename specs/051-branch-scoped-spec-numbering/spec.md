@@ -25,9 +25,9 @@ A second numbering form for feature directories, scoped to the branch that creat
 
 Feature directories were numbered by a single global sequence: `create-feature` scanned the `NNN-` prefixes under the spec root and took the maximum plus one ([022-deterministic-runtime](../022-deterministic-runtime/spec.md)), and the convention was stated as three-digit zero-padded numbers establishing creation order (constitution §numbering). That sequence was shared by every branch (`runtime/src/primitives/create_feature.rs`'s `next_feature_number` reads only the working tree), and nothing coordinated it across them.
 
-Two costs followed from that when work ran on more than one branch at a time:
+Two costs followed from that when work ran on more than one branch at a time, by accounts no artifact in this repository records:
 
-- **Number collisions.** Two branches that each ran `/ductus:specify` both claimed the same next number. The collision did not surface until merge, when two unrelated `051-` directories met (an account no artifact in this repository records; its own history holds one `051-` directory).
+- **Number collisions.** Two branches that each ran `/ductus:specify` both claimed the same next number. The collision did not surface until merge, when two unrelated `051-` directories met (this repository's own history holds one `051-` directory).
 - **Edit conflicts on a shared spec.** Adding a scenario or a body edit to an existing spec on a feature branch conflicted with upstream edits to the same spec. The conflict was textual, in a file whose value is that it reads as one coherent statement, so resolving it meant re-reading the merged spec rather than accepting either side.
 
 The workaround contributors reached for (an account no artifact in this repository records) was to write a *new* spec rather than edit the existing one, and to number it out of the shared sequence so it could not collide. That workaround was undocumented and unsupported: the number it needed was not one `create-feature` would issue, and nothing told the contributor what to do with the extra directory once the branch landed.
