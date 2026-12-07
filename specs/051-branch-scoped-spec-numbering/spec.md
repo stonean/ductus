@@ -5,7 +5,9 @@ cross-spec-impact:
   - 022-deterministic-runtime
   - 050-constitution
   - 052-spec-supersession-and-consolidation
+  - 066-audit-records-and-the-completion-gate
   - 067-analyze-and-audit-checks
+  - 083-commit-attribution
 next-criterion: 38
 ---
 

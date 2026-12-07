@@ -424,12 +424,23 @@ pub(crate) fn scan_line(line: &str, specs_root: &str, depth: usize, out: &mut BT
 /// boundary exactly while leaving the *form* rule widened, and it closes
 /// the splice by construction: a `]`, a comma or a space ends the
 /// candidate rather than entering it.
+///
+/// **A candidate no `/` follows may name a file**, as `](../001-notes.md)`
+/// does, so it is read by [`super::parse_feature_leaf`], which takes no
+/// name holding a `.` for a sequential spec; one a `/` follows is a
+/// directory, read whole, so a link into `042-support-node-1.5/` is an edge
+/// (spec 051 task 40).
 fn leading_slug(s: &str) -> Option<&str> {
     let end = s
         .find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '.'))
         .unwrap_or(s.len());
     let seg = &s[..end];
-    super::is_feature_slug(seg).then_some(seg)
+    let form = if s[end..].starts_with('/') {
+        super::parse_feature_dir(seg)
+    } else {
+        super::parse_feature_leaf(seg)
+    };
+    form.map(|_| seg)
 }
 
 /// Replace the frontmatter's `dependencies:` entry — the key line *and* every
@@ -913,6 +924,21 @@ mod tests {
         );
         let deps: Vec<String> = harvest(&content, root).into_iter().collect();
         assert_eq!(deps, vec!["1000-thousandth", "1234.1-staged"]);
+    }
+
+    /// A sequential directory whose slug holds a `.` is a sibling when a `/`
+    /// follows its name, while a spec-root file whose name opens with three
+    /// digits, which no `/` follows, is none (spec 051 task 40).
+    #[test]
+    fn a_dotted_sequential_directory_is_an_edge_and_a_spec_root_file_none() {
+        let root = "specs";
+        let content = spec(
+            "dependencies: []",
+            "See [node](../042-support-node-1.5/spec.md), [notes](../001-notes.md), \
+             and [rooted](specs/003-log.txt).",
+        );
+        let deps: Vec<String> = harvest(&content, root).into_iter().collect();
+        assert_eq!(deps, vec!["042-support-node-1.5"]);
     }
 
     #[test]

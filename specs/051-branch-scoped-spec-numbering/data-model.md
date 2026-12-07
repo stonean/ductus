@@ -5,7 +5,7 @@ The feature introduces one directory-name grammar, one parsed form, one frontmat
 ## Directory-name grammar
 
 ```text
-feature-dir  := sequential | branch-scoped
+feature-dir  := branch-scoped | sequential    ; branch-scoped tried first
 sequential   := NNN "-" any                   ; NNN = three or more ASCII digits,
                                               ;   unpadded beyond three (no `0500-`)
 branch-scoped:= identifier "." n "-" slug
@@ -18,7 +18,11 @@ any          := one or more characters        ; not held to the slug grammar
 
 The parse splits `branch-scoped` on the **first** `.`. That is unambiguous because `identifier` cannot contain one: the operator's input is sanitized to `segment ("-" segment)*` before it is used, collapsing any `.` to a hyphen.
 
-`sequential` is recognized by the absence of a `.`. **Three digits is a minimum width, not a fixed one** — `create-feature` formats with `{number:03}`, which pads *up to* three and then keeps counting, so the 1000th spec is `1000-slug` and the predicate has to accept it or the formatter produces a name its own corpus reader cannot see. A run longer than three carrying a leading zero is rejected, so the name/number mapping stays injective: `0500-` is not a name the formatter emits, and accepting it would give `500` two spellings. This widened in `599f0ef8`, under this spec, alongside the matching amendment to constitution §numbering; the grammar block above did not follow it until the 2026-09-14 backfill pass.
+**A name that parses whole as `branch-scoped` is branch-scoped, and any other name is read as `sequential`, a `.` in its `any` included.** `042-support-node-1.5` is sequential 42. `043-oauth2.1-support`, which both productions read, is branch-scoped under the identifier `043-oauth2`: a tracker identifier such as `1111-PROJ` sanitizes to `1111-proj`, so `create-feature` writes `1111-proj.1-item-work`, the same shape, and a name alone cannot tell the two apart. The order keeps every name `create-feature` writes in the form it was written in, and so changes the reading of no branch-scoped name. A hand-made name outside the branch grammar whose identifier opens with digits, such as `1111-proj.0-x`, reads as sequential 1111 where it was dropped. A legacy sequential name of that shape reads as staging, and `check-unfolded-specs` lists it, so it surfaces; a rename that breaks the shape, such as `043-oauth2-1-support`, is what makes it sequential (task 40's decision, the agent's recommendation, adopted by the operator, 2026-12-04).
+
+**A name that may be a file's is read without the sequential reading of a `.`.** That covers a path's last component under the spec root, a link's segment that no `/` follows, and a tree entry that is no tree. Such a name is a feature only as `branch-scoped`, or as `sequential` when it holds no `.`, so a spec-root file such as `001-notes.md` is no spec (`parse_feature_leaf`). A dotted sequential directory is therefore seen wherever its name is known to be a directory's: a directory listing, a path or link that a `/` follows, a tree entry that is a tree. A directory-only link to one, `](../042-support-node-1.5)`, reads as a file's and derives no `dependencies:` edge. A link to its `spec.md` or with a trailing `/` does. **`BE-COMPAT-001`:** compatible, since no field, value or error is added, removed or retyped. For the same spec root, a dotted sequential directory is listed, resolved and attributed where it was dropped, and no name read before is read differently.
+
+**Three digits is a minimum width, not a fixed one** — `create-feature` formats with `{number:03}`, which pads *up to* three and then keeps counting, so the 1000th spec is `1000-slug` and the predicate has to accept it or the formatter produces a name its own corpus reader cannot see. A run longer than three carrying a leading zero is rejected, so the name/number mapping stays injective: `0500-` is not a name the formatter emits, and accepting it would give `500` two spellings. This widened in `599f0ef8`, under this spec, alongside the matching amendment to constitution §numbering; the grammar block above did not follow it until the 2026-09-14 backfill pass.
 
 **The two forms are held to different standards, deliberately.** The branch-scoped form is machine-generated end to end — `create-feature` sanitizes the identifier and derives the slug — so both halves are validated against the slug grammar. The sequential form's trailing slug is accepted as-is, exactly as it is today: that form predates the grammar's enforcement, and an adopter's spec root may hold a directory that would fail it. Tightening the rule there would make such a directory invisible to every corpus reader at once — a silent regression rather than a reported one — so the legacy form keeps the legacy leniency.
 
@@ -34,6 +38,8 @@ fn parse_feature_dir(name: &str) -> Option<FeatureForm>;
 ```
 
 Replaces the `is_feature_slug` / `feature_number` pair. `is_feature_slug(name)` becomes `parse_feature_dir(name).is_some()`. A caller wanting a sequential number matches on `Sequential`, so a branch-scoped directory can no longer yield one — which is what removes today's `1234.1-slug` → `123` misparse.
+
+`parse_feature_leaf(name)` is the reading for a name that may be a file's, and `parse_feature_entry(entry)` applies one reading or the other to a tree entry by its kind.
 
 ## Frontmatter
 

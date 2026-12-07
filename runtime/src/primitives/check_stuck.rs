@@ -19,7 +19,7 @@ use git2::{Repository, Sort};
 
 use crate::primitives::{
     PrimitiveError, ProjectRepository, Result, SkipScanner, blob_text, checkbox,
-    frontmatter_status, parse_feature_dir,
+    frontmatter_status, parse_feature_dir, parse_feature_entry,
 };
 use crate::schema::paths;
 use crate::schema::primitives::{CheckStuckArgs, CheckStuckResult};
@@ -405,6 +405,8 @@ pub(crate) fn feature_entry_in_tree(
         .ok()?;
     let name = specs
         .iter()
+        // A file beside the directories, such as `001-notes.md`, holds no spec.
+        .filter(|entry| parse_feature_entry(entry).is_some())
         .filter_map(|entry| entry.name().ok().map(str::to_string))
         .find(|name| parse_feature_dir(name).as_ref() == Some(&form))?;
     let renamed = format!("{root}/{name}/{file}");
@@ -417,7 +419,8 @@ pub(crate) struct Listing {
     /// The tree's own id.
     pub(crate) id: git2::Oid,
     entries: HashMap<String, git2::Oid>,
-    /// Each entry named as a feature directory is: its form, its name and its id.
+    /// Each entry named as a feature directory is, as [`parse_feature_entry`] reads
+    /// it: its form, its name and its id.
     pub(crate) features: Vec<(crate::primitives::FeatureForm, String, git2::Oid)>,
 }
 
@@ -431,7 +434,7 @@ impl Listing {
         for entry in tree {
             let Ok(name) = entry.name() else { continue };
             listing.entries.insert(name.to_string(), entry.id());
-            if let Some(form) = parse_feature_dir(name) {
+            if let Some(form) = parse_feature_entry(&entry) {
                 listing.features.push((form, name.to_string(), entry.id()));
             }
         }
@@ -1097,6 +1100,34 @@ mod tests {
         );
         assert_eq!(found("specs/011-other/spec.md"), None);
         assert_eq!(found("specs/010-other/plan.md"), None);
+        drop(tmp);
+    }
+
+    /// A file beside the spec directories whose name opens with a spec's number,
+    /// and which sorts before that spec's directory, holds none of its files,
+    /// whether the scope's listings are open or not (spec 051 task 40).
+    #[test]
+    fn a_file_beside_the_directories_holds_no_specs_file() {
+        let (tmp, repo, _) = walk_statuses(&["in-progress"]);
+        write(&tmp.path().join("specs/010-0.md"), "notes\n");
+        commit_all(&repo, "chore: notes");
+        let tree = repo
+            .head()
+            .unwrap()
+            .peel_to_commit()
+            .unwrap()
+            .tree()
+            .unwrap();
+        let found = |path: &str| feature_file_in_tree(&repo, &tree, path);
+        assert_eq!(
+            found("specs/010-other/spec.md").as_deref(),
+            Some("specs/010-demo/spec.md")
+        );
+        let _scope = TreeListings::open();
+        assert_eq!(
+            found("specs/010-other/spec.md").as_deref(),
+            Some("specs/010-demo/spec.md")
+        );
         drop(tmp);
     }
 

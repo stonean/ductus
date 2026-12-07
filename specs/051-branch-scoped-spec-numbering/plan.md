@@ -27,7 +27,7 @@ Two consequences are the point of doing it this way rather than adding a second 
 
 The parse is a hand-rolled scan rather than a regex, matching the style of the predicate it replaces. `regex` is already a dependency (`runtime/Cargo.toml`), so this is a consistency choice, not an availability one.
 
-**Grammar.** `{identifier}.{n}-{slug}`, where `identifier` and `slug` both match `^[a-z0-9]+(?:-[a-z0-9]+)*$` — the form `validate_slug` enforces (`runtime/src/primitives/mod.rs`) — and `n` is a positive integer with no leading zeros. The parse splits on the **first** `.`, which is unambiguous because the identifier is sanitized to a grammar that excludes `.` (AC11). A name containing no `.` takes the sequential path unchanged.
+**Grammar.** `{identifier}.{n}-{slug}`, where `identifier` and `slug` both match `^[a-z0-9]+(?:-[a-z0-9]+)*$` — the form `validate_slug` enforces (`runtime/src/primitives/mod.rs`) — and `n` is a positive integer with no leading zeros. The parse splits on the **first** `.`, which is unambiguous because the identifier is sanitized to a grammar that excludes `.` (AC11). A name that does not parse whole as branch-scoped takes the sequential path, a `.` in its slug included, so `042-support-node-1.5` is sequential 42 while `043-oauth2.1-support`, which both forms read, stays branch-scoped: a sanitized tracker identifier (`1111-proj`) gives `create-feature`'s names that shape (task 40; the agent's recommendation, adopted by the operator, 2026-12-04). Rejected: the sequential reading winning, which re-reads such a staging spec as sequential 1111; `folds-into` deciding, which reads a `spec.md` per ambiguous name and gives a spec an identity a hand edit changes; and sequential names holding no `.`, which leaves a legacy dotted directory invisible to every corpus reader. A name that may be a file's (a path's last component, a link segment no `/` follows, a tree entry that is no tree) is read by `parse_feature_leaf`, without the sequential reading of a `.`, so a spec-root file such as `001-notes.md` is no spec; the data model's §Directory-name grammar states where each reading applies.
 
 **The sequential form is three digits or more, with no padding beyond the minimum.** `1000-slug` is a feature directory; `0500-a` is not. Keeping the name/number mapping injective is the reason, not tidiness: two spellings of 500 would make `next_feature_number` and `resolve-feature` disagree.
 
@@ -126,6 +126,10 @@ Adding a directory form and a command touches the framework's own registries, an
 | `framework/reference/fold.md` | Modify | The markdown-only walk's rewrite rule, §Re-pointing inbound pointers |
 | `scripts/mutation/rewrite-spec-links.py` | Modify | The mutations that prove `rewrite-spec-links`' tests fail without their behaviour |
 | `scripts/mutation/compare-and-set-051.py` | Create | The mutations that prove `invalidate-review`'s and `rewrite-spec-links`' guarded writes (task 37) |
+| `runtime/src/primitives/commit_attribution.rs`, `runtime/src/primitives/check_stuck.rs` | Modify | A spec-root file whose name opens with a spec's number is no spec's directory in path placement, directory lookup, the rename lookup and the tree listing (task 40) |
+| `runtime/src/primitives/derive_dependencies.rs`, `runtime/src/primitives/derive_references.rs` | Modify | A link segment no `/` follows is read as a file's name, so `../001-notes.md` derives no edge (task 40) |
+| `runtime/src/primitives/check_review_gate.rs` | Modify | The cross-spec-impact screen's doc comment: a `..` inside a sequential slug is refused by containment, not by the parse (task 40) |
+| `scripts/mutation/dotted-sequential-names-051.py` | Create | The mutations that prove task 40's tests fail without the dotted sequential reading and its file guards |
 
 ## Trade-offs
 

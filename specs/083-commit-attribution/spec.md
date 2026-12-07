@@ -10,6 +10,8 @@ next-criterion: 32
 `/{project}:implement` commits a task's code together with that task's tick in `tasks.md`, so the commit touches the spec's directory and is attributed to the spec by its directory (`Attributor::claims`). Of a commit several specs' directories claim, a spec whose task it marks done takes its code. A commit no spec directory claims gives each path the plan of exactly one spec below `done` lists to that spec. Where the tree leaves a commit open, the tag its subject carries, read by the template `[review] commit-tag`, breaks the tie; no commit needs a tag to be attributed. `compute-review-scope` reports how many of a window's commits left a path to no spec, so code that nothing attributed is visible rather than silent.
 
 > **Signpost:** [084 — Reopen for owed code, review every code change](../084-reopen-for-owed-code-review-every-code-change/spec.md) moved the code of a commit no spec claims out of every open spec's scope, to the review of a project record. AC13's `commits-examined` and `commits-unclaimed` are unchanged, and the paths a commit leaves to no spec are listed in `excluded`.
+>
+> **Signpost:** [051 — Branch-scoped spec numbering](../051-branch-scoped-spec-numbering/spec.md)'s task 40 made a sequential directory whose slug holds a `.` a spec's, so a commit touching one is attributed to it. A path's own name, which may be a file at the spec root such as `001-notes.md`, is read without that reading, so it lies in no spec's directory (`spec_place`, `spec_feature_slug`), and a spec-root file whose name opens with a spec's number is never taken for that spec's directory (`belongs_to`).
 
 ## Motivation
 

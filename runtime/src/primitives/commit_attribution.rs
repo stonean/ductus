@@ -58,7 +58,7 @@ use crate::primitives::read_tasks::checks_a_box;
 use crate::primitives::{
     ChangedPaths, FeatureForm, PathBytes, ProjectRepository, Result, blob_text, frontmatter_status,
     is_feature_slug, leaves_project, list_feature_dirs, parse_affected_files, parse_feature_dir,
-    spec_feature_slug,
+    parse_feature_entry, parse_feature_leaf, spec_feature_slug,
 };
 
 /// What one commit contributes to a window, and who it belongs to.
@@ -191,7 +191,10 @@ pub(crate) enum SpecPlace {
 
 /// [`SpecPlace`] of `path`: its first component under `specs_root`, a feature
 /// directory when its name is UTF-8 and [`parse_feature_dir`] reads it, or when it
-/// is not and its lossy spelling is one's, as `list_feature_dirs` lists it.
+/// is not and its lossy spelling is one's, as `list_feature_dirs` lists it. A
+/// component no `/` follows is the path's own name, which may be a file at the
+/// spec root, so it is read by [`parse_feature_leaf`] (`specs/001-notes.md` lies
+/// in no spec's directory; spec 051 task 40).
 pub(crate) fn spec_place(path: &PathBytes, specs_root: &str) -> SpecPlace {
     let Some(rest) = path
         .bytes
@@ -201,9 +204,14 @@ pub(crate) fn spec_place(path: &PathBytes, specs_root: &str) -> SpecPlace {
         return SpecPlace::Elsewhere;
     };
     let component = rest.split(|byte| *byte == b'/').next().unwrap_or_default();
+    let parse = if component.len() < rest.len() {
+        parse_feature_dir
+    } else {
+        parse_feature_leaf
+    };
     match std::str::from_utf8(component) {
-        Ok(name) => parse_feature_dir(name).map_or(SpecPlace::Elsewhere, SpecPlace::Decoded),
-        Err(_) if is_feature_slug(&String::from_utf8_lossy(component)) => {
+        Ok(name) => parse(name).map_or(SpecPlace::Elsewhere, SpecPlace::Decoded),
+        Err(_) if parse(&String::from_utf8_lossy(component)).is_some() => {
             let length = specs_root.len() + 1 + component.len();
             SpecPlace::Unnamed(PathBytes::new(&path.bytes[..length]))
         }
@@ -954,6 +962,8 @@ impl<'a> Attributor<'a> {
                 .into_tree()
                 .ok()?
                 .iter()
+                // A file beside the directories, such as `001-notes.md`, is no spec's.
+                .filter(|entry| parse_feature_entry(entry).is_some())
                 .find(|entry| entry.name().ok().and_then(parse_feature_dir).as_ref() == Some(form))
                 .map(|entry| entry.id())
         };
@@ -2227,6 +2237,42 @@ mod tests {
         assert!(!belongs(tmp.path(), named, &form));
         assert!(!belongs(tmp.path(), neither, &form));
         assert!(belongs(tmp.path(), removal, &form));
+    }
+
+    /// A file beside the spec directories whose name opens with a spec's number,
+    /// and which sorts before that spec's directory, is neither in nor of the
+    /// spec, while a directory whose slug holds a `.` is a spec's (spec 051 task
+    /// 40).
+    #[test]
+    fn a_spec_root_file_is_no_specs_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repository = project_with_two_specs(tmp.path());
+        let notes = claims_for(tmp.path(), &repository, "specs/012-0.md", "chore: notes");
+        assert_eq!(notes.claimants, Vec::<FeatureForm>::new());
+        let oid = repository.head().unwrap().target().unwrap();
+        assert!(!belongs(tmp.path(), oid, &seq(12)));
+        let plan = claims_for(
+            tmp.path(),
+            &repository,
+            "specs/012-a/plan.md",
+            "chore: plan",
+        );
+        assert_eq!(plan.claimants, vec![seq(12)]);
+        let oid = repository.head().unwrap().target().unwrap();
+        assert!(belongs(tmp.path(), oid, &seq(12)));
+
+        let place = |bytes: &[u8]| spec_place(&PathBytes::new(bytes), "specs");
+        assert!(matches!(place(b"specs/012-0.md"), SpecPlace::Elsewhere));
+        assert!(matches!(place(b"specs/012-\xff.md"), SpecPlace::Elsewhere));
+        assert!(matches!(
+            place(b"specs/042-node-1.5/spec.md"),
+            SpecPlace::Decoded(form) if form == seq(42)
+        ));
+        assert!(matches!(
+            place(b"specs/042-\xff.5/spec.md"),
+            SpecPlace::Unnamed(_)
+        ));
+        assert!(matches!(place(b"specs/012-a"), SpecPlace::Decoded(form) if form == seq(12)));
     }
 
     #[test]

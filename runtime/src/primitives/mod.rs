@@ -4222,13 +4222,45 @@ impl FeatureForm {
 /// once per consumer. A duplicated membership rule is how the shell
 /// versions of the frontmatter generators drifted.
 ///
-/// The branch-scoped form splits on the **first** `.`, which is
-/// unambiguous because the identifier is held to the slug grammar and so
-/// cannot contain one.
+/// A name that parses whole as branch-scoped is branch-scoped, and any other
+/// name is read as sequential, a `.` in its slug included (spec 051 task 40):
+/// `042-support-node-1.5` is sequential 42, while `043-oauth2.1-support`, which
+/// both forms read, is a staging spec under the identifier `043-oauth2`, since a tracker
+/// identifier such as `1111-PROJ` sanitizes to the same shape and a name alone
+/// cannot tell the two apart. The branch-scoped form splits on the **first**
+/// `.`, which is unambiguous because the identifier is held to the slug
+/// grammar and so cannot contain one.
+///
+/// For a directory only: a name that may be a file's is read by
+/// [`parse_feature_leaf`], since a file at the spec root such as
+/// `001-notes.md` is no spec.
 pub(crate) fn parse_feature_dir(name: &str) -> Option<FeatureForm> {
+    parse_feature_leaf(name).or_else(|| parse_sequential(name))
+}
+
+/// [`parse_feature_dir`] of a name that may be a file's rather than a
+/// directory's: a path's last component, a link's segment no `/` follows, a
+/// tree entry that is no tree. It reads a name holding a `.` only in the
+/// branch-scoped form, so `001-notes.md` at the spec root is no feature, and
+/// reads every other name as [`parse_feature_dir`] does. A sequential
+/// directory whose slug holds a `.` is then seen only where a `/` follows its
+/// name or its entry is a directory (task 40).
+pub(crate) fn parse_feature_leaf(name: &str) -> Option<FeatureForm> {
     match name.split_once('.') {
         Some((identifier, rest)) => parse_branch_scoped(identifier, rest),
         None => parse_sequential(name),
+    }
+}
+
+/// [`parse_feature_dir`] of a tree entry's name when the entry is a tree, and
+/// [`parse_feature_leaf`] of it when it is anything else: a spec root's files
+/// and links sit beside its directories in the same listing.
+pub(crate) fn parse_feature_entry(entry: &git2::TreeEntry<'_>) -> Option<FeatureForm> {
+    let name = entry.name().ok()?;
+    if entry.kind() == Some(git2::ObjectType::Tree) {
+        parse_feature_dir(name)
+    } else {
+        parse_feature_leaf(name)
     }
 }
 
@@ -4250,9 +4282,10 @@ pub(crate) fn parse_feature_dir(name: &str) -> Option<FeatureForm> {
 ///
 /// Deliberately does **not** hold the trailing slug to the slug grammar:
 /// this form predates the grammar's enforcement, and an adopter's spec
-/// root may hold directories that would fail it. Tightening the rule here
-/// would make those directories invisible to every corpus reader at once
-/// — a silent regression rather than a reported one.
+/// root may hold directories that would fail it, a `.` in the slug among
+/// them. Tightening the rule here would make those directories invisible
+/// to every corpus reader at once — a silent regression rather than a
+/// reported one.
 fn parse_sequential(name: &str) -> Option<FeatureForm> {
     let (digits, slug) = name.split_once('-')?;
     if slug.is_empty() || digits.len() < 3 {
@@ -4361,13 +4394,17 @@ pub(crate) fn is_spec_path(path: &str, specs_root: &str) -> bool {
     is_feature_slug(feature) && matches!(file, "spec.md" | "spec-and-plan.md")
 }
 
-/// The `NNN-slug` feature directory owning a repo-relative spec path.
+/// The `NNN-slug` feature directory owning a repo-relative spec path: its
+/// first component under `specs_root`. A path with no `/` after that
+/// component may be a file at the spec root, so its name is kept only when
+/// [`parse_feature_leaf`] reads it as a feature (`specs/001-notes.md` names
+/// none).
 pub(crate) fn spec_feature_slug(path: &str, specs_root: &str) -> Option<String> {
-    path.strip_prefix(specs_root)?
-        .strip_prefix('/')?
-        .split('/')
-        .next()
-        .map(str::to_string)
+    let rest = path.strip_prefix(specs_root)?.strip_prefix('/')?;
+    match rest.split_once('/') {
+        Some((directory, _)) => Some(directory.to_string()),
+        None => parse_feature_leaf(rest).map(|_| rest.to_string()),
+    }
 }
 
 /// Whether a path named from the project root is one of the project's artifacts
@@ -6185,6 +6222,65 @@ mod tests {
                 identifier: "proj-1111".into(),
                 n: 12,
             })
+        );
+    }
+
+    /// A sequential directory whose slug holds a `.` was read as neither form
+    /// before 051's task 40, so every corpus reader dropped it; a name both
+    /// forms read stays branch-scoped, since a sanitized tracker identifier
+    /// takes the same shape.
+    #[test]
+    fn parse_feature_dir_reads_a_dotted_sequential_slug() {
+        assert_eq!(
+            parse_feature_dir("042-support-node-1.5"),
+            Some(FeatureForm::Sequential { number: 42 })
+        );
+        assert_eq!(
+            parse_feature_dir("1000-v2.0-rewrite"),
+            Some(FeatureForm::Sequential { number: 1000 })
+        );
+        for both in ["043-oauth2.1-support", "1111-proj.1-item-work"] {
+            let identifier = both.split_once('.').unwrap().0;
+            assert_eq!(
+                parse_feature_dir(both),
+                Some(FeatureForm::BranchScoped {
+                    identifier: identifier.into(),
+                    n: 1,
+                }),
+                "{both}"
+            );
+        }
+    }
+
+    /// A name that may be a file's is read without the dotted sequential
+    /// reading, so a spec-root file is no feature, and every other name as a
+    /// directory's.
+    #[test]
+    fn parse_feature_leaf_reads_no_file_as_a_spec() {
+        assert_eq!(parse_feature_leaf("001-notes.md"), None);
+        assert_eq!(parse_feature_leaf("042-support-node-1.5"), None);
+        for name in [
+            "022-deterministic-runtime",
+            "1234.1-thing",
+            "043-oauth2.1-support",
+        ] {
+            assert_eq!(parse_feature_leaf(name), parse_feature_dir(name), "{name}");
+        }
+    }
+
+    /// The owner of a path directly under the spec root is its name only when
+    /// that name cannot be a file's, while a directory a `/` follows is read
+    /// whole.
+    #[test]
+    fn spec_feature_slug_names_no_spec_root_file() {
+        assert_eq!(spec_feature_slug("specs/001-notes.md", "specs"), None);
+        assert_eq!(
+            spec_feature_slug("specs/042-support-node-1.5/spec.md", "specs").as_deref(),
+            Some("042-support-node-1.5")
+        );
+        assert_eq!(
+            spec_feature_slug("specs/012-a", "specs").as_deref(),
+            Some("012-a")
         );
     }
 

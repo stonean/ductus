@@ -128,6 +128,18 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **A sequential spec directory whose slug holds a `.` is a feature (spec
+  051, task 40).** `042-support-node-1.5` parsed as neither directory form, so
+  `dashboard`, `resolve-feature`, both frontmatter generators and every other
+  corpus reader dropped it. It now reads as sequential 42. A name both forms
+  read, such as `043-oauth2.1-support`, stays branch-scoped, since
+  `create-feature` writes names of that shape for a tracker identifier like
+  `1111-PROJ`. A name that may be a file's is read without the new reading,
+  so a spec-root file such as `001-notes.md` is still no spec: commit
+  attribution's path placement and directory lookup, the reopening walk's
+  rename lookup and tree listing, and the sibling-link harvests of
+  `derive-dependencies` and `derive-references` all apply this. No field,
+  value or error changes, so it is compatible under `BE-COMPAT-001`.
 - **BREAKING: `check-artifacts` no longer reads clean over an artifact it
   could not read (spec 022).** A dangling `plan.md`, `tasks.md`,
   `data-model.md` or `research.md` link inside the project is now named

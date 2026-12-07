@@ -545,8 +545,17 @@ fn link_service<'r>(
 /// directory's trailing slug unconstrained, because it recognizes
 /// directories that exist on disk — while this value is parsed out of a
 /// link target and rendered verbatim as `spec: {slug}` into frontmatter.
-fn is_spec_slug(slug: &str) -> bool {
-    super::is_feature_slug(slug) && slug.split('.').all(super::is_slug_grammar)
+///
+/// A slug no `/` follows (`directory` false) may name a file, as
+/// `/specs/001-notes.md` does, so it is read by [`super::parse_feature_leaf`],
+/// which takes no name holding a `.` for a sequential spec (spec 051 task 40).
+fn is_spec_slug(slug: &str, directory: bool) -> bool {
+    let form = if directory {
+        super::parse_feature_dir(slug)
+    } else {
+        super::parse_feature_leaf(slug)
+    };
+    form.is_some() && slug.split('.').all(super::is_slug_grammar)
 }
 
 /// One `/<root>/NNN-slug` position in a link, where a feature-directory
@@ -589,10 +598,10 @@ fn slug_positions(url: &str) -> impl Iterator<Item = SlugPosition<'_>> {
             // NNN-slug, ended by a `/`, an anchor, a query or the end of the link.
             let slug_end = after_root.find(['/', '#', '?']).unwrap_or(after_root.len());
             let slug = &after_root[..slug_end];
-            if !is_spec_slug(slug) {
+            let tail = &after_root[slug_end..];
+            if !is_spec_slug(slug, tail.starts_with('/')) {
                 return None;
             }
-            let tail = &after_root[slug_end..];
             let anchored = tail
                 .strip_prefix('/')
                 .is_some_and(|tail| SPEC_FILES.into_iter().any(|name| tail.starts_with(name)));
@@ -1526,6 +1535,25 @@ mod tests {
                 "{url}"
             );
         }
+    }
+
+    /// A sequential directory whose slug holds a `.` is aimed at when a `/`
+    /// follows its name, while a file at the spec root whose name opens with
+    /// three digits stays out (spec 051 task 40).
+    #[test]
+    fn a_dotted_sequential_directory_is_aimed_at_and_a_spec_root_file_stays_out() {
+        let reg = registry(&[("https://h/o/api", "api", Some("specs"))]);
+        assert_eq!(
+            rows(
+                "[x](https://h/o/api/specs/042-support-node-1.5/spec.md)",
+                &reg
+            ),
+            vec![api("042-support-node-1.5", None)]
+        );
+        assert_eq!(
+            rows("[x](https://h/o/api/specs/001-notes.md)", &reg),
+            [] as [Reference; 0]
+        );
     }
 
     /// Without a readable root only the `spec.md`-anchored shape is aimed at

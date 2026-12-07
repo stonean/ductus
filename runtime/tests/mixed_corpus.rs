@@ -160,6 +160,68 @@ fn resolve_feature_finds_a_branch_scoped_directory_by_name() {
     assert_eq!(result.feature.as_deref(), Some(BRANCH_SCOPED));
 }
 
+/// A sequential directory whose slug holds a `.` is read by spec 051's data
+/// model: listed and resolved by its number as sequential, beside a name both
+/// forms read, which stays branch-scoped, and a spec-root file whose name opens
+/// with three digits, which is no spec (task 40). Before the task the dotted
+/// sequential name parsed as neither form, so both surfaces dropped it.
+#[test]
+fn a_sequential_directory_whose_slug_holds_a_dot_is_listed_and_resolved() {
+    const DOTTED: &str = "042-support-node-1.5";
+    const BOTH: &str = "043-oauth2.1-support";
+    let tmp = tempfile::tempdir().unwrap();
+    seed(tmp.path());
+    for name in [DOTTED, BOTH] {
+        write(
+            &tmp.path().join("specs").join(name).join("spec.md"),
+            &spec_body(name, "No links here."),
+        );
+    }
+    write(&tmp.path().join("specs/001-notes.md"), "# Notes\n");
+
+    let result = primitives::dashboard::run(&DashboardArgs::default(), tmp.path()).unwrap();
+    let features: Vec<&str> = result
+        .specs
+        .as_deref()
+        .unwrap()
+        .iter()
+        .map(|s| s.slug.as_str())
+        .collect();
+    // Branch-scoped names order by identifier, and `043-oauth2` sorts before `1234`.
+    assert_eq!(features, vec![SEQUENTIAL, DOTTED, BOTH, BRANCH_SCOPED]);
+
+    let resolve = |identifier: &str| {
+        primitives::resolve_feature::run(
+            &ResolveFeatureArgs {
+                identifier: identifier.to_string(),
+                scenario: None,
+            },
+            tmp.path(),
+        )
+        .unwrap()
+    };
+    for identifier in ["42", "042", DOTTED] {
+        let resolved = resolve(identifier);
+        assert!(
+            matches!(resolved.outcome, ResolveFeatureOutcome::Resolved),
+            "{identifier}: {:?}",
+            resolved.outcome
+        );
+        assert_eq!(resolved.feature.as_deref(), Some(DOTTED), "{identifier}");
+    }
+    let staged = resolve("043-oauth2");
+    assert_eq!(
+        staged.feature.as_deref(),
+        Some(BOTH),
+        "{:?}",
+        staged.outcome
+    );
+    assert!(
+        matches!(resolve("1").outcome, ResolveFeatureOutcome::NotFound),
+        "a spec-root file is no spec"
+    );
+}
+
 /// A declared `folds-into` must survive every primitive that rewrites spec
 /// frontmatter.
 ///

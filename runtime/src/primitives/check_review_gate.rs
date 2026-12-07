@@ -1155,17 +1155,19 @@ pub(crate) fn cross_spec_impact_states(
 /// path and asking the filesystem. That ordering is load-bearing, not tidiness:
 /// an entry is a *slug*, and joining an unscreened one would let
 /// `cross-spec-impact: ["../../elsewhere"]` walk out of the spec root and read
-/// a file there. [`super::parse_feature_dir`] rules out `..` (a `.` splits the
-/// name into the branch-scoped form, whose identifier is a slug) and an
-/// absolute name (a sequential name starts with three digits), but not a `/`
-/// inside the slug, nor a symbolic link at the directory, its `spec.md`, its
-/// `scenarios/` or a scenario, so each of those is contained
-/// ([`super::validate_contained`] on each path) before it is probed, listed or
-/// opened. Unlike the `[constitutions]` and `[services]` paths described
-/// under **The config-sourced path boundary** on
-/// [`super::validate_no_traversal`], nothing about this key's design needs
-/// `..`: a slug that is not a feature directory name can name no feature
-/// directory, which is exactly `target-missing`.
+/// a file there. [`super::parse_feature_dir`] rules out an absolute name (a
+/// sequential name starts with three digits) and a name that opens with `..`,
+/// but not a `/` or a `..` inside a sequential slug, which may hold a `.`
+/// (spec 051 task 40), so `001-x/../../elsewhere` parses as sequential 1; nor
+/// does it see a symbolic link at the directory, its `spec.md`, its
+/// `scenarios/` or a scenario. So each path is contained
+/// ([`super::validate_contained`], which refuses a `..` component and a link
+/// leaving the project) before it is probed, listed or opened. Unlike the
+/// `[constitutions]` and `[services]` paths described under **The
+/// config-sourced path boundary** on [`super::validate_no_traversal`], nothing
+/// about this key's design needs `..`: a slug that is not a feature directory
+/// name can name no feature directory, which is exactly `target-missing`, and
+/// one whose path holds a `..` is reported `outside-project`, never read.
 fn classify_cross_spec_entry(
     target: &str,
     feature: &str,
@@ -1193,12 +1195,11 @@ fn classify_cross_spec_entry(
             }),
         )
     };
-    // `parse_feature_dir` has already ruled out `..` and an absolute name, the
-    // two a join to the root would hide, so the name needs no screen of its
-    // own; it admits a `/` inside a sequential slug, which the link check
-    // below walks component by component. Containing `spec.md` contains the
-    // directory above it, so the directory is probed only once that check has
-    // passed.
+    // `parse_feature_dir` has already ruled out an absolute name; it admits a
+    // `/` and a `..` inside a sequential slug, which the containment below
+    // refuses (`..`) or walks component by component (a link). Containing
+    // `spec.md` contains the directory above it, so the directory is probed
+    // only once that check has passed.
     let spec_rel = format!("{specs_root}/{target}/spec.md");
     if let Err(err) = super::validate_contained(repo, &spec_rel) {
         return outside(err);
@@ -2022,6 +2023,40 @@ mod tests {
                 detail: None,
             }],
             "a traversing entry must never resolve, discharged or otherwise"
+        );
+        fs::remove_dir_all(&outside).ok();
+    }
+
+    /// A sequential slug may hold a `.` since 051's task 40, so an entry that
+    /// climbs out after three digits parses as a feature name; the containment
+    /// refuses its `..` before anything is read, and the entry is reported
+    /// outside the project, never discharged.
+    #[test]
+    fn a_traversing_entry_shaped_as_a_sequential_name_reads_nothing() {
+        let tmp = tempdir().unwrap();
+        let entry = "050-x/../../../elsewhere-dotted";
+        seed(tmp.path(), &DECLARES_IMPACT.replace("050-upstream", entry));
+        let outside = tmp.path().parent().unwrap().join("elsewhere-dotted");
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(
+            outside.join("spec.md"),
+            "---\nstatus: done\ndependencies: []\n---\n\n# X\n\n[007](../007-gate/spec.md)\n",
+        )
+        .unwrap();
+
+        let result = run_with_lint(&args(), tmp.path(), clean_lint).unwrap();
+
+        assert!(!result.passed);
+        let entries = result.cross_spec_impact;
+        assert_eq!(entries.len(), 1, "{entries:?}");
+        assert_eq!(entries[0].spec, entry);
+        assert_eq!(entries[0].state, CrossSpecImpactState::OutsideProject);
+        assert!(
+            entries[0]
+                .detail
+                .as_deref()
+                .is_some_and(|d| d.contains("'..'")),
+            "{entries:?}"
         );
         fs::remove_dir_all(&outside).ok();
     }
