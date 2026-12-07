@@ -1,14 +1,14 @@
 ---
 spec: 051-branch-scoped-spec-numbering
-last-run: 2026-12-07T17:06:22Z
-analyzed-against: 1ea25915c47a5a237b079586b7c453c078d18f80
+last-run: 2026-12-07T18:15:17Z
+analyzed-against: 72704ab974deb5c613d1947b0c2f3b6dbf09f3b8
 hard-fail: 0
 blocking-findings: 0
 advisory: 0
 unexamined: 5
 analyzed-digest:
-  data-model.md: 2b6c327b9607c412c6a376131bc63258f79a4ff2fca273cc28520031da003424
-  plan.md: d084e801769c10b024e300d0dd0c31bc5c740d89b9e12803a9cba92274b6ab3d
+  data-model.md: 049335787f4ec0b956f79c1ff39b552d3892adc3da89004227588984ac65a4ab
+  plan.md: 37eec95091d9c2da4f5ded94ab42929474b295019ea59ea2b15e318b96d9ee1c
   review.md: a39855ddc59ad7c283452c090da04a2a4f0f334cd15f12fba5197e6c65566ac3
   scenarios/a-definition-and-a-title-follow-the-link-grammar.md: fef8585771df20e1845e743ac4f6ef3d14684cabc8dc9f0b4caf4e8d3284b2e0
   scenarios/a-fold-owed-to-another-tree-does-not-hold-done.md: bd02c2452cc2ad8bb1ade4c48bb86f6cceeeb8fe1676ac96f6ce142a96988761
@@ -19,7 +19,7 @@ analyzed-digest:
   scenarios/rewrites-preserve-line-endings.md: 4389080643595553497a9a10a89e7320d157623df1a825094c2bb1599ba84d9c
   scenarios/the-numbering-grammar-reaches-every-surface.md: d4f11334754c65e3cf73346d224aaf8d782f5385a266a2bf22d3339a1079089a
   scenarios/the-spec-root-is-read-before-the-first-write.md: ccf10584e584b2f0f83808e7e1413a30cd98c1b5691a4c464da9432b0fd53ff9
-  spec.md: d455c1278209199760cb0c795cee989df54c341412b5e4ce19b7bfc98f8ce1e4
+  spec.md: 3594eb5e389a9ca65dce9c3d528a27544e8b7a5e196190ff78b82465644c2b1b
   tasks.md: 34165b56e46427736f8e7896d10c647e9f0acd9aabdece820529cabe0dae9b7a
 unexamined-by-reason:
   never-existed: 1
@@ -42,7 +42,7 @@ section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#051 — Branch-scoped spec numbering Data Model": d246207abb83318e
   "data-model.md#Directory-name grammar": 83178b421124cf50
-  "data-model.md#Frontmatter": ce079c2acab4ed7b
+  "data-model.md#Frontmatter": 3ed488e37198537e
   "data-model.md#Notes": 23fff219300d795e
   "data-model.md#Parsed form": d487721513dcc9af
   "data-model.md#Primitive argument and result shapes": 7a22c0140395b614
@@ -55,12 +55,12 @@ section-digest:
   "data-model.md#`rewrite-spec-links` (new)": 4bab078e37e8aaf1
   "plan.md": e3b0c44298fc1c14
   "plan.md#051 — Branch-scoped spec numbering Plan": b14e33d0356a95ff
-  "plan.md#Affected Files": a179290309cb17ba
+  "plan.md#Affected Files": 459419e85486356b
   "plan.md#Considered and rejected": da5847cff1d1b2c0
-  "plan.md#Documentation and registration changes": ba2fc5f3422a379c
+  "plan.md#Documentation and registration changes": fe46f908ef5abd92
   "plan.md#Feature resolution reports ambiguity rather than choosing": 1cfdad3fffcc8353
-  "plan.md#Fold-back is a command over deterministic primitives": 6f47ed943477e014
-  "plan.md#Known limitations": 99d78508b0430abc
+  "plan.md#Fold-back is a command over deterministic primitives": db4395c7bae707c9
+  "plan.md#Known limitations": 0e2bec656f879bf2
   "plan.md#One directory-form parse, not a boolean predicate": b73368c71ae8091e
   "plan.md#Overview": 6a4d041dcd88fb32
   "plan.md#Reopening the upstream spec only for owed work": c8a107dc629cd66e
@@ -135,33 +135,34 @@ section-digest:
   "spec.md#051 — Branch-scoped spec numbering": 2bd4fcde51f5ade6
   "spec.md#Acceptance Criteria": f207b81c77e51d0f
   "spec.md#Behavior": 29ab98cdbf8ff7c1
-  "spec.md#Branch-scoped numbers": 041dedd728cd6057
+  "spec.md#Branch-scoped numbers": 16e10a762301e21c
   "spec.md#Edge cases and failure modes": cb5331df4674ca66
   "spec.md#Fold-back on merge": ff17fefadf8f380b
   "spec.md#Interaction with existing surfaces": d3e5ba5f612f0362
-  "spec.md#Mode selection": 13d2ed9d1190dbdd
-  "spec.md#Motivation": 280b0815734d0524
+  "spec.md#Mode selection": d37c3718c1596827
+  "spec.md#Motivation": 10d6102a7fc04404
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": c73bfc1500559eb8
+  "spec.md#Resolved Questions": 7c7a65a3124f5ed8
 rule-verdicts:
-  BE-COMPAT-001: {verdict: addressed, cite: "data-model.md#The write guard"}
-  BE-COORD-002: {verdict: addressed, cite: "plan.md#Fold-back is a command over deterministic primitives"}
+  BE-COMPAT-001: {verdict: addressed, cite: "data-model.md#Directory-name grammar"}
   BE-ERR-002: {verdict: addressed, cite: "data-model.md#The write guard"}
-  BE-INPUT-001: {verdict: addressed, cite: "plan.md#`create-feature` gains optional arguments rather than a sibling primitive"}
-  BE-INPUT-002: {verdict: addressed, cite: "data-model.md#Directory-name grammar"}
+  BE-INPUT-001: {verdict: addressed, cite: "data-model.md#Frontmatter"}
+  BE-INPUT-002: {verdict: addressed, cite: "spec.md#Branch-scoped numbers"}
   BE-INPUT-004: {verdict: addressed, cite: "plan.md#`create-feature` gains optional arguments rather than a sibling primitive"}
-  BE-LOCK-001: {verdict: addressed, cite: "data-model.md#The write guard"}
-  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`rewrite-spec-links` (new)"}
+  BE-LOCK-001: {verdict: addressed, cite: "plan.md#Fold-back is a command over deterministic primitives"}
+  BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#Primitive argument and result shapes"}
   BE-RACE-001: {verdict: addressed, cite: "data-model.md#The write guard"}
   BE-RACE-003: {verdict: addressed, cite: "plan.md#`create-feature` gains optional arguments rather than a sibling primitive"}
-  BE-TXN-002: {verdict: addressed, cite: "data-model.md#The write guard"}
-  BE-TXN-004: {verdict: addressed, cite: "data-model.md#The write guard"}
+  BE-TXN-002: {verdict: addressed, cite: "plan.md#Fold-back is a command over deterministic primitives"}
+  BE-TXN-004: {verdict: addressed, cite: "plan.md#Fold-back is a command over deterministic primitives"}
   CFG-CONST-001: {verdict: addressed, cite: "plan.md#One directory-form parse, not a boolean predicate"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "plan.md#Fold-back is a command over deterministic primitives"}
+  QUAL-DELEG-001: {verdict: addressed, cite: "data-model.md#Directory-name grammar"}
 rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 20
+  fixed: 11
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -171,7 +172,7 @@ dispositions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 0 advisory; not blocking. 5 unexamined target(s). Dispositions: 20 fixed, 0 deferred, 0 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 0 advisory; not blocking. 5 unexamined target(s). Dispositions: 11 fixed, 0 deferred, 0 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -201,23 +202,14 @@ dispositions:
 
 ## Fixed in this run
 
-- grounding — §Branch-scoped numbers states as fact that a Jira branch carries `PROJ-1111` and a GitLab work-item branch `1111-PROJ`, an external-system claim with no citation or assumption marker (repeated in Resolved Questions, 'How is the branch identifier supplied?') — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Branch-scoped numbers states 'every Jira-style identifier is uppercase' as fact, with no source or assumption marker (repeated in Resolved Questions, 'What grammar constrains the operator-supplied identifier?') — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §`create-feature` gains optional arguments states that 'a gate step dispatches unconditionally on the exec path' with no file-and-symbol citation (only the re-blessed specify-basic.jsonl is named as evidence) — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
-- grounding — §`check-unfolded-specs` bullet in Fold-back is a command states that 'nothing in the tree records that a branch merged' as fact about the current system, with no citation — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
-- grounding — §Motivation states as fact that two branches that each ran `/ductus:specify` both claimed the same next number and that the collision surfaced only at merge ('Number collisions'), with no citation or assumption marker — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Motivation states as fact that contributors wrote a new spec and numbered it out of the shared sequence as a workaround, undocumented and unsupported, with no citation or assumption marker — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Motivation, 'Edit conflicts on a shared spec': states as fact that a scenario or body edit on a feature branch conflicted textually with upstream edits to the same spec, with no citation or assumption marker, the sibling account the fix marked for its neighbours but not this one — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Fold-back on merge, 'Retiring the directory includes re-pointing...': "the derived indexes follow on the next commit, since `derive-dependencies` and `derive-references` regenerate `dependencies:` and `references:` from body links through the pre-commit hook" states the hook's behavior with no citation here (Resolved Questions cites `.githooks/pre-commit`); borderline, cite `.githooks/pre-commit` — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Interaction with existing surfaces: "a duplicated membership predicate is how the shell versions of these generators drifted" is a historical account with no citation of the drift (AC15 shows the copy existed, not that it drifted); borderline, cite `scripts/audit/feature-dir-grammar-parity.sh` (audit Family 41), which exists to compare the copies, or mark it an assumption — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Edge cases and failure modes: "the outcome feature resolution already produces for multiple matches" describes current behavior with no citation; borderline, cite `runtime/src/primitives/resolve_feature.rs`'s `classify` — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Edge cases and failure modes: "exactly as `create-feature` treats an existing directory today" describes current behavior with no citation; borderline, cite `runtime/src/primitives/create_feature.rs`'s `claim_feature_dir` — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Mode selection: "`.ductus/config.toml` is shared, so a mode recorded there applies on every branch" states that the file is committed with no citation; borderline, cite `git ls-files .ductus/config.toml` or the absence of the path from `.gitignore` — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'How is the branch identifier supplied?': "a value stored there is invisible to teammates on the same branch and goes stale on checkout" is an inference about `.ductus/session.toml` beyond the cited "gitignored either way" doc; borderline, mark "goes stale on checkout" an assumption — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'What holds the link to the upstream spec?': "`validate-frontmatter` checked only `status` and `dependencies` when this question was resolved" is a historical claim with no citation in the spec (plan.md cites `runtime/src/primitives/validate_frontmatter.rs`); borderline, cite that file at the resolving commit — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'Should a pending fold hold a spec short of `done`?': "an adopting project followed that gate to the conclusion that a spec must be folded before it can be `done`" is an account of an adopter's behavior no artifact here records (the adopter cannot be named, AGENTS.md); mark it as an account no artifact in this repository records, like the Motivation's — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — §Overview and §Trade-offs: "adding a second copy of the rule anywhere is how these generators drifted before (`runtime/src/primitives/mod.rs`'s `is_spec_path`)" and "the same reason the shell generators were consolidated: a duplicated membership rule is how they drifted" are historical drift accounts whose citation, `is_spec_path`, shows the current predicate, not the drift; borderline, same fix as spec.md's — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
-- grounding — §Fold-back is a command: "`append-task`'s scenario-pointer dedup provides that for the one step that lacked it" describes a primitive with no file citation; borderline, cite `runtime/src/primitives/append_task.rs` — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
-- grounding — §Documentation and registration changes: "while audit Family 21 held it byte-identical to `ductus.md`" describes an audit family with no script citation; borderline, cite the script under `scripts/audit/` that runs Family 21 — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'What holds the link to the upstream spec?', and the plan's frontmatter-key decision: '`validate-frontmatter` checked only `status` and `dependencies`' before `e86f6121`, where that version, as at `83d98cec`, also checked a residual `review:` block (spec.md) — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'What holds the link to the upstream spec?', and the plan's frontmatter-key decision: '`validate-frontmatter` checked only `status` and `dependencies`' before `e86f6121`, where that version, as at `83d98cec`, also checked a residual `review:` block (plan.md) — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Motivation: the parenthetical "this repository's own history holds one `051-` directory" asserts how the existing corpus and its git history stand, with no command or artifact cited and no assumption marker. — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
+- grounding — Mode selection and Resolved Questions (Is branch-scoped mode opted into per invocation): "the framework has no committed-yet-branch-local state" asserts what the framework holds, citing no file or primitive. — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
+- grounding — Technical Decisions, `/ductus:analyze` finding paragraph of the Fold-back section: "nothing in the tree records that a branch merged (a merge is a commit in history, and no tracked file names one)" asserts repository state with no query or artifact cited. — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Branch-scoped numbers: "which is what a case-insensitive filesystem would enforce regardless" states an external-system fact with no source or assumption marker. — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
+- grounding — Resolved Questions (identifier grammar): "which a case-insensitive filesystem would impose anyway" restates that external-system fact with no source. — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
+- grounding — Mode selection: "`.gitignore` excludes as per-user session state" names the file but not its entry, and the shipped gitignore template is an adopter's source. — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
+- grounding — Documentation and registration changes: "the audit families check exactly these agreements" names no check, and not every bullet below it names one. — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Fold-back is a command over deterministic primitives: "the closedness its other callers depend on" cites nothing showing a caller of `INBOX_ROUTES` depends on it. — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Fold-back is a command over deterministic primitives, `rewrite-spec-links` bullet: "`derive-dependencies` records it as a cycle" cites no test or description. — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Documentation and registration changes: "`runtime/tests/mcp.rs` holds the manifest set-equal to the tools the server serves" names the file but not the test. — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Known limitations: "an un-folded spec is visible only once someone runs the check" is stale, since `/ductus:status`'s pipeline view also marks and lists a spec declaring `folds-into`. — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
