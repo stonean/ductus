@@ -11,7 +11,7 @@ next-criterion: 32
 
 > **Signpost:** [084 — Reopen for owed code, review every code change](../084-reopen-for-owed-code-review-every-code-change/spec.md) moved the code of a commit no spec claims out of every open spec's scope, to the review of a project record. AC13's `commits-examined` and `commits-unclaimed` are unchanged, and the paths a commit leaves to no spec are listed in `excluded`.
 >
-> **Signpost:** [051 — Branch-scoped spec numbering](../051-branch-scoped-spec-numbering/spec.md)'s task 40 made a sequential directory whose slug holds a `.` a spec's, so a commit touching one is attributed to it. A path's own name, which may be a file at the spec root such as `001-notes.md`, is read without that reading, so it lies in no spec's directory (`spec_place`, `spec_feature_slug`), and a spec-root file whose name opens with a spec's number is never taken for that spec's directory (`belongs_to`).
+> **Signpost:** [051 — Branch-scoped spec numbering](../051-branch-scoped-spec-numbering/spec.md)'s task 40 made a sequential directory whose slug holds a `.` a spec's, so a commit touching one is attributed to it. A path's own name, which may be a file at the spec root such as `001-notes.md`, is read without that reading, so it lies in no spec's directory (`spec_place`, `spec_feature_slug`), and a spec-root file whose name opens with a spec's number is never taken for that spec's directory (`belongs_to`). A tag's word is read as a directory's name is, so `fix(022-mod.rs): …` names spec 22.
 
 ## Motivation
 

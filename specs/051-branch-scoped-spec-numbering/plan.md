@@ -128,7 +128,8 @@ Adding a directory form and a command touches the framework's own registries, an
 | `scripts/mutation/compare-and-set-051.py` | Create | The mutations that prove `invalidate-review`'s and `rewrite-spec-links`' guarded writes (task 37) |
 | `runtime/src/primitives/commit_attribution.rs`, `runtime/src/primitives/check_stuck.rs` | Modify | A spec-root file whose name opens with a spec's number is no spec's directory in path placement, directory lookup, the rename lookup and the tree listing (task 40) |
 | `runtime/src/primitives/derive_dependencies.rs`, `runtime/src/primitives/derive_references.rs` | Modify | A link segment no `/` follows is read as a file's name, so `../001-notes.md` derives no edge (task 40) |
-| `runtime/src/primitives/check_review_gate.rs` | Modify | The cross-spec-impact screen's doc comment: a `..` inside a sequential slug is refused by containment, not by the parse (task 40) |
+| `runtime/src/primitives/check_review_gate.rs` | Modify | The cross-spec-impact screen refuses an entry holding a `..` as `target-missing`, since the parse admits one inside a sequential slug (tasks 40 and 41) |
+| `runtime/src/primitives/commit_tag.rs` | Modify | A test that a tag's word is read as a directory's name, a dotted one included (task 41) |
 | `scripts/mutation/dotted-sequential-names-051.py` | Create | The mutations that prove task 40's tests fail without the dotted sequential reading and its file guards |
 
 ## Trade-offs

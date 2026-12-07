@@ -217,6 +217,16 @@ mod tests {
         );
     }
 
+    /// A tag's word is read as a directory's name is, so a word that opens with a
+    /// spec's number and holds a `.` names that spec, as one holding none does
+    /// (spec 051 task 40).
+    #[test]
+    fn a_word_holding_a_dot_after_a_number_names_that_spec() {
+        let default = Template::default_template().unwrap();
+        assert_eq!(default.tag("fix(022-mod.rs): x"), Some(seq(22)));
+        assert_eq!(default.tag("fix(022-mod): x"), Some(seq(22)));
+    }
+
     /// AC24: the default reads a leading `kind(scope)`'s first spec named, every
     /// piece's first word read in order.
     #[test]

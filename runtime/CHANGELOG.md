@@ -138,8 +138,10 @@ release carries as a minor bump.
   so a spec-root file such as `001-notes.md` is still no spec: commit
   attribution's path placement and directory lookup, the reopening walk's
   rename lookup and tree listing, and the sibling-link harvests of
-  `derive-dependencies` and `derive-references` all apply this. No field,
-  value or error changes, so it is compatible under `BE-COMPAT-001`.
+  `derive-dependencies` and `derive-references` all apply this. A commit
+  tag's word is read as a directory's name is, so `fix(022-mod.rs): …` now
+  names spec 22, as `fix(022-mod): …` did. No field, value or error changes,
+  so it is compatible under `BE-COMPAT-001`.
 - **BREAKING: `check-artifacts` no longer reads clean over an artifact it
   could not read (spec 022).** A dangling `plan.md`, `tasks.md`,
   `data-model.md` or `research.md` link inside the project is now named

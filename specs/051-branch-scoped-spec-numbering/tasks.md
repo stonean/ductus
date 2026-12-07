@@ -1,5 +1,5 @@
 ---
-next-task: 41
+next-task: 43
 ---
 
 # 051 — Branch-scoped spec numbering Tasks
@@ -24,3 +24,17 @@ Spent task sections are pruned per §tasks-phase; git history holds them, and th
 - **Decided:** the fourth reading, so a name both forms parse is branch-scoped and every other `NNN-` name is sequential: it changes the reading of no name the runtime reads today, keeps the accepted tracker shape, and leaves `043-oauth2.1-support`'s misreading as it stands (the agent's recommendation, adopted by the operator, 2026-12-04). Rejected: sequential winning (it re-reads an adopter's `1111-proj.N-*` staging spec as sequential 1111 and refuses `1111-PROJ`), `folds-into` deciding (34 call sites, 12 in 083's files, and an identity a hand edit changes), and sequential holding no `.` (it fixes nothing).
 - **Price corrected** (read 2026-12-07 at `598410ea`, from the source, before any code): the fourth reading's price missed every reader handed a name that may be a file's, each of which would read a spec-root file such as `specs/001-notes.md` as spec 001. These are commit attribution's `spec_place` and `belongs_to` (`commit_attribution.rs`, 083's file), the shared `spec_feature_slug` behind three of its calls (`mod.rs`), and the reopening walk's rename lookup and tree listing (`check_stuck.rs`). Each reads such a name by `parse_feature_leaf`, or a tree entry by its kind through `parse_feature_entry`, beside the two link guards. That makes 7 guard sites in 6 code files, where the price named 2 in 4, with 9 tests added and a mutation list of 15. Each guard sits apart from the anchored call sites, so no mutation anchor moves, and nothing reopens 083, whose spec already links 051. The question went to the owner on 2026-12-07 as 5 sites and about 6 tests, before `belongs_to` and the rename lookup were found; the owner chose to proceed at the corrected price.
 - **Cross-spec impact:** 066's gate and 083's attribution are declared in `cross-spec-impact:`, each discharged by a signpost in its spec, and 066's plan sentence saying the parse rules out `..` is corrected (the agent's recommendation, adopted by the operator, 2026-12-07). It was put to the owner with a correction: 083's spec had held no back-link to 051, only its own frontmatter naming 051, though "083's spec already links 051" had been said before. Rejected: correcting 066's plan alone, which leaves code changed in 083's file with no declared impact.
+
+## 41. What task 40 left stale is corrected
+
+- [x] Correct AC5's and AC15's claims that the frontmatter generators read a link target through `is_feature_slug`: since task 40 they read it by `parse_feature_dir`, or `parse_feature_leaf` where no `/` follows
+- [x] Screen a cross-spec-impact entry holding a `..` in `classify_cross_spec_entry` as `target-missing`, as the parse did before task 40, so `outside-project` keeps the causes `check-review-gate`'s description, 066's data model and `check-artifacts`' message name; reword 066's plan sentence and signpost to match, with a test failing without the screen
+- [x] State in 051's data model and 083's signpost that a commit tag's word is read as a directory's name, so `022-mod.rs` names spec 22, with a test failing without the dotted reading
+
+- **Done when**: No live artifact states what task 40 made false, and each new reading has a test its mutant kills. Found by a second read of task 40's landing before its review, 2026-12-07.
+
+## 42. Disposition out-of-spec finding: 067's scenario says both generators ask `is_feature_slug`
+
+- [x] `specs/067-analyze-and-audit-checks/scenarios/sibling-link-grammar-is-the-shared-one.md` — its Behavior says `leading_slug` and `is_spec_slug` ask `is_feature_slug`; since 051's task 40 they ask `parse_feature_dir`, or `parse_feature_leaf` where no `/` follows — fixed
+
+- **Done when**: The finding is fixed, deferred, or waived, with a waiver's reason written on the task.

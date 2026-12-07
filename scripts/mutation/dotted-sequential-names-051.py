@@ -109,17 +109,24 @@ MUTATIONS = [
         'derive_references::tests::a_dotted_sequential_directory_is_aimed_at_and_a_spec_root_file_stays_out',
     ),
     (
-        'M14 a cross-spec-impact entry climbing out after three digits is followed',
-        'src/primitives/check_review_gate.rs',
-        '    if let Err(err) = super::validate_contained(repo, &spec_rel) {\n        return outside(err);\n    }\n',
-        '',
-        'check_review_gate::tests::a_traversing_entry_shaped_as_a_sequential_name_reads_nothing',
-    ),
-    (
         'M15 the corpus readers drop a sequential directory whose slug holds a dot',
         'src/primitives/mod.rs',
         '    parse_feature_leaf(name).or_else(|| parse_sequential(name))\n',
         '    parse_feature_leaf(name)\n',
         '--test mixed_corpus a_sequential_directory_whose_slug_holds_a_dot_is_listed_and_resolved',
+    ),
+    (
+        'M16 a cross-spec-impact entry climbing out after three digits reaches the containment',
+        'src/primitives/check_review_gate.rs',
+        '    if super::parse_feature_dir(target).is_none() || super::validate_no_traversal(target).is_err() {\n',
+        '    if super::parse_feature_dir(target).is_none() {\n',
+        'check_review_gate::tests::a_traversing_entry_shaped_as_a_sequential_name_reads_nothing',
+    ),
+    (
+        "M17 a commit tag's word holding a dot after a number names no spec",
+        'src/primitives/mod.rs',
+        '    parse_feature_leaf(name).or_else(|| parse_sequential(name))\n',
+        '    parse_feature_leaf(name)\n',
+        'commit_tag::tests::a_word_holding_a_dot_after_a_number_names_that_spec',
     ),
 ]
