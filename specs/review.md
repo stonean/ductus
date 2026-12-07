@@ -1,25 +1,25 @@
 ---
 spec: project
-last-run: 2026-12-04T04:10:10Z
-reviewed-against: 76009284168bb0a2a2a64c48502f7b32f486fbc9
-diff-base: 019dc7d9292525ee9970a1df1635f393086630f9
+last-run: 2026-12-07T15:08:03Z
+reviewed-against: 38aa754626d1d5a38837446a0974262d7cdcf6ef
+diff-base: dd2ce65d01363f3520d33626780561394cdf99de
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 1
-scope: 1
+examined: 3
+scope: 3
 unread: []
 excluded: 0
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 1
-re-reads: 1
+fix-rounds: 0
+re-reads: 0
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 1
+  fixed: 0
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -50,11 +50,11 @@ decisions:
 
 ## Summary
 
-Reviewed the code no spec claims since the project record's window start `019dc7d9`, read at `76009284`: one commit, `76009284` (a chore naming no spec), whose one path, `scripts/audit/run-all.sh`, was read whole (examined 1 of 1, unread empty) by one passes part that ran all five passes over all five loaded rule files read to their last line. No finding. One observation, fixed in the run as a chore: the header's list of retired family numbers left out Family 31 (spec 057); it now names Family 3, 19 and 31, without a count. The same one-family enumeration stood in two files outside the scope, `scripts/audit/audit-family-parity.sh`'s header and `scripts/audit/README.md`'s Family 4 entry; both now point at `run-all.sh`'s header instead, fixed in this run and re-read in its fix round, and recorded nowhere else. `scripts/audit/run-all.sh` exits 0 on the fixed tree, its Family 28 comparing 39 families against 39. The reuse pass applied no rule file and needed no part of `specs/system.md`.
+Reviewed the code no spec claims after the project record's window start `dd2ce65d`: three commits, each a chore naming no spec (`chore: serde_json 1.0.157, for RUSTSEC-2026-0649 and RUSTSEC-2026-0650`, `chore: the lockfile takes cargo update's 10 changes — rustls 0.23.48, cc 1.13.0, r-efi 7.2.0` and `chore: taiki-e/install-action v2.90.16`), and their three paths, `runtime/Cargo.lock` (64,208 bytes), `.github/workflows/runtime.yml` (14,780) and `.github/workflows/runtime-currency.yml` (2,858), each read whole and unfiltered (examined 3 of 3, unread empty) by one passes part that ran all five passes over the five loaded rule files, read whole (232,248 bytes); `[rules] surfaces` is unset, and the seven rule files whose headers give them to analysis alone are not loaded. No finding and no observation. The changes' claims hold against their sources: `ba5e746c` is the `v2.90.16` tag of `taiki-e/install-action` (`git ls-remote`) and its latest release, and no `v2.90.12` pin remains under `.github/`, `framework/`, `scripts/` or `docs/`; the lockfile changes 11 registry packages, serde_json in the first commit and the 10 the second's subject counts, each keeping the crates.io registry source and a checksum; RUSTSEC-2026-0649 and RUSTSEC-2026-0650 name serde_json, patched at 1.0.157, and `cargo audit --deny warnings` reports nothing over 264 crates; no changed package declares a `rust-version` above 1.85, under the MSRV 1.89; `actionlint` passes on both workflows. The reuse pass applied no rule file and needed no part `specs/system.md` points at. The four stored decisions name files outside the window and are retained.
 
-1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-2 of 82 commits in the window left a path to no spec.
+4 of 102 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
@@ -78,7 +78,7 @@ Reviewed the code no spec claims since the project record's window start `019dc7
 
 ## Observations
 
-- convention — the header's list of retired family numbers named Family 3 and, since 76009284, Family 19, but not Family 31, which spec 057 retired, so it read as every gap when it was two of three — `scripts/audit/run-all.sh` — **fixed** (decided by the rule)
+*None.*
 
 ## Skipped passes
 
