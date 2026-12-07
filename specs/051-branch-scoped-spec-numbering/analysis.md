@@ -1,15 +1,15 @@
 ---
 spec: 051-branch-scoped-spec-numbering
-last-run: 2026-12-07T16:50:27Z
-analyzed-against: bc5ce2293490f4068e25987b17b176b58361349d
+last-run: 2026-12-07T17:06:22Z
+analyzed-against: 1ea25915c47a5a237b079586b7c453c078d18f80
 hard-fail: 0
 blocking-findings: 0
 advisory: 0
 unexamined: 5
 analyzed-digest:
   data-model.md: 2b6c327b9607c412c6a376131bc63258f79a4ff2fca273cc28520031da003424
-  plan.md: 7e05c73986c32ea4569b9686a79c1e93deac04e477af9998a9839bf07c49d51b
-  review.md: 92346a905c21e4e20b95307e81f685347212e7853b2c03eecbdea2f120dde7e5
+  plan.md: d084e801769c10b024e300d0dd0c31bc5c740d89b9e12803a9cba92274b6ab3d
+  review.md: a39855ddc59ad7c283452c090da04a2a4f0f334cd15f12fba5197e6c65566ac3
   scenarios/a-definition-and-a-title-follow-the-link-grammar.md: fef8585771df20e1845e743ac4f6ef3d14684cabc8dc9f0b4caf4e8d3284b2e0
   scenarios/a-fold-owed-to-another-tree-does-not-hold-done.md: bd02c2452cc2ad8bb1ade4c48bb86f6cceeeb8fe1676ac96f6ce142a96988761
   scenarios/a-fold-target-is-held-to-the-name-grammar.md: dd15a827e2e30c67606ed2b49c965773d69e0356283264ed639f97c5f4adc901
@@ -19,7 +19,7 @@ analyzed-digest:
   scenarios/rewrites-preserve-line-endings.md: 4389080643595553497a9a10a89e7320d157623df1a825094c2bb1599ba84d9c
   scenarios/the-numbering-grammar-reaches-every-surface.md: d4f11334754c65e3cf73346d224aaf8d782f5385a266a2bf22d3339a1079089a
   scenarios/the-spec-root-is-read-before-the-first-write.md: ccf10584e584b2f0f83808e7e1413a30cd98c1b5691a4c464da9432b0fd53ff9
-  spec.md: 9e666ea15b3b53ffd95c60b0f2abaf48a936c6b7dbed42c2c2c2cd33bebd7f09
+  spec.md: d455c1278209199760cb0c795cee989df54c341412b5e4ce19b7bfc98f8ce1e4
   tasks.md: 34165b56e46427736f8e7896d10c647e9f0acd9aabdece820529cabe0dae9b7a
 unexamined-by-reason:
   never-existed: 1
@@ -65,7 +65,7 @@ section-digest:
   "plan.md#Overview": 6a4d041dcd88fb32
   "plan.md#Reopening the upstream spec only for owed work": c8a107dc629cd66e
   "plan.md#Technical Decisions": ad85a1d406c0b799
-  "plan.md#The fold target is a declared frontmatter key": 4debc7cf9e55b69e
+  "plan.md#The fold target is a declared frontmatter key": 563eb4b17f1d1a68
   "plan.md#Trade-offs": 6d48e49804e54ced
   "plan.md#`create-feature` gains optional arguments rather than a sibling primitive": 7e9813f1e3327262
   "scenarios/a-definition-and-a-title-follow-the-link-grammar.md": 50e790d73e026169
@@ -142,7 +142,7 @@ section-digest:
   "spec.md#Mode selection": 13d2ed9d1190dbdd
   "spec.md#Motivation": 280b0815734d0524
   "spec.md#Open Questions": 20edda8881516e4e
-  "spec.md#Resolved Questions": 4a41da2b62862174
+  "spec.md#Resolved Questions": c73bfc1500559eb8
 rule-verdicts:
   BE-COMPAT-001: {verdict: addressed, cite: "data-model.md#The write guard"}
   BE-COORD-002: {verdict: addressed, cite: "plan.md#Fold-back is a command over deterministic primitives"}
@@ -161,7 +161,7 @@ rules-judged: 306
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 18
+  fixed: 20
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -171,7 +171,7 @@ dispositions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 0 advisory; not blocking. 5 unexamined target(s). Dispositions: 18 fixed, 0 deferred, 0 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 0 advisory; not blocking. 5 unexamined target(s). Dispositions: 20 fixed, 0 deferred, 0 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -219,3 +219,5 @@ dispositions:
 - grounding — §Overview and §Trade-offs: "adding a second copy of the rule anywhere is how these generators drifted before (`runtime/src/primitives/mod.rs`'s `is_spec_path`)" and "the same reason the shell generators were consolidated: a duplicated membership rule is how they drifted" are historical drift accounts whose citation, `is_spec_path`, shows the current predicate, not the drift; borderline, same fix as spec.md's — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
 - grounding — §Fold-back is a command: "`append-task`'s scenario-pointer dedup provides that for the one step that lacked it" describes a primitive with no file citation; borderline, cite `runtime/src/primitives/append_task.rs` — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
 - grounding — §Documentation and registration changes: "while audit Family 21 held it byte-identical to `ductus.md`" describes an audit family with no script citation; borderline, cite the script under `scripts/audit/` that runs Family 21 — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
+- grounding — Resolved Questions, 'What holds the link to the upstream spec?', and the plan's frontmatter-key decision: '`validate-frontmatter` checked only `status` and `dependencies`' before `e86f6121`, where that version, as at `83d98cec`, also checked a residual `review:` block (spec.md) — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
+- grounding — Resolved Questions, 'What holds the link to the upstream spec?', and the plan's frontmatter-key decision: '`validate-frontmatter` checked only `status` and `dependencies`' before `e86f6121`, where that version, as at `83d98cec`, also checked a residual `review:` block (plan.md) — `specs/051-branch-scoped-spec-numbering/plan.md` — **fixed** (decided by the rule)
