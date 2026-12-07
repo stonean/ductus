@@ -27,10 +27,10 @@ Feature directories were numbered by a single global sequence: `create-feature` 
 
 Two costs followed from that when work ran on more than one branch at a time:
 
-- **Number collisions.** Two branches that each ran `/ductus:specify` both claimed the same next number. The collision did not surface until merge, when two unrelated `051-` directories met.
+- **Number collisions.** Two branches that each ran `/ductus:specify` both claimed the same next number. The collision did not surface until merge, when two unrelated `051-` directories met (an account no artifact in this repository records; its own history holds one `051-` directory).
 - **Edit conflicts on a shared spec.** Adding a scenario or a body edit to an existing spec on a feature branch conflicted with upstream edits to the same spec. The conflict was textual, in a file whose value is that it reads as one coherent statement, so resolving it meant re-reading the merged spec rather than accepting either side.
 
-The workaround contributors reached for was to write a *new* spec rather than edit the existing one, and to number it out of the shared sequence so it could not collide. That workaround was undocumented and unsupported: the number it needed was not one `create-feature` would issue, and nothing told the contributor what to do with the extra directory once the branch landed.
+The workaround contributors reached for (an account no artifact in this repository records) was to write a *new* spec rather than edit the existing one, and to number it out of the shared sequence so it could not collide. That workaround was undocumented and unsupported: the number it needed was not one `create-feature` would issue, and nothing told the contributor what to do with the extra directory once the branch landed.
 
 ## Behavior
 
