@@ -100,6 +100,7 @@ pub mod resolve_session;
 pub mod retarget_sessions;
 pub mod retire_feature;
 pub(crate) mod review_subject;
+pub mod rewrite_decision;
 pub mod rewrite_spec_links;
 pub(crate) mod rule_sections;
 pub(crate) mod rule_verdicts;
@@ -148,12 +149,12 @@ pub enum PrimitiveError {
         /// The file, as the caller named it (project-relative).
         path: PathBuf,
     },
-    /// `prune-review` could not remove entries from a review record line by line without
-    /// changing any other byte, as a list written in flow style or a hand edit leaves it
-    /// (spec 086, AC5). Nothing was written.
+    /// `prune-review` or `rewrite-decision` could not edit a review record line by line
+    /// without changing any other byte, as a list written in flow style or a hand edit
+    /// leaves it (spec 086, AC5; spec 079, AC33). Nothing was written.
     #[error(
-        "{path} cannot be pruned without rewriting what it does not drop: {reason}; \
-         nothing was written, and the spec's next review rewrites the record whole"
+        "{path} cannot be edited line by line without rewriting what the edit leaves: \
+         {reason}; nothing was written, and the spec's next review rewrites the record whole"
     )]
     UnsplicableRecord {
         /// The record, project-relative.

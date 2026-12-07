@@ -64,7 +64,7 @@ decisions:
 | `outcome` | `deferred` \| `waived` | yes | `fixed` is never stored: a fixed finding stops firing. `undispositioned` is never stored: it is the absence of a decision. |
 | `target` | string (repo-relative path) | when `deferred` without a `work-item` | The scenario, `tasks.md`, spec, or rule file the finding was deferred to. |
 | `reason` | string | when `waived` | Free text; an empty string is invalid. |
-| `decided-at` | ISO 8601 timestamp | yes | The run's own timestamp (`reviewed-at` or `analyzed-at`), stamped by the writer when the decision is new. A re-matched decision keeps its original. |
+| `decided-at` | ISO 8601 timestamp | yes | The run's own timestamp (`reviewed-at` or `analyzed-at`), stamped by the writer when the decision is new, or the time `rewrite-decision` rewrote a review decision (spec 079). A re-matched decision keeps its original. |
 | `decided-by` | string | yes | The writer's `decided-by` argument — `git config user.email`, as `waived-by` is — or `rule` for what the disposition rule decided (`079-review-and-analysis-work-converges`). |
 | (additional fields) | any | no | Open-schema, preserved verbatim on re-render, as waiver extras are. |
 

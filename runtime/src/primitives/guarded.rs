@@ -7,7 +7,8 @@
 //! `merge-managed-block`, `merge-permissions`, `backfill-section-digest` (once
 //! per record it writes) and `register-service` each read one file, compute
 //! its replacement and rename that over it. [`read_required`] and
-//! [`write_guarded`] are the two halves they share: the read keeps a
+//! [`write_guarded`] are the two halves they share, and `rewrite-decision`
+//! takes the write alone, since an absent record is a refusal of its own: the read keeps a
 //! [`ReadSnapshot`], and the write refuses with
 //! [`PrimitiveError::ChangedSinceRead`] when the file changed in between, so
 //! the other writer's change is kept and the operator re-runs the command.

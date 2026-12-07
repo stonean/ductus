@@ -235,6 +235,9 @@ fn case(name: &str, ctx: &Context) -> Case {
         }
         "read-deprecation-labels" => call(json!({"rule-files": ["specs/rules/quality-cross.md"]})),
         "check-stuck" => call(json!({"feature": f, "threshold": 3})),
+        // The plain corpus holds no review record, so this call errors; its mode measures a
+        // record holding the decision it names.
+        "rewrite-decision" => call(rewrite_decision_args()),
         "create-feature" => call(json!({"title": "A new corpus feature"})),
         "create-scenario" => call(
             json!({"feature-path": p, "slug": "a-new-case", "section": "Behavior", "body": "## Context\n\nA new case.\n"}),
@@ -384,6 +387,12 @@ fn modes(name: &str, ctx: &Context) -> Vec<(&'static str, Value, Prep)> {
                 Prep::Unowned,
             ),
         ],
+        // One entry before and after, whatever the record holds (spec 079, AC33).
+        "rewrite-decision" => vec![(
+            "the subject's record holding the decision it names",
+            rewrite_decision_args(),
+            Prep::Unowned,
+        )],
         "traverse-deps" => vec![(
             "a cycle through every spec",
             json!({"feature": corpus::slug(ctx.size.specs)}),
@@ -391,6 +400,18 @@ fn modes(name: &str, ctx: &Context) -> Vec<(&'static str, Value, Prep)> {
         )],
         _ => Vec::new(),
     }
+}
+
+/// `rewrite-decision`'s call: a person's waiver over the first decision
+/// [`write_unowned`] stores in the subject's record.
+fn rewrite_decision_args() -> Value {
+    json!({
+        "feature": SUBJECT,
+        "key": "bug: the corpus finding 0 — `vendor/unowned-000.rs`",
+        "from-decided-at": "2026-01-01T00:00:00Z",
+        "disposition": {"outcome": "waived", "reason": "the corpus re-judges it"},
+        "decided-by": "corpus@example.com"
+    })
 }
 
 /// How long one request may wait for its answer before the measurement

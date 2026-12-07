@@ -39,8 +39,8 @@ Its writes go through task 46's primitive, so its judging waits on task 46 (the 
 
 ## 46. A primitive rewrites one named decision in a review record (AC33)
 
-- [ ] Design it in plan.md and data-model.md: its name, its arguments (the feature or the project record, the decision's key, the new disposition with its companion, the real-bug mark, decided-by), its result, its refusals, and the compare-before-persist guard (BE-TXN-002); and state in spec.md what a run of it costs and which primitive it retires, or why none
-- [ ] Register it at the seven sites .ductus/docs/agents/developing-ductus.md §Adding or removing a runtime primitive lists, with its one description in runtime/src/schema/descriptions.rs
-- [ ] Tests and mutants for the rewrite and each refusal, and a runtime/CHANGELOG.md entry
+- [x] Design it in plan.md and data-model.md: its name, its arguments (the feature or the project record, the decision's key, the new disposition with its companion, the real-bug mark, decided-by), its result, its refusals, and the compare-before-persist guard (BE-TXN-002); and state in spec.md what a run of it costs and which primitive it retires, or why none
+- [x] Register it at the seven sites .ductus/docs/agents/developing-ductus.md §Adding or removing a runtime primitive lists, with its one description in runtime/src/schema/descriptions.rs
+- [x] Tests and mutants for the rewrite and each refusal, and a runtime/CHANGELOG.md entry
 
-- **Done when**: the primitive rewrites one named decision in a review record and leaves every other byte as it was, refuses what it must, and each test's mutant is killed
+- **Done when**: the primitive rewrites one named decision in a review record and leaves every other byte as it was but the `open-findings` entry that decision derives (the agent's recommendation, adopted by the operator, 2026-12-07), refuses what it must, and each test's mutant is killed

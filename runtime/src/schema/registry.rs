@@ -70,6 +70,7 @@ pub const PRIMITIVE_REGISTRY: &[&str] = &[
     "prune-plan",
     "prune-project",
     "prune-review",
+    "rewrite-decision",
     "dashboard",
     "render-status",
     "render-help",

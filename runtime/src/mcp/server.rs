@@ -74,10 +74,10 @@ use crate::schema::primitives::{
     ResolveConstitutionsArgs, ResolveConstitutionsResult, ResolveFeatureArgs, ResolveFeatureResult,
     ResolveReferencesArgs, ResolveReferencesResult, ResolveSessionArgs, ResolveSessionResult,
     RetargetSessionsArgs, RetargetSessionsResult, RetireFeatureArgs, RetireFeatureResult,
-    RewriteSpecLinksArgs, RewriteSpecLinksResult, SetStatusArgs, SetStatusResult,
-    StartFixRoundsArgs, StartFixRoundsResult, TraverseDepsArgs, TraverseDepsResult,
-    ValidateFrontmatterArgs, ValidateFrontmatterResult, WriteAnalysisArgs, WriteAnalysisResult,
-    WriteReviewArgs, WriteReviewResult, WriteSessionArgs, WriteSessionResult,
+    RewriteDecisionArgs, RewriteDecisionResult, RewriteSpecLinksArgs, RewriteSpecLinksResult,
+    SetStatusArgs, SetStatusResult, StartFixRoundsArgs, StartFixRoundsResult, TraverseDepsArgs,
+    TraverseDepsResult, ValidateFrontmatterArgs, ValidateFrontmatterResult, WriteAnalysisArgs,
+    WriteAnalysisResult, WriteReviewArgs, WriteReviewResult, WriteSessionArgs, WriteSessionResult,
 };
 
 /// The MCP tool names the server exposes, in registry order: the canonical
@@ -867,6 +867,19 @@ impl GovRuntimeServer {
     ) -> Result<Json<PruneReviewResult>, String> {
         let repo = Arc::clone(&self.repo);
         dispatch_blocking(move || primitives::prune_review::run(&params.0, repo.as_path())).await
+    }
+
+    #[tool(
+        name = "rewrite-decision",
+        description = descriptions::REWRITE_DECISION
+    )]
+    async fn rewrite_decision(
+        &self,
+        params: Parameters<RewriteDecisionArgs>,
+    ) -> Result<Json<RewriteDecisionResult>, String> {
+        primitives::rewrite_decision::run(&params.0, self.repo())
+            .map(Json)
+            .map_err(|e| e.to_string())
     }
 
     #[tool(

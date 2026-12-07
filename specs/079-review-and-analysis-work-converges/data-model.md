@@ -63,6 +63,28 @@ Arguments: `since` (an RFC 3339 UTC timestamp, `2026-10-01T00:00:00Z`, or a date
 
 The lists are bounded as `compute-review-scope`'s are. `dashboard` carries the same counts, `never-owed-count` among them, and `since` in a `reopenings` block, whose `state` may also be `not-measured`, with a `reason`, when the measurement failed, so `/{project}:status` still renders.
 
+## `rewrite-decision` (new primitive)
+
+Each argument and field is as `ductus rewrite-decision --help` states.
+
+| Argument | Type |
+| --- | --- |
+| `feature` | string, exclusive with `project` |
+| `project` | boolean, the record `{specs-root}/review.md` |
+| `key` | string |
+| `from-decided-at` | string |
+| `disposition` | `write-review`'s observation `disposition`; on the CLI `--disposition-json FILE` |
+| `real-bug` | boolean |
+| `decided-by` | string |
+
+| Result field | Type |
+| --- | --- |
+| `path` | string |
+| `before` | the entry as stored: `key`, `outcome`, its companion, `covers`, `contract-break`, `real-bug`, `decided-at`, `decided-by`, each absent when the entry holds none |
+| `after` | the entry written, the same fields; absent for `fixed` |
+| `removed-count` | integer |
+| `open-finding` | string, absent when none |
+
 ## Constants
 
 | Constant | Value | Home |

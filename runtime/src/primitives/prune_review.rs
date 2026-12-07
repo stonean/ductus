@@ -629,18 +629,19 @@ fn digest_of(text: &str, drops: &[ReviewRecordDrop]) -> String {
 }
 
 /// One top-level list of a frontmatter, by line index: the line of its key, each item's
-/// first line, and the line after its last.
-struct ListSpan {
-    key: usize,
-    items: Vec<usize>,
-    end: usize,
+/// first line, and the line after its last. Shared with `rewrite-decision`, which splices
+/// the same lists.
+pub(crate) struct ListSpan {
+    pub(crate) key: usize,
+    pub(crate) items: Vec<usize>,
+    pub(crate) end: usize,
 }
 
 impl ListSpan {
     /// The list under `key` in `lines`, as `write-review` renders one: a `{key}:` line at
     /// column 0, and each item opening `  - ` at two spaces, every line of it indented. `None`
     /// when no such key line is there.
-    fn of(lines: &[&str], key: &str) -> Option<Self> {
+    pub(crate) fn of(lines: &[&str], key: &str) -> Option<Self> {
         let opener = format!("{key}:");
         let at = lines.iter().position(|line| content(line) == opener)?;
         let mut items = Vec::new();
@@ -662,13 +663,13 @@ impl ListSpan {
     }
 
     /// The lines of item `index`.
-    fn item(&self, index: usize) -> std::ops::Range<usize> {
+    pub(crate) fn item(&self, index: usize) -> std::ops::Range<usize> {
         self.items[index]..self.items.get(index + 1).copied().unwrap_or(self.end)
     }
 }
 
 /// A line without its line ending.
-fn content(line: &str) -> &str {
+pub(crate) fn content(line: &str) -> &str {
     line.trim_end_matches(['\r', '\n'])
 }
 
@@ -876,14 +877,24 @@ fn read_back(
 /// The frontmatter `fm` as a YAML value without its two lists: every field the splice must
 /// leave as it was, an open-schema field included.
 fn others(fm: &str) -> std::result::Result<serde_norway::Value, String> {
+    others_than(fm, &[DECISIONS, WAIVERS])
+}
+
+/// The frontmatter `fm` as a YAML value without the fields `edited`, the ones a splice
+/// changes: every other field must read as it did, an open-schema field included.
+pub(crate) fn others_than(
+    fm: &str,
+    edited: &[&str],
+) -> std::result::Result<serde_norway::Value, String> {
     if fm.trim().is_empty() {
         return Ok(serde_norway::Value::Null);
     }
     let mut value: serde_norway::Value =
         serde_norway::from_str(fm).map_err(|error| error.to_string())?;
     if let serde_norway::Value::Mapping(map) = &mut value {
-        map.remove(DECISIONS);
-        map.remove(WAIVERS);
+        for key in edited {
+            map.remove(*key);
+        }
     }
     Ok(value)
 }

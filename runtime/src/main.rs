@@ -31,9 +31,9 @@ use ductus::schema::primitives::{
     ReadTasksArgs, RegisterServiceArgs, RelocateAuditRecordsArgs, RemoveInboxItemArgs,
     RenderHelpArgs, RenderStatusArgs, ResolveAnchorArgs, ResolveConstitutionsArgs,
     ResolveFeatureArgs, ResolveReferencesArgs, ResolveSessionArgs, RetargetSessionsArgs,
-    RetireFeatureArgs, RewriteSpecLinksArgs, RunGeneratorArgs, SetStatusArgs, StartFixRoundsArgs,
-    TraverseDepsArgs, UnreviewedPushMode, UnreviewedState, ValidateFrontmatterArgs,
-    WriteAnalysisArgs, WriteReviewArgs, WriteSessionArgs,
+    RetireFeatureArgs, RewriteDecisionArgs, RewriteSpecLinksArgs, RunGeneratorArgs, SetStatusArgs,
+    StartFixRoundsArgs, TraverseDepsArgs, UnreviewedPushMode, UnreviewedState,
+    ValidateFrontmatterArgs, WriteAnalysisArgs, WriteReviewArgs, WriteSessionArgs,
 };
 
 #[derive(Parser, Debug)]
@@ -249,6 +249,8 @@ enum Command {
     PruneProject(PruneProjectArgs),
     #[command(about = descriptions::summary(descriptions::PRUNE_REVIEW), long_about = descriptions::PRUNE_REVIEW)]
     PruneReview(PruneReviewArgs),
+    #[command(about = descriptions::summary(descriptions::REWRITE_DECISION), long_about = descriptions::REWRITE_DECISION)]
+    RewriteDecision(RewriteDecisionArgs),
     #[command(about = descriptions::summary(descriptions::GATE_CONFIRM), long_about = descriptions::GATE_CONFIRM)]
     GateConfirm(GateConfirmArgs),
     #[command(about = descriptions::summary(descriptions::DASHBOARD), long_about = descriptions::DASHBOARD)]
@@ -1713,6 +1715,14 @@ fn main() -> ExitCode {
             &mut args.digests,
         ) {
             Ok(()) => emit_result(primitives::prune_review::run(&args, &repo)),
+            Err(err) => emit_result::<(), String>(Err(err)),
+        },
+        Command::RewriteDecision(mut args) => match hydrate_field(
+            "disposition-json",
+            args.disposition_json.as_ref(),
+            &mut args.disposition,
+        ) {
+            Ok(()) => emit_result(primitives::rewrite_decision::run(&args, &repo)),
             Err(err) => emit_result::<(), String>(Err(err)),
         },
         Command::PruneProject(mut args) => match hydrate_prune_project(&mut args) {

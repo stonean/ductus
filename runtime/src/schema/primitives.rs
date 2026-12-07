@@ -5979,6 +5979,112 @@ pub struct PruneReviewResult {
     pub lists_file: Option<String>,
 }
 
+// -- rewrite-decision --------------------------------------------------------
+
+/// Args for `rewrite-decision`: replace one stored waiver in a review record with
+/// the decision a person re-judged for it (spec 079, AC33). See
+/// `specs/079-review-and-analysis-work-converges/data-model.md`
+/// §`rewrite-decision`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema, clap::Args)]
+#[serde(rename_all = "kebab-case")]
+pub struct RewriteDecisionArgs {
+    /// Feature directory name whose `review.md` holds the decision. Exactly one
+    /// of `feature` and `project` is given.
+    #[serde(default)]
+    #[arg(long)]
+    pub feature: Option<String>,
+    /// The project record, `{specs-root}/review.md`, in place of a feature's.
+    #[serde(default)]
+    #[arg(long)]
+    pub project: bool,
+    /// The stored decision's key, compared once each is flattened to one line.
+    #[arg(long)]
+    pub key: String,
+    /// The `decided-at` the stored decision held when it was judged; refused when
+    /// it holds another.
+    #[arg(long)]
+    pub from_decided_at: String,
+    /// The decision: `fixed`, which removes the entry, `deferred` with its work,
+    /// or `waived` with its reason. On the CLI, `--disposition-json FILE`.
+    #[serde(default)]
+    #[arg(skip)]
+    pub disposition: Disposition,
+    /// CLI-only: path to a JSON file, read from a staging directory, holding the
+    /// `disposition` argument as the MCP tool takes it.
+    // `#[serde(skip)]` keeps it out of the MCP schema, as
+    // `PruneReviewArgs::digests_json` is.
+    #[serde(skip)]
+    #[arg(long, value_name = "PATH")]
+    pub disposition_json: Option<String>,
+    /// Mark the entry `real-bug: true` (spec 079, AC31). A stored mark is kept
+    /// either way.
+    #[serde(default)]
+    #[arg(long)]
+    pub real_bug: bool,
+    /// Who made the decision — `git config user.email`. Required for a deferral
+    /// or a waiver; `rule` is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[arg(long)]
+    pub decided_by: Option<String>,
+}
+
+/// One stored decision's fields as its record holds them, each absent when the
+/// entry holds none.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub struct StoredDecisionEntry {
+    /// Its key.
+    pub key: String,
+    /// `deferred` or `waived`.
+    pub outcome: String,
+    /// A deferral's pipeline work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// A deferral's task in its `tasks.md` target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
+    /// A deferral's external work item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_item: Option<String>,
+    /// A waiver's reason, or a deferral's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// How many findings share a violation's key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub covers: Option<u32>,
+    /// It is a broken contract's decision.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub contract_break: bool,
+    /// It is a real bug's decision.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub real_bug: bool,
+    /// When it was decided.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_at: Option<String>,
+    /// Who decided it, or `rule`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided_by: Option<String>,
+}
+
+/// Result for `rewrite-decision`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub struct RewriteDecisionResult {
+    /// The record rewritten, from the project root.
+    pub path: String,
+    /// The entry the record applied for the key, as it stood.
+    pub before: StoredDecisionEntry,
+    /// The entry written in its place; absent for `fixed`, which removes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<StoredDecisionEntry>,
+    /// How many entries under the key were removed, a later duplicate included.
+    pub removed_count: usize,
+    /// The file added to `open-findings`, when the decision leaves a real bug or a
+    /// broken contract open.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_finding: Option<String>,
+}
+
 // -- prune-project -----------------------------------------------------------
 
 /// Args for `prune-project`. Segments the four project files — `AGENTS.md`

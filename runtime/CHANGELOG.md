@@ -22,7 +22,8 @@ or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
 where 0.67.1 accepted one holding no `.` (spec 051); and
 `write-review` leaves out of `open-findings` a broken contract deferred to
 an external work item alone, which it listed (spec 079, AC31). Otherwise
-additive: a `real-bug` flag on `write-review`'s observations, on
+additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
+`real-bug` flag on `write-review`'s observations, on
 `performReview`'s and on a stored review decision (spec 079), three result fields on each
 of two primitives, two on each of `prune-project`'s searches, `unreadable`
 and its count on seven of the primitives whose result commit attribution
@@ -35,6 +36,18 @@ release carries as a minor bump.
 
 ### Added
 
+- **A re-judged waiver is rewritten in its review record (spec 079, AC33).**
+  `rewrite-decision` replaces one stored waiver, named by its key and the
+  `decided-at` its judgment read, with a person's waiver or deferral, or
+  removes it when the finding was fixed, in a feature's `review.md` or the
+  project record, and changes no other entry or field. The one exception is
+  `open-findings`: a real bug or broken contract left open by a deferral that
+  releases nothing gets its file listed there, as `write-review` lists one.
+  It refuses to rewrite a stored deferral, and refuses the rule's waiver, a
+  violation's deferral that releases nothing, and a record with an open
+  fix-round loop. The edit is
+  spliced line by line and read back (`UnsplicableRecord`), and the write is
+  guarded (`BE-TXN-002`). `prune-review` shares its list reader.
 - **What `/ductus` overwrites is no code while unpinned (spec 081, AC15).**
   `compute-review-scope` and `check-unreviewed-code` leave out of the code
   they report each path the installer writes with `update` strategy outside

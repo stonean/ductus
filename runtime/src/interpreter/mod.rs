@@ -107,9 +107,9 @@ use crate::schema::primitives::{
     RegisterServiceArgs, RelocateAuditRecordsArgs, RemoveInboxItemArgs, RenderHelpArgs,
     RenderStatusArgs, ResolveAnchorArgs, ResolveConstitutionsArgs, ResolveFeatureArgs,
     ResolveReferencesArgs, ResolveSessionArgs, RetargetSessionsArgs, RetireFeatureArgs,
-    RewriteSpecLinksArgs, RuleVerdict, RunGeneratorArgs, SetStatusArgs, StartFixRoundsArgs,
-    TraverseDepsArgs, ValidateFrontmatterArgs, WriteAnalysisArgs, WriteReviewArgs,
-    WriteSessionArgs,
+    RewriteDecisionArgs, RewriteSpecLinksArgs, RuleVerdict, RunGeneratorArgs, SetStatusArgs,
+    StartFixRoundsArgs, TraverseDepsArgs, ValidateFrontmatterArgs, WriteAnalysisArgs,
+    WriteReviewArgs, WriteSessionArgs,
 };
 use crate::schema::procedure::{Procedure, Step, StepNumber};
 use crate::schema::protocol::{ErrorLocation, ProtocolMessage};
@@ -1902,6 +1902,7 @@ fn dispatch_primitive(
         "prune-tasks" => call!(PruneTasksArgs, prune_tasks),
         "prune-plan" => call!(PrunePlanArgs, prune_plan),
         "prune-review" => call!(PruneReviewArgs, prune_review),
+        "rewrite-decision" => call!(RewriteDecisionArgs, rewrite_decision),
         "prune-project" => call!(PruneProjectArgs, prune_project),
         "dashboard" => call!(DashboardArgs, dashboard),
         "render-status" => call!(RenderStatusArgs, render_status),
@@ -5738,6 +5739,10 @@ mod tests {
                 serde_json::json!({"feature": other, "fold-target": feature, "allow-sequential": true}),
             ),
             (
+                "rewrite-decision",
+                serde_json::json!({"feature": feature, "key": "k", "from-decided-at": at, "disposition": {"outcome": "fixed"}}),
+            ),
+            (
                 "rewrite-spec-links",
                 serde_json::json!({"from": feature, "to": other}),
             ),
@@ -5792,7 +5797,7 @@ mod tests {
     fn every_feature_argument_site_refuses_an_outward_feature_link() {
         let fixture = escape_fixture();
         let cases = feature_argument_cases("001-out", "003-clean");
-        assert_eq!(cases.len(), 43);
+        assert_eq!(cases.len(), 44);
         for (name, args) in &cases {
             let result = dispatch_primitive(name, &context_of(args), &fixture.repo);
             assert!(

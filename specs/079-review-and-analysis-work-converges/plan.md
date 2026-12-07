@@ -54,6 +54,16 @@ Steps 10 of `framework/commands/review.md` and 19 of `framework/commands/analyze
 
 `process-waivers` and `process-decisions` resolve the run's scope once, through `RunScope` in `runtime/src/primitives/compute_review_scope.rs`, when a stored finding on a file did not fire. One on a file still on disk that the scope does not hold is retained, so a narrower window cannot expire a person's decision (AC24). The primitive reads the scope itself rather than taking a host's word for each anchor (§design-principles), and takes `since` only to match a run that took `--since`.
 
+### A re-judged decision is rewritten in place
+
+`rewrite-decision` (`runtime/src/primitives/rewrite_decision.rs`) writes each decision task 45 re-judges (AC33), where a review run per record would expire or keep entries unjudged (the spec's Resolved Question on AC31 to AC33). A call names `feature` or sets `project`, never both or neither, so one that lost its feature is refused rather than applied to the project record. It names the decision by its key, compared by `same_key`, and by `from-decided-at`, the `decided-at` its judgment read, so a decision re-decided since is refused, not overwritten.
+
+Only a waiver is rewritten, the entry `process-decisions` applies for the key: a waiver holds nothing, while a deferral can hold `done` through a count or `open-findings`, which only the review that re-judges it re-derives. The new decision is a `Disposition`, held to `require_companion`, and a new deferral's work to `refuse_missing_work`. `fixed` removes every well-formed entry under the key, since a fixed finding stores none; a deferral or waiver replaces them with one entry where the first stood, stamped from the primitive's own clock and the caller's `decided-by`. The rule's waiver is refused, since the rule decides only in the run that observed the finding (AC32), and so is `rule` as `decided-by`. The entry keeps its `covers`, `contract-break` and open-schema fields, and gains `real-bug: true` when the call marks it, a mark never removed, as a run's is not (`mark_real_bugs`).
+
+The record gains what `write-review` would list for the new decision and nothing else: a real bug or broken contract deferred to work that neither releases it nor names a work item puts the key's file in `open-findings` (the agent's recommendation, adopted by the operator, 2026-12-07). A violation's deferral that releases nothing would be counted, so it is refused, as is `real-bug` on a violation's key. The counts, `dispositions:` and the body still describe the run that wrote them, and the record's next review re-derives them from the stored decision. `last-run` stays, so `measure-reopenings` reads neither a run nor a person's decision at one (a probe of 066's, 079's and the project record, 2026-12-07). A record holding `fix-rounds-open` is refused, as `prune-review` refuses one.
+
+The edit is `prune-review`'s line splice, over the list reader they share (`ListSpan`): the entry's lines become `decisions::render`'s rendering of it, a list emptied loses its key, and the record is read back through its readers, refused (`UnsplicableRecord`) when a field but `decisions:` and `open-findings` reads differently.
+
 ### What reopens
 
 A `done` spec reopens by its state, never an edit's diff (spec 084): it is `in-progress` while its `tasks.md` holds an unchecked box or its `spec.md` an unticked criterion, by one test of what `tasks.md` owes, a line's text under any heading (`unchecked_lines` in `runtime/src/primitives/read_tasks.rs`, behind `runtime/src/primitives/owed_work.rs`), which `check-owed-work`, `prune-plan`'s `reopen-required`, `measure-reopenings`' `waiting`, the gate and `check-artifacts` share. `check_artifact_size.rs`'s `DONE_RULE` hint states the same rule.
@@ -103,14 +113,14 @@ AC10, AC11 and AC16 landed with their decisions. The window and `--since` entrie
 
 ### The writers this spec changes are guarded where they are owned
 
-`write-review`, `write-analysis`, `prune-plan` and `invalidate-review` each read the file they rewrite, and this spec changes what each writes, not how it writes it (`BE-TXN-002`). `write-review` and `write-analysis` replace `review.md` and `analysis.md` only while each still holds the bytes they read, as `specs/066-audit-records-and-the-completion-gate/data-model.md` states for each (*The write is guarded*); `prune-plan`'s apply refuses a `plan.md` changed since its read, as `specs/041-task-pruning/plan.md` §An apply refuses a file that changed since it read it states; and `invalidate-review` guards `review.md` as `specs/051-branch-scoped-spec-numbering/data-model.md` §The write guard states. Each is 041's compare-and-set helper, `ReadSnapshot`. The other primitives this spec changes write no project file: `brief-re-read` writes a round's brief under `.ductus/review-rounds/`, it and `check-prescriptions` write git objects no ref names, and the rest only read, or write a lists file under `.ductus/results/` past the read size.
+`write-review`, `write-analysis`, `prune-plan` and `invalidate-review` each read the file they rewrite, and this spec changes what each writes, not how it writes it (`BE-TXN-002`). `write-review` and `write-analysis` replace `review.md` and `analysis.md` only while each still holds the bytes they read, as `specs/066-audit-records-and-the-completion-gate/data-model.md` states for each (*The write is guarded*); `prune-plan`'s apply refuses a `plan.md` changed since its read, as `specs/041-task-pruning/plan.md` §An apply refuses a file that changed since it read it states; and `invalidate-review` guards `review.md` as `specs/051-branch-scoped-spec-numbering/data-model.md` §The write guard states; `rewrite-decision`, which this spec adds, guards it alike. Each is 041's compare-and-set helper, `ReadSnapshot`. The other primitives this spec changes write no project file: `brief-re-read` writes a round's brief under `.ductus/review-rounds/`, it and `check-prescriptions` write git objects no ref names, and the rest only read, or write a lists file under `.ductus/results/` past the read size.
 
 ### The change is breaking
 
 `BE-COMPAT-001` asks a plan to classify a change to a primitive's interface or result. This spec's narrowings and removals are **breaking**, and what it only adds is additive:
 
 - Breaking: `diff-cross-spec`'s `window-base` replaces `first-commit`, and its `cross-spec-paths` narrows to the spec's own commits; `compute-review-scope`'s `scope` narrows, another spec's paths moving to `excluded`; `brief-re-read`'s `paths` narrows to a round's non-exempt paths; `check-review-gate`'s `blocked-by` gains `fix-round-loop-open`, `review-owed` and `unchecked-task`, in a closed set (`ReviewGateBlock` in `runtime/src/schema/primitives.rs`); and `write-review` and `write-analysis` refuse while `tasks.md` holds an unchecked box; and `write-review` leaves out of `open-findings` a broken contract deferred to an external work item alone, which it listed (AC31).
-- Additive: the result fields and arguments `data-model.md` adds, `real-bug` on `write-review`'s and `performReview`'s observations and on a stored review decision (AC31), and the new primitive, `measure-reopenings`.
+- Additive: the result fields and arguments `data-model.md` adds, `real-bug` on `write-review`'s and `performReview`'s observations and on a stored review decision (AC31), and the new primitives, `measure-reopenings` and `rewrite-decision`.
 
 The runtime is pre-1.0, so these ship in a minor bump, 0.60.0, which that release already owes (071's plan), with their consumers in the same release (§runtime-boundary).
 
@@ -166,7 +176,13 @@ The runtime is pre-1.0, so these ship in a minor bump, 0.60.0, which that releas
 | `runtime/tests/common/mod.rs` | Modify | One path to the release binary, following its build |
 | `runtime/tests/{parity,exec_subprocess,manifest_cli_args,concurrent_sessions}.rs` | Modify | Use it |
 | `runtime/tests/golden/implement-basic.jsonl` | Modify | Its fixture's commit shas move with `implement.md` |
-| `framework/runtime-tools.txt` | Modify | One new tool, `measure-reopenings` |
+| `framework/runtime-tools.txt` | Modify | Two new tools, `measure-reopenings` and `rewrite-decision` |
+| `runtime/src/primitives/rewrite_decision.rs` | Create | `rewrite-decision`, with its tests |
+| `runtime/src/primitives/prune_review.rs` | Modify | Shares its list reader |
+| `runtime/tests/{result_sizes,crlf_preservation}.rs` | Modify | `rewrite-decision`'s result and line endings |
+| `scripts/mutation/rewrite-decision-079.py` | Create | Its mutation list |
+| `framework/bootstrap/configure/*.md` | Modify | Allow blocks regenerated for the new tool |
+| `specs/058-findings-route-at-discovery/data-model.md` | Modify | A rewritten decision's `decided-at` |
 | `framework/constitution.md` | Modify | The four edits |
 | `framework/commands/review.md` | Modify | Window, scope, rule-decided dispositions, open mark |
 | `framework/commands/analyze.md` | Modify | Rule-decided dispositions |

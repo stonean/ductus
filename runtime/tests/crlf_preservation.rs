@@ -26,9 +26,10 @@ use std::path::Path;
 
 use ductus::primitives;
 use ductus::schema::primitives::{
-    AppendInboxArgs, AppendQuestionArgs, AppendTaskArgs, BackfillSectionDigestArgs,
-    InvalidateReviewArgs, PruneReviewArgs, PruneTasksArgs, RegisterServiceArgs,
-    RemoveInboxItemArgs, RewriteSpecLinksArgs, WriteAnalysisArgs, WriteReviewArgs,
+    AppendInboxArgs, AppendQuestionArgs, AppendTaskArgs, BackfillSectionDigestArgs, Disposition,
+    DispositionOutcome, InvalidateReviewArgs, PruneReviewArgs, PruneTasksArgs, RegisterServiceArgs,
+    RemoveInboxItemArgs, RewriteDecisionArgs, RewriteSpecLinksArgs, WriteAnalysisArgs,
+    WriteReviewArgs,
 };
 
 /// Every `\n` in `text` is preceded by `\r` — i.e. the file is uniformly CRLF
@@ -361,6 +362,57 @@ fn prune_review_preserves_crlf() {
     assert!(after.contains("blocking: false\r\n---\r\n"), "{after}");
     assert!(
         after.contains("- `src/a.rs`\r\n- `src/b.rs`\r\n"),
+        "{after}"
+    );
+}
+
+/// `rewrite-decision` replaces an entry at the frontmatter's last line, whose newline the
+/// closing fence holds, and lists a real bug it leaves open in a new `open-findings` list:
+/// both inserted halves keep CRLF (spec 079, AC33).
+#[test]
+fn rewrite_decision_preserves_crlf() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    write_crlf(&repo.join("specs/050-alpha/spec.md"), SPEC);
+    write_crlf(
+        &repo.join("specs/050-alpha/tasks.md"),
+        "# Tasks\n\n## 1. Fix it\n\n- [ ] Fix the bug\n",
+    );
+    let record = repo.join("specs/050-alpha/review.md");
+    write_crlf(
+        &record,
+        "---\nspec: 050-alpha\nlast-run: 2026-08-01T00:00:00Z\ncontract-breaks: 0\n\
+         skipped-passes: []\nblocking: false\ndecisions:\n  \
+         - key: \"bug: a finding — `src/a.rs`\"\n    outcome: waived\n    reason: why\n    \
+         decided-at: 2026-08-01T00:00:00Z\n    decided-by: rule\n---\n\n# Review — 050-alpha\n",
+    );
+    let result = primitives::rewrite_decision::run(
+        &RewriteDecisionArgs {
+            feature: Some("050-alpha".into()),
+            key: "bug: a finding — `src/a.rs`".into(),
+            from_decided_at: "2026-08-01T00:00:00Z".into(),
+            disposition: Disposition {
+                outcome: DispositionOutcome::Deferred,
+                target: Some("specs/050-alpha/tasks.md".into()),
+                task: Some("1".into()),
+                ..Disposition::default()
+            },
+            real_bug: true,
+            decided_by: Some("dev@example.com".into()),
+            ..RewriteDecisionArgs::default()
+        },
+        repo,
+    )
+    .unwrap();
+    assert_eq!(result.open_finding.as_deref(), Some("src/a.rs"));
+    assert_crlf(&record, "rewrite-decision");
+    let after = read(&record);
+    assert!(
+        after.contains("contract-breaks: 0\r\nopen-findings:\r\n  - src/a.rs\r\nskipped-passes"),
+        "{after}"
+    );
+    assert!(
+        after.contains("    decided-by: dev@example.com\r\n---\r\n"),
         "{after}"
     );
 }

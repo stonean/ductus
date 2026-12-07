@@ -187,8 +187,8 @@ MUTATIONS = [
     (
         'M24 pre-site key test drops the no-backtick guard (c)',
         'src/primitives/decisions.rs',
-        "\n        && !key.contains('`')\n}",
-        '\n}',
+        "    is_violation_key(key) && !key.contains('`')\n}",
+        '    is_violation_key(key)\n}',
         'decisions::tests',
     ),
     (

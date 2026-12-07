@@ -639,10 +639,17 @@ pub(crate) fn foreign_violation_key(
 /// `rule` is no rule ID, as an observation's rendered line may be (`rule engine at startup
 /// leaks`).
 pub(crate) fn is_pre_site_violation_key(key: &str) -> bool {
+    is_violation_key(key) && !key.contains('`')
+}
+
+/// Whether `key` is a MUST or SHOULD violation's, in either shape [`violation_key`] writes,
+/// with its site or without: `rule {id} at {file}`, `{id}` a rule ID by the grammar
+/// `check-rule-ids` reads. An observation's rendered line whose word after `rule` is no rule
+/// ID is not one.
+pub(crate) fn is_violation_key(key: &str) -> bool {
     key.strip_prefix("rule ")
         .and_then(|rest| rest.split_once(" at "))
         .is_some_and(|(id, _)| super::check_rule_ids::is_a_rule_id(id))
-        && !key.contains('`')
 }
 
 /// The stored decision a run applies for `key`: the first well-formed entry
