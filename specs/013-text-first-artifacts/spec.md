@@ -92,7 +92,7 @@ This repo dogfoods the principle: every existing spec under `specs/` in this rep
 
 - [x] AC1: `framework/constitution.md` declares the text-first artifacts principle in a new section, including the frontmatter requirement, relative-link rule, and structured-derived-view caveat.
 - [x] AC2: The frontmatter schema is declared as a markdown table in `framework/constitution.md`, listing required fields per artifact kind (specs: `status`, `dependencies`; scenarios: `section`) and the open-schema rule for additional fields, under which stale fields such as `tags` produce no findings.
-- [x] AC3: The constitution declares the schema applies to spec files and scenario files only; other artifacts (`system.md`, `errors.md`, `events.md`, `inbox.md`, plan files, tasks files, rule files) MAY include frontmatter when a consumer benefits but are not required to.
+- [x] AC3: The constitution declares the schema required on spec files, scenario files and the two audit records (`review.md`, `analysis.md`) only; other artifacts (`system.md`, `errors.md`, `events.md`, `inbox.md`, plan files, tasks files, rule files) MAY include frontmatter when a consumer benefits but are not required to.
 - [x] AC5: `framework/templates/spec/spec.md` uses YAML frontmatter (`status`, `dependencies`), so newly created specs use it from day one.
 - [x] AC6: `framework/templates/spec/scenario.md` uses YAML frontmatter, `section: "{Section name}"`, instead of bold-prefix.
 - [x] AC9: Every existing spec in this repo's `specs/` directory uses frontmatter; no spec file contains both formats.

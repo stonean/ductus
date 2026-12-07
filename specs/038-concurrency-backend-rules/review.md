@@ -181,11 +181,6 @@ decisions:
     reason: the Statement is unchanged and both rows describe it, so neither claim is false; the scoping is in the Verification, the scenario and the Resolved Question
     decided-at: 2026-11-20T04:14:30Z
     decided-by: rule
-  - key: "other: `specs/034-performance-backend-rules/spec.md`'s Boundaries bullet and `framework/rules/performance-backend.md` `BE-POOL-005` describe `BE-COORD-003` without the loss-tolerant scoping — `specs/034-performance-backend-rules/spec.md` — `specs/034-performance-backend-rules/spec.md`"
-    outcome: waived
-    reason: another spec's files, not this spec's to edit; each states its own scope and the claim stays true for a message that must be published
-    decided-at: 2026-11-20T04:14:30Z
-    decided-by: rule
 ---
 
 # Review — 038-concurrency-backend-rules
