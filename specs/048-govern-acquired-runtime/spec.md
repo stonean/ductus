@@ -162,6 +162,8 @@ Existing adopters have an MCP entry naming the bare `ductus` command and, usuall
 
 **Why split from bootstrap-runtime-autowire:** [029](../029-bootstrap-runtime-autowire/spec.md) made `/{project}` *wire* a runtime the adopter had already installed; this spec makes `/{project}` *acquire* it. The overlap is `framework/bootstrap/ductus.md` and `README.md` — the files any bootstrap change touches — but the concerns are sequential rather than shared: 029 solved registration and restart batching, and this one removes the precondition 029 assumed (that a binary exists). Folding them would mean rewriting 029's three detection states as two in the spec that introduced them, erasing the reason State C existed. It is recorded as a post-completion note on 029 instead.
 
+**Why split from deterministic-runtime:** 022 owns the runtime itself, its primitives, its protocol and its MCP surface; this spec owns how `/{project}` acquires it: the store, the pointer, the release assets the store installs from, and the hook's lookup of the binary. The files the two plans share, the runtime's entry point, its release and acquisition workflows and their docs, each changed for its own part.
+
 **Is `--version` the right idempotency probe?**
 
 Yes. `/ductus` executes the store binary and compares its reported version against the pin.
