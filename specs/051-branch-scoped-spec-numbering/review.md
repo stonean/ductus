@@ -1,7 +1,7 @@
 ---
 spec: 051-branch-scoped-spec-numbering
-last-run: 2026-12-07T16:24:43Z
-reviewed-against: 0d375569fada2b421226639a34aa68fede40bd9a
+last-run: 2026-12-07T17:00:17Z
+reviewed-against: 222ddb62e01f365a77a9a5bfde61c973e269a558
 diff-base: 9d7d98b0a7e346493b4cf6cff2081f47c37ff26e
 must-violations: 0
 should-violations: 0
@@ -9,11 +9,11 @@ low-confidence: 0
 examined: 28
 scope: 28
 unread: []
-excluded: 922
+excluded: 920
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 1
-re-reads: 1
+fix-rounds: 2
+re-reads: 2
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
@@ -101,7 +101,7 @@ criteria-verdicts:
     digest: d336945af22d2b43c8a35a9e7130ba34c95065fe72f3bd3525e831454cc22d38
 blocking: false
 dispositions:
-  fixed: 21
+  fixed: 22
   deferred: 0
   waived: 18
   undispositioned: 0
@@ -317,11 +317,11 @@ decisions:
 
 ## Summary
 
-Reviewed 051's change since its last review, base `9d7d98b0` (`base-source: last-review`), at `0d375569`: tasks 40 to 42, the four entries the last review left unread (`runtime/CHANGELOG.md`, `runtime/src/primitives/rewrite_spec_links.rs`, `runtime/src/schema/descriptions.rs`, `scripts/mutation/rewrite-spec-links.py`) and the plan's files, 21 entries, which grew to 28 as this run's fixes joined `runtime/src/primitives/create_feature.rs`, `runtime/src/primitives/validate_frontmatter.rs`, `scripts/audit/shipped-anchor-resolution.sh`, `scripts/stale-literals.sh`, `scripts/measure-command-cost.py` and the two shell tests to the scope. Every entry was read whole (the operator's decision, 2026-12-07), 2.38 MB, by ten passes parts each over the five loaded rule files read whole (232,248 bytes), all five passes run over every slice, prose included, with `AGENTS.md` read from the session's copy, byte-identical to the worktree's, and by one criteria part: examined 28 of 28, unread empty. `.github/workflows/framework-checks.yml`, outside the scope since another open spec's plan holds it, was read whole too, and its steps (z) and (aa) comments, which listed what the two shell tests show without the cases this run added, were fixed in the run. Three paths in the window are deleted and no pass could read them: `docs/developing-ductus.md`, `runtime/src/primitives/classify_spec_edit.rs` and `runtime/tests/golden/derive-generators/refs-wrong-root-rejected.md`. No MUST or SHOULD: a part's low-confidence `QUAL-CLAIM-001` at `list_feature_dirs`, a spec root readable but not searchable listing as empty, is recorded nowhere, since no layout the project produces lacks that search bit. All 34 criteria are judged met. AC5 and AC15 were judged not met first: Family 39 listed the corpus with a `specs/[0-9]*/` pathspec that drops a letter-leading branch-scoped spec, and it, `scripts/measure-command-cost.py` and `scripts/stale-literals.sh` each carried its own copy of the membership rule; each now asks the runtime, and both were judged again met. AC6 and AC22 were judged clause by clause on fixtures. Thirty-nine observations: 21 fixed in the run, 18 waived, 7 of them by a stored decision, and no real bug waived, as 079's AC31 requires. The operator chose screening `create-feature`'s and `validate-frontmatter`'s fold target over narrowing the grammar, delegating the cost harness's number to `create-feature`, and refusing whitespace in a fold target; a trailing `:`, the last form a plain YAML scalar does not keep whole after `NNN-`, was refused as the same class. The fixes carry tests, and mutants M18 to M23 of `scripts/mutation/dotted-sequential-names-051.py` are killed with the rest of its list; both shell tests fail without their fixes. Of the stored decisions, 7 matched, the one on `REWRITE_SPEC_LINKS`' footnote case expired with its fix, 15 on files 051 does not own were dropped and 23 retained. The sandbox refused `git commit` in the parts' scratch repositories, so the history-reading primitives were judged by reading their code and tests, not driven.
+Reviewed 051's change since its last review, base `9d7d98b0` (`base-source: last-review`), at `0d375569`: tasks 40 to 42, the four entries the last review left unread (`runtime/CHANGELOG.md`, `runtime/src/primitives/rewrite_spec_links.rs`, `runtime/src/schema/descriptions.rs`, `scripts/mutation/rewrite-spec-links.py`) and the plan's files, 21 entries, which grew to 28 as this run's fixes joined `runtime/src/primitives/create_feature.rs`, `runtime/src/primitives/validate_frontmatter.rs`, `scripts/audit/shipped-anchor-resolution.sh`, `scripts/stale-literals.sh`, `scripts/measure-command-cost.py` and the two shell tests to the scope. Every entry was read whole (the operator's decision, 2026-12-07), 2.38 MB, by ten passes parts each over the five loaded rule files read whole (232,248 bytes), all five passes run over every slice, prose included, with `AGENTS.md` read from the session's copy, byte-identical to the worktree's, and by one criteria part: examined 28 of 28, unread empty. `.github/workflows/framework-checks.yml`, outside the scope since another open spec's plan holds it, was read whole too, and its steps (z) and (aa) comments, which listed what the two shell tests show without the cases this run added, were fixed in the run. Three paths in the window are deleted and no pass could read them: `docs/developing-ductus.md`, `runtime/src/primitives/classify_spec_edit.rs` and `runtime/tests/golden/derive-generators/refs-wrong-root-rejected.md`. No MUST or SHOULD: a part's low-confidence `QUAL-CLAIM-001` at `list_feature_dirs`, a spec root readable but not searchable listing as empty, is recorded nowhere, since no layout the project produces lacks that search bit. All 34 criteria are judged met. AC5 and AC15 were judged not met first: Family 39 listed the corpus with a `specs/[0-9]*/` pathspec that drops a letter-leading branch-scoped spec, and it, `scripts/measure-command-cost.py` and `scripts/stale-literals.sh` each carried its own copy of the membership rule; each now asks the runtime, and both were judged again met. AC6 and AC22 were judged clause by clause on fixtures. Forty observations: 22 fixed in the run, 18 waived, 7 of them by a stored decision, and no real bug waived, as 079's AC31 requires. The operator chose screening `create-feature`'s and `validate-frontmatter`'s fold target over narrowing the grammar, delegating the cost harness's number to `create-feature`, and refusing whitespace in a fold target; a trailing `:`, the last form a plain YAML scalar does not keep whole after `NNN-`, was refused as the same class. The fixes carry tests, and mutants M18 to M23 of `scripts/mutation/dotted-sequential-names-051.py` are killed with the rest of its list; both shell tests fail without their fixes. Of the stored decisions, 7 matched, the one on `REWRITE_SPEC_LINKS`' footnote case expired with its fix, 15 on files 051 does not own were dropped and 23 retained. After the passes read them, the analysis's grounding fixes edited `spec.md` and `plan.md` (citations and assumption markers, no criterion) and `record.py` rewrote `analysis.md`; those edits are the analysis's to judge, and its readers read them. A second fix round, after this record was first committed, named `create-feature`'s invalid-argument refusals in `CREATE_FEATURE` and corrected a sentence in each of `spec.md` and `plan.md` on what `validate-frontmatter` checked before `e86f6121`. The sandbox refused `git commit` in the parts' scratch repositories, so the history-reading primitives were judged by reading their code and tests, not driven.
 
-1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+2 fix round(s): 2 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-63 of 1066 commits in the window left a path to no spec.
+63 of 1072 commits in the window left a path to no spec.
 
 34 of 34 acceptance criteria judged met.
 
@@ -414,6 +414,7 @@ Reviewed 051's change since its last review, base `9d7d98b0` (`base-source: last
 - bug: Family 39 listed the spec corpus with `specs/[0-9]*/` pathspecs, dropping a branch-scoped spec whose identifier opens with a letter (051's AC5) and carrying a copy of the membership rule (AC15); it now takes the corpus from `spec_corpus` — `scripts/audit/shipped-anchor-resolution.sh` — **fixed** (decided by the rule)
 - bug: the cost harness's groom seed took the next spec number with its own regex, a copy of the membership rule (AC15); it now numbers the spec with `create-feature` — `scripts/measure-command-cost.py` — **fixed** (decided by the rule)
 - bug: `stale-literals.sh` read `NNN` in the `specs/NNN-*/` sweep target as three digits, so its sweep skipped a four-digit or branch-scoped spec (AC15); it now expands the target over `dashboard`'s listing — `scripts/stale-literals.sh` — **fixed** (decided by the rule)
+- convention: `CREATE_FEATURE` named none of its invalid-argument refusals, the fold-target screen this run added among them — `runtime/src/schema/descriptions.rs` — **fixed** (decided by the rule)
 - convention: AC15 said the shell-surface check was never written, where the unit test `the_shell_spec_pattern_accepts_what_the_grammar_accepts` holds the shell copies — `specs/051-branch-scoped-spec-numbering/spec.md` — **fixed** (decided by the rule)
 - convention: no test feeds `derive-references` a branch-scoped or four-digit link target — `runtime/src/primitives/derive_references.rs` — **waived**: its harvest delegates to `parse_feature_dir` and `parse_feature_leaf`, whose tests cover both forms, and AC5 claims an edge test only of `derive-dependencies`; both forms were driven through `derive-references` in this run (decided by the rule)
 - convention: AC22 says the orphan check lists a non-UTF-8 referrer as unreadable, which reads as a second list beside `skipped` — `specs/051-branch-scoped-spec-numbering/spec.md` — **waived**: the clause's sense holds: the check names that referrer in its `skipped` as one it could not read, as AC6 words it, and both criteria were driven clause by clause (decided by the rule)
@@ -461,7 +462,6 @@ Reviewed 051's change since its last review, base `9d7d98b0` (`base-source: last
 - `.gitattributes`
 - `.githooks/pre-commit`
 - `.githooks/pre-push`
-- `.github/workflows/framework-checks.yml`
 - `.github/workflows/generators.yml`
 - `.github/workflows/runtime-currency.yml`
 - `.github/workflows/runtime-release.yml`
@@ -1122,7 +1122,6 @@ Reviewed 051's change since its last review, base `9d7d98b0` (`base-source: last
 - `specs/050-constitution/scenarios/reports-end-with-the-remaining-work.md`
 - `specs/050-constitution/spec.md`
 - `specs/050-constitution/tasks.md`
-- `specs/051-branch-scoped-spec-numbering/review.md`
 - `specs/052-spec-supersession-and-consolidation/analysis.md`
 - `specs/052-spec-supersession-and-consolidation/review.md`
 - `specs/052-spec-supersession-and-consolidation/scenarios/stranded-session-after-removal.md`
