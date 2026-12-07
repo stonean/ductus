@@ -67,11 +67,6 @@ decisions:
     reason: "a stated design choice: 086's Cost section times the walk, and the result reports `ownership` on every record it examines, which a lazy walk would leave absent"
     decided-at: 2026-11-27T16:37:34Z
     decided-by: rule
-  - key: "bug: a `fixed` observation whose chore fix deletes or renames the file it anchors makes `write-review` refuse the whole write, since a deleted file leaves the scope — `runtime/src/primitives/write_review.rs`"
-    outcome: waived
-    reason: AC1 requires refusing an outcome on a file the scope does not hold; such an observation is recorded with no path, which `write-review` accepts, so nothing is lost
-    decided-at: 2026-11-27T16:37:34Z
-    decided-by: rule
   - key: "other: `RunScope::holds` accepts a file listed in `excluded` when a plan pattern in the scope matches it, while the same file named exactly by the plan is refused, so one record can hold a finding on a path it also lists as excluded — `runtime/src/primitives/compute_review_scope.rs`"
     outcome: waived
     reason: "086's own rule: a file belongs to a spec when its plan names it by the match `compute-review-scope` applies to a plan entry (spec Behavior; plan, Rejected: membership by literal scope entry in the refusal)"

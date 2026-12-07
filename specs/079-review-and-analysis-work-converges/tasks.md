@@ -60,12 +60,12 @@ Each was read against its stored reason and the source before its fix; the items
 
 ## 48. Fix the real bugs task 45 found in framework text (AC33)
 
-- [ ] `framework/rules/quality-cross.md` `QUAL-STUB-001` yields a published API schema to `api-backend.md`'s `BE-SCHEMA-002` with no load condition, which 008's data model (Verification phrasing, item 6) requires
-- [ ] `framework/commands/review.md` step 11 does not say that a fixed observation whose fix removed the file it names is recorded with no path, so a host passing the deleted path has the whole write refused (086's AC1)
-- [ ] 020's ticked AC3 says the command loads both security rule files, while 024's suffix rule and 033's `[rules]` surfaces select them by surface: correct it to that selection, owing 020 a review at its next close
-- [ ] 030 reads a `[services]` path from committed config uncontained, as 022's AC29 decides, but records no `departs: BE-INPUT-004`, as 055 does for `[constitutions.*]`: add the departure with 022 AC29 as its reason
-- [ ] `framework/bootstrap/configure/claude.md`'s Instructions call `merge-permissions` but carry no host-integration pointer, which the constitution's §runtime-host-integration requires of a command's Instructions
-- [ ] `framework/commands/review.md` step 7.1, `framework/commands/plan.md` step 1 and `framework/commands/clarify.md` steps 5 and 6 read `read-spec` or `traverse-deps` lists with no file-form clause, which 080's 2026-11-19 decision requires of a content reader; reachable under a smaller adopter read size
+- [x] `framework/rules/quality-cross.md` `QUAL-STUB-001` yields a published API schema to `api-backend.md`'s `BE-SCHEMA-002` with no load condition, which 008's data model (Verification phrasing, item 6) requires
+- [x] `framework/commands/review.md` step 11 does not say that a fixed observation whose fix removed the file it names is recorded with no path, so a host passing the deleted path has the whole write refused (086's AC1)
+- [x] 020's ticked AC3 says the command loads both security rule files, while 024's suffix rule and 033's `[rules]` surfaces select them by surface: correct it to that selection, owing 020 a review at its next close
+- [x] 030 reads a `[services]` path from committed config uncontained, as 022's AC29 decides, but records no `departs: BE-INPUT-004`, as 055 does for `[constitutions.*]`: add the departure with 022 AC29 as its reason
+- [x] `framework/bootstrap/configure/claude.md`'s Instructions call `merge-permissions` but carry no host-integration pointer, which the constitution's §runtime-host-integration requires of a command's Instructions
+- [x] `framework/commands/review.md` step 7.1, `framework/commands/plan.md` step 1 and `framework/commands/clarify.md` steps 2 and 5 read `read-spec` or `traverse-deps` lists with no file-form clause, which 080's 2026-11-19 decision requires of a content reader; reachable under a smaller adopter read size
 
 - **Done when**: each is corrected on disk, or, proving not mechanical, is put to the operator under task 52; `scripts/gen-claude-commands.sh` is run after a command edit; `scripts/lint-governing-size.sh` and the framework-checks steps pass; and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
 

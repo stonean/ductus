@@ -43,7 +43,7 @@ Read the spec's `status` field from the YAML frontmatter at the top of the file.
 
 **Exec-path scope** (`ductus exec plan`): steps 4–6 cross the boundary at the `writeSpecBody` extension point, but the task breakdown (step 7) and the substantive readiness checks (**§Validation gate** in `.ductus/reference/plan.md`) are spec-wide semantic host work with no extension marker, so the subprocess walker no-ops them by design — the runtime owns no primitive for the task breakdown or the criteria/consistency judgments. A host driving `ductus exec` performs them itself before accepting the step-9 gate. `markdownlint` (steps 2, 11) and the artifact-size check (step 8) are advisory on every path — neither blocks the clarified → planned transition. This scope reduction mirrors clarify's and is not a silent gap.
 
-1. Invoke `read-spec` against the targeted feature to load the spec's frontmatter, sections, acceptance criteria, and open-question count. The result drives downstream prompts; the procedure refuses to proceed when the spec's status is not clarified.
+1. Invoke `read-spec` against the targeted feature to load the spec's frontmatter, sections, acceptance criteria, and open-question count, reading `sections`, `acceptance-criteria` and `open-questions` from the file its `lists-file` names when its `form` is `file`. The result drives downstream prompts; the procedure refuses to proceed when the spec's status is not clarified.
 
    1. Invoke `derive-dependencies` as the safety net, per **§Recompute dependencies (safety net)** in `.ductus/reference/plan.md`. It reports without writing, so drift from uncommitted body edits surfaces before the plan reads its cross-spec context; do not pass `--write`.
 

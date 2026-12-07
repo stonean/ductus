@@ -372,11 +372,6 @@ decisions:
     reason: rmcp refuses a tool output schema that is not an object, and an untagged enum's root is anyOf; .ductus/docs/agents/developing-ductus.md records the flattened-halves design
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
-  - key: "contract: whether the per-agent configure commands carry the host-integration pointer is undecided — `framework/bootstrap/configure/claude.md`"
-    outcome: waived
-    reason: a design question the configure files leave open; no rule or 071 contract requires the pointer there, and lint-tool-coverage examines framework/commands/ alone
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
   - key: "concurrency: this repository's pre-commit hook stages generator outputs regenerated from the working tree, sweeping another session's in-flight files into a commit — `.githooks/pre-commit`"
     outcome: waived
     reason: 017's task 45 and its scenario a-commit-stages-only-its-own-generated-files hold this as pending work, as AGENTS.md's gotcha says, and this window did not change the staging
@@ -396,11 +391,6 @@ decisions:
     outcome: waived
     reason: It keeps the case total over every string the next line compares, so a later change to the default expansion cannot send an empty string to the integer test, and it reads as the empty-counts-as-unset rule the plan states.
     decided-at: 2026-11-16T14:29:02Z
-    decided-by: rule
-  - key: "other: `framework/commands/review.md` step 7.1, `framework/commands/plan.md` step 1 and `framework/commands/clarify.md` steps 5 and 6 read `read-spec` and `traverse-deps` lists with no file-form clause, outside the steps the owner's 2026-11-19 decision names — `framework/commands/review.md`"
-    outcome: waived
-    reason: "`read-spec` without `include-body` returns a result bounded by one spec's criteria and section headings: the largest over this repository's 76 specs is 29,265 bytes against the 50,000-byte bound (measured with `read-spec` per spec directory, 2026-11-19), so the file form is not reachable in these steps; the plan's corpus-growing section now states the bound"
-    decided-at: 2026-11-20T00:22:56Z
     decided-by: rule
   - key: "other: `specs/080-deterministic-runtime-efficiency/tasks.md` task 62 says seventeen steps and task 64 names `framework/commands/prune.md` among four blocks, though prune needed no edit and the plan states the set — `specs/080-deterministic-runtime-efficiency/tasks.md`"
     outcome: waived

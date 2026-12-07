@@ -537,11 +537,6 @@ decisions:
     real-bug: true
     decided-at: 2026-12-07T23:29:03Z
     decided-by: andy@stone.dev
-  - key: "contract: whether the per-agent configure commands carry the host-integration pointer is undecided — `framework/bootstrap/configure/claude.md`"
-    outcome: waived
-    reason: a design question the configure files leave open; no rule or 071 contract requires the pointer there, and lint-tool-coverage examines framework/commands/ alone
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
   - key: "concurrency: this repository's pre-commit hook stages generator outputs regenerated from the working tree, sweeping another session's in-flight files into a commit — `.githooks/pre-commit`"
     outcome: waived
     reason: 017's task 45 and its scenario a-commit-stages-only-its-own-generated-files hold this as pending work, as AGENTS.md's gotcha says, and this window did not change the staging

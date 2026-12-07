@@ -74,6 +74,11 @@ Introducing a reference into an existing spec is a body edit. Because references
 - [x] AC11: Adding or removing an informative cross-service reference does not reopen a `done` spec: it leaves no unchecked box or unticked criterion, and a reopen follows owed work (§spec-lifecycle).
 - [x] AC12: A single-service adopter that declares no cross-service references sees no behavior change and creates no new configuration.
 
+## Applicable Rules
+
+- departs: `BE-INPUT-004`
+  - reason: a `[services]` entry's `path` names another service's checkout outside the project by design (a sibling `../api` is the normal case), so no base directory exists to contain it; it is a path a person chose through `/{project}:link`, the config-sourced boundary 022's AC29 states on `validate_no_traversal`, and the spec a reference names is contained below that checkout's spec root before it is read
+
 ## Resolved Questions
 
 - **Nature of a reference — informative, not a dependency.** References are navigational (the `## See also` class across repos), bidirectional, and author's-discretion. They never gate completion or enter the blocking dependency graph. The producer-side "who references me" view needs no auto-discovery or workspace enumeration — it is just the same informative reference used in the other direction, so the earlier producer-aggregate question dissolves.

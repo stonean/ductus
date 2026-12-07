@@ -39,11 +39,6 @@ decisions:
     reason: Changing the shape alters check-rule-ids' serialized result, a contract 067 owns and its goldens pin, so the change is not mechanical and adds no requirement of 033's; 033's added field follows the pattern 067's `retired` set.
     decided-at: 2026-11-14T04:37:16Z
     decided-by: rule
-  - key: convention — 020's AC3 says the command loads security-backend.md and security-frontend.md as authoritative criteria, while a run loads the files of the surface 024 derives or 033's [rules] surfaces selects (033 AC6); no signpost or note on 020 reflects either. It predates 033's window (024 made the load surface-dependent). — `specs/020-code-review/spec.md:77`
-    outcome: waived
-    reason: Rewriting a ticked acceptance criterion changes a requirement, so it is not a chore; the divergence predates this window and 024 owns rule-file selection, and 033's plan records that neither 020 nor 024 was edited.
-    decided-at: 2026-11-14T04:37:16Z
-    decided-by: rule
   - key: "bug — gen-configure-mcp.sh `process` rewrites the configure file with `mv \"$out\" \"$file\"`, so the rewritten file takes mktemp's 0600 mode instead of the source's 0644 (AGENTS.md Gotchas name the same hazard for the runtime's write_atomic_bytes). Predates the window; git tracks no mode but the executable bit, so only the local working copy is affected. — `scripts/gen-configure-mcp.sh:167`"
     outcome: waived
     reason: Pipeline-machinery observation made while reviewing framework work (AGENTS.md Workflow); git normalises the mode on checkout, so no adopter or CI is reached.
