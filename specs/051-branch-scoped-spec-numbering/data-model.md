@@ -59,7 +59,7 @@ folds-into: 022-deterministic-runtime
 
 **Declared, not derived.** Unlike `dependencies:` and `references:`, nothing in the repository can derive this value — it records intent stated nowhere else. It survives every existing frontmatter writer because each splices only its own key rather than re-serializing the block.
 
-**Validation — shape only.** `validate-frontmatter` reports a finding when `folds-into` is present and does not *parse* as a sequential feature name (`NNN-slug`), which forbids chaining one branch-scoped spec into another. It never checks that the named feature exists: the target normally lives on the upstream branch and is absent from the tree declaring it, so an unresolvable target is the expected state before a merge, not a defect. Existence is enforced at fold-back by `retire-feature`.
+**Validation — shape only.** `validate-frontmatter` reports a finding when `folds-into` is present and does not *parse* as a sequential feature name (`NNN-slug`), which forbids chaining one branch-scoped spec into another, or holds a path separator (`/`, `\`), whitespace or a control character, or ends in `:`, which the sequential form's `any` admits but which names no single directory or does not survive as an unquoted value: YAML reads `050-x #y` as `050-x`, and refuses `050-x: y` and `050-x:` (051's review, 2026-12-07). It never checks that the named feature exists: the target normally lives on the upstream branch and is absent from the tree declaring it, so an unresolvable target is the expected state before a merge, not a defect. Existence is enforced at fold-back by `retire-feature`.
 
 An absent key is never a finding on a *sequential* spec, which has no fold target by definition. A branch-scoped spec always carries one — creation refuses without it — so an absent key there means the spec was hand-edited, which is the supported way to make it stand on its own.
 
@@ -70,7 +70,7 @@ An absent key is never a finding on a *sequential* spec, which has no fold targe
 | Field | Direction | Type | Notes |
 | --- | --- | --- | --- |
 | `branch-id` | in | optional string | Absent → sequential numbering, unchanged. Present → branch-scoped. |
-| `fold-into` | in | string | Written to `folds-into:`. **Required** with `branch-id`, refused without it. |
+| `fold-into` | in | string | Written to `folds-into:`. **Required** with `branch-id`, refused without it, and refused when it is not a sequential feature name or holds a path separator, whitespace or a control character, or ends in `:`. |
 | `identifier` | out | optional string | The **sanitized** identifier actually used, so the caller can echo it before the directory exists. |
 | `feature`, `path`, `created`, `template` | out | unchanged | `created: false` remains the already-exists domain outcome. |
 
@@ -83,7 +83,7 @@ An absent key is never a finding on a *sequential* spec, which has no fold targe
 | `rewritten` | out | list of `{path, count}` | Files re-pointed, as `ductus rewrite-spec-links --help` describes. |
 | `refused` | out | list of paths | Files whose rewrite was refused because each changed after the sweep read it (*The write guard*); never also in `rewritten`. Non-empty means the sweep did not complete. |
 | `examined` | out | integer | Files scanned (`ductus rewrite-spec-links --help`). |
-| `skipped` | out | list of `{path, reason}` | Referrers and other files left as they are, and the reads that stop the run: the reasons are `ductus rewrite-spec-links --help`'s. |
+| `skipped` | out | list of `{path, reason}` | Referrers and other files left as they are, with the reasons `ductus rewrite-spec-links --help` gives. A read that stops the run is an error with no result, so it is never listed here. |
 | `kept-tails` | out | list of `{path, line, reference}` | References re-pointed whose kept tail names a file the fold did not write, or a `scenarios/` tail the retiring directory does not hold (never listed on that account once the directory is gone), as `ductus rewrite-spec-links --help` defines. |
 | `mentions` | out | list of `{path, line}` | Lines of the examined files that still name the retiring directory, as `ductus rewrite-spec-links --help` defines. Only the examined files are searched. |
 

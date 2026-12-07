@@ -16,7 +16,10 @@ where it listed no features, and a scenario entry that cannot be read is a
 finding where it was dropped, as is a dangling artifact link or a
 `review.md` that does not parse in `check-artifacts`, and `ductus exec
 fold` halts with a new error, `scenarios-unlistable`, on a source
-`scenarios/` it cannot list whole (spec 022). Otherwise
+`scenarios/` it cannot list whole (spec 022); and `create-feature` refuses
+a `fold-into` holding a path separator, whitespace or a control character,
+or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
+where 0.67.1 accepted one holding no `.` (spec 051). Otherwise
 additive: three result fields on each
 of two primitives, two on each of `prune-project`'s searches, `unreadable`
 and its count on seven of the primitives whose result commit attribution
@@ -142,6 +145,18 @@ release carries as a minor bump.
   tag's word is read as a directory's name is, so `fix(022-mod.rs): …` now
   names spec 22, as `fix(022-mod): …` did. No field, value or error changes,
   so it is compatible under `BE-COMPAT-001`.
+- **BREAKING: a fold target holding a path separator, whitespace or a
+  control character, or ending in `:`, is refused (spec 051).** Since a
+  sequential slug may hold a `.`, `create-feature --fold-into 050-x/../../y`
+  wrote that value to `folds-into:`, and, as in 0.67.1 for a value holding
+  no `.`, a newline wrote a second frontmatter key, `050-x #y` was read back
+  as `050-x`, and `050-x: y` and `050-x:` left frontmatter that does not
+  parse. `create-feature` now refuses a `fold-into` holding `/`, `\`,
+  whitespace or a control character, or ending in `:`, and
+  `validate-frontmatter` reports such a `folds-into` as blocking, as each
+  already did for a value that is not a sequential feature name. Breaking
+  under `BE-COMPAT-001`: a call that succeeded now fails, with the existing
+  invalid-argument refusal.
 - **BREAKING: `check-artifacts` no longer reads clean over an artifact it
   could not read (spec 022).** A dangling `plan.md`, `tasks.md`,
   `data-model.md` or `research.md` link inside the project is now named

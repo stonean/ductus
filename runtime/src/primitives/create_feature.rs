@@ -202,14 +202,21 @@ fn resolve_branch_scope(args: &CreateFeatureArgs) -> Result<Option<BranchScope>>
     // Shape only. The target normally lives on the upstream branch and is
     // absent from this tree, so requiring it to resolve would refuse the
     // feature's normal case.
-    if !matches!(
-        parse_feature_dir(target),
-        Some(FeatureForm::Sequential { .. })
-    ) {
+    // A path separator, whitespace, a control character or a trailing `:` parses
+    // as part of a sequential slug since task 40, but a separator names no single
+    // directory, and the rest split, cut short or spoil the unquoted
+    // `folds-into:` line (051's review, 2026-12-07).
+    if !super::is_plain_name(target)
+        || !matches!(
+            parse_feature_dir(target),
+            Some(FeatureForm::Sequential { .. })
+        )
+    {
         return Err(invalid(
             "fold-into",
             format!(
-                "fold-into {target:?} is not a sequential feature name (NNN-slug); a \
+                "fold-into {target:?} is not a sequential feature name (NNN-slug, with no \
+                 path separator, whitespace or control character, and no trailing `:`); a \
                  branch-scoped spec cannot fold into another branch-scoped spec"
             ),
         ));
@@ -519,6 +526,42 @@ mod tests {
             "expected a fold-into refusal, got {err:?}"
         );
         // Nothing was created: the refusal happens before any write.
+        assert!(!tmp.path().join("specs/1234.1-staged-change").exists());
+    }
+
+    /// A fold target holding a path separator, whitespace or a control
+    /// character parses as a sequential name since task 40, so the screen
+    /// refuses it before anything is written: `050-x/../../y` names no single
+    /// directory, a newline would write a second frontmatter key, and YAML
+    /// would read `050-x #y` as `050-x` (051's review, 2026-12-07).
+    #[test]
+    fn a_fold_target_holding_a_separator_or_a_control_character_is_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        seed_with_installed_template(tmp.path());
+        for bad in [
+            "050-x/../../y",
+            "050-x\\y",
+            "050-x\nstatus: done",
+            "050-x\u{2028}y",
+            "050-x\u{FFFE}y",
+            "050-x #y",
+            "050-x: y",
+            "050-x:",
+        ] {
+            let err = run(
+                &CreateFeatureArgs {
+                    title: "Staged change".into(),
+                    branch_id: Some("1234".into()),
+                    fold_into: Some(bad.into()),
+                },
+                tmp.path(),
+            )
+            .unwrap_err();
+            assert!(
+                matches!(&err, PrimitiveError::InvalidArgument { argument, .. } if argument == "fold-into"),
+                "expected a fold-into refusal for {bad:?}, got {err:?}"
+            );
+        }
         assert!(!tmp.path().join("specs/1234.1-staged-change").exists());
     }
 

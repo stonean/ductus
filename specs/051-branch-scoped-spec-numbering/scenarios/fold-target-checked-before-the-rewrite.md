@@ -8,7 +8,7 @@ section: "Fold-back on merge"
 
 `/{project}:fold` performs a spec's writes in a fixed order. Step 11 invokes `rewrite-spec-links`, which re-points every inbound pointer across the whole spec root at the fold target. Step 12 invokes `retire-feature`, which is where the fold target's existence is **finally enforced** — the primitive refuses when the target names no directory holding a `spec.md`.
 
-So the enforcement runs *after* the corpus-wide rewrite that assumes it. Step 12's own prose names that refusal as reachable: it says a refusal there "is the answer to a `folds-into` that step 1 reported as unresolved". If it fires, the tree is left with every inbound link re-pointed at a spec that does not exist, and the staging directory still present — the corpus edited on the strength of a destination that was never checked.
+So the enforcement runs *after* the corpus-wide rewrite that assumes it. Step 12's prose named that refusal as reachable when this scenario was written: it said a refusal there "is the answer to a `folds-into` that step 1 reported as unresolved". It now says a refusal there means the target went missing mid-run, since step 11 refuses first. If it fires, the tree is left with every inbound link re-pointed at a spec that does not exist, and the staging directory still present — the corpus edited on the strength of a destination that was never checked.
 
 **No neighbouring step reliably establishes that the target exists.** `invalidate-review` (step 10) errors `FeatureNotFound` on a missing target, but it runs only after a reopen (spec 084), so a fold that leaves the upstream spec `done` never reaches it. The early check this scenario puts in `rewrite-spec-links` is what closes the window.
 

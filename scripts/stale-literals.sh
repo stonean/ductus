@@ -22,7 +22,8 @@
 #     a token (a four-digit year is left out, and so are the digits inside a sha).
 # Each literal is searched as a fixed string over the live-artifact set that
 # AGENTS.md names between its audit:sweep-targets markers. This script reads
-# the list there rather than restating it.
+# the list there rather than restating it, and an entry's `NNN-*` names every
+# feature directory the runtime lists (`dashboard`).
 #
 # A literal counts as removed only when the diff removes more copies of it than
 # it adds back, so one an edited line keeps on both sides is not listed.
@@ -36,7 +37,8 @@
 #   - 0 when the search ran, whatever it found. A hit is a worklist item, to be
 #     updated or named as correct.
 #   - 2 when it cannot run: no BASE, a BASE that does not resolve, an
-#     AGENTS.md with no sweep-targets markers or no target between them, or a
+#     AGENTS.md with no sweep-targets markers or no target between them, an
+#     entry naming `NNN-*` with no runtime able to list the spec corpus, or a
 #     search that errors. So an empty result never stands in for a search that
 #     did not happen.
 
@@ -59,20 +61,72 @@ if ! git rev-parse --verify --quiet "${base}^{commit}" >/dev/null; then
   exit 2
 fi
 
+# feature_dirs — print each feature directory the runtime lists, one per
+# line, or fail. scripts/audit/lib.sh's spec_corpus reads the same result, but
+# sourcing that file moves the shell to its own repository's root, so a
+# script run against another tree keeps this read of its own.
+feature_dirs() {
+  local bin
+  if [ -x .ductus/bin/ductus ]; then
+    bin=.ductus/bin/ductus
+  elif [ -x runtime/target/release/ductus ]; then
+    bin=runtime/target/release/ductus
+  else
+    return 1
+  fi
+  "$bin" dashboard 2> /dev/null | python3 -c '
+import json, sys
+try:
+    data = json.load(sys.stdin)
+    if data.get("form") == "file":
+        with open(data["lists-file"], encoding="utf-8") as handle:
+            data = json.load(handle)
+    specs = data["specs"]
+    if not isinstance(specs, list):
+        sys.exit(1)
+except (ValueError, KeyError, TypeError, OSError):
+    sys.exit(1)
+for spec in specs:
+    print(spec["slug"])
+'
+}
+
 # The live-artifact set, read from AGENTS.md: the backticked entries between
-# the markers, a parenthesized "including ..." aside left out, `NNN` read as
-# three digits, and a trailing slash dropped so the entry is a path prefix.
+# the markers, a parenthesized "including ..." aside left out, and a trailing
+# slash dropped so the entry is a path prefix. An entry's `NNN-*` stands for
+# every feature directory, so it is expanded over the runtime's own listing,
+# never read as three digits: a four-digit or branch-scoped spec is searched as
+# every other is (spec 051, AC15).
 targets_text=""
 if [ -f AGENTS.md ]; then
   targets_text="$(sed -n 's/.*<!-- audit:sweep-targets:begin -->\(.*\)<!-- audit:sweep-targets:end -->.*/\1/p' AGENTS.md)"
 fi
 targets=()
+corpus=""
+corpus_listed=0
 # shellcheck disable=SC2016
 while IFS= read -r entry; do
   [ -n "$entry" ] || continue
   entry="${entry%/}"
-  entry="$(printf '%s' "$entry" | sed 's/NNN/[0-9][0-9][0-9]/g')"
-  targets+=("$entry")
+  case "$entry" in
+    *NNN-\**)
+      if [ "$corpus_listed" -eq 0 ]; then
+        if ! corpus="$(feature_dirs)"; then
+          printf 'stale-literals: AGENTS.md names %s, and no runtime could list the spec corpus\n' "$entry" >&2
+          exit 2
+        fi
+        corpus_listed=1
+      fi
+      while IFS= read -r dir; do
+        if [ -n "$dir" ]; then
+          targets+=("${entry/NNN-\*/$dir}")
+        fi
+      done <<< "$corpus"
+      ;;
+    *)
+      targets+=("$entry")
+      ;;
+  esac
 done < <(printf '%s\n' "$targets_text" | sed 's/([^)]*)//g' | grep -oE '`[^`]+`' | tr -d '`' || true)
 if [ "${#targets[@]}" -eq 0 ]; then
   printf 'stale-literals: AGENTS.md names no live-artifact set between its audit:sweep-targets markers\n' >&2

@@ -64,8 +64,9 @@
 # `(precondition)` finding saying that file's references were not checked,
 # never an empty result.
 #
-# An empty enumeration, an unreachable runtime, and a file whose result could
-# not be read or parsed are each findings. A family that examined nothing must
+# An empty enumeration, an unreachable runtime, a spec corpus the runtime could
+# not list, and a file whose result could not be read or parsed are each
+# findings. A family that examined nothing must
 # not exit like one that examined everything.
 #
 # Bash 3.2 compatible (macOS system bash). The runtime emits JSON, so the loop
@@ -82,8 +83,30 @@ MARKERS="framework/constitution.md"
 SELF="scripts/audit/shipped-anchor-resolution.sh"
 
 # git's pathspec `*` crosses `/`, so `framework/*.md` reaches every depth. The
-# spec corpus is each feature's spec.md, plan.md and scenarios.
-files="$(git ls-files 'framework/*.md' 'specs/[0-9]*/spec.md' 'specs/[0-9]*/plan.md' 'specs/[0-9]*/scenarios/*.md' 2> /dev/null)"
+# spec corpus is each feature's spec.md, plan.md and scenarios, its directories
+# the runtime's own (`spec_corpus`), so this family carries no copy of the
+# directory-membership rule and reads a branch-scoped or four-digit spec as it
+# reads every other (spec 051, AC5 and AC15).
+bin="$(ductus_bin)"
+spec_paths=()
+corpus_unread=0
+if [ -n "$bin" ]; then
+  if corpus="$(spec_corpus "$bin")"; then
+    while IFS="$(printf '\t')" read -r slug _; do
+      if [ -n "$slug" ]; then
+        spec_paths+=("specs/$slug/spec.md" "specs/$slug/plan.md" "specs/$slug/scenarios/*.md")
+      fi
+    done <<< "$corpus"
+  else
+    corpus_unread=1
+  fi
+fi
+files="$(git ls-files 'framework/*.md' ${spec_paths[@]+"${spec_paths[@]}"} 2> /dev/null)"
+if [ "$corpus_unread" -eq 1 ]; then
+  emit "$SELF" \
+    "the runtime's dashboard gave no readable spec corpus, so no § reference in the spec corpus was resolved" \
+    "run '$bin dashboard' by hand and resolve the failure"
+fi
 count="$(printf '%s\n' "$files" | grep -c '[^[:space:]]')"
 examined=0
 refs=0
@@ -103,7 +126,6 @@ elif [ ! -f "$MARKERS" ]; then
     "the constitution is missing, so no § reference has markers to resolve against" \
     "restore $MARKERS"
 else
-  bin="$(ductus_bin)"
   if [ -z "$bin" ]; then
     emit "$SELF" \
       "no ductus runtime reachable — anchor resolution over framework/ and the spec corpus did not run" \

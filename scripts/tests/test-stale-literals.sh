@@ -18,6 +18,13 @@
 #      four-digit year and a sha's digits are not (the examined count is exact)
 #   F. it cannot run, and exits 2, with no BASE, with a BASE that does not
 #      resolve, and with an AGENTS.md that names no live-artifact set
+#   G. `specs/NNN-*/` names every feature directory the runtime lists, so a
+#      branch-scoped spec whose identifier opens with a letter is searched
+#      (spec 051, AC15)
+#
+# Needs the release runtime (runtime/target/release/ductus), which each
+# fixture links as its adopter-owned pointer, as framework-checks.yml builds
+# it before this step.
 #
 # Usage: scripts/tests/test-stale-literals.sh
 
@@ -25,6 +32,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SUBJECT="$(cd "$SCRIPT_DIR/.." && pwd)/stale-literals.sh"
+BIN="$(cd "$SCRIPT_DIR/../.." && pwd)/runtime/target/release/ductus"
+if [ ! -x "$BIN" ]; then
+  echo "no release runtime at $BIN — build it (cargo build --release in runtime/) before this test" >&2
+  exit 1
+fi
 
 failures=0
 pass() { printf '  PASS  %s\n' "$1"; }
@@ -40,7 +52,8 @@ gitc() { git -c user.email=t@example.invalid -c user.name=t "$@"; }
 # The backticks in these printf formats are literal characters.
 make_repo() {
   local d="$1"
-  mkdir -p "$d/docs" "$d/specs/001-alpha" "$d/notes"
+  mkdir -p "$d/docs" "$d/specs/001-alpha" "$d/notes" "$d/.ductus/bin"
+  ln -s "$BIN" "$d/.ductus/bin/ductus"
   # shellcheck disable=SC2016
   printf 'The set is <!-- audit:sweep-targets:begin --> `docs/` (including `docs/x/`), and `specs/NNN-*/` <!-- audit:sweep-targets:end -->.\n' > "$d/AGENTS.md"
   # shellcheck disable=SC2016
@@ -48,7 +61,7 @@ make_repo() {
   # shellcheck disable=SC2016
   printf 'This page mentions `outside-only`.\n' > "$d/docs/extra.md"
   # shellcheck disable=SC2016
-  printf 'The spec still says `old-flag`.\n' > "$d/specs/001-alpha/spec.md"
+  printf -- '---\nstatus: draft\ndependencies: []\n---\n\nThe spec still says `old-flag`.\n' > "$d/specs/001-alpha/spec.md"
   # shellcheck disable=SC2016
   printf 'A note outside the set says `outside-only`.\n' > "$d/notes/n.md"
   (cd "$d" && git init -q && gitc add -- AGENTS.md docs specs notes && gitc commit -q -m base)
@@ -75,7 +88,7 @@ rm "$R/docs/extra.md"
 run "$R" HEAD
 
 if [ "$code" -eq 0 ] && printf '%s\n' "$out" | grep -qF '== old-flag: 1 hit(s)' \
-  && printf '%s\n' "$out" | grep -qF 'specs/001-alpha/spec.md:1:'; then
+  && printf '%s\n' "$out" | grep -qF 'specs/001-alpha/spec.md:6:'; then
   pass "A: a removed literal another target still holds is listed with its hit"
 else
   fail "A: old-flag not listed with its specs/001-alpha hit (exit $code): $out"
@@ -122,6 +135,23 @@ if [ "$code" -eq 2 ] && printf '%s\n' "$out" | grep -qF 'names no live-artifact 
   pass "F: an AGENTS.md naming no live-artifact set exits 2, never an empty pass"
 else
   fail "F: a markerless AGENTS.md exited $code: $out"
+fi
+
+# --- G: a branch-scoped spec is in the set ----------------------------------
+B="$WORK/r3"
+make_repo "$B"
+mkdir -p "$B/specs/proj-1111.1-work"
+# shellcheck disable=SC2016
+printf -- '---\nstatus: draft\ndependencies: []\nfolds-into: 001-alpha\n---\n\nIt says `old-flag` too.\n' \
+  > "$B/specs/proj-1111.1-work/spec.md"
+(cd "$B" && gitc add -- specs && gitc commit -q -m staged)
+# shellcheck disable=SC2016
+printf 'The tool takes `new-flag`.\n' > "$B/docs/guide.md"
+run "$B" HEAD
+if [ "$code" -eq 0 ] && printf '%s\n' "$out" | grep -qF 'specs/proj-1111.1-work/spec.md:'; then
+  pass "G: a spec under a letter-leading branch-scoped directory is searched"
+else
+  fail "G: the branch-scoped spec's old-flag was not listed (exit $code): $out"
 fi
 
 if [ "$failures" -ne 0 ]; then

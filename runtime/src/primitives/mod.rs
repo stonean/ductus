@@ -4358,6 +4358,24 @@ pub(crate) fn validate_session_feature(primitive: &str, argument: &str, name: &s
     })
 }
 
+/// Whether `name`, a feature name taken from text rather than read from a
+/// directory entry, holds no path separator (`/` or `\`), no whitespace and
+/// no [`is_line_hazard`] character, and does not end in `:`. The sequential
+/// form admits any character after `NNN-` (spec 051 task 40), so
+/// `050-x/../../y`, a name holding a newline and one holding ` #` all parse; a
+/// caller recording such a name as `folds-into:` text refuses each with this,
+/// since a separator names no single directory, and the rest split, cut short
+/// or spoil the unquoted frontmatter line it is written to: YAML reads
+/// `050-x #y` as `050-x`, and refuses `050-x: y` and `050-x:` (051's review,
+/// 2026-12-07). After a leading `NNN-`, these are the forms a plain YAML scalar
+/// does not keep whole.
+pub(crate) fn is_plain_name(name: &str) -> bool {
+    !name.ends_with(':')
+        && !name
+            .chars()
+            .any(|c| c == '/' || c == '\\' || c.is_whitespace() || is_line_hazard(c))
+}
+
 /// Refuse a scenario name a session may not store (spec 062, `BE-INPUT-002`),
 /// naming `argument`: the slug grammar `create-scenario` and `resolve-feature`
 /// already hold scenarios to.
@@ -7873,6 +7891,9 @@ mod spec_corpus_tests {
     fn spec_path_recognition_is_scoped_to_the_root_and_shape() {
         assert!(is_spec_path("specs/001-a/spec.md", "specs"));
         assert!(is_spec_path("specs/001-a/spec-and-plan.md", "specs"));
+        // A sequential directory whose slug holds a `.` is a spec directory
+        // (spec 051 task 40), so the generators enumerate its spec.
+        assert!(is_spec_path("specs/042-support-node-1.5/spec.md", "specs"));
         assert!(!is_spec_path("specs/001-a/plan.md", "specs"));
         assert!(!is_spec_path("specs/001-a/scenarios/x.md", "specs"));
         assert!(!is_spec_path("specs/inbox.md", "specs"));

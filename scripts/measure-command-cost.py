@@ -317,20 +317,19 @@ def seed_inbox_item(root: Path) -> None:
     the no-candidate edge case (spec 080, task 39)."""
     run([str(root / ".ductus/bin/ductus"), "append-inbox", "--text",
          "The status view could show how long each spec has been in its status"], cwd=root, env=child_env())
-    # A sequential directory is `NNN-slug` with at least three digits (`1234-slug`
-    # is valid): take the digits before the first `-`. A branch-scoped
-    # `{identifier}.{n}-{slug}` directory has a number of its own counter, so it
-    # is skipped (constitution, Numbering Convention).
-    n = max(int(m.group(1)) for d in (root / "specs").iterdir()
-            if (m := re.fullmatch(r"(\d{3,})-.+", d.name))) + 1
-    d = root / f"specs/{n:03d}-status-view"
-    d.mkdir()
+    # The runtime numbers the spec (`create-feature`, from the template the
+    # fixture installs), so this seed carries no copy of the directory-name
+    # rule (spec 051, AC15); the files written below replace the template's.
+    created = json.loads(run([str(root / ".ductus/bin/ductus"), "create-feature", "--title", "Status view"],
+                             cwd=root, env=child_env()).stdout)
+    d = root / created["path"]
+    number = created["feature"].split("-", 1)[0]
     (d / "spec.md").write_text(
-        f"---\nstatus: done\ndependencies: []\n---\n\n# {n:03d} — Status view\n\n## Behavior\n\n"
+        f"---\nstatus: done\ndependencies: []\n---\n\n# {number} — Status view\n\n## Behavior\n\n"
         "The status view lists every spec with its status and its next action.\n\n## Acceptance Criteria\n\n"
         "- [x] each spec's row shows its status and its next action\n\n## Open Questions\n\n*None — all resolved.*\n")
-    (d / "plan.md").write_text(f"# {n:03d} — Status view Plan\n\n## Overview\n\nBuild it.\n")
-    (d / "tasks.md").write_text(f"# {n:03d} — Status view Tasks\n\n## 1. Build it\n\n- [x] write it\n- [x] test it\n\n"
+    (d / "plan.md").write_text(f"# {number} — Status view Plan\n\n## Overview\n\nBuild it.\n")
+    (d / "tasks.md").write_text(f"# {number} — Status view Tasks\n\n## 1. Build it\n\n- [x] write it\n- [x] test it\n\n"
                                 "- **Done when**: it works.\n")
     commit(root, "log: one inbox item, and the status view's spec")
 

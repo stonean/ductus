@@ -354,6 +354,8 @@ jobs:
       # builds fixture trees, given the runtime built above, forces the file
       # form with a small read size, and shows each family reports the same
       # findings, and a list file it cannot read as a precondition finding.
+      # It also shows Family 39 reads a spec under a branch-scoped directory,
+      # since the family takes the spec corpus from the runtime (spec 051).
       - name: (z) Anchor and deprecation-label families read the bounded results
         run: bash scripts/tests/test-anchor-and-label-families.sh
 
@@ -362,6 +364,8 @@ jobs:
       # It runs by hand before a change commits, so nothing else in CI
       # exercises it. The test builds fixture repositories and shows that it:
       #   - lists a removed literal another target still holds;
+      #   - searches every feature directory the runtime lists for
+      #     `specs/NNN-*/`, a branch-scoped one included (spec 051);
       #   - leaves out one an edited line keeps;
       #   - exits 2 rather than reporting nothing when it cannot search.
       - name: (aa) Stale-literal search lists what a diff left behind

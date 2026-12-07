@@ -723,11 +723,12 @@ fn plan<'a>(args: &'a RewriteSpecLinksArgs, repo: &'a Path) -> Result<Planned<'a
     // direction for recovery: once re-pointed, nothing names the original
     // any more, so a second run finds nothing to repair.
     //
-    // The check belongs here rather than in the calling command. Today
-    // `/{project}:fold` happens to establish the same fact one step earlier,
-    // because `invalidate-review` errors on a missing feature — but that is
-    // a side effect of a step added for an unrelated reason (spec 051 task
-    // 21), not a guarantee. A primitive that re-points links at a
+    // The check belongs here rather than in the calling command.
+    // `/{project}:fold` establishes the same fact one step earlier only when
+    // the fold reopens the upstream spec, since `invalidate-review` errors on
+    // a missing feature and runs only after a reopen (spec 084) — a side
+    // effect of a step added for an unrelated reason (spec 051 task 21), not
+    // a guarantee. A primitive that re-points links at a
     // destination is the thing that should refuse an absent one, on both
     // paths and however it is called.
     //

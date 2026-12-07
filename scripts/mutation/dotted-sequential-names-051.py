@@ -3,7 +3,8 @@
 may be a file's (a path's last component, a link segment no `/` follows, a
 tree entry that is no tree) is read without that reading, so a spec-root file
 such as `001-notes.md` is no spec. Each mutation removes the reading or one of
-its file guards; the test it names fails without it.
+its file guards, or one of the screens 051's review of 2026-12-07 put on a
+fold target taken from text; the test it names fails without it.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/dotted-sequential-names-051.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -128,5 +129,47 @@ MUTATIONS = [
         '    parse_feature_leaf(name).or_else(|| parse_sequential(name))\n',
         '    parse_feature_leaf(name)\n',
         'commit_tag::tests::a_word_holding_a_dot_after_a_number_names_that_spec',
+    ),
+    (
+        'M18 create-feature writes a fold target holding a path separator or a control character',
+        'src/primitives/create_feature.rs',
+        '    if !super::is_plain_name(target)\n        || !matches!(\n',
+        '    if !matches!(\n',
+        'create_feature::tests::a_fold_target_holding_a_separator_or_a_control_character_is_refused',
+    ),
+    (
+        'M19 validate-frontmatter passes a fold target holding a path separator or a control character',
+        'src/primitives/validate_frontmatter.rs',
+        '    if !super::is_plain_name(target)\n        || !matches!(\n',
+        '    if !matches!(\n',
+        'validate_frontmatter::tests::a_fold_target_holding_a_separator_or_a_control_character_is_blocking',
+    ),
+    (
+        "M20 the generators' spec listing drops a sequential directory whose slug holds a dot",
+        'src/primitives/mod.rs',
+        '    is_feature_slug(feature) && matches!(file, "spec.md" | "spec-and-plan.md")\n',
+        '    parse_feature_leaf(feature).is_some() && matches!(file, "spec.md" | "spec-and-plan.md")\n',
+        'spec_corpus_tests::spec_path_recognition_is_scoped_to_the_root_and_shape',
+    ),
+    (
+        'M21 the fold-target screen lets through a noncharacter, which no control or whitespace test catches',
+        'src/primitives/mod.rs',
+        "            .any(|c| c == '/' || c == '\\\\' || c.is_whitespace() || is_line_hazard(c))\n",
+        "            .any(|c| c == '/' || c == '\\\\' || c.is_whitespace() || c.is_control())\n",
+        'create_feature::tests::a_fold_target_holding_a_separator_or_a_control_character_is_refused',
+    ),
+    (
+        'M22 the fold-target screen lets through whitespace, which cuts short or spoils an unquoted folds-into line',
+        'src/primitives/mod.rs',
+        "            .any(|c| c == '/' || c == '\\\\' || c.is_whitespace() || is_line_hazard(c))\n",
+        "            .any(|c| c == '/' || c == '\\\\' || is_line_hazard(c))\n",
+        'a_fold_target_holding_a_separator_or_a_control_character',
+    ),
+    (
+        'M23 the fold-target screen lets through a trailing colon, which YAML reads as a mapping indicator',
+        'src/primitives/mod.rs',
+        "    !name.ends_with(':')\n        && !name\n",
+        "    !name\n",
+        'a_fold_target_holding_a_separator_or_a_control_character',
     ),
 ]

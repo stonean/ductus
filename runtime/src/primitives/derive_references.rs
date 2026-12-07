@@ -70,7 +70,10 @@
 //!   resolves, so the matcher reads that checkout's own `[paths] specs-root`.
 //!   A link is aimed at one of its specs when its path, after the repo and
 //!   any branch ref ([`link_service`]), begins with a feature-directory
-//!   segment (`NNN-slug`) directly under that root, with any tail or none, or
+//!   segment (`NNN-slug`) directly under that root, with any tail or none (a
+//!   segment no `/` follows is read as a file's name may be, so a sequential
+//!   name holding a `.` needs a tail or a trailing `/`, as `is_spec_slug`
+//!   says), or
 //!   under any one other segment with a `spec.md` or `spec-and-plan.md` tail.
 //!   Such a link is harvested whatever it names, and resolves by its path
 //!   (`resolve-references`): a wrong root segment, a mistyped file name and a
@@ -621,7 +624,9 @@ fn slug_positions(url: &str) -> impl Iterator<Item = SlugPosition<'_>> {
 /// Walks the link's `/<root>/NNN-slug` positions left to right and returns the
 /// first that is aimed at a spec. Where the link's repo is a registered
 /// service whose checkout is reachable, that is a feature-directory segment
-/// directly under the checkout's own spec root with any tail or none, or under
+/// directly under the checkout's own spec root with any tail or none (but a
+/// sequential name holding a `.` needs a tail or a trailing `/`, as
+/// [`is_spec_slug`] says), or under
 /// any other single segment with a `spec.md` or `spec-and-plan.md` tail; the
 /// link then resolves by its path, so a wrong root, a mistyped file name and a
 /// scenario each get an outcome, and carries a `target` unless it is the

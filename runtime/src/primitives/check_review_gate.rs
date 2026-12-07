@@ -1117,12 +1117,13 @@ fn already_done_block(status: &str, project: &str) -> Option<Verdict> {
 /// whole would make the canonical discharge artifact invisible here.
 ///
 /// An entry naming a **branch-scoped** directory (`{id}.{n}-slug`, spec 051)
-/// resolves as `target-missing` when no such directory exists and otherwise
-/// reports `undischarged` however the target links back, because the shared
-/// matcher recognizes the sequential `NNN-slug` link form only. That bound is
-/// inherited rather than introduced, and it is outside what a declaration is
-/// for: a branch-scoped spec's content is folded into its upstream spec, so an
-/// impact on one is declared against the upstream spec it folds into.
+/// resolves as `target-missing` when no such directory exists and is otherwise
+/// read like any other: the shared matcher reads a link to either directory
+/// form through `parse_feature_dir`, so a link from the affected spec back to
+/// the declaring one discharges the entry, whichever form either has. A
+/// branch-scoped spec's content is
+/// folded into its upstream spec, though, so an impact is normally declared
+/// against the upstream spec it folds into.
 pub(crate) fn cross_spec_impact_states(
     declared: &[String],
     feature: &str,
@@ -1165,8 +1166,8 @@ pub(crate) fn cross_spec_impact_states(
 /// listed or opened. Unlike the `[constitutions]` and `[services]` paths
 /// described under **The config-sourced path boundary** on
 /// [`super::validate_no_traversal`], nothing about this key's design needs
-/// `..`: a slug that is not a feature directory name, or holds a `..`, can name
-/// no feature directory, which is exactly `target-missing`.
+/// `..`: a slug that is not a feature directory name, or holds a `..`
+/// component, can name no feature directory, which is exactly `target-missing`.
 fn classify_cross_spec_entry(
     target: &str,
     feature: &str,
@@ -1286,13 +1287,17 @@ fn links_back(path: &Path, specs_root: &str, feature: &str, depth: usize) -> boo
 /// nobody has discharged is not a candidate for `done`, so whether its review
 /// is fresh does not yet matter.
 ///
-/// **Nothing but this check carries an undischarged impact past `done`**, and
+/// **Nothing but this check holds `done` on an undischarged impact**, and
 /// that is why it blocks where a pending fold does not. A fold owed by a `done`
 /// staging spec stays reported by `check-unfolded-specs` and the pipeline
-/// view's `(fold pending)` until fold-back discharges it (spec 051 scenario
-/// `a-pending-fold-never-holds-done`); an impact has no such surface, so
-/// letting it through would let the obligation disappear the moment the spec
-/// closed. The two keys stay separate for the same reason they always were:
+/// view's `(fold pending)` until fold-back discharges it, and fold-back refuses
+/// a missing target (spec 051 scenario `a-pending-fold-never-holds-done`); an
+/// impact past `done` keeps only `check-artifacts`' advisory
+/// `cross-spec-impact-drift`, which shows only when an analysis runs on that
+/// spec and which refuses no mistyped entry, so letting a missing target through
+/// would leave the obligation unsurfaced and undischargeable the moment the
+/// spec closed. The two keys stay separate for the same reason they always
+/// were:
 /// they point in opposite directions — a fold moves the declaring spec's own
 /// content into its home, an impact asks for a change to another spec's.
 ///

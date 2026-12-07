@@ -23,6 +23,11 @@
 #   E. a list file holding valid JSON that is not an object is a
 #      `(precondition)` finding, never a traceback
 #
+# And for Family 39 alone:
+#   F. a spec in a branch-scoped directory whose identifier opens with a
+#      letter is read, since the family takes the spec corpus from the
+#      runtime (spec 051, AC5)
+#
 # Needs the release runtime (runtime/target/release/ductus), as
 # framework-checks.yml builds it before this step.
 #
@@ -163,6 +168,20 @@ family shipped-anchor-resolution "Family 39" "framework/doc.md" "resolve-anchor"
   '{"form":"file","lists-file":".ductus/results/resolve-anchor/doc/absent.json","references-count":2,"unresolved-count":1,"qualified":0,"intra-document":0,"cross-document":0,"anchor-target-unjudgeable":0,"anchor-target-unreadable":0}' \
   '{"form":"file","lists-file":".ductus/results/partial.json","references-count":0,"unresolved-count":0,"qualified":0,"intra-document":0,"cross-document":0,"anchor-target-unjudgeable":0,"anchor-target-unreadable":0}' \
   '{"references": []}'
+
+echo "Family 39 F. a branch-scoped spec is in the corpus"
+dir="$(make_tree shipped-anchor-resolution branch)"
+mkdir -p "$dir/specs/001-seq" "$dir/specs/proj-1111.1-work"
+printf -- '---\nstatus: draft\ndependencies: []\n---\n\n# S\n' > "$dir/specs/001-seq/spec.md"
+printf -- '---\nstatus: draft\ndependencies: []\nfolds-into: 001-seq\n---\n\n# W\n\nSee §unknown.\n' \
+  > "$dir/specs/proj-1111.1-work/spec.md"
+(cd "$dir" && git add -- specs > /dev/null 2>&1)
+run_family shipped-anchor-resolution "$dir"
+if [ "$code" = 1 ] && printf '%s' "$out" | grep -qF 'specs/proj-1111.1-work/spec.md'; then
+  pass "a spec under a letter-leading branch-scoped directory is read"
+else
+  fail "Family 39 branch-scoped spec: exit $code, output: $out"
+fi
 
 family deprecation-removal "Family 40" "BE-OLD-001 is deprecated" "read-deprecation-labels" \
   '{"form":"file","lists-file":".ductus/results/read-deprecation-labels/paths/absent.json","labels-count":1,"unreadable-count":0,"examined":1}' \

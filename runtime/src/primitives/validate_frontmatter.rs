@@ -470,15 +470,22 @@ fn validate_folds_into(folds_into: &YamlValue, findings: &mut Vec<FrontmatterFin
         });
         return;
     };
-    if !matches!(
-        parse_feature_dir(target),
-        Some(FeatureForm::Sequential { .. })
-    ) {
+    // A path separator, whitespace, a control character or a trailing `:` parses
+    // as part of a sequential slug since task 40, but names no single directory
+    // or does not survive as an unquoted `folds-into:` value (051's review,
+    // 2026-12-07).
+    if !super::is_plain_name(target)
+        || !matches!(
+            parse_feature_dir(target),
+            Some(FeatureForm::Sequential { .. })
+        )
+    {
         findings.push(FrontmatterFinding {
             severity: AnalyzeSeverity::Blocking,
             field: "folds-into".into(),
             message: format!(
-                "folds-into {target:?} is not a sequential feature name (NNN-slug); a \
+                "folds-into {target:?} is not a sequential feature name (NNN-slug, with no \
+                 path separator, whitespace or control character, and no trailing `:`); a \
                  branch-scoped spec folds into a permanent spec, not another staged one"
             ),
         });
@@ -1309,6 +1316,44 @@ mod tests {
             findings[0].message,
             "folds-into must be a string feature name"
         );
+    }
+
+    /// A fold target holding a path separator, whitespace or a control
+    /// character parses as a sequential name since task 40 but names no single
+    /// directory or does not survive as an unquoted value, so it is blocking
+    /// (051's review, 2026-12-07). Each is quoted here so YAML reads it whole.
+    #[test]
+    fn a_fold_target_holding_a_separator_or_a_control_character_is_blocking() {
+        for bad in [
+            "050-x/../../y",
+            "050-x\\y",
+            "050-x\nstatus: done",
+            "050-x #y",
+            "050-x: y",
+            "050-x:",
+        ] {
+            let findings = findings_for(&format!(
+                "status: draft\ndependencies: []\nfolds-into: {bad:?}\n"
+            ));
+            assert_eq!(
+                findings.len(),
+                1,
+                "expected one finding for {bad:?}: {findings:?}"
+            );
+            assert_eq!(findings[0].field, "folds-into");
+            assert_eq!(findings[0].severity, AnalyzeSeverity::Blocking, "{bad:?}");
+        }
+        // A line separator, in YAML's own escape: a character that is no
+        // control character but splits a frontmatter line all the same.
+        let findings =
+            findings_for("status: draft\ndependencies: []\nfolds-into: \"050-x\\u2028y\"\n");
+        assert_eq!(
+            findings.len(),
+            1,
+            "expected one finding for U+2028: {findings:?}"
+        );
+        assert_eq!(findings[0].field, "folds-into");
+        assert_eq!(findings[0].severity, AnalyzeSeverity::Blocking);
     }
 
     #[test]
