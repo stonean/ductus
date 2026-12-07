@@ -1305,7 +1305,7 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         // observation is a pass output the reviewer judged real but that
         // matched no loaded rule, and it reaches `write-review` by this same
         // route — in `PassObservation`'s shape, text, path and whether it
-        // breaks the contract, since a pass has no disposition to give. Both are taken from the typed
+        // breaks the contract or shows a real bug, since a pass has no disposition to give. Both are taken from the typed
         // response, so nothing a pass volunteers beyond that shape is
         // carried. The walker has no operator to disposition an observation,
         // so it is recorded undispositioned (spec 058, AC26).
@@ -2911,6 +2911,26 @@ mod tests {
             "{review}"
         );
         assert!(review.contains("undispositioned: 2\n"), "{review}");
+    }
+
+    /// Spec 079, AC31 under `ductus exec`: a pass's real bug reaches the record
+    /// undispositioned and holds `done` through `open-findings` until a person decides it
+    /// in an interactive run, and counts in no tier.
+    #[test]
+    fn perform_review_carries_a_real_bug_to_the_record() {
+        let tmp = tempfile::tempdir().unwrap();
+        let responses = "{\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"findings\":[],\"observations\":[{\"text\":\"bug: drops a row\",\"path\":\"src/a.rs:4\",\"real-bug\":true},{\"text\":\"perf: slow\",\"path\":\"src/b.rs\"}]}}\n";
+        assert_eq!(
+            walk_one_review_pass(tmp.path(), responses, &["src/a.rs", "src/b.rs"]).unwrap(),
+            WalkOutcome::Complete
+        );
+        let review = std::fs::read_to_string(tmp.path().join("specs/001-x/review.md")).unwrap();
+        assert!(review.contains("\ncontract-breaks: 0\n"), "{review}");
+        assert!(
+            review.contains("open-findings:\n  - src/a.rs\n"),
+            "{review}"
+        );
+        assert!(review.contains("(a real bug)"), "{review}");
     }
 
     /// An exec `/analyze` records the tier counts its own detection produced

@@ -1303,8 +1303,8 @@ MUTATIONS = [
     (
         "M206 a break fixed or left open over the rule's waiver is refused",
         'src/primitives/write_review.rs',
-        'observation.contract_break && observation.disposition.outcome == DispositionOutcome::Waived\n    }) {',
-        'observation.contract_break\n    }) {',
+        '(observation.contract_break || observation.real_bug)\n            && observation.disposition.outcome == DispositionOutcome::Waived\n    }) {',
+        '(observation.contract_break || observation.real_bug)\n    }) {',
         'write_review::tests::only_a_waived_break_over_the_rules_waiver_is_refused',
     ),
     (
@@ -1317,8 +1317,8 @@ MUTATIONS = [
     (
         "M208 a pass's broken contract does not reach the record",
         'src/schema/extensions.rs',
-        '    #[serde(default, skip_serializing_if = "std::ops::Not::not")]\n    pub contract_break: bool,\n}\n\n// -- askClarifyQuestion',
-        '    #[serde(skip)]\n    pub contract_break: bool,\n}\n\n// -- askClarifyQuestion',
+        '    #[serde(default, skip_serializing_if = "std::ops::Not::not")]\n    pub contract_break: bool,\n    /// The observation shows a real bug',
+        '    #[serde(skip)]\n    pub contract_break: bool,\n    /// The observation shows a real bug',
         'interpreter::tests::perform_review_carries_a_broken_contract_to_the_record',
     ),
     (
@@ -1597,8 +1597,8 @@ MUTATIONS = [
     (
         'M254 a stored break matched with no path lists nothing',
         'src/primitives/write_review.rs',
-        '            observation.path = file.to_string();\n',
-        '            let _ = file;\n',
+        '        observation.path = file.to_string();\n',
+        '        let _ = file;\n',
         'write_review::tests::a_stored_break_matched_with_no_path_lists_the_file_its_key_names',
     ),
     (
@@ -1632,8 +1632,8 @@ MUTATIONS = [
     (
         "M260 a key in the observation's text fills the path",
         'src/primitives/write_review.rs',
-        '            && let Some(file) = observation\n                .decision_key\n                .as_deref()\n                .and_then(decisions::key_anchor)\n',
-        '            && let Some(file) = Some(observation_key(observation))\n                .as_deref()\n                .and_then(decisions::key_anchor)\n                .map(str::to_string)\n',
+        '        && let Some(file) = observation\n            .decision_key\n            .as_deref()\n            .and_then(decisions::key_anchor)\n',
+        '        && let Some(file) = Some(observation_key(observation))\n            .as_deref()\n            .and_then(decisions::key_anchor)\n            .map(str::to_string)\n',
         'write_review::tests::a_stored_key_passed_as_text_fills_no_path',
     ),
     (
@@ -2033,8 +2033,8 @@ MUTATIONS = [
     (
         "M369 the review-owed guidance says an uncommitted path counts whoever's it is (084, AC23)",
         'src/primitives/check_review_gate.rs',
-        "another spec's work releases it. An uncommitted path counts unless it lies under \\\n             another spec's directory, or another open spec's plan holds it and neither this \\\n             spec's plan nor its own commits do: commit it, or isolate another session's work",
-        "another spec's work releases it. An uncommitted path counts, whoever's it is: \\\n             commit it, or isolate another session's work",
+        "external work item. An uncommitted path counts unless it lies under \\\n             another spec's directory, or another open spec's plan holds it and neither this \\\n             spec's plan nor its own commits do: commit it, or isolate another session's work",
+        "external work item. An uncommitted path counts, whoever's it is: \\\n             commit it, or isolate another session's work",
         'check_review_gate::tests::the_review_owed_guidance_names_the_uncommitted_paths_that_owe_no_review',
     ),
     (
@@ -2407,5 +2407,96 @@ MUTATIONS = [
         '        self.tagged.as_ref() == Some(form)\n            && !spec_feature_slug(path, specs_root)\n',
         '        false\n            && !spec_feature_slug(path, specs_root)\n',
         'compute_review_scope::tests::a_tag_gives_its_spec_a_path_no_plan_lists',
+    ),
+    (
+        'M423 the rule can waive a real bug (AC31)',
+        'src/primitives/write_review.rs',
+        '        if observation.real_bug\n            && observation.disposition.by_rule\n',
+        '        if observation.real_bug\n            && observation.text.is_empty()\n            && observation.disposition.by_rule\n',
+        'write_review::tests::the_rule_never_waives_a_real_bug',
+    ),
+    (
+        'M424 a real bug left open is not listed (AC31)',
+        'src/primitives/write_review.rs',
+        '            (observation.contract_break || observation.real_bug)\n                && !matches!(',
+        '            observation.contract_break\n                && !matches!(',
+        'write_review::tests::a_real_bug_left_open_holds_done_until_a_person_decides_it',
+    ),
+    (
+        'M425 a work item releases no real bug (AC31)',
+        'src/primitives/write_review.rs',
+        '                && !decisions::defers_to_a_work_item(&observation.disposition)\n',
+        '',
+        'write_review::tests::a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else',
+    ),
+    (
+        'M426 a work item releases a violation too (AC31)',
+        'src/primitives/write_review.rs',
+        '            && decisions::releases(repo, root, subject.feature(), &finding.disposition)\n',
+        '            && (decisions::releases(repo, root, subject.feature(), &finding.disposition)\n                || decisions::defers_to_a_work_item(&finding.disposition))\n',
+        'write_review::tests::a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else',
+    ),
+    (
+        'M427 a real bug left open may name no file (AC31)',
+        'src/primitives/write_review.rs',
+        '        if (observation.contract_break || observation.real_bug)\n            && !matches!(',
+        '        if observation.contract_break\n            && !matches!(',
+        'write_review::tests::a_real_bug_left_open_names_its_file',
+    ),
+    (
+        "M428 the rule's stored waiver disposes of a real bug (AC31)",
+        'src/primitives/write_review.rs',
+        '        (observation.contract_break || observation.real_bug)\n            && observation.disposition.outcome == DispositionOutcome::Waived\n',
+        '        observation.contract_break\n            && observation.disposition.outcome == DispositionOutcome::Waived\n',
+        'write_review::tests::a_rules_stored_waiver_does_not_dispose_of_a_real_bug',
+    ),
+    (
+        "M429 a real bug's decision is not marked (AC31)",
+        'src/primitives/write_review.rs',
+        '    decisions::mark_real_bugs(&mut decisions, &real_bugs);\n',
+        '',
+        'write_review::tests::a_stored_real_bug_stays_one_when_a_later_run_matches_it',
+    ),
+    (
+        "M430 a later run's match loses the real bug (AC31)",
+        'src/primitives/write_review.rs',
+        '        observation.real_bug = true;\n        name_the_file_its_key_names(observation);\n',
+        '        name_the_file_its_key_names(observation);\n',
+        'write_review::tests::a_stored_real_bug_stays_one_when_a_later_run_matches_it',
+    ),
+    (
+        'M431 every stored decision reads as a real bug (AC31)',
+        'src/primitives/decisions.rs',
+        '.is_some_and(|entry| entry.real_bug == Some(true))',
+        '.is_some()',
+        'write_review::tests::a_waiver_agreeing_with_the_rules_stays_the_rules_in_the_record_and_the_body',
+    ),
+    (
+        'M432 the record does not store the real-bug mark (AC31)',
+        'src/primitives/decisions.rs',
+        'super::write_review::EntryValue::Flag(decision.real_bug == Some(true)),',
+        'super::write_review::EntryValue::Absent,',
+        'write_review::tests::a_stored_real_bug_stays_one_when_a_later_run_matches_it',
+    ),
+    (
+        'M433 an empty run says nothing of a real bug it holds (AC31)',
+        'src/primitives/write_review.rs',
+        '            observation.real_bug && observation.disposition.outcome != DispositionOutcome::Fixed\n',
+        '            false\n',
+        'write_review::tests::an_empty_scope_summary_names_a_real_bug_it_holds',
+    ),
+    (
+        'M434 the report does not mark a real bug (AC31)',
+        'src/primitives/write_review.rs',
+        '            } else if observation.real_bug {\n                " (a real bug)"\n',
+        '            } else if observation.real_bug {\n                ""\n',
+        'write_review::tests::a_real_bug_left_open_holds_done_until_a_person_decides_it',
+    ),
+    (
+        "M435 a pass's real bug does not reach the record (AC31)",
+        'src/schema/extensions.rs',
+        '    #[serde(default, skip_serializing_if = "std::ops::Not::not")]\n    pub real_bug: bool,\n}\n\n// -- askClarifyQuestion',
+        '    #[serde(skip)]\n    pub real_bug: bool,\n}\n\n// -- askClarifyQuestion',
+        'interpreter::tests::perform_review_carries_a_real_bug_to_the_record',
     ),
 ]

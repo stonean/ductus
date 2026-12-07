@@ -422,7 +422,7 @@ pub struct PerformReviewResponse {
 }
 
 /// One observation as a `performReview` pass reports it: what was observed,
-/// where, and whether it breaks the spec's contract. A pass does not disposition what it observes — the fix-and-route
+/// where, and whether it breaks the spec's contract or shows a real bug. A pass does not disposition what it observes — the fix-and-route
 /// step decides that with the operator, and the exec walker no-ops it — so the
 /// response has no field for a disposition or a matched decision key, and the
 /// walker accumulates observations in this shape alone. An exec run therefore
@@ -442,6 +442,11 @@ pub struct PassObservation {
     /// which holds `done` until a review clears it (spec 079).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub contract_break: bool,
+    /// The observation shows a real bug in any spec's code (spec 079, AC31), so the
+    /// record lists its `path`, then required, in `open-findings` until a person
+    /// decides it, as a broken contract's, and counts it in no tier.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub real_bug: bool,
 }
 
 // -- askClarifyQuestion --------------------------------------------------------
@@ -1631,6 +1636,7 @@ mod tests {
                 text: "perf: config re-read per call".into(),
                 path: "runtime/src/schema/paths.rs".into(),
                 contract_break: false,
+                real_bug: false,
             }],
         };
         let r_value: serde_json::Value = serde_json::to_value(&response).unwrap();

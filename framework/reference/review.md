@@ -280,33 +280,34 @@ which the Summary states, not a defect to disposition.
 (§brownfield-inbox, Finding dispositions), and the section renders it beside
 the observation.
 
-**The rule decides, and nobody is asked, except for a broken contract** (spec
-079): step 10 applies it. An observation that cannot be judged mechanical is
-waived with its reason, unless it shows a broken contract, whose deferral to the
-spec's own task holds `done` through that task's unchecked box. A person's
-stored decision wins, and the rule does not re-decide it.
-`/{project}:implement`'s disposition task is unchanged.
+**The rule decides, and nobody is asked, except for a broken contract or a real
+bug** (spec 079): step 10 applies it, and §brownfield-inbox's Finding
+dispositions states it. A **real bug** is a requirement of a rule, spec or
+scenario that code in any spec violates, or one that is missing, as
+§bug-handling's decision tree routes it; the rule never waives one. Any other
+observation not fixed mechanically is waived with its reason, and that it
+concerns the pipeline's own machinery is no reason. A person's stored decision
+wins, and the rule does not re-decide it. `/{project}:implement`'s disposition
+task is unchanged.
 
 - **Fixed** — a chore: mechanical, and adding no durable requirement
   (§bug-handling's durability test). A chore is never counted fixed while its
   fix is not on disk.
-- **Deferred** — a broken contract, with the operator's confirmation, to the
-  spec's own task or the home the **§Groom decision tree** in `.ductus/reference/groom.md`
-  chooses. An external work-item ID may stand beside that home, or in its place,
-  as the operator gives it (spec 076). Only a deferral to another spec's work still
-  to do releases a broken contract; any other holds `done` until a run finds it
-  fixed. A declined spec creation leaves the observation
-  waived or undispositioned, never deferred to a spec that does not exist.
+- **Deferred** — a broken contract or real bug, with the operator's confirmation,
+  to the owning spec's work by the **§Groom decision tree** in `.ductus/reference/groom.md`,
+  or to an external work item to prioritize later (spec 076), alone or beside that home.
+  A deferral to another spec's work still to do, or naming an external work item,
+  releases it; any other holds `done` until a run finds it fixed. A declined spec
+  creation leaves the observation waived or undispositioned, never deferred to a
+  spec that does not exist.
 - **Waived** — with the reason it is not addressed, stored with `decided-by:
-  rule` when the rule decided it and the person's name when one did. It is the
-  disposition that ends a loop: an observation about the pipeline's own machinery
-  rather than the code under review, deferred to a `done` spec's work, reopens that
-  spec while the work is owed, and that spec's next review produces the next observation.
+  rule` when the rule decided it and the person's name when one did. The operator may
+  waive a broken contract or real bug with their reason.
 - **Undispositioned** — nobody decided: the operator declined without a
   reason, a deferral's write failed, its stored deferral lapsed with nobody to
-  ask, a broken contract had nobody to ask, or it came through a `ductus exec`
+  ask, a broken contract or real bug had nobody to ask, or it came through a `ductus exec`
   run, whose walker no-ops steps 9 and 10. It stays recorded and visible for a
-  later review to decide, and it does not hold `done` unless it is a broken contract.
+  later review to decide, and it holds `done` only as a broken contract or real bug.
 
 **A person overrules the rule on an observation by deferring it or having it fixed.**
 `--waive` and `--defer` take a rule ID, so they act on violations, and a waiver agreeing
@@ -389,7 +390,7 @@ The window a review reads and the coverage counts it records, as `/{project}:rev
 - **A spec's review window starts where its last review ended, whether or not the spec reopened since.** `compute-review-scope`'s description states each start, which `base-source` names. Do not narrow a wide window by overriding the base unless it is genuinely wider than the change under review, and record the base used and why in the Summary. On a spec with no review recorded, a fix committed before the reopen that records it lies outside the window and still joins the scope when a commit attributed to the spec made it, since a first review reads every file such a commit changed (spec 086, AC6); one a commit gives no spec is the project record's to review (spec 084), so no override is needed for it.
 - **A review reads its own spec's change, and the record names the rest.** Spec 083 states whose change a commit is, and `compute-review-scope`'s description with it: a spec reviews the paths a commit gives it, and code a commit gives no spec is reviewed under the project record (spec 084). Code is every path outside the project's artifacts, the spec root, `.ductus/`, `AGENTS.md` and `CLAUDE.md`, but for a file `/ductus` writes with `update` strategy that `[pinned] files` does not list and a path a `[[review.exempt-paths]]` entry names, each judged by the configuration of the commit that changed it (spec 081). So a change confined to the artifacts owes an analysis and no review, and one confined to the others owes neither, unless a criterion owes one (**§Criteria step**); the scope leaves an installer-written or exempt path out, into `excluded` (a deletion stays in `deleted`), and `installed-path-count` and `exempt-paths` count what it left out. A path whose name is not UTF-8, or whose owner a spec directory so named leaves unknown, is in `unreadable`, never in `scope`, and `write-review`'s Summary names it (083's AC31). `compute-review-scope`'s description holds the whole rule, and on `ownership: not-examined` the Summary names `ownership-reason`.
 - **`unread` names the scope entries the passes did not read.** Pass `[]` only when every entry was read: an entry opened in part, or one you are confident about by other means, is unread, as it is uncounted in `examined`.
-- **A review record written before the record gained its coverage and digest fields is unexamined, not clean.** Without `examined` and `scope`, a review that read nothing is byte-identical to one that read everything; without the durable-contract digest, a review that runs cannot tell which contracts changed since that record. Nothing backfills these fields: treat such a record as unread and re-run the review, which writes them truthfully only if the passes read the scope. The gap comes in several shapes, so read the record before pricing the work.
+- **A review record written before the record gained its coverage and digest fields is unexamined, not clean.** Without `examined` and `scope`, a review that read nothing is byte-identical to one that read everything; without the durable-contract digest, a review that runs cannot tell which contracts changed since that record. Nothing backfills these fields: treat such a record as unread and re-run the review, which writes them truthfully only if the passes read the scope.
 - **A spec with no review recorded and no `in-progress` transition or `done` status in history derives an empty diff base, and the review's denominator collapses to zero.** On a first review scope resolution still returns the plan's affected files and the files the spec's commits changed, so the record reads as files examined over a scope of zero. Pass the current commit as the base: the window is then empty by construction, the scope holds what a first review reads beyond it, and numerator and denominator agree. The same answer fits a recorded transition whose base is simply old; measure both before choosing, and say in the Summary which base was passed and why.
 - **The review's denominator is derived at write time, so a count measured earlier and typed into the Summary can contradict the record it is written into.** No check compares the two. Read the returned counts against every number the Summary states, and re-run with corrected prose when they differ; the call is idempotent.
 - **`scope` counts entries, not files.** On a first review it holds the plan's Affected Files entries as written, beside the files the spec's commits changed. A pattern such as `src/handlers/*.ts` is one entry however many files it matches, so a Summary that counts files says how its count reconciles with `scope`; `examined` equal to `scope` means fully examined only when no entry is a pattern.
@@ -609,10 +610,10 @@ returns, as the observation total followed by all four counts — including a
 run with no observations, which renders `observations 0`, because
 examined-and-empty and not-computed must not be the same output. It never
 affects the exit code, and an `undispositioned` count above zero does not hold
-`done` unless a broken contract is among it, so the row names it for a later review to decide:
+`done` unless a broken contract or real bug is among it, so the row names it for a later review to decide:
 
 ```text
-  observations 2 — 0 fixed, 1 deferred, 0 waived, 1 undispositioned — recorded; it holds done only if a broken contract is among it
+  observations 2 — 0 fixed, 1 deferred, 0 waived, 1 undispositioned — recorded; it holds done only if a broken contract or real bug is among it
 ```
 
 ## The `analyze` row

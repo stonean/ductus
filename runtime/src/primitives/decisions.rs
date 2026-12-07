@@ -74,6 +74,10 @@ pub(crate) struct RawDecision {
     /// contract, so a later run that matches it does not lose the hold (spec 079).
     #[serde(default, rename = "contract-break")]
     pub(crate) contract_break: Option<bool>,
+    /// `true` on a decision about an observation showing a real bug, so a later run
+    /// that matches it keeps the hold or the release a real bug takes (spec 079, AC31).
+    #[serde(default, rename = "real-bug")]
+    pub(crate) real_bug: Option<bool>,
     #[serde(default, rename = "decided-at")]
     pub(crate) decided_at: Option<String>,
     #[serde(default, rename = "decided-by")]
@@ -356,7 +360,8 @@ pub(crate) fn target_feature<'a>(root: &str, target: &'a str) -> Option<&'a str>
 /// which has no work of its own, so every spec is another (spec 084). A deferral to its own spec, to a rule file, to
 /// an external work item alone, or to work already complete (its task
 /// checked, its spec `done`) or unreadable releases nothing: no gate holds
-/// it.
+/// it. A real bug's deferral naming a work item is the exception, which
+/// [`defers_to_a_work_item`] judges.
 pub(crate) fn releases(
     repo: &Path,
     root: &str,
@@ -373,6 +378,16 @@ pub(crate) fn releases(
             disposition.target.as_deref(),
             disposition.task.as_deref(),
         ) == Work::Pending
+}
+
+/// Whether `disposition` records a finding as an external work item to prioritize
+/// later: a deferral naming a work item, with or without a target. That releases a
+/// real bug, a broken contract included, from every spec's gate, and no other
+/// finding, which [`releases`] judges: the operator records the bug to prioritize
+/// later, and the spec can still reach `done` (spec 079, AC31).
+pub(crate) fn defers_to_a_work_item(disposition: &Disposition) -> bool {
+    disposition.outcome == DispositionOutcome::Deferred
+        && nonblank(disposition.work_item.as_deref()).is_some()
 }
 
 /// Where the pipeline work a deferral names stands — what a lapse and a
@@ -519,6 +534,26 @@ pub(crate) fn mark_breaks(merged: &mut [RawDecision], breaks: &[String]) {
             entry.contract_break = Some(true);
         }
     }
+}
+
+/// Mark each stored entry a real bug's decision: one this run judged so, or an earlier
+/// run did, since a decision outlives the run that made it (spec 079, AC31).
+pub(crate) fn mark_real_bugs(merged: &mut [RawDecision], real_bugs: &[String]) {
+    for entry in merged.iter_mut() {
+        let key = entry.key.as_deref().unwrap_or_default();
+        if real_bugs.iter().any(|held| same_key(held, key)) {
+            entry.real_bug = Some(true);
+        }
+    }
+}
+
+/// Whether the entry a run applies for `key` stores the decision of a real bug.
+pub(crate) fn stored_as_a_real_bug(stored: &[RawDecision], key: &str) -> bool {
+    stored
+        .iter()
+        .filter(|entry| entry.to_ref().is_ok())
+        .find(|entry| same_key(entry.key.as_deref().unwrap_or_default(), key))
+        .is_some_and(|entry| entry.real_bug == Some(true))
 }
 
 /// Whether the entry a run applies for `key` stores the decision of a broken contract.
@@ -901,6 +936,7 @@ pub(crate) fn merge(
             covers: decision.covers,
             gating: None,
             contract_break: None,
+            real_bug: None,
             decided_at: Some(decided_at.to_string()),
             decided_by: if decision.by_rule {
                 Some(RULE_DECIDER.to_string())
@@ -959,6 +995,10 @@ pub(crate) fn render(block: &mut String, decisions: &[RawDecision]) {
                 (
                     "contract-break",
                     super::write_review::EntryValue::Flag(decision.contract_break == Some(true)),
+                ),
+                (
+                    "real-bug",
+                    super::write_review::EntryValue::Flag(decision.real_bug == Some(true)),
                 ),
                 (
                     "gating",
@@ -1173,6 +1213,7 @@ mod tests {
             reason: (outcome == "waived").then(|| companion.to_string()),
             gating: None,
             contract_break: None,
+            real_bug: None,
             decided_at: Some("2026-09-01T00:00:00Z".into()),
             decided_by: Some("first@example.com".into()),
             extra: BTreeMap::new(),

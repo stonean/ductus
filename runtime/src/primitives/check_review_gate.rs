@@ -422,9 +422,10 @@ fn review_owed_block(owed_by: &[String], criteria_owing: &[String], project: &st
         )),
         guidance: Some(format!(
             "A review's window moves only at the commit holding its record, so a review that \
-             has just finished clears this once that record is committed. A broken contract it \
-             left open clears when a run finds it fixed, a person waives it, or a deferral to \
-             another spec's work releases it. An uncommitted path counts unless it lies under \
+             has just finished clears this once that record is committed. A broken contract or \
+             a real bug it left open clears when a run finds it fixed, a person waives it, or a \
+             deferral releases it: one to another spec's work still to do, or one naming an \
+             external work item. An uncommitted path counts unless it lies under \
              another spec's directory, or another open spec's plan holds it and neither this \
              spec's plan nor its own commits do: commit it, or isolate another session's work \
              with `git worktree`. Run /{project}:analyze after the review, since its record is \
@@ -505,8 +506,8 @@ fn disposition_block(
              work on another spec (/{project}:review --defer <rule-id> --target <path>), whose \
              gate then holds it — a deferral to this spec's own task, or to an external work \
              item alone, releases nothing. Then re-run /{project}:{command}. Undispositioned \
-             advisory findings and observations do not hold `done`, a broken contract left \
-             open apart."
+             advisory findings and observations do not hold `done`, a broken contract or a \
+             real bug left open apart."
         ),
     ))
 }
@@ -619,7 +620,7 @@ fn held_by_deferral(feature_dir: &Path, rel_dir: &str, files: &[&str]) -> String
 /// Whether this record holds `done` until `/review` runs again, whatever the
 /// window holds: a gating count, no `dispositions:` map, the open mark, a fix
 /// round with neither a re-read nor a waiver, or a finding it leaves open, a broken
-/// contract nobody fixed or waived among them. `compute-review-scope` reads it, with
+/// contract or a real bug nobody fixed or waived among them. `compute-review-scope` reads it, with
 /// the digest's freshness that takes files to judge, so `review-owed` never says no
 /// review is owed while this gate asks for one (spec 079).
 pub(crate) fn holds_done_until_reviewed(review: &crate::schema::primitives::ReviewBlock) -> bool {

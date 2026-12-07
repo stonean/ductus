@@ -168,6 +168,7 @@ at least one is new and no rule decided it. The shared disposition shape is `Dis
 | `disposition.reason` | string | Required when `waived`. |
 | `disposition.by-rule` | bool, optional | The disposition rule decided it (079): a fix, or a waiver stored with `decided-by: rule`. Allowed only with `fixed` or `waived`. |
 | `contract-break` | bool, optional | The observation shows the spec's own code breaks its contract (079): fixed or deferred, never waived by the rule. |
+| `real-bug` | bool, optional | The observation shows a real bug in any spec's code (079, AC31): fixed, or decided by a person, never waived by the rule. |
 | `decision-key` | string, optional | The key of a stored decision the host matched this observation to. |
 
 ### `write-analysis` args

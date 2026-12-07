@@ -19,8 +19,11 @@ fold` halts with a new error, `scenarios-unlistable`, on a source
 `scenarios/` it cannot list whole (spec 022); and `create-feature` refuses
 a `fold-into` holding a path separator, whitespace or a control character,
 or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
-where 0.67.1 accepted one holding no `.` (spec 051). Otherwise
-additive: three result fields on each
+where 0.67.1 accepted one holding no `.` (spec 051); and
+`write-review` leaves out of `open-findings` a broken contract deferred to
+an external work item alone, which it listed (spec 079, AC31). Otherwise
+additive: a `real-bug` flag on `write-review`'s observations, on
+`performReview`'s and on a stored review decision (spec 079), three result fields on each
 of two primitives, two on each of `prune-project`'s searches, `unreadable`
 and its count on seven of the primitives whose result commit attribution
 decides (spec 083), two on `dashboard`, one on
@@ -82,6 +85,17 @@ release carries as a minor bump.
 
 ### Changed
 
+- **BREAKING: a real bug is decided by a person, and an external work item
+  releases it (spec 079, AC31).** An observation marked `real-bug`, a
+  requirement code in any spec violates or misses, is refused a waiver by the
+  rule, as a broken contract is; one the run did not fix, a person did not
+  waive and no deferral releases has its path listed in `open-findings`, so
+  `check-review-gate` holds `done` on it until a person decides it, and a
+  `ductus exec` pass's real bug is recorded undispositioned and holds the
+  same. A deferral naming an external work item now releases a real bug or a
+  broken contract from that list, where 0.67.1 held a broken contract; a
+  MUST or SHOULD violation it still does not release. Its stored decision is
+  marked `real-bug: true`, so a later run matching it keeps the mark.
 - **BREAKING: a commit's tree attributes it first, its tag breaks only the
   ties the tree leaves, and a `done` spec a commit only swept keeps its
   directory (spec 083, AC20, AC21 and AC24 to AC28).** 0.67.1 read the spec a

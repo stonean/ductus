@@ -9,9 +9,9 @@ What this spec adds to records and results. A primitive's behavior is canonical 
 | `fix-rounds-open` | `true`, or absent | Every `write-review` of a run with a fix-round loop but the last, which omits it | `check-review-gate` blocks while it is present |
 | `excluded` | integer | Every write, counting the paths left out of scope | The record's Summary; the body lists each path (`ductus write-review --help`) |
 | `contract-breaks` | integer | Every write, counting observations marked `contract-break` that the run did not fix | The measurement, as a gating finding left by that run |
-| `open-findings` | list of paths, or absent | Each write leaving one open: each counted violation's file, and each broken contract's that the run did not fix, a person did not waive and no deferral releases | `compute-review-scope` from the record at `HEAD` and from a held record the window starts at, and `check-review-gate`, which blocks on a listed break |
+| `open-findings` | list of paths, or absent | Each write leaving one open: each counted violation's file, and each broken contract's or real bug's that the run did not fix, a person did not waive and no deferral releases | `compute-review-scope` from the record at `HEAD` and from a held record the window starts at, and `check-review-gate`, which blocks on a listed break or bug |
 
-An absent field means an older record or a `ductus exec` run, which has no loop; neither blocks. A run's two writes carry the same `reviewed-at`, so its `last-run` is one value. In `decisions:`, `decided-by: rule` marks a disposition AC31's rule decided, any other value names a person, and `contract-break: true` marks a decision on a broken contract, so a later run matching it still counts and lists the break, the file its key names when the run passes no path, unless it is in `expired-decisions`.
+An absent field means an older record or a `ductus exec` run, which has no loop; neither blocks. A run's two writes carry the same `reviewed-at`, so its `last-run` is one value. In `decisions:`, `decided-by: rule` marks a disposition AC31's rule decided, any other value names a person, `contract-break: true` marks a decision on a broken contract, so a later run matching it still counts and lists the break, the file its key names when the run passes no path, unless it is in `expired-decisions`, and `real-bug: true` marks one on a real bug, which a later run lists the same way (AC31).
 
 ## `compute-review-scope` result
 
@@ -34,6 +34,7 @@ An absent field means an older record or a `ductus exec` run, which has no loop;
 | `loop-open` | boolean, MCP and CLI | as `ductus write-review --help` states |
 | `fix-rounds[].excluded` | list of paths | as `ductus write-review --help` states |
 | `observations[].contract-break` | boolean | as `ductus write-review --help` states |
+| `observations[].real-bug` | boolean | as `ductus write-review --help` states (AC31) |
 | `observations[].disposition.by-rule` | boolean | as `ductus write-review --help` states |
 | `new-waivers` | list of `rule` and `reason` | One `waivers:` entry each, as `ductus write-review --help` states. A run's two writes pass it alike |
 

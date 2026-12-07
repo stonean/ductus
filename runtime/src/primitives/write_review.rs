@@ -398,6 +398,15 @@ fn validate_scalar_fields(args: &WriteReviewArgs) -> Result<()> {
                 "a broken contract is fixed or deferred to the spec's own task; the rule never waives it",
             ));
         }
+        if observation.real_bug
+            && observation.disposition.by_rule
+            && observation.disposition.outcome == DispositionOutcome::Waived
+        {
+            return Err(invalid(
+                format!("observations[{idx}].disposition.by-rule"),
+                "a real bug is fixed, or goes to a person to defer or waive; the rule never waives it",
+            ));
+        }
         for (argument, companion) in decisions::require_companion(
             "write-review",
             &format!("observations[{idx}].disposition"),
@@ -819,12 +828,13 @@ fn validate_arguments(args: &WriteReviewArgs) -> Result<()> {
     validate_fix_rounds(args)
 }
 
-/// A broken contract left open names the file the next run reads again, or nothing would
-/// list it and the gate would pass. Checked after `settled` has applied what is stored,
-/// since a stored decision can make one a break, leave it open, or name its file.
+/// A broken contract or a real bug left open names the file the next run reads again, or
+/// nothing would list it and the gate would pass. Checked after `settled` has applied what
+/// is stored, since a stored decision can make one a break or a real bug, leave it open, or
+/// name its file.
 fn an_open_break_names_its_file(args: &WriteReviewArgs) -> Result<()> {
     for (idx, observation) in args.observations.iter().enumerate() {
-        if observation.contract_break
+        if (observation.contract_break || observation.real_bug)
             && !matches!(
                 observation.disposition.outcome,
                 DispositionOutcome::Fixed | DispositionOutcome::Waived
@@ -834,7 +844,8 @@ fn an_open_break_names_its_file(args: &WriteReviewArgs) -> Result<()> {
             return Err(PrimitiveError::InvalidArgument {
                 primitive: "write-review".into(),
                 argument: format!("observations[{idx}].path"),
-                reason: "a broken contract left open names the file the next run reads again"
+                reason: "a broken contract or a real bug left open names the file the next \
+                         run reads again"
                     .into(),
             });
         }
@@ -1189,13 +1200,19 @@ fn stored_decisions(
             .iter()
             .any(|gone| decisions::same_key(&gone.key, key))
     };
-    // The rule never waives a broken contract, so its waiver from before the
-    // observation was judged one disposes of nothing. A person's waiver replaces
+    // The rule never waives a broken contract or a real bug, so its waiver from before
+    // the observation was judged one disposes of nothing. A person's waiver replaces
     // it through `expired-decisions`, which `merge` reads as fresh (spec 079).
     for observation in args.observations.iter().filter(|observation| {
-        observation.contract_break && observation.disposition.outcome == DispositionOutcome::Waived
+        (observation.contract_break || observation.real_bug)
+            && observation.disposition.outcome == DispositionOutcome::Waived
     }) {
         let key = observation_key(observation);
+        let kind = if observation.contract_break {
+            "a broken contract"
+        } else {
+            "a real bug"
+        };
         if !replaced(&key)
             && decisions::stored_decision(&stored, &key).is_some_and(|decision| {
                 decision.by_rule && decision.outcome == DecisionOutcome::Waived
@@ -1205,7 +1222,7 @@ fn stored_decisions(
                 primitive: "write-review".into(),
                 argument: "expired-decisions".into(),
                 reason: format!(
-                    "`{key}` is a broken contract, and the rule's stored waiver does not \
+                    "`{key}` is {kind}, and the rule's stored waiver does not \
                      dispose of it; pass that waiver in expired-decisions, then fix it, defer \
                      it, or record a person's waiver"
                 ),
@@ -1240,8 +1257,8 @@ fn stored_decisions(
 }
 
 /// The `decisions:` list this run records ([`merged_decisions`]), each deferral
-/// that releases nothing marked gating and each decision on a broken contract
-/// marked so (spec 079).
+/// that releases nothing marked gating and each decision on a broken contract or a
+/// real bug marked so (spec 079).
 fn recorded_decisions(
     feature_dir: &Path,
     args: &WriteReviewArgs,
@@ -1258,6 +1275,13 @@ fn recorded_decisions(
         .map(observation_key)
         .collect();
     decisions::mark_breaks(&mut decisions, &breaks);
+    let real_bugs: Vec<String> = args
+        .observations
+        .iter()
+        .filter(|observation| observation.real_bug)
+        .map(observation_key)
+        .collect();
+    decisions::mark_real_bugs(&mut decisions, &real_bugs);
     Ok(decisions)
 }
 
@@ -1370,8 +1394,10 @@ fn contract_breaks(observations: &[ReviewObservation]) -> usize {
 }
 
 /// Each file the record leaves open, sorted once: every counted violation's, and each
-/// contract break's that the run did not fix, a person did not waive and no deferral
-/// releases, which is what holds `done` until a review clears it (spec 079).
+/// contract break's or real bug's that the run did not fix, a person did not waive and no
+/// deferral releases, which is what holds `done` until a review clears it (spec 079). A
+/// deferral to another spec's work still to do releases one, and so does one naming an
+/// external work item, since both are real bugs (AC31).
 fn open_findings<'a>(
     violations: impl Iterator<Item = &'a str>,
     observations: &'a [ReviewObservation],
@@ -1380,12 +1406,13 @@ fn open_findings<'a>(
     let open_breaks = observations
         .iter()
         .filter(|observation| {
-            observation.contract_break
+            (observation.contract_break || observation.real_bug)
                 && !matches!(
                     observation.disposition.outcome,
                     DispositionOutcome::Fixed | DispositionOutcome::Waived
                 )
                 && !decisions::releases(repo, root, subject.feature(), &observation.disposition)
+                && !decisions::defers_to_a_work_item(&observation.disposition)
         })
         .map(|observation| super::path_without_lines(&observation.path));
     violations
@@ -2214,6 +2241,11 @@ fn generate_summary(
         let held = if contract_breaks(&args.observations) > 0 {
             " A broken contract among its observations holds `done` unless fixed, waived by a \
              person or released by a deferral."
+        } else if args.observations.iter().any(|observation| {
+            observation.real_bug && observation.disposition.outcome != DispositionOutcome::Fixed
+        }) {
+            " A real bug among its observations holds `done` unless fixed, waived by a person \
+             or released by a deferral."
         } else {
             ""
         };
@@ -2245,7 +2277,7 @@ fn generate_summary(
     if undispositioned > 0 {
         let _ = write!(
             summary,
-            " {undispositioned} observation(s) undispositioned — recorded, and only a broken contract among them holds `done`."
+            " {undispositioned} observation(s) undispositioned — recorded, and only a broken contract or a real bug among them holds `done`."
         );
     }
     summary
@@ -2346,6 +2378,8 @@ fn render_observations(observations: &[ReviewObservation], stored: &[RawDecision
             );
             let mark = if observation.contract_break {
                 " (breaks the spec's contract)"
+            } else if observation.real_bug {
+                " (a real bug)"
             } else {
                 ""
             };
@@ -3162,8 +3196,8 @@ fn claimed_by_hand(
 /// The arguments as this run records them: each new waiver's anchors applied, so its
 /// findings leave the counts as an applied waiver's do; an observation the rule waived
 /// carrying the decision of the person it cannot replace; and an observation whose stored
-/// decision says it is a broken contract staying one, since the hold must not depend on a
-/// host marking it again (spec 079).
+/// decision says it is a broken contract or a real bug staying one, since the hold must not
+/// depend on a host marking it again (spec 079).
 fn settled<'a>(
     args: &'a WriteReviewArgs,
     waivers: &RunWaivers,
@@ -3193,11 +3227,22 @@ fn settled<'a>(
         })
         .map(|(idx, _)| idx)
         .collect();
+    let still_real: Vec<usize> = (0..args.observations.len())
+        .filter(|&idx| {
+            let key = observation_key(&args.observations[idx]);
+            decisions::stored_as_a_real_bug(&stored, &key)
+                && !args
+                    .expired_decisions
+                    .iter()
+                    .any(|expired| decisions::same_key(&expired.key, &key))
+        })
+        .collect();
     if waivers.anchors.is_empty()
         && waivers.reasons.is_empty()
         && waivers.superseded.is_empty()
         && overruled.is_empty()
         && still_broken.is_empty()
+        && still_real.is_empty()
     {
         return Ok(std::borrow::Cow::Borrowed(args));
     }
@@ -3234,18 +3279,27 @@ fn settled<'a>(
     for idx in still_broken {
         let observation = &mut args.observations[idx];
         observation.contract_break = true;
-        // The matched key names the file the break was listed under, so the list does not
-        // depend on a host passing the path again, marked or not.
-        if observation.path.trim().is_empty()
-            && let Some(file) = observation
-                .decision_key
-                .as_deref()
-                .and_then(decisions::key_anchor)
-        {
-            observation.path = file.to_string();
-        }
+        name_the_file_its_key_names(observation);
+    }
+    for idx in still_real {
+        let observation = &mut args.observations[idx];
+        observation.real_bug = true;
+        name_the_file_its_key_names(observation);
     }
     Ok(std::borrow::Cow::Owned(args))
+}
+
+/// The matched key names the file a break or a real bug was listed under, so the list
+/// does not depend on a host passing the path again, marked or not.
+fn name_the_file_its_key_names(observation: &mut ReviewObservation) {
+    if observation.path.trim().is_empty()
+        && let Some(file) = observation
+            .decision_key
+            .as_deref()
+            .and_then(decisions::key_anchor)
+    {
+        observation.path = file.to_string();
+    }
 }
 
 /// The stored decision, when the rule waives this observation again: the rule never
@@ -6651,9 +6705,13 @@ mod tests {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
         let mut first = base_args("001-x");
         first.decided_by = Some("dev@example.com".into());
-        let mut deferred = broken("src/a.rs", DispositionOutcome::Deferred, None);
-        deferred.disposition.work_item = Some("JIRA-1".into());
-        deferred.disposition.target = None;
+        // Deferred to the spec's own work, which holds it, since one naming a work item
+        // would release it (AC31).
+        let deferred = broken(
+            "src/a.rs",
+            DispositionOutcome::Deferred,
+            Some("specs/001-x/spec.md"),
+        );
         first.observations = vec![deferred.clone()];
         run_in_scope(&first, &tmp).unwrap();
         let report = review_md(&tmp, "001-x");
@@ -6676,9 +6734,9 @@ mod tests {
             covers: None,
             key: "bug: src/a.rs — `src/a.rs`".into(),
             outcome: DecisionOutcome::Deferred,
-            target: None,
+            target: Some("specs/001-x/spec.md".into()),
             task: None,
-            work_item: Some("JIRA-1".into()),
+            work_item: None,
             reason: None,
             by_rule: false,
         }];
@@ -6702,9 +6760,13 @@ mod tests {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
         let mut first = base_args("001-x");
         first.decided_by = Some("dev@example.com".into());
-        let mut deferred = broken("src/a.rs", DispositionOutcome::Deferred, None);
-        deferred.disposition.work_item = Some("JIRA-1".into());
-        deferred.disposition.target = None;
+        // Deferred to the spec's own work, which holds it, since one naming a work item
+        // would release it (AC31).
+        let deferred = broken(
+            "src/a.rs",
+            DispositionOutcome::Deferred,
+            Some("specs/001-x/spec.md"),
+        );
         first.observations = vec![deferred.clone()];
         run_in_scope(&first, &tmp).unwrap();
 
@@ -7300,6 +7362,217 @@ mod tests {
             err.to_string()
                 .contains("observations[0].disposition.by-rule"),
             "{err}"
+        );
+    }
+
+    /// A real bug with its file, in the disposition given (spec 079, AC31).
+    fn real_bug(
+        path: &str,
+        outcome: DispositionOutcome,
+        companion: Option<&str>,
+    ) -> ReviewObservation {
+        let mut observation = dispositioned(&format!("bug: {path}"), outcome, companion);
+        observation.path = path.into();
+        observation.real_bug = true;
+        observation
+    }
+
+    /// A real bug holds `done` through `open-findings` until a run finds it fixed, a
+    /// person waives it or a deferral releases it, and counts in no tier: neither a
+    /// violation count nor `contract-breaks` moves, and the report marks it (AC31).
+    #[test]
+    fn a_real_bug_left_open_holds_done_until_a_person_decides_it() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut args = base_args("001-x");
+        args.decided_by = Some("dev@example.com".into());
+        args.observations = vec![
+            real_bug("src/open.rs:3", DispositionOutcome::Undispositioned, None),
+            real_bug(
+                "src/own.rs",
+                DispositionOutcome::Deferred,
+                Some("specs/001-x/spec.md"),
+            ),
+            real_bug("src/fixed.rs", DispositionOutcome::Fixed, None),
+            real_bug(
+                "src/waived.rs",
+                DispositionOutcome::Waived,
+                Some("a person chose"),
+            ),
+            observation("perf: no bug", "src/perf.rs"),
+        ];
+        run_in_scope(&args, &tmp).unwrap();
+        assert_eq!(listed_open(&tmp, "001-x"), ["src/open.rs", "src/own.rs"]);
+        let report = review_md(&tmp, "001-x");
+        assert!(report.contains("\ncontract-breaks: 0\n"), "{report}");
+        assert!(report.contains("\nmust-violations: 0\n"), "{report}");
+        assert!(report.contains("\nshould-violations: 0\n"), "{report}");
+        assert!(
+            report.contains("- bug: src/open.rs:3 — `src/open.rs:3` (a real bug)"),
+            "{report}"
+        );
+    }
+
+    /// The operator recording a real bug as an external work item releases it, a broken
+    /// contract included, while a MUST violation deferred to the same work item alone
+    /// still holds `done`, as spec 076 says for every other finding (AC31).
+    #[test]
+    fn a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut args = base_args("001-x");
+        args.decided_by = Some("dev@example.com".into());
+        let to_a_work_item = |mut observation: ReviewObservation| {
+            observation.disposition.target = None;
+            observation.disposition.work_item = Some("JIRA-7".into());
+            observation
+        };
+        args.observations = vec![
+            to_a_work_item(real_bug("src/real.rs", DispositionOutcome::Deferred, None)),
+            to_a_work_item(broken("src/break.rs", DispositionOutcome::Deferred, None)),
+        ];
+        let mut violation = must_at("SEC-1", "src/must.rs");
+        violation.disposition = crate::schema::primitives::Disposition {
+            outcome: DispositionOutcome::Deferred,
+            work_item: Some("JIRA-7".into()),
+            ..crate::schema::primitives::Disposition::default()
+        };
+        args.findings = vec![violation];
+        run_in_scope(&args, &tmp).unwrap();
+        assert_eq!(listed_open(&tmp, "001-x"), ["src/must.rs"]);
+        let report = review_md(&tmp, "001-x");
+        assert!(report.contains("\nmust-violations: 1\n"), "{report}");
+        assert!(report.contains("\ncontract-breaks: 1\n"), "{report}");
+        assert!(report.contains("real-bug: true"), "{report}");
+    }
+
+    #[test]
+    fn the_rule_never_waives_a_real_bug() {
+        let dir = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut args = base_args("001-x");
+        let mut waived = rule_waived("bug: a requirement violated");
+        waived.real_bug = true;
+        args.observations = vec![waived];
+        let err = run(&args, dir.path()).unwrap_err();
+        assert!(
+            matches!(&err, PrimitiveError::InvalidArgument { argument, reason, .. }
+                if argument == "observations[0].disposition.by-rule"
+                    && reason.contains("a real bug")),
+            "{err}"
+        );
+    }
+
+    /// With no file the next run could not read it again; one a person waived needs none.
+    #[test]
+    fn a_real_bug_left_open_names_its_file() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut args = base_args("001-x");
+        args.observations = vec![real_bug("  ", DispositionOutcome::Undispositioned, None)];
+        let err = run(&args, tmp.path()).unwrap_err();
+        assert!(err.to_string().contains("observations[0].path"), "{err}");
+
+        args.decided_by = Some("dev@example.com".into());
+        args.observations = vec![real_bug(
+            "",
+            DispositionOutcome::Waived,
+            Some("a person chose"),
+        )];
+        run(&args, tmp.path()).unwrap();
+    }
+
+    /// A stored decision remembers it is a real bug's, so a run that matches it keeps the
+    /// hold without a host marking it again; expired, its mark goes with it (AC31).
+    #[test]
+    fn a_stored_real_bug_stays_one_when_a_later_run_matches_it() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut first = base_args("001-x");
+        first.decided_by = Some("dev@example.com".into());
+        let deferred = real_bug(
+            "src/a.rs",
+            DispositionOutcome::Deferred,
+            Some("specs/001-x/spec.md"),
+        );
+        first.observations = vec![deferred.clone()];
+        run_in_scope(&first, &tmp).unwrap();
+        let report = review_md(&tmp, "001-x");
+        assert!(report.contains("real-bug: true"), "{report}");
+        assert_eq!(listed_open(&tmp, "001-x"), vec!["src/a.rs"]);
+
+        let mut next = base_args("001-x");
+        let mut matched = deferred;
+        matched.real_bug = false;
+        matched.decision_key = Some("bug: src/a.rs — `src/a.rs`".into());
+        matched.path = String::new();
+        next.observations = vec![matched.clone()];
+        run_in_scope(&next, &tmp).unwrap();
+        let report = review_md(&tmp, "001-x");
+        assert!(report.contains("real-bug: true"), "{report}");
+        assert_eq!(listed_open(&tmp, "001-x"), vec!["src/a.rs"], "{report}");
+
+        let mut after = base_args("001-x");
+        after.decided_by = Some("dev@example.com".into());
+        after.expired_decisions = vec![DecisionRef {
+            covers: None,
+            key: "bug: src/a.rs — `src/a.rs`".into(),
+            outcome: DecisionOutcome::Deferred,
+            target: Some("specs/001-x/spec.md".into()),
+            task: None,
+            work_item: None,
+            reason: None,
+            by_rule: false,
+        }];
+        matched.path = "src/a.rs".into();
+        matched.decision_key = None;
+        matched.disposition = crate::schema::primitives::Disposition::default();
+        after.observations = vec![matched];
+        run_in_scope(&after, &tmp).unwrap();
+        let report = review_md(&tmp, "001-x");
+        assert!(!report.contains("real-bug: true"), "{report}");
+        assert!(listed_open(&tmp, "001-x").is_empty(), "{report}");
+    }
+
+    /// The rule's stored waiver, then the same observation judged a real bug: carrying
+    /// that waiver is refused, since nobody decided it (AC31).
+    #[test]
+    fn a_rules_stored_waiver_does_not_dispose_of_a_real_bug() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut first = base_args("001-x");
+        first.decided_by = None;
+        let mut waived = rule_waived("bug: src/a.rs");
+        waived.path = "src/a.rs".into();
+        first.observations = vec![waived];
+        run_in_scope(&first, &tmp).unwrap();
+        let before = review_md(&tmp, "001-x");
+
+        let mut carried = base_args("001-x");
+        carried.decided_by = Some("dev@example.com".into());
+        carried.observations = vec![real_bug(
+            "src/a.rs",
+            DispositionOutcome::Waived,
+            Some("the rule says so"),
+        )];
+        let error = run_in_scope(&carried, &tmp).unwrap_err();
+        assert!(
+            matches!(&error, PrimitiveError::InvalidArgument { argument, reason, .. }
+                if argument == "expired-decisions" && reason.contains("is a real bug")),
+            "{error}"
+        );
+        assert_eq!(review_md(&tmp, "001-x"), before);
+    }
+
+    #[test]
+    fn an_empty_scope_summary_names_a_real_bug_it_holds() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let mut args = base_args("001-x");
+        args.empty_scope = true;
+        args.observations = vec![real_bug(
+            "src/a.rs",
+            DispositionOutcome::Undispositioned,
+            None,
+        )];
+        run_in_scope(&args, &tmp).unwrap();
+        let report = review_md(&tmp, "001-x");
+        assert!(
+            report.contains("A real bug among its observations holds"),
+            "{report}"
         );
     }
 

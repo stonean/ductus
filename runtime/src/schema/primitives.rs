@@ -99,9 +99,9 @@ pub struct ReviewBlock {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contract_breaks: Option<u32>,
     /// Each file the last review left open: a counted violation's, and a contract
-    /// break's that the run did not fix, a person did not waive and no deferral
-    /// releases (spec 079). The next review's scope holds each, and the record holds
-    /// `done` until a review clears it. Empty on a record from before the field.
+    /// break's or a real bug's that the run did not fix, a person did not waive and no
+    /// deferral releases (spec 079). The next review's scope holds each, and the record
+    /// holds `done` until a review clears it. Empty on a record from before the field.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub open_findings: Vec<String>,
     /// Whether the last review left blocking findings.
@@ -2053,9 +2053,18 @@ pub struct ReviewObservation {
     /// the spec's own task with the operator's confirmation, and never waived by
     /// the rule. Unless fixed, it counts in the record's `contract-breaks`, and
     /// unless also waived or released its `path`, then required, joins the record's
-    /// `open-findings` (spec 079).
+    /// `open-findings` (spec 079). It is a real bug, so a deferral naming an
+    /// external work item releases it, as `real_bug` says.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub contract_break: bool,
+    /// The observation shows a real bug: code in any spec violating a requirement of a
+    /// rule, spec or scenario, or missing one (spec 079, AC31). The rule never waives it.
+    /// Unless fixed, waived by a person or released, by a deferral to another spec's work
+    /// still to do or one naming an external work item, its `path`, then required, joins
+    /// the record's `open-findings`, which holds `done` until a review clears it. It counts
+    /// in no tier.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub real_bug: bool,
 }
 
 /// Args for `write-review`. Findings cross the runtime boundary as a single
@@ -12647,6 +12656,7 @@ mod tests {
             },
             decision_key: Some("perf: slow — `a.rs`".into()),
             contract_break: false,
+            real_bug: false,
         };
         let v = serde_json::to_value(&observation).unwrap();
         assert_eq!(v["decision-key"], "perf: slow — `a.rs`");
@@ -12667,6 +12677,26 @@ mod tests {
         assert_eq!(v["disposition"]["by-rule"], true);
         assert_eq!(v["contract-break"], true);
         assert_eq!(round_trip(&ruled), ruled);
+    }
+
+    /// Spec 079, AC31: `real-bug` is absent when false and round-trips when true.
+    #[test]
+    fn a_real_bug_observation_round_trips_with_its_wire_name() {
+        use super::ReviewObservation;
+        let plain = ReviewObservation {
+            text: "bug: drops a row".into(),
+            path: "a.rs".into(),
+            ..ReviewObservation::default()
+        };
+        let v = serde_json::to_value(&plain).unwrap();
+        assert!(v.get("real-bug").is_none(), "{v}");
+        let real = ReviewObservation {
+            real_bug: true,
+            ..plain
+        };
+        let v = serde_json::to_value(&real).unwrap();
+        assert_eq!(v["real-bug"], true);
+        assert_eq!(round_trip(&real), real);
     }
 
     #[test]

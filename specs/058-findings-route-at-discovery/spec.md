@@ -14,7 +14,7 @@ next-criterion: 36
 
 # 058 — Findings route at discovery
 
-> **Signpost:** [079](../079-review-and-analysis-work-converges/spec.md) changed who decides in a review or analysis run. A finding is fixed when mechanical and otherwise waived with its reason, by a rule that asks nobody, and only a gating finding's waiver or deferral reaches the operator. Where this spec says a run proposes or confirms a disposition, read that of `/{project}:implement`'s disposition task and of a gating finding.
+> **Signpost:** [079](../079-review-and-analysis-work-converges/spec.md) changed who decides in a review or analysis run. A finding is fixed when mechanical and otherwise waived with its reason, by a rule that asks nobody, but for a real bug, and only a gating finding's waiver or deferral and a real bug reach the operator. Where this spec says a run proposes or confirms a disposition, read that of `/{project}:implement`'s disposition task and of a gating finding.
 >
 > **Signpost:** [067 — Analyze and Audit Checks](../067-analyze-and-audit-checks/spec.md)'s AC6 narrowed *the spec in hand* in the deferred disposition's routing list below: an analysis fixes a gating finding at a design subject of the spec in hand in the run, and `write-analysis` refuses it deferred whole to the spec's own `tasks.md`.
 
@@ -262,10 +262,12 @@ the affected passes re-run before the record is written, as
 the inbox that fed it, are retired.
 
 An observation about the pipeline's own machinery, rather than the code under
-review, is the case most likely to feed a loop of reopens. Deferring it to a
+review, is the case most likely to feed a loop of reopens: deferring it to a
 `done` spec's work reopens that spec while the work is owed, and that spec's
-next review produces the next observation. The waiver, with its reason, is the disposition that ends
-the loop.
+next review produces the next observation. Since 079's AC31 its being about the
+machinery is no reason to waive it: one showing no bug is waived with its
+reason, and a real bug goes to the operator, who may record it as an external
+work item, which releases `done` without a reopen.
 
 ### `/{project}:implement`
 
@@ -529,7 +531,7 @@ spec's links to it. Each also gets the contract change itself:
 - **Does an undispositioned finding block `done`?** Only a gating finding
   holds `done` (scenario `findings-cost-in-proportion-to-risk`, owner
   pre-authorized 2026-10-26): an undecided advisory finding or observation does
-  not block, a broken contract apart (079), and decisions still persist
+  not block, a broken contract or a real bug apart (079), and decisions still persist
   (§Only gating findings hold `done`). Decisions persist across runs
   (§Decisions persist across runs) for deferred findings as for waived ones,
   because a deferred finding keeps firing until its work lands, and a

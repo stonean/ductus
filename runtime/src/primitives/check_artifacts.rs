@@ -38,7 +38,7 @@
 //! - **review-state-drift** (blocking) — reference §"Review state drift
 //!   (blocking)": a `done` spec holding an unticked criterion or an unchecked
 //!   box, or whose `review.md` record has `last-run` unset, `blocking: true`, a
-//!   non-zero `should-violations`, a broken contract in `open-findings` or the
+//!   non-zero `should-violations`, a broken contract or a real bug in `open-findings` or the
 //!   `fix-rounds-open` mark, drifted. The third condition arrived with 045's task 15: §implement-phase
 //!   forbids reaching `done` over an outstanding SHOULD, and the count is what
 //!   states whether one is outstanding. The grandfather rule applies to the record's
@@ -1113,7 +1113,7 @@ fn check_review_record_readable(
 
 /// (d3) Disposition drift — a `done` spec whose `review.md` counts
 /// undispositioned observations (spec 058), named at the advisory tier with
-/// the command that decides them; only a broken contract among them holds `done`,
+/// the command that decides them; only a broken contract or a real bug among them holds `done`,
 /// which review-state drift reports.
 /// A map-less record is silent, and `analysis.md` is judged by
 /// `/{project}:analyze` from the record it writes: see the module doc.
@@ -1145,7 +1145,7 @@ fn check_disposition_drift(
         message: format!(
             "disposition drift: done spec's review.md records {} undispositioned finding(s) — \
              re-run the review command with {since}, so it reads them again and decides each; \
-             only a broken contract among them holds done",
+             only a broken contract or a real bug among them holds done",
             counts.undispositioned
         ),
         path: rel_path(spec_path, repo),
@@ -1239,15 +1239,16 @@ fn check_review_drift(
             path: spec_rel.clone(),
         });
     }
-    // A broken contract the review left open holds `done` as those counts do, and
+    // A broken contract or a real bug the review left open holds `done` as those counts do, and
     // neither of them holds it, so it gets its own line (spec 079).
     if !review.blocking && review.should_violations == 0 && !review.open_findings.is_empty() {
         findings.push(ArtifactFinding {
             family: "review-state-drift".into(),
             severity: AnalyzeSeverity::Blocking,
             message: format!(
-                "review drift: done spec has a broken contract its review left open in {} — \
-                 fix it, or have a person waive it, then re-run the review",
+                "review drift: done spec has a broken contract or a real bug its review left open \
+                 in {} — fix it, have a person waive it, or defer it where a deferral releases it, \
+                 then re-run the review",
                 review.open_findings.join(", ")
             ),
             path: spec_rel,

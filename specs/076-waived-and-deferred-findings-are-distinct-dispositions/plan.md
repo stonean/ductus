@@ -14,8 +14,8 @@ A finding takes one of three dispositions: fixed, deferred or waived. The consti
 
 - §design-principles (`framework/constitution.md`) lists a waiver under *decide it is out of scope and record the decision with its reason*, no longer under *record it where the pipeline will surface it again* (AC2).
 - §spec-requirements (`framework/constitution.md`) cites the definition for a question deferred with its trigger (AC9).
-- §implement-phase (`framework/constitution.md`) says a SHOULD is addressed only when fixed, waived with its rationale, or deferred to another spec.
-- The *only a gating one holds `done`* bullet (`framework/constitution.md`) says an analyze hard-fail or blocking finding is fixed or deferred, and review MUST and SHOULD violations are fixed, deferred or waived.
+- §implement-phase (`framework/constitution.md`) blocks on an unwaived SHOULD as on a MUST and points here for how one is addressed.
+- The *only a gating one or an open real bug holds `done`* bullet (`framework/constitution.md`) says an analyze hard-fail or blocking finding is fixed or deferred, and review MUST and SHOULD violations are fixed, deferred or waived.
 
 ### The runtime renames, reading the old names only from disk
 

@@ -186,7 +186,7 @@ Before implementation begins, a pass/fail gate:
 
 - Code matches the spec's contracts and tests verify its criteria; if new work is discovered, add it as a task first, and a refactor that reveals a missing requirement updates the spec or adds a scenario first
 - **A spec's ticked acceptance criteria are verified against the tree before it closes**, by `/{project}:review`, which judges every criterion on each run wherever its code lies and ticks each to its verdict, so the completion gate judges none. The artifact check that compares criteria to the tree examines `in-progress` and `done` specs, and proves only that a path *resolves*, not that a claim about its contents holds. A ticked criterion the code contradicts is never left as it stands: once the owner, or an agent told to decide, says which is right, its text is corrected and stays ticked, or it is unticked and the spec reopens, or the spec is consolidated away.
-- **A spec does not reach `done` with an outstanding SHOULD.** This is §design-principles' completion filter at the review gate, where advisory is not ignorable: it blocks on an unwaived SHOULD as on a MUST; a SHOULD is addressed only when **fixed**, waived with its rationale, or deferred to another spec.
+- **A spec does not reach `done` with an outstanding SHOULD.** This is §design-principles' completion filter at the review gate, where advisory is not ignorable: it blocks on an unwaived SHOULD as on a MUST (§brownfield-inbox).
 - **Nothing durable goes in a review record's body.** `/{project}:review` regenerates it whole, keeping only its waiver and decision lists; a triage of findings is not a record, and the fixes it plans are tasks.
 - The review's window and coverage counts are `.ductus/reference/review.md` **§Window and coverage**.
 
@@ -265,14 +265,13 @@ Rule IDs are never renumbered, and a rule is deprecated with a `**DEPRECATED in 
 
 #### Finding dispositions
 
-Every finding a pipeline run produces (a `/{project}:review` observation, a `/{project}:analyze` finding live when detection ends, an issue `/{project}:implement` surfaces outside the task in hand) gets at most one disposition; a gating one MUST have one before its spec can reach `done`.
+Every finding a pipeline run produces (a `/{project}:review` observation, a `/{project}:analyze` finding live when detection ends, an issue `/{project}:implement` surfaces outside the task in hand, whose scope decides its destination by `.ductus/reference/implement.md` **§Walk through tasks (per task, in order)**) gets at most one disposition; a gating one MUST have one before its spec can reach `done`.
 
 - **Three dispositions.** **Fixed** — a chore, or an analysis's edit to a design subject of the spec in hand for a gating finding there once the operator confirms it, fixed in the run and on disk. **Deferred** — to pipeline work chosen by `.ductus/reference/groom.md` **§Groom decision tree**, reopening a `done` target, to an external work item, or both; a question is deferred with its trigger, in Resolved Questions. **Waived** — not addressed, with its reason, in the run's own record.
 - **A departure entry waives its rule before any finding exists.** Analyze records the rule `waived`, never failing, apart from those that passed; review reads the same entry.
 - **Detect, decide, re-check, record**: `.ductus/reference/analyze.md` **§Finding dispositions**.
-- **A review or analysis run creates work only for a gating finding**, and an observation showing the spec's own code breaks its contract counts as one. Any other observation is fixed in the run when mechanical and otherwise waived with its reason, recorded as decided by the rule. Only a gating finding's waiver, deferral or design edit reaches the operator, one at a time, and a person's stored decision wins.
-- **In `/{project}:implement`, scope decides a finding's destination**: `.ductus/reference/implement.md` **§Walk through tasks (per task, in order)**.
-- **Of a run record's findings, only a gating one holds `done`.** Review MUST and SHOULD violations and broken contracts are fixed, deferred or waived, analyze hard-fail and blocking findings fixed or deferred; of deferrals, only one to another spec's work releases one.
+- **A review or analysis run creates work only for a gating finding or a deferral the operator chose**; a broken contract in the spec's own code is gating. An observation is fixed in the run when mechanical, else waived with its reason, decided by the rule, but a real bug in any spec's code (§bug-handling) goes to the operator. Only such a bug and a gating finding's waiver, deferral or design edit reach the operator, one at a time; a person's stored decision wins.
+- **Of a run record's findings, only a gating one or an open real bug holds `done`.** Review MUST and SHOULD violations and broken contracts are fixed, deferred or waived, analyze hard-fail and blocking findings fixed or deferred; only a deferral to another spec's work releases one, or a real bug's to a work item.
 - **Severity raises salience, not the routing**: security issues and leaks are surfaced first.
 
 <!-- §brownfield-process -->

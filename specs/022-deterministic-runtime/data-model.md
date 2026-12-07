@@ -841,7 +841,7 @@ Response payload:
 {
   "findings": [],
   "observations": [
-    { "text": "...", "path": "runtime/src/main.rs", "contract-break": false }
+    { "text": "...", "path": "runtime/src/main.rs", "contract-break": false, "real-bug": false }
   ]
 }
 ```
