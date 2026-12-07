@@ -331,13 +331,12 @@ Four rows have since left this table: *`unexamined` cannot be measured while the
 
 | Entry | Reason |
 | --- | --- |
-| Waive an observation about the pipeline's own machinery made while reviewing framework work, with its reason — deferring it is what feeds the loop | The premise — a review executed *by* the machinery it reviews — holds only for this framework's own repository |
 | After changing runtime source, verify through `runtime/target/release/ductus`, never the `mcp__ductus__*` tools | Adopters do not change runtime source |
 | `framework/commands/help.md` is generated — hand-edits to it are reverted on the next commit | Framework build step |
 | clap expands `{n}` in a doc comment as a newline, so a `#[derive(clap::Args)]` field's docs cannot contain one | Runtime source detail |
 | `grep` here is ugrep, and a bounded-context pattern exceeds its complexity limit — erroring once per file, which reads exactly like a scan that found nothing | This machine's tooling, not the framework's |
 
-Rows for 4 entries since retired from `AGENTS.md` by `072-governing-documents-stay-within-one-read` — moved to the check that reports them, or deleted as obsolete — were removed from this table; 072's plan (`specs/072-governing-documents-stay-within-one-read/plan.md`) §Entry dispositions records where each went.
+Rows for 4 entries since retired from `AGENTS.md` by `072-governing-documents-stay-within-one-read` — moved to the check that reports them, or deleted as obsolete — were removed from this table; 072's plan (`specs/072-governing-documents-stay-within-one-read/plan.md`) §Entry dispositions records where each went. The row for the entry waiving an observation about the pipeline's own machinery was removed when `079-review-and-analysis-work-converges`'s AC31 replaced it with a rule every project follows, which the entry now cites.
 
 Rows for 5 entries since moved out of `AGENTS.md` by `089-the-pipeline-s-own-cost-is-stated-and-bounded`, to `.ductus/docs/agents/developing-ductus.md`, were removed from this table.
 
