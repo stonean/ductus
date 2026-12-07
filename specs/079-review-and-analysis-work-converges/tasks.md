@@ -1,5 +1,5 @@
 ---
-next-task: 47
+next-task: 53
 ---
 
 # 079 — Review and analysis work converges Tasks
@@ -30,8 +30,10 @@ The exec case is settled: under `ductus exec`, a real bug a review cannot fix me
 
 Its writes go through task 46's primitive, so its judging waits on task 46 (the agent's recommendation, adopted by the operator, 2026-12-07; spec.md's Resolved Question on AC31 to AC33).
 
+The judging is done and recorded in research.md §Re-judged stored waivers. What it owes is tasks 47 to 51, the fixes, and task 52, the operator's decisions; the last box here ticks when those are done.
+
 - [x] Start only once task 44's rule has landed, since each waiver is judged against it
-- [ ] The population is pinned at `f8277b86`: each `outcome: waived` entry of the `decisions:` list in `specs/*/review.md` and `specs/review.md`, 1,606 in 71 records (837 `decided-by: rule`, 769 a person's), counted by splitting each record's frontmatter `decisions:` list at its `- key:` entries
+- [x] The population is pinned at `f8277b86`: each `outcome: waived` entry of the `decisions:` list in `specs/*/review.md` and `specs/review.md`, 1,606 in 71 records (837 `decided-by: rule`, 769 a person's), counted by splitting each record's frontmatter `decisions:` list at its `- key:` entries
 - [x] Settle how a re-judged decision is written into its record (a review run per record, or a primitive) before judging, never by hand
 - [ ] Each rule waiver showing a real bug is fixed when mechanical and otherwise put to the operator one at a time; a person's waiver goes back only when its reason does not address the bug
 
@@ -44,3 +46,105 @@ Its writes go through task 46's primitive, so its judging waits on task 46 (the 
 - [x] Tests and mutants for the rewrite and each refusal, and a runtime/CHANGELOG.md entry
 
 - **Done when**: the primitive rewrites one named decision in a review record and leaves every other byte as it was but the `open-findings` entry that decision derives (the agent's recommendation, adopted by the operator, 2026-12-07), refuses what it must, and each test's mutant is killed
+
+## 47. Fix the real bugs task 45 found in artifact text (AC33)
+
+- [ ] 017's scenario `a-throwaway-credential-is-not-a-secret` and its spec's Q9 cite `CFG-ENV-011`, the data-size rule, for the encrypted-copy MUST, which is `CFG-ENV-013`'s
+- [ ] `.ductus/docs/agents/developing-ductus.md` §Adding or removing a runtime primitive says a removal touches the same seven sites, but it also owes `RETIRED_ALLOW` and `framework/bootstrap/configure/claude.md`'s list of tools the server no longer serves (two stored keys)
+- [ ] 034's Boundaries bullet drops `BE-COORD-003`'s "does not declare loss-tolerant" and "must stay consistent" scoping
+- [ ] 041's AC7 and `framework/commands/prune.md` say prune writes no gitignored sidecar, though a bounded run writes a list file under `.ductus/results/`
+- [ ] 046's spec and plan call the scenario check the gate's third check, though `check-review-gate` now runs it after lint and the spec-body question check
+- [ ] 046's spec and plan name a `review:` block in `spec.md`, whose state lives in `review.md` since 057
+- [ ] 050's AC14 cites "Family 6 stays green", a family that detects nothing and prints a skip line
+- [ ] 060's scenario `rule-judging-runs-from-repo-scripts` says settling is the host's, while `scripts/analyze/combine.py` settles an addressed answer beside a not-fired cell
+- [ ] 066's data model Size paragraph says `performReview`'s request names every in-scope file whole, while 022's data model skips one the runtime cannot read
+- [ ] 013's AC3 says the schema applies to spec and scenario files only, while the constitution also requires it on the two audit records
+
+- **Done when**: each is corrected on disk, or, proving not mechanical, is put to the operator under task 52; each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`; and a reworded ticked criterion (041 AC7, 046 AC20, 050 AC14, 013 AC3) stays ticked, its spec owing a review at its next close (AC4)
+
+## 48. Fix the real bugs task 45 found in framework and docs text (AC33)
+
+- [ ] `framework/commands/analyze.md` step 11 reads a request with no inline `loaded-rule-files` as a false load condition, though past the bound the list is in the file `request-lists-file` names (022's data model, Lists)
+- [ ] `framework/rules/quality-cross.md` `QUAL-STUB-001` yields a published API schema to `api-backend.md`'s `BE-SCHEMA-002` with no load condition, which 008's data model (Verification phrasing, item 6) requires
+- [ ] `framework/commands/review.md` step 7.1 and `framework/commands/clarify.md` steps 5 and 6 read `read-spec`'s lists with no file-form clause (spec 080's content-reader rule)
+- [ ] `docs/shared-constitution.md` says a loosening never takes effect, while the framework floor exempts a rule that names itself a replaceable default
+- [ ] `scripts/analyze/judge-brief.md` and `.ductus/docs/agents/developing-ductus.md` say `check.py` takes only the exact path, while `read_account` also takes an absolute path's basename
+
+- **Done when**: each is corrected on disk, or, proving not mechanical, is put to the operator under task 52; `scripts/gen-claude-commands.sh` is run after a command edit; `scripts/lint-governing-size.sh` and the framework-checks steps pass; and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
+
+## 49. Fix the real bugs task 45 found in the installer and the shipped hook (AC33)
+
+- [ ] `framework/bootstrap/ductus.md`'s command lines leave each `{tempdir}` operand unquoted, so a `TMPDIR` holding whitespace splits them (`mktemp -d -t` places it under `TMPDIR`; two stored keys)
+- [ ] `framework/bootstrap/ductus-procedure.md` §Hook Installation case 5 and the manual snippets leave `{H}` and `{P}` unquoted, so a subdirectory project whose path holds a space splits them; the root form stays as the seeded rule spells it
+- [ ] `framework/bootstrap/ductus.md` says a constitution's description renders wherever `ductus` names the source, while 055's data model leaves it out of `/ductus`'s own imports block and skipped report
+- [ ] `framework/bootstrap/hooks/ductus-pre-commit`'s capability probe passes a runtime older than 087, so part growth goes unchecked without a word
+
+- **Done when**: each is corrected on disk, or, proving not mechanical, is put to the operator under task 52; a scratch-adopter bootstrap runs per `.ductus/docs/agents/developing-ductus.md`'s Exercising an installer change, unless the operator waives it; and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
+
+## 50. Fix the real bugs task 45 found in scripts, hooks and CI, each with a test that fails without its fix (AC33)
+
+- [ ] `.githooks/pre-commit` swallows a markdownlint run that reached no verdict (the npx fallback, a local exit other than 1) without a word, so a lint that did not run looks like one that passed (constitution §design-principles)
+- [ ] `.githooks/pre-commit` matches quoted `--name-only` paths against the raw `-z` list, so a staged path git quotes (non-ASCII, a control character) is never carried; read the staged names NUL-delimited, as the carry loop does
+- [ ] `scripts/audit/permission-wildcard-position.sh`'s `mid_wildcard` misses a leading wildcard such as `Bash(* ls)` (023's scenario `configure-permission-pattern-safety`)
+- [ ] `scripts/audit/primitive-promotion-candidates.sh` expands an empty `legacy_files` under `set -u`, which bash 3.2 reports as unbound, so an emptied allowlist kills Family 9
+- [ ] `scripts/gen-configure-mcp.sh` replaces the configure file through `mv` from `mktemp`, leaving it at mode 0600
+- [ ] `scripts/analyze/analyze_lib.py` `tree_state` ignores git's exit status, so a failed git call digests as a constant
+- [ ] `install.sh` validates the agent key only after two network requests (`CFG-ENV-008`)
+- [ ] `scripts/gen-claude-commands.sh` passes a timeout of 20 or more digits, which `[ -lt ]` cannot compare, to `sleep` (`CFG-ENV-008`)
+
+- **Done when**: each is fixed with a test that fails without it, or, proving not mechanical, is put to the operator under task 52; the framework-checks and generators steps pass (`scripts/run-workflow-steps.py`), and `actionlint` where `.github/` changed; and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
+
+## 51. Fix the real bugs task 45 found in the runtime, each with a test that fails without its fix (AC33)
+
+- [ ] `runtime/src/schema/paths.rs` `newest_existing` probes with `exists()`, which follows a link, so a dangling config or session link at a tier reads as absent and an older tier or the defaults are used without a word
+- [ ] `runtime/src/primitives/label_criteria.rs` adds to its `u32` counter unchecked, so it wraps to label 0 in a release build
+- [ ] `runtime/src/session.rs` `ignore_everything` replaces its ignore file by rename under non-exclusive locks, where `fix_rounds::ignore_everything` creates it exclusively
+- [ ] `runtime/src/interpreter/mod.rs` writes a host-supplied `request-id` raw into a stderr warning (`BE-INPUT-011`)
+- [ ] `runtime/src/primitives/invalidate_review.rs` keeps a removed field's column-0 sequence item as an orphan line, so it writes a record that does not parse and reports `invalidated: true` (two stored keys)
+- [ ] `runtime/src/primitives/mod.rs` `parse_atx_heading` trims an unspaced trailing `#` (`Port to C#` reads `Port to C`; two stored keys), while `runtime/src/primitives/resolve_anchor.rs` `heading_lines` keeps a closing run (`## Foo ##` reads `Foo ##`); both take CommonMark's closing-sequence rule
+- [ ] `runtime/src/schema/primitives.rs`'s served doc on `not_a_procedure` names only several numbered lists, while the code and its compiled description also count no numbered step and too few
+- [ ] `runtime/src/primitives/fetch_archive.rs` `init_insecure_hosts` reads a non-UTF-8 `DUCTUS_FETCH_ALLOW_INSECURE_HOSTS` as an empty allowlist (`CFG-ENV-008`)
+- [ ] `runtime/src/primitives/resolve_constitutions.rs` holds a test that returns early, passing, when run as root
+- [ ] `runtime/src/primitives/criterion_verdicts.rs` `owing_in` reads a `spec.md` that is not a regular file as owing nothing, where its doc makes an unreadable spec an error
+- [ ] the `Open Questions` heading literal reaches `read_spec::parse_open_questions` from four modules with no shared constant (`CFG-CONST-001`)
+- [ ] `runtime/src/primitives/check_artifacts.rs` `compute` aborts on a `tasks.md` that is not UTF-8 instead of recording `artifact-unreadable` (067's AC3)
+- [ ] `runtime/src/primitives/pipeline_view.rs` writes a `|` in a slug into a Markdown table cell unescaped, splitting it
+
+- **Done when**: each is fixed with a test that fails without it, or, proving not mechanical, is put to the operator under task 52; the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change, the whole `cargo test` included where a served schema's doc changes, and a mutation list holds each new test; and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
+
+## 52. Put each real bug task 45 found that has no mechanical fix to the operator, one at a time (AC31, AC33)
+
+- [ ] 002: `framework/bootstrap/ductus.md`'s `.gitignore` template map states no header for a template two languages share, so a re-run can append it twice
+- [ ] 008: `BE-API-001`'s Statement requires frame protection on every HTTP response while its Verification table sets it on HTML responses only (a person's waiver whose reason does not address it)
+- [ ] 008: `BE-AUTHN-017` and `FE-STORAGE-004` warn on the same session-cookie `Domain` defect and neither names the other, as 008's data model (rule format, item 5) requires
+- [ ] 008: `BE-ERR-001` and `BE-ERR-003` can both fire on one unhandled exception reaching a production client and neither names the other
+- [ ] 008: `CFG-ENV-006` hands a build-injected personal-data value to `CFG-ENV-010`, which bars only secrets, so no rule owns it
+- [ ] 008 and 022: `BE-ERR-002`'s correlation ID binds a stdio request-response protocol, the runtime records no departure, and `AGENTS.md` says it never fires
+- [ ] 008: `check-rule-ids` and `section_label_lines` read a fenced rule heading or `DEPRECATED` label while `parse_rule_sections` skips fenced content
+- [ ] 015: `git archive HEAD` carries no `LICENSE`
+- [ ] 017 and 018: in a path-list commit the shipped hook's `derive-dependencies --staged` and `derive-references --staged` skip the named spec without a word, since the runtime reads the repository's index and never `GIT_INDEX_FILE`
+- [ ] 020: its ticked AC3 loads both security rule files unconditionally, while 024 and 033 make loading surface-dependent
+- [ ] 022: `runtime-release.yml`'s verify-installer reads `Retry-After` as digits only, ignoring an HTTP-date (`BE-RETRY-003`)
+- [ ] 022: `remove-inbox-item` does not strip the leading marker `append-inbox` strips, so an item appended with one cannot be removed by the same text
+- [ ] 022: the `writeCode` secret guard's gitignore layer fails open on a libgit2 error, and is skipped with no work tree, without a word
+- [ ] 022: `claim_rank` ranks a directory named without its trailing slash as an exact claim, where `compute-review-scope` and 022's scenario read it as a directory
+- [ ] 022 and 030: a `[services]` path from committed config is read with no containment check and no `departs: BE-INPUT-004` entry
+- [ ] 026: `scripts/audit/lib.sh` `specs_root` takes the first double-quoted `specs-root` line, while the runtime parses `[paths] specs-root` as TOML from the newest config tier
+- [ ] 027: Family 10 checks only that a `procedure_file` exists, not that it is `framework/migrations/{id}.md` with a slug id, as 027's AC19 reads
+- [ ] 041: after `prune --reset`, `/plan` numbers from 1 again, reissuing numbers 041's AC21 and its scenario say are never reissued
+- [ ] 048: the shipped hook halts with "no subcommand" when its probe's `mktemp` fails or the probe hangs
+- [ ] 048: the shipped hook falls back to a bare `ductus` on `PATH`, against 048's Resolved Question on a `PATH` fallback
+- [ ] 048: `framework/bootstrap/configure/claude.md` carries no host-integration pointer, though the constitution treats configure files as commands
+- [ ] 060: `scripts/analyze/split.py --rules-json` older than a rule-file edit records the current files' digest, so `check_rule_files_current` cannot see the stale shares
+- [ ] 063 and 065: `DUCTUS_REPO` takes no shape check (`CFG-ENV-008`)
+- [ ] 066: the exec walk halts on a refused criterion tick, while 066's scenario `criteria-are-verified-in-review` reports a refused tick beside its verdict
+- [ ] 066: the served doc on `RecordFreshness::Undeterminable` names only a missing digest, while an unreadable record answers it too (a person's waiver whose reason does not address it; its fix is mechanical)
+- [ ] 067: `line_citations::find` skips any token after `:` or `@`, so a path in a URL or after a bare colon goes unreported, against 067's AC5
+- [ ] 079: a first review that stopped early still drops unchanged plan entries from the next review's scope, so what its skipped pass never read stays unread
+- [ ] 079: `measure-reopenings` counts a renamed `in-progress` spec's carried-in runs as this reopening's, against its description
+- [ ] 080: the Claude copy of `review.md`'s `select:` line omits `check-unreviewed-code`, which its project-review paragraph calls first (three stored keys)
+- [ ] 084: `framework/commands/groom.md`'s spec route writes an open question into a `done` spec with no guard, where `amend.md` rejects that case
+- [ ] 086: `write-review` refuses a fixed observation whose chore deleted its anchored file, and `framework/commands/review.md` step 11 says nothing of it
+- [ ] 087 and 089: the four code conventions moved to `.ductus/docs/agents/developing-ductus.md`, which `framework/reference/review.md` §Load rules does not load as normative
+
+- **Done when**: each has the operator's answer, given one at a time with the reopen, review and analysis each option starts, and written through `rewrite-decision` on every record storing it, a deferral's task appended first and a `done` target reopened only where `check-owed-work` reports owed work; a removed entry's answer lands where it puts the work
