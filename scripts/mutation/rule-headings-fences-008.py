@@ -18,6 +18,10 @@ matches exactly once.
 
 EXPECTED_SURVIVORS = {}
 
+# M4 and M5 rebuild the whole-file scan the readers used before 008 task 52,
+# the rule-ID grammar under the multi-line flag heading_id_regex no longer
+# carries, since every caller now passes it one line.
+
 MUTATIONS = [
     (
         'M1 a fenced rule heading defines a rule',
@@ -44,14 +48,14 @@ MUTATIONS = [
         'M4 check-rule-ids reads rule headings by its own whole-file scan',
         'src/primitives/check_rule_ids.rs',
         '        for (heading_start, id) in rule_headings(&content) {\n',
-        '        for cap in crate::primitives::rule_sections::heading_id_regex().captures_iter(&content) {\n            let (heading_start, id) = (cap.get(0).map_or(0, |m| m.start()), cap[1].to_string());\n',
+        '        for cap in regex::Regex::new(r"(?m)^#{2,4}\\s+([A-Z]{2,5}-[A-Z][A-Z0-9]+-\\d{3,4})\\b").unwrap().captures_iter(&content) {\n            let (heading_start, id) = (cap.get(0).map_or(0, |m| m.start()), cap[1].to_string());\n',
         'primitives::check_rule_ids::tests::a_fenced_heading_or_label_defines_nothing',
     ),
     (
         'M5 read-deprecation-labels reads rule headings by its own whole-file scan',
         'src/primitives/read_deprecation_labels.rs',
         '    for (heading_start, id) in rule_headings(content) {\n',
-        '    for cap in crate::primitives::rule_sections::heading_id_regex().captures_iter(content) {\n        let (heading_start, id) = (cap.get(0).map_or(0, |m| m.start()), cap[1].to_string());\n',
+        '    for cap in regex::Regex::new(r"(?m)^#{2,4}\\s+([A-Z]{2,5}-[A-Z][A-Z0-9]+-\\d{3,4})\\b").unwrap().captures_iter(content) {\n        let (heading_start, id) = (cap.get(0).map_or(0, |m| m.start()), cap[1].to_string());\n',
         'primitives::read_deprecation_labels::tests::a_fenced_heading_or_label_is_the_fences_content',
     ),
     (

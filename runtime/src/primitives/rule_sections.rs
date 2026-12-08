@@ -177,7 +177,7 @@ pub(crate) fn named_rule_ids(text: &str) -> std::collections::BTreeSet<String> {
 pub(crate) fn heading_id_regex() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
     R.get_or_init(|| {
-        Regex::new(&format!(r"(?m)^#{{2,4}}\s+({RULE_ID})\b")).expect("hard-coded regex compiles")
+        Regex::new(&format!(r"^#{{2,4}}\s+({RULE_ID})\b")).expect("hard-coded regex compiles")
     })
 }
 
@@ -192,18 +192,14 @@ pub(crate) fn rule_headings(content: &str) -> Vec<(usize, String)> {
     let mut fences = Fences::default();
     let mut headings = Vec::new();
     let mut start = 0;
-    for raw in content.split_inclusive('\n') {
-        // The line as `str::lines` yields it, so offsets agree with readers
-        // that walk `content.lines()`.
-        let line = raw.strip_suffix('\n').unwrap_or(raw);
-        let line = line.strip_suffix('\r').unwrap_or(line);
+    for line in content.split_inclusive('\n') {
         if !fences.holds(line.trim())
             && parse_atx_heading(line).is_some()
             && let Some(cap) = heading_id_regex().captures(line)
         {
             headings.push((start, cap[1].to_string()));
         }
-        start += raw.len();
+        start += line.len();
     }
     headings
 }
@@ -305,9 +301,10 @@ pub(crate) fn section_label_lines(content: &str, heading_start: usize) -> Vec<us
 /// Every rule section in `content`, in heading order.
 ///
 /// A section opens at a heading [`heading_id_regex`] matches and runs to the
-/// next rule heading, or to the next heading of the same or higher level,
-/// the boundary `check-rule-ids` uses to scope a deprecation label. A deeper
-/// heading that is not a rule's is a subsection and stays in scope. The
+/// next rule heading, or to the next heading of the same or higher level. A
+/// deeper heading that is not a rule's is a subsection and stays in scope.
+/// [`section_label_lines`] scopes a deprecation label by the second boundary
+/// alone, so a deeper rule's heading stays inside the label's section. The
 /// Statement is the section's first block quote. The Verification runs to the
 /// next `**Field:**` line or any heading, every block between included. A
 /// line inside a fenced block, its delimiters included, is the block's content:

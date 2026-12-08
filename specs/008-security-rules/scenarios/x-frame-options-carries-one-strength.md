@@ -23,7 +23,7 @@ The two rule files state one strength for `X-Frame-Options`, SHOULD, and a proje
 ## Edge Cases
 
 - **A backend-only project.** It loads `security-backend.md` without `security-frontend.md`, so the backend file has to state the header's strength itself, not leave it to the frontend rule. `BE-API-012` is where it does.
-- **A project loading both files.** `/{project}:analyze` reports a missing header once, under `BE-API-012`, since `FE-CSP-008` yields it there, so a defect is reported under one ID (008's data model, Verification phrasing items 5 and 6; owner's delegation, 2026-11-08). `/{project}:review`, which applies no Not-flagged routing until 020's scenario `review-reports-a-defect-under-its-owner` lands, reports it under both. Both are advisory, so neither blocks.
+- **A project loading both files.** `/{project}:analyze` reports a missing header once, under `BE-API-012`, since `FE-CSP-008` yields it there, so a defect is reported under one ID (008's data model, Verification phrasing items 5 and 6; owner's delegation, 2026-11-08). `/{project}:review` reports it under `BE-API-012` too, since 020's scenario `review-reports-a-defect-under-its-owner` routes a yield to its owner. It is advisory, so it does not block.
 - **Non-HTML responses.** OWASP notes the header does nothing for a redirect or a JSON API response. `BE-API-012` is scoped to HTML responses, as `BE-API-001`'s table row was, so an API-only backend gets no `X-Frame-Options` finding.
 - **Adopter copies.** Both files ship with the `update` strategy. An unpinned copy receives the change on the next `/ductus` run, and a pinned copy keeps the disagreement until its owner acts.
 

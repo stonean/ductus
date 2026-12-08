@@ -28,12 +28,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 for arg in "$@"; do
   case "$arg" in
     -h|--help)
-      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
       echo
       echo "Usage: $(basename "$0")"
       echo "  Exits 0 when every rule-ID heading is well-formed and unique per file."
       echo "  Exits 1 when any heading fails (errors printed to stdout),"
-      echo "  and when no rule file is found at all — examining nothing is not a pass."
+      echo "  and when no rule file is found at all, or a file's headings cannot be read"
+      echo "  (no python3, or a scan that fails) — examining nothing is not a pass."
       echo "  The examined file and heading counts are printed to stderr on every run."
       exit 0
       ;;
@@ -63,16 +64,58 @@ if [ "${#files[@]}" -eq 0 ]; then
   exit 1
 fi
 
+# Prints each `### ` line outside a fenced block, read as the runtime's
+# rule readers read a fence (`runtime/src/primitives/rule_sections.rs`,
+# `FenceRun` and `Fences`): lines split at each line feed, as `str::lines`
+# splits them, each trimmed of Rust's `char::is_whitespace` characters, a
+# carriage return among them (U+001C to U+001F are not); a fence opens at a run of three or more backticks, whose info string
+# holds no backtick, or tildes, and closes at a run of its character at least
+# as long with nothing after it; one left open runs to the end of the file;
+# and every line from the opening run to the closing one is skipped.
+fence_scan='
+import sys
+WS = ("\t\n\x0b\x0c\r \x85\xa0\u1680" + "".join(map(chr, range(0x2000, 0x200B)))
+      + "\u2028\u2029\u202f\u205f\u3000")
+def run(text, mark):
+    return len(text) - len(text.lstrip(mark))
+with open(sys.argv[1], encoding="utf-8", errors="surrogateescape", newline="") as handle:
+    lines = handle.read().split("\n")
+if lines and lines[-1] == "":
+    lines.pop()
+out = sys.stdout.buffer
+fence = None
+for line in lines:
+    trimmed = line.strip(WS)
+    if fence is not None:
+        mark, length = fence
+        k = run(trimmed, mark)
+        if k >= length and not trimmed[k:]:
+            fence = None
+        continue
+    if trimmed[:1] in ("`", "~"):
+        mark = trimmed[0]
+        k = run(trimmed, mark)
+        if k >= 3 and (mark == "~" or "`" not in trimmed[k:]):
+            fence = (mark, k)
+            continue
+    if line.startswith("### "):
+        out.write(line.encode("utf-8", "surrogateescape") + b"\n")
+'
+
 for f in "${files[@]}"; do
   [ -f "$f" ] || continue
   rel="${f#"$ROOT"/}"
   seen=""
 
-  # Level-3 headings only: the schema reserves `### ` for rule IDs. A fence
-  # opens at a run of three or more backticks, whose info string holds no
-  # backtick, or tildes, and closes at a bare run of its character at least as
-  # long, as CommonMark's fenced code blocks do; one left open runs to the end
-  # of the file. Every line from the opening run to the closing one is skipped.
+  # A scan that fails, with no python3 on PATH or one that cannot read the
+  # file, read no heading: fail rather than count the file as holding none.
+  if ! headings="$(python3 -I -c "$fence_scan" "$f")"; then
+    echo "lint-rule-ids: could not read the headings of $rel (python3 failed or is missing) — examined nothing there, so this run is not evidence" >&2
+    exit 1
+  fi
+  [ -n "$headings" ] || continue
+
+  # Level-3 headings only: the schema reserves `### ` for rule IDs.
   while IFS= read -r line; do
     id="${line#"### "}"
     id="${id%%[[:space:]]*}"   # defensive: drop any trailing content
@@ -92,29 +135,7 @@ for f in "${files[@]}"; do
         ;;
       *) seen="$seen $id" ;;
     esac
-  done < <(awk '
-    {
-      t = $0
-      sub(/^[ \t]+/, "", t)
-      sub(/[ \t\r]+$/, "", t)
-      if (fence_len) {
-        n = 0
-        while (substr(t, n + 1, 1) == fence_ch) n++
-        if (n >= fence_len && n == length(t)) fence_len = 0
-        next
-      }
-      c = substr(t, 1, 1)
-      if (c == "`" || c == "~") {
-        n = 0
-        while (substr(t, n + 1, 1) == c) n++
-        if (n >= 3 && (c == "~" || index(substr(t, n + 1), "`") == 0)) {
-          fence_ch = c
-          fence_len = n
-          next
-        }
-      }
-      if ($0 ~ /^### /) print
-    }' "$f")
+  done <<<"$headings"
 done
 
 # The examined counts are the guard: they are what makes a clean exit 0 a claim

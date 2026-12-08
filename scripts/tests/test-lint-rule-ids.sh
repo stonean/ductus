@@ -17,6 +17,13 @@
 #      and a fence left open runs to the end of the file
 #   E. a duplicate ID outside a fence fails
 #   F. no rule file at all fails rather than passing vacuously
+#   G. a fence reads as the runtime's FenceRun reads it: a backtick run whose
+#      info string holds a backtick opens none; a closer trailed by spaces and
+#      a tab, or by a form feed, closes; an opener led by a no-break space
+#      opens; CRLF lines and a lone carriage return split as `str::lines`
+#      splits them
+#   H. a scan that cannot run, with no python3 on PATH or one that fails,
+#      fails rather than counting the file as holding no heading
 #
 # Usage: scripts/tests/test-lint-rule-ids.sh
 
@@ -122,6 +129,62 @@ else
   fail "open fence: exit $code: $out"
 fi
 
+echo "G. a fence reads as the runtime reads it"
+# A backtick run with a backtick in its info string is no fence, so the
+# heading after it is read and fails.
+new_tree g1 "$RULE
+\`\`\`a\`b
+### not-a-rule
+"
+run_lint
+if [ "$code" -eq 1 ] && grep -q "'### not-a-rule'" <<<"$out"; then
+  pass "a backtick in a backtick fence's info string opens no fence"
+else
+  fail "backtick info string: exit $code: $out"
+fi
+# A closer trailed by spaces and a tab, and one trailed by a form feed, close
+# their fences, so the heading after each is read.
+new_tree g2 "$RULE
+\`\`\`
+### not-a-rule
+\`\`\`  $(printf '\t')
+### after-a-spaced-closer
+
+~~~
+### not-a-rule
+~~~$(printf '\f')
+### after-a-form-feed-closer
+"
+run_lint
+if [ "$code" -eq 1 ] && grep -q "'### after-a-spaced-closer'" <<<"$out" \
+  && grep -q "'### after-a-form-feed-closer'" <<<"$out" && ! grep -q "'### not-a-rule'" <<<"$out"; then
+  pass "trailing whitespace, a form feed included, after a closing run still closes"
+else
+  fail "closer whitespace: exit $code: $out"
+fi
+# An opener led by a no-break space opens a fence, as the runtime's trim reads
+# it, so the heading inside is the fence's content.
+new_tree g3 "$RULE
+$(printf '\302\240')\`\`\`
+### not-a-rule
+\`\`\`
+"
+run_lint
+if [ "$code" -eq 0 ] && grep -q 'examined 1 rule file(s), 1 rule ID heading(s)' <<<"$out"; then
+  pass "a no-break space before an opening run still opens a fence"
+else
+  fail "no-break space opener: exit $code: $out"
+fi
+# CRLF lines split at the LF and drop the CR, so a CRLF fence is a fence; a
+# lone carriage return splits no line, so the heading after one is no heading.
+new_tree g4 "$(printf '### SEC-TEST-001\r\n\r\n> A MUST.\r\n\r\n\x60\x60\x60\r\n### not-a-rule\r\n\x60\x60\x60\r\n\r\nText.\r### not-a-rule-either\n')"
+run_lint
+if [ "$code" -eq 0 ] && grep -q 'examined 1 rule file(s), 1 rule ID heading(s)' <<<"$out"; then
+  pass "a CRLF fence holds its heading, and a lone carriage return splits no line"
+else
+  fail "line endings: exit $code: $out"
+fi
+
 echo "E. a duplicate ID outside a fence fails"
 new_tree e "$RULE
 $RULE"
@@ -139,6 +202,32 @@ if [ "$code" -eq 1 ] && grep -q 'examined nothing' <<<"$out"; then
   pass "exit 1 saying it examined nothing"
 else
   fail "no rule file: exit $code: $out"
+fi
+
+echo "H. a scan that cannot run fails rather than passing"
+# A PATH holding only what the lint needs besides python3: dirname, which it
+# resolves its root with.
+nopy="$WORK/nopy"
+mkdir -p "$nopy"
+ln -s "$(command -v dirname)" "$nopy/dirname"
+new_tree h "$RULE"
+out="$(PATH="$nopy" "$BASH" "$case_dir/scripts/lint-rule-ids.sh" 2>&1)" && code=0 || code=$?
+if [ "$code" -eq 1 ] && grep -q 'could not read the headings of framework/rules/x-cross.md' <<<"$out" \
+  && grep -q 'examined nothing there' <<<"$out"; then
+  pass "no python3 on PATH: exit 1, naming the file and that nothing was examined"
+else
+  fail "no python3: exit $code: $out"
+fi
+failpy="$WORK/failpy"
+mkdir -p "$failpy"
+ln -s "$(command -v dirname)" "$failpy/dirname"
+printf '#!/bin/sh\nexit 3\n' > "$failpy/python3"
+chmod +x "$failpy/python3"
+out="$(PATH="$failpy" "$BASH" "$case_dir/scripts/lint-rule-ids.sh" 2>&1)" && code=0 || code=$?
+if [ "$code" -eq 1 ] && grep -q 'could not read the headings of framework/rules/x-cross.md' <<<"$out"; then
+  pass "a python3 that fails: exit 1, naming the file"
+else
+  fail "failing python3: exit $code: $out"
 fi
 
 if [ "$failures" -gt 0 ]; then
