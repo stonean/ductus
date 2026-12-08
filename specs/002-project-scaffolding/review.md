@@ -1,28 +1,42 @@
 ---
 spec: 002-project-scaffolding
-last-run: 2026-11-13T14:56:58Z
-reviewed-against: d5e694c46dc9c25e7b7cc4cd3f7b66b66766d11f
-diff-base: b18bc62d9460a9a2b453e47608fb79a4cd3b3135
+last-run: 2026-12-08T14:55:57Z
+reviewed-against: 7f2dd972c68714d194bd61d93b081e7411b0422a
+diff-base: a388ab15ff7d288d82db5882ed747d31ff07fd5c
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 2
-scope: 11
-excluded: 400
+examined: 5
+scope: 5
+unread: []
+excluded: 1198
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 0
-re-reads: 0
+fix-rounds: 1
+re-reads: 1
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 reviewed-digest:
   scenarios/claude-md-template-imports-load.md: 829f166c1f68a1b13a22e42139750d319dd4f4bdab91dec878bf28818808941a
+criteria-judged: 5
+criteria-met: 5
+criteria-verdicts:
+  - label: AC2
+    digest: 94991721808883480d9ec8daed87f69c3748a192415a594bf1b10d1440b1ebc1
+  - label: AC3
+    digest: f7e90c2b8a9f49b757630ffdb7ffa31c0eb4cbd1a9007447d86f1c2407821aa4
+  - label: AC4
+    digest: de48963c15f66641dcd1b5297c0e0127f9fee94257e0da59ee5ed6fb4b1dbda9
+  - label: AC6
+    digest: faba9b8d78b235b2aa2899db88c3078e4ece12ae509d1e0c1cac208bc043fa15
+  - label: AC7
+    digest: 2aae941b1f5fa32d8dd10ad31940f210adb2a5f59ccdcfea700c324600c70dc9
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 2
   deferred: 0
-  waived: 2
+  waived: 11
   undispositioned: 0
 decisions:
   - key: "other: the module doc keeps 'a dangling @import yields a constitution that is simply not loaded' — `runtime/src/primitives/check_orphaned_references.rs`"
@@ -50,11 +64,6 @@ decisions:
     reason: resolve-constitutions writes the document path through rel_path, which replaces every backslash with a forward slash, so the block line holds no backslash but the spaces the bootstrap escapes
     decided-at: 2026-10-27T01:38:52Z
     decided-by: andy@stone.dev
-  - key: "other: 040's spec-root-rule-stated-once rests a rejected option on the CLAUDE.md premise 017 AC16 states — `specs/040-configurable-specs-dir/scenarios/spec-root-rule-stated-once.md`"
-    outcome: deferred
-    target: specs/050-constitution/tasks.md
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
   - key: "security: the migration turns @import lines that loaded nothing into live imports — `framework/migrations/claude-md-import-syntax.md`"
     outcome: waived
     reason: step 6 names every rewritten path for the operator, Claude Code asks before loading an import from outside the working directory, and no loaded security rule fires on a local text rewrite
@@ -70,50 +79,10 @@ decisions:
     reason: observations about the bootstrap's own machinery made while reviewing this change, none caused by it and none blocking it; the dead region is already an inbox item
     decided-at: 2026-10-27T01:38:52Z
     decided-by: andy@stone.dev
-  - key: "convention: a-status-commit-holds-only-the-transition's Behavior reads as requiring the bullet to say a transition staged alone is lost — `specs/050-constitution/scenarios/a-status-commit-holds-only-the-transition.md`"
-    outcome: waived
-    reason: the Behavior requires the bullet to state its condition, that the spec file holds nothing but the transition, and its reason, that the pre-commit hook restages the file whole; the bullet states both, and the loss of a transition staged alone is the scenario's own account of the incident
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
   - key: "other: claude-md-import-syntax's shared-import bullet contrasts its rewrite with a removal the procedure no longer performs — `framework/migrations/claude-md-import-syntax.md`"
     outcome: waived
     reason: the bullet still guards against de-duplicating an import the adopter added by hand, which removal would drop if the registration were withdrawn; its sense does not depend on the constitution line
     decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: 017's plan and 072's Affected Files still name the old import form — `specs/017-derive-dont-ask/plan.md`"
-    outcome: waived
-    reason: each records that spec's own edit at the time, a decision record, not a claim about the tree today
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: a CLAUDE.md symlinked to AGENTS.md becomes a copy when constitution-import writes it by temporary file and rename — `framework/migrations/constitution-import.md`"
-    outcome: waived
-    reason: every bootstrap write of CLAUDE.md already does this, merge-managed-block's managed-block render on every run included, so the migration adds no new case; a symlinked CLAUDE.md is not a layout the framework supports
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: 022's constitution-excerpts-as-skill-resources says every CLAUDE.md carries the constitution import — `specs/022-deterministic-runtime/scenarios/constitution-excerpts-as-skill-resources.md`"
-    outcome: waived
-    reason: this change makes the premise true again, the template's third line being @.ductus/constitution.md; 022 is another session's and owes no edit
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: the constitution line naming plan.md carries § references resolve-anchor classes as qualified and does not judge — `framework/constitution.md`"
-    outcome: waived
-    reason: both targets, §brownfield-inbox and §drift-prevention, carry markers (checked by hand), and citing a subsection's marked section is the constitution's own anchor rule
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: constitution-import accepts a four-space-indented line, misses a match behind a leading byte-order mark, and reports the @import form on a file unpinned after claude-md-import-syntax was skipped — `framework/migrations/constitution-import.md`"
-    outcome: waived
-    reason: "contrived inputs: claude-md-import-syntax treats indentation the same way, the template writes no byte-order mark, and an operator who unpins a file has the earlier migration's pinned warning in hand"
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "convention: a #fragment containing a dot is cut at the dot on a fold into a scenario — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: waived
-    reason: GitHub's heading slugs carry no dots, so such a fragment names no heading a link in this corpus can reach; a contrived input
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: no numbered step of the bootstrap names the two managed-block merges — `framework/bootstrap/ductus.md`"
-    outcome: waived
-    reason: Instructions step 4 lists what apply-manifest replaces, not every Shared Files step, and two real adopter bootstraps on this text wrote both blocks from Shared Files
-    decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "convention: whether Auggie resolves CLAUDE.md's @AGENTS.md import, and so reads the routing block, is unverified — `framework/templates/project/claude-md.md`"
     outcome: waived
@@ -130,19 +99,9 @@ decisions:
     reason: the run names the failed URL and writes nothing for it, which is the procedure's stated outcome; the subject's markdown language is an input no project has a template for
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "convention: generator-primitives and audit-record-relocate state no report line for their no-op cases — `framework/migrations/generator-primitives.md`"
-    outcome: waived
-    reason: an observation about the migration machinery outside this window; the host's own wording reported each outcome truthfully
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "convention: the Closing restart gives no single form for Pi wired in the run beside Claude already registered — `framework/bootstrap/ductus-procedure.md`"
     outcome: waived
     reason: the per-agent forms compose into an accurate notice, as the subject's run shows, so no host reads it wrong
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: the Pi Bridge step says verbatim while the per-agent apply-manifest call carries a substitutions map — `framework/bootstrap/ductus.md`"
-    outcome: waived
-    reason: the Bridge step's verbatim copy is its own call, and the subject's bridge matched the framework source byte for byte
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "convention: the detection step counts deferred mcp__ductus__ tool names as State A — `framework/bootstrap/ductus.md`"
@@ -155,64 +114,14 @@ decisions:
     reason: the template has frontmatter, so the walk skips it with a report line and writes nothing
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "convention: fetch-archive sends no User-Agent — `runtime/src/primitives/fetch_archive.rs`"
-    outcome: deferred
-    target: specs/048-govern-acquired-runtime/tasks.md
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: a .githooks linked into a host configuration directory inside the project is not judged by host_config::check_destination — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: waived
-    reason: a contrived layout; the write stays inside the project, and the referrer list is fixed to five files none of which is a host's configuration
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: fold's resumption row for step 11 says a re-run rewrites nothing, which a fragment running into a second token contradicts — `framework/commands/fold.md`"
-    outcome: waived
-    reason: "a contrived input: a fragment that is itself a second spec-root path, which the rewrite now leaves for the orphan check to report"
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "edge: the spec-root walk drops a directory it cannot list, so it is neither counted nor skipped — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: waived
-    reason: a directory the process cannot list inside a repository it writes is contrived, and the walk's filter predates this window
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "edge: a root-absolute /specs/ link is neither re-pointed nor reported — `runtime/src/primitives/check_orphaned_references.rs`"
     outcome: deferred
     target: specs/051-branch-scoped-spec-numbering/tasks.md
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "edge: an archive entry whose only mode bits are group or other write lands at the umask default — `runtime/src/primitives/extract_archive.rs`"
-    outcome: waived
-    reason: "a contrived entry: no archive the framework ships carries a file with neither owner read nor owner write"
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "stale: 062 task 23's checked item still gives the fixed-interval rationale for the lock poll — `specs/062-concurrent-session-targets/tasks.md`"
-    outcome: waived
-    reason: a ticked task records the decision as it was taken, task 28 records its reversal, and tasks.md is ephemeral work tracking that prune may drop
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "test: installed-file-modes M5's kill depends on ctime resolution finer than 50 ms — `scripts/mutation/installed-file-modes.py`"
-    outcome: waived
-    reason: disclosed in the list's docstring; APFS and ext4 stamp ctime in nanoseconds, and the test itself passes on any file system
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "edge: an @/specs/x import in CLAUDE.md is read as project-relative, where Claude Code reads an absolute path — `runtime/src/primitives/check_orphaned_references.rs`"
     outcome: waived
     reason: an absolute import of a top-level /specs directory is a contrived input
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: a kept-tails entry gives the reference from the spec root, without a prefix kept on the line — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: waived
-    reason: its path and line locate the reference, and the check reports the same span from the root
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "edge: a ./ prefix in the hook or a root markdown file assumes the project root is the work-tree root, which a project in a repository subdirectory breaks — `specs/067-analyze-and-audit-checks/data-model.md`"
-    outcome: waived
-    reason: a ./ resolves as the bare paths in those files already do, the assumption every bare reference carries, not one task 30 adds
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "test: the Family 19 parity tests run git in their fixtures under a hook's inherited GIT_DIR, so a commit from a linked worktree fails four of them — `runtime/tests/mechanical_sweep_parity.rs`"
-    outcome: deferred
-    target: specs/066-audit-records-and-the-completion-gate/tasks.md
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "edge: a leading / was read from the project root in a project below its repository's root, where a host resolves it from the repository's root — `runtime/src/primitives/check_orphaned_references.rs`"
@@ -223,11 +132,6 @@ decisions:
   - key: "edge: in a project below its repository's root, /proj/specs/x, the project's own path spelled from the repository's root, is neither checked nor re-pointed — `runtime/src/primitives/check_orphaned_references.rs`"
     outcome: waived
     reason: a project's README spelling its own spec from the repository's root is a contrived input, and the project-root reading names it nothing
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "edge: in a project below its repository's root the hook runs from the repository's root, so its ./ and bare paths resolve there — `specs/067-analyze-and-audit-checks/data-model.md`"
-    outcome: waived
-    reason: the same assumption every bare reference in the hook carries, which task 30 does not add; prefixed and bare agree
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "edge: bare-rule cases outside task 30 — ~/\".ductus/x\", \"$X\"specs/x and ${X}specs/x in the hook, ${X:-./specs/x}, *specs/x*, and @/specs/x in CLAUDE.md — `runtime/src/primitives/check_orphaned_references.rs`"
@@ -250,16 +154,6 @@ decisions:
     reason: the realistic regression, reading existence from the repository's root, is killed by M46; skipping only a path present at both roots is contrived, and the binary does not report the project-only spec
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "stale: two ticked items in 017's tasks.md name a rule's Rationale, which 70bb4af5 removed from the format — `specs/017-derive-dont-ask/tasks.md`"
-    outcome: waived
-    reason: tasks.md is ephemeral work tracking whose ticked items record what was built then (§tasks-phase); the format's canonical statement, 017's data-model.md, is current
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "other: an adopter with an installed .augment, .agents or .opencode tree gets no notice from /ductus, nothing removes it, and the managed .gitignore block no longer ignores it — `framework/bootstrap/ductus.md`"
-    outcome: waived
-    reason: the owner dropped the three hosts as a breaking change; the CHANGELOG's Removed entry tells such an adopter to remove the tree by hand, the runtime refuses writes there by the owner's exception, and detecting a dropped host's tree would be new bootstrap behavior rather than a fix to this change
-    decided-at: 2026-11-11T15:37:23Z
-    decided-by: rule
   - key: "other: with surface-instruction gone, the MCP registration table's mechanism column holds one value — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: the column is the extension point the Adding a new agent steps cite; dropping it is a design change, not removal residue
@@ -275,23 +169,44 @@ decisions:
     reason: AC2 holds, the template still carries the three baseline groups and no language pattern; each later group is the requirement of the spec that added it (064, 042 and 062, 048, and the derived-views rule in the constitution's text-first artifacts section), and listing them here would be a copy of the template that rots
     decided-at: 2026-11-11T15:37:23Z
     decided-by: rule
-  - key: convention — the release workflow's retry honors Retry-After only as seconds and keeps every redirect hop's headers — `.github/workflows/runtime-release.yml`
-    outcome: deferred
-    target: specs/061-updates-track-the-latest-release-tag/tasks.md
-    task: "26"
-    reason: "a real bug (AC31): BE-RETRY-003 unmet on a valid header; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
-    real-bug: true
-    decided-at: 2026-12-07T23:29:53Z
-    decided-by: andy@stone.dev
+  - key: "convention: the Shared Files rows spell `specs/…` destinations, and only ductus-procedure.md §Directory Creation says they are written under `[paths] specs-root` — `framework/bootstrap/ductus.md`"
+    outcome: waived
+    reason: ductus-procedure.md §Directory Creation states the substitution for every Shared Files destination, and this file's preamble names that section among the rules the steps follow; 040's AC6 owns the rule
+    decided-at: 2026-12-08T14:55:57Z
+    decided-by: rule
+  - key: "edge: Collect Project Inputs persists the free-text description into the `[project]` table with no TOML quoting rule, so a `\"` or `\\` in it could write a config the next run halts on — `framework/bootstrap/ductus.md`"
+    outcome: waived
+    reason: the host writes the table as TOML, no run is shown writing a value unescaped, and one that did would halt the next read naming the file under §Project Configuration's malformed-config rule, a loud failure an edit repairs
+    decided-at: 2026-12-08T14:55:57Z
+    decided-by: rule
+  - key: "security: the framework archive is installed on TLS alone, and fetch-archive's `verified: false` reaches no report — `framework/bootstrap/ductus.md`"
+    outcome: waived
+    reason: "Instructions step 2 states the framework archive has no sidecar on any source, so verified: false is every run's state, never a check that failed; the fetch is HTTPS at TLS 1.2 or later with certificate verification, and no loaded rule fired on it"
+    decided-at: 2026-12-08T14:55:57Z
+    decided-by: rule
+  - key: "perf: the bootstrap restates measurements, incident accounts and the runtime's config reads in several places, so every run loads about 171 KB — `framework/bootstrap/ductus.md`"
+    outcome: waived
+    reason: cutting restatement across the bootstrap is an editorial rewrite, not a mechanical fix, and the file is no project file the read size bounds
+    decided-at: 2026-12-08T14:55:57Z
+    decided-by: rule
+  - key: "test: no test or audit pins AC3's template text, so a regression to the @import form passes every check until a review's criteria step judges it — `specs/002-project-scaffolding/spec.md`"
+    outcome: waived
+    reason: every 002 review's criteria step judges AC3 against the template's text, and §implement-phase makes that step the verifier of each ticked criterion before done, so a regression blocks done at the next review
+    decided-at: 2026-12-08T14:55:57Z
+    decided-by: rule
 ---
 
 # Review — 002-project-scaffolding
 
 ## Summary
 
-A review of 002's window since its reopen (diff-base b18bc62d, base-source reopen). Read here: spec.md, whose README template section and AC1 and AC5 003 task 6 retired (98be4f19), and whose reopen and section reference 067 task 19 corrected (8651d466); and scenarios/claude-md-template-imports-load.md, read whole and every concrete claim checked against the tree (the template's two imports, the claude-md-import-syntax and constitution-import migrations, the two orphaned-reference tests for an @ token, target's load-once rule). The three unnamed chore commits (0ce70cd0, e3e6eea9, f0d0cf49) and the unnamed docs(agents) commits are in 048's window too, and 048's review read them in depth (fe977b6a); nothing in 002's scope changed after it. examined counts those 2 files. Not counted, as read by 048's review at fe977b6a and unchanged since: the five workflows, runtime/CHANGELOG.md, runtime/Cargo.lock, runtime/rust-toolchain.toml and AGENTS.md. No finding. The decision 048's record holds on runtime-release.yml, and 002's own stored decision on the .gitignore section, which still stands, are carried with their text and disposition.
+The scope's 5 entries were each read whole by two fresh subagents: framework/bootstrap/ductus.md (171,150 of 171,150 bytes) by one, and 002's spec.md, plan.md, tasks.md and analysis.md by the other, which also read the run's own record review.md whole (220,841 bytes; the record is no entry of its own denominator) and the scenario claude-md-template-imports-load.md, checking each claim in it against the tree. Both took the rules of the five loaded files (configuration-cross, quality-cross, security-backend, security-cross, security-frontend) from discover-rule-files' list, every rule's ID, tier and Statement, and AGENTS.md's Gotchas and Boundaries from session context. Seventeen paths the window gives 002 were deleted, so no pass could read them: docs/developing-ductus.md; framework/migrations/gitignore-marker-rename.md, governance-config-rename.md, rule-files-relocate.md, spec-and-plan-sunset.md and workflows-sunset.md; runtime/src/primitives/classify_spec_edit.rs; runtime/tests/golden/derive-generators/refs-wrong-root-rejected.md; the eight runtime/tests/parity/{analyze,implement,install,plan,review,specify,status,target}/expected.txt; and specs/050-constitution/scenarios/succinctness-is-a-guiding-principle.md. The passes found one MUST, CFG-ENV-008 at ductus.md's Source resolution, where DUCTUS_REPO was read with no owner/repo parse; returned as low-confidence, the host confirmed it against the step, and the operator chose to fix it in this run (the agent's recommendation, adopted by the operator, 2026-12-08), so it no longer fires: the bootstrap, install.sh and configure/pi.md now halt on a DUCTUS_REPO that is not owner/repo, docs/runtime.md says so, and test-install.sh case Y fails against the unfixed installer. Of 13 observations, 2 were fixed, the real bug of Branch 1's [runtime] path left unquoted in Pointer materialization and Branch 1's probe, and 002's Problem naming a session-state template; 6 carried their stored decisions, 5 of them re-fired after a check against the file; and 5 were waived by the rule. Three stored decisions on ductus.md expired because the text no longer shows their issue, and 22 on files 002 does not own were dropped (spec 086). The fixes edit four files outside the scope, install.sh, scripts/tests/test-install.sh, docs/runtime.md and framework/bootstrap/configure/pi.md, which the fix round re-read. A scratch-adopter bootstrap of the edited text, 2026-12-08 14:55 to 14:57 UTC, halted on DUCTUS_REPO=myfork at Source resolution step 1 before any fetch, and with [runtime] path under a directory whose name holds a space it probed the binary and linked the pointer to it, both digests equal. AC2, AC3, AC4, AC6 and AC7 are judged met.
 
-0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
+
+68 of 1829 commits in the window left a path to no spec.
+
+5 of 5 acceptance criteria judged met.
 
 ## MUST violations (blocking)
 
@@ -313,10 +228,29 @@ A review of 002's window since its reopen (diff-base b18bc62d, base-source reope
 
 *None.*
 
+## Acceptance criteria
+
+- AC2 — met: framework/templates/project/gitignore holds the Environment and secrets (.env, .env.*), Claude Code local settings, IDE and OS sections and no language pattern, read whole; its later ductus groups are non-language additions
+- AC3 — met: framework/templates/project/claude-md.md has @.ductus/constitution.md then @AGENTS.md, and grep -c '@import' on it returns 0
+- AC4 — met: neither framework/templates/project/gitignore nor claude-md.md names the project, so no {project} placeholder is owed; the gitignore's one 'project' is the comment word project-wide
+- AC6 — met: in a scratch repository with the template as .gitignore, git check-ignore -v ignores .claude/settings.local.json by .claude/* and git check-ignore -q .claude/commands/x.md exits 1 by !.claude/commands/
+- AC7 — met: npx markdownlint-cli2 on framework/templates/project/claude-md.md, 002's only markdown template, reports 0 issues
+
 ## Observations
 
-- convention — the release workflow's retry honors Retry-After only as seconds and keeps every redirect hop's headers — `.github/workflows/runtime-release.yml` — **waived**: BE-RETRY-003's hint is advisory and the comment states the seconds-only form; tail reads the last header written, the final hop's when it carries one. (decided by the rule)
+- security: the framework archive is installed on TLS alone, and fetch-archive's `verified: false` reaches no report — `framework/bootstrap/ductus.md` — **waived**: Instructions step 2 states the framework archive has no sidecar on any source, so verified: false is every run's state, never a check that failed; the fetch is HTTPS at TLS 1.2 or later with certificate verification, and no loaded rule fired on it (decided by the rule)
+- convention: the Shared Files rows spell `specs/…` destinations, and only ductus-procedure.md §Directory Creation says they are written under `[paths] specs-root` — `framework/bootstrap/ductus.md` — **waived**: ductus-procedure.md §Directory Creation states the substitution for every Shared Files destination, and this file's preamble names that section among the rules the steps follow; 040's AC6 owns the rule (decided by the rule)
+- edge: Collect Project Inputs persists the free-text description into the `[project]` table with no TOML quoting rule, so a `"` or `\` in it could write a config the next run halts on — `framework/bootstrap/ductus.md` — **waived**: the host writes the table as TOML, no run is shown writing a value unescaped, and one that did would halt the next read naming the file under §Project Configuration's malformed-config rule, a loud failure an edit repairs (decided by the rule)
+- bug: Pointer materialization puts Branch 1's `[runtime] path` unquoted into its checksum, `ln -sf` and `cp` commands, so a path holding a space splits them — `framework/bootstrap/ductus.md` (a real bug) — **fixed** (decided by the rule)
+- perf: the bootstrap restates measurements, incident accounts and the runtime's config reads in several places, so every run loads about 171 KB — `framework/bootstrap/ductus.md` — **waived**: cutting restatement across the bootstrap is an editorial rewrite, not a mechanical fix, and the file is no project file the read size bounds (decided by the rule)
 - convention: the .gitignore template section lists the three original groups, where the template also carries the Pi, derived-view, session and runtime-pointer groups later specs added — `specs/002-project-scaffolding/spec.md` — **waived**: AC2 holds, the template still carries the three baseline groups and no language pattern; each later group is the requirement of the spec that added it (064, 042 and 062, 048, and the derived-views rule in the constitution's text-first artifacts section), and listing them here would be a copy of the template that rots (decided by the rule)
+- other: the Problem names a session state file among the templates bootstrapping needs, and none ships, since write-session writes that file — `specs/002-project-scaffolding/spec.md` — **fixed** (decided by the rule)
+- test: no test or audit pins AC3's template text, so a regression to the @import form passes every check until a review's criteria step judges it — `specs/002-project-scaffolding/spec.md` — **waived**: every 002 review's criteria step judges AC3 against the template's text, and §implement-phase makes that step the verifier of each ticked criterion before done, so a regression blocks done at the next review (decided by the rule)
+- other: a Windows absolute document path already holds backslashes, and the space escaping may misread them — `framework/bootstrap/ductus.md` — **waived**: resolve-constitutions writes the document path through rel_path, which replaces every backslash with a forward slash, so the block line holds no backslash but the spaces the bootstrap escapes
+- convention: a language with no github/gitignore template, such as markdown, prints a fetch failure on every run — `framework/bootstrap/ductus.md` — **waived**: the run names the failed URL and writes nothing for it, which is the procedure's stated outcome; the subject's markdown language is an input no project has a template for
+- convention: the detection step counts deferred mcp__ductus__ tool names as State A — `framework/bootstrap/ductus.md` — **waived**: an artifact of the test harness, whose tool list belonged to another project's session; a real adopter session lists only its own
+- other: with surface-instruction gone, the MCP registration table's mechanism column holds one value — `framework/bootstrap/ductus.md` — **waived**: the column is the extension point the Adding a new agent steps cite; dropping it is a design change, not removal residue (decided by the rule)
+- stale: the Derived values row label Command/skill path still names the skill layout — `framework/bootstrap/ductus.md` — **waived**: a label, not a claim: it still names the command-file path both layouts use, no parser keys on it, and renaming it is a seven-spec sweep, two of them scenarios, for no behavior change (decided by the rule)
 
 ## Skipped passes
 
@@ -324,406 +258,1204 @@ A review of 002's window since its reopen (diff-base b18bc62d, base-source reope
 
 ## Excluded from scope
 
-- `.claude/commands/ductus/amend.md` — 000-slash-commands
-- `.claude/commands/ductus/analyze.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `.claude/commands/ductus/clarify.md` — 000-slash-commands
-- `.claude/commands/ductus/configure.md` — 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `.claude/commands/ductus/fold.md` — 003-bootstrap-automation
-- `.claude/commands/ductus/implement.md` — 000-slash-commands
-- `.claude/commands/ductus/plan.md` — 000-slash-commands, 050-constitution
-- `.claude/commands/ductus/prune.md` — 081-reviews-and-checks-follow-what-changed
-- `.claude/commands/ductus/review.md` — 020-code-review, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `.claude/commands/ductus/target.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `.ductus/reference/analyze.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `.ductus/reference/audit.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed
-- `.ductus/reference/clarify.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning, 050-constitution
-- `.ductus/reference/fold.md` — 081-reviews-and-checks-follow-what-changed
-- `.ductus/reference/implement.md` — 081-reviews-and-checks-follow-what-changed
-- `.ductus/reference/plan.md` — 050-constitution
-- `.ductus/reference/review.md` — 020-code-review, 050-constitution, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `.ductus/reference/specify.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning
-- `.githooks/pre-commit` — 017-derive-dont-ask
-- `.pi/prompts/ductus-amend.md` — 000-slash-commands
-- `.pi/prompts/ductus-analyze.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `.pi/prompts/ductus-clarify.md` — 000-slash-commands
-- `.pi/prompts/ductus-fold.md` — 003-bootstrap-automation
-- `.pi/prompts/ductus-implement.md` — 000-slash-commands
-- `.pi/prompts/ductus-plan.md` — 000-slash-commands, 050-constitution
-- `.pi/prompts/ductus-prune.md` — 081-reviews-and-checks-follow-what-changed
-- `.pi/prompts/ductus-review.md` — 020-code-review, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `.pi/prompts/ductus-target.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `README.md` — 048-govern-acquired-runtime, 075-agents-md-holds-what-every-session-needs
-- `docs/analyze.md` — 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `docs/rules.md` — 073-decided-rule-departures-are-recorded
-- `docs/runtime.md` — 048-govern-acquired-runtime
-- `framework/bootstrap/configure/claude.md` — 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `framework/bootstrap/ductus-procedure.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 042-consolidate-govern-per-project-files-under-govern-directory, 043-workflows-sunset, 044-relocate-constitution-under-govern-directory, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `framework/bootstrap/ductus.md` — 003-bootstrap-automation, 007-govern-workflow, 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 040-configurable-specs-dir, 048-govern-acquired-runtime, 056-bootstrap-archive-boundary-split, 066-audit-records-and-the-completion-gate, 075-agents-md-holds-what-every-session-needs
-- `framework/bootstrap/govern.md` — 003-bootstrap-automation, 007-govern-workflow, 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 040-configurable-specs-dir, 048-govern-acquired-runtime, 056-bootstrap-archive-boundary-split, 066-audit-records-and-the-completion-gate, 075-agents-md-holds-what-every-session-needs
-- `framework/bootstrap/hooks/ductus-pre-commit` — 040-configurable-specs-dir, 048-govern-acquired-runtime, 075-agents-md-holds-what-every-session-needs
-- `framework/commands/amend.md` — 000-slash-commands
-- `framework/commands/analyze.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `framework/commands/clarify.md` — 000-slash-commands
-- `framework/commands/fold.md` — 003-bootstrap-automation
-- `framework/commands/implement.md` — 000-slash-commands
-- `framework/commands/plan.md` — 000-slash-commands, 050-constitution
-- `framework/commands/prune.md` — 081-reviews-and-checks-follow-what-changed
-- `framework/commands/review.md` — 020-code-review, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `framework/commands/target.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `framework/constitution.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `framework/migrations.toml` — 027-bootstrap-migration-registry
-- `framework/migrations/constitution-relocate.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 027-bootstrap-migration-registry, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `framework/migrations/criterion-label-backfill.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning
-- `framework/migrations/ductus-rename.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 042-consolidate-govern-per-project-files-under-govern-directory, 043-workflows-sunset, 044-relocate-constitution-under-govern-directory, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `framework/migrations/govern-dir-consolidate.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `framework/reference/analyze.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `framework/reference/audit.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed
-- `framework/reference/clarify.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning, 050-constitution
-- `framework/reference/fold.md` — 081-reviews-and-checks-follow-what-changed
-- `framework/reference/implement.md` — 081-reviews-and-checks-follow-what-changed
-- `framework/reference/plan.md` — 050-constitution
-- `framework/reference/review.md` — 020-code-review, 050-constitution, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `framework/reference/specify.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning
-- `framework/rules/api-backend.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `framework/rules/performance-backend.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `framework/rules/performance-frontend.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `framework/rules/security-frontend.md` — 020-code-review
-- `framework/runtime-tools.txt` — 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `framework/templates/project/gitignore` — 048-govern-acquired-runtime
-- `framework/templates/spec/spec.md` — 073-decided-rule-departures-are-recorded
-- `install.sh` — 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime, 066-audit-records-and-the-completion-gate
-- `package-lock.json` — 022-deterministic-runtime
-- `package.json` — 022-deterministic-runtime
-- `runtime/Cargo.toml` — 048-govern-acquired-runtime
-- `runtime/src/interpreter/analyze_tally.rs` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `runtime/src/interpreter/mod.rs` — 020-code-review, 022-deterministic-runtime, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/interpreter/payload.rs` — 020-code-review, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `runtime/src/main.rs` — 022-deterministic-runtime, 048-govern-acquired-runtime, 063-oversized-artifacts-warn-with-a-fix, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/mcp/server.rs` — 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/analyze_subjects.rs` — 066-audit-records-and-the-completion-gate, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/append_task.rs` — 022-deterministic-runtime, 041-task-pruning
-- `runtime/src/primitives/apply_manifest.rs` — 022-deterministic-runtime
-- `runtime/src/primitives/check_artifact_size.rs` — 051-branch-scoped-spec-numbering, 063-oversized-artifacts-warn-with-a-fix, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/check_artifacts.rs` — 022-deterministic-runtime, 041-task-pruning, 045-decision-state-drift-detection, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks
-- `runtime/src/primitives/check_departures.rs` — 073-decided-rule-departures-are-recorded
-- `runtime/src/primitives/check_review_gate.rs` — 022-deterministic-runtime, 066-audit-records-and-the-completion-gate, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/check_rule_ids.rs` — 033-rule-surface-setting, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded
-- `runtime/src/primitives/classify_spec_edit.rs` — 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/commit_attribution.rs` — 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/compute_review_scope.rs` — 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/departures.rs` — 073-decided-rule-departures-are-recorded
-- `runtime/src/primitives/discover_rule_files.rs` — 022-deterministic-runtime, 066-audit-records-and-the-completion-gate, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/fetch_archive.rs` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `runtime/src/primitives/host_config.rs` — 022-deterministic-runtime, 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `runtime/src/primitives/invalidate_review.rs` — 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/label_criteria.rs` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning
-- `runtime/src/primitives/lint_markdown.rs` — 022-deterministic-runtime
-- `runtime/src/primitives/mark_task.rs` — 022-deterministic-runtime, 041-task-pruning
-- `runtime/src/primitives/measure_reopenings.rs` — 079-review-and-analysis-work-converges
-- `runtime/src/primitives/mechanical_sweep.rs` — 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/merge_managed_block.rs` — 022-deterministic-runtime
-- `runtime/src/primitives/merge_permissions.rs` — 007-govern-workflow, 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/mod.rs` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/process_decisions.rs` — 022-deterministic-runtime
-- `runtime/src/primitives/process_waivers.rs` — 022-deterministic-runtime, 073-decided-rule-departures-are-recorded
-- `runtime/src/primitives/prune_tasks.rs` — 022-deterministic-runtime, 041-task-pruning
-- `runtime/src/primitives/read_deprecation_labels.rs` — 067-analyze-and-audit-checks
-- `runtime/src/primitives/read_spec.rs` — 022-deterministic-runtime, 067-analyze-and-audit-checks
-- `runtime/src/primitives/read_tasks.rs` — 022-deterministic-runtime, 041-task-pruning, 067-analyze-and-audit-checks
-- `runtime/src/primitives/resolve_anchor.rs` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `runtime/src/primitives/resolve_constitutions.rs` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/retire_feature.rs` — 052-spec-supersession-and-consolidation
-- `runtime/src/primitives/rule_sections.rs` — 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 067-analyze-and-audit-checks, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/rule_verdicts.rs` — 022-deterministic-runtime, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/shipped_rule_ids.txt` — 033-rule-surface-setting, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks
-- `runtime/src/primitives/tasks_counter.rs` — 041-task-pruning
-- `runtime/src/primitives/validate_frontmatter.rs` — 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/write_analysis.rs` — 022-deterministic-runtime, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/write_review.rs` — 022-deterministic-runtime, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/primitives/write_review/departure_waivers.rs` — 073-decided-rule-departures-are-recorded
-- `runtime/src/schema/descriptions.rs` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 013-text-first-artifacts, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/schema/extensions.rs` — 020-code-review, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 082-rule-assessments-converge-across-runs
-- `runtime/src/schema/primitives.rs` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/src/schema/registry.rs` — 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `runtime/tests/check_artifact_size_cli.rs` — 063-oversized-artifacts-warn-with-a-fix
-- `runtime/tests/closed_stdout.rs` — 022-deterministic-runtime
-- `runtime/tests/exec_subprocess.rs` — 022-deterministic-runtime
-- `runtime/tests/fetch_archive_cert_env_startup.rs` — 048-govern-acquired-runtime
-- `runtime/tests/fetch_archive_startup_env.rs` — 048-govern-acquired-runtime
-- `runtime/tests/golden/analyze-basic.jsonl` — 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 073-decided-rule-departures-are-recorded
-- `runtime/tests/golden/implement-basic.jsonl` — 000-slash-commands
-- `runtime/tests/golden/review-basic.jsonl` — 020-code-review, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed
-- `runtime/tests/lint_markdown_scope.rs` — 022-deterministic-runtime
-- `runtime/tests/mcp.rs` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning, 051-branch-scoped-spec-numbering, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges
-- `runtime/tests/mechanical_sweep_parity.rs` — 081-reviews-and-checks-follow-what-changed
-- `runtime/tests/result_sizes.rs` — 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `runtime/tests/specs_root_override.rs` — 073-decided-rule-departures-are-recorded
-- `scripts/audit/README.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed
-- `scripts/audit/adopter-shell-behavior.sh` — 048-govern-acquired-runtime, 075-agents-md-holds-what-every-session-needs
-- `scripts/audit/cross-doc-consistency.sh` — 003-bootstrap-automation, 023-govern-refinement, 026-framework-self-audit, 027-bootstrap-migration-registry
-- `scripts/audit/deprecation-removal.sh` — 067-analyze-and-audit-checks
-- `scripts/audit/lib.sh` — 081-reviews-and-checks-follow-what-changed
-- `scripts/audit/migration-coverage.sh` — 027-bootstrap-migration-registry
-- `scripts/audit/promotion-coverage.sh` — 081-reviews-and-checks-follow-what-changed
-- `scripts/audit/run-all.sh` — 081-reviews-and-checks-follow-what-changed
-- `scripts/audit/shipped-anchor-resolution.sh` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `scripts/audit/template-alignment.sh` — 073-decided-rule-departures-are-recorded
-- `scripts/measure-replace-under-server.sh` — 048-govern-acquired-runtime
-- `scripts/mutation/criterion-ticks-outside-the-digest.py` — 066-audit-records-and-the-completion-gate
-- `scripts/mutation/departure-waivers.py` — 073-decided-rule-departures-are-recorded
-- `scripts/mutation/departures-bounded.py` — 073-decided-rule-departures-are-recorded
-- `scripts/mutation/departures.py` — 073-decided-rule-departures-are-recorded
-- `scripts/mutation/exec-departures.py` — 073-decided-rule-departures-are-recorded
-- `scripts/mutation/fetch-archive-startup-env.py` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `scripts/mutation/freshness-results-have-a-bounded-size.py` — 066-audit-records-and-the-completion-gate
-- `scripts/mutation/outward-link-reads-067.py` — 067-analyze-and-audit-checks
-- `scripts/mutation/owner-reviews-067.py` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `scripts/mutation/plan-edit-takes-no-back-edge.py` — 063-oversized-artifacts-warn-with-a-fix
-- `scripts/mutation/protected-paths.py` — 022-deterministic-runtime
-- `scripts/mutation/pruned-task-number.py` — 041-task-pruning
-- `scripts/mutation/review-scope-cells-and-deletions.py` — 066-audit-records-and-the-completion-gate
-- `scripts/mutation/reviews-follow-what-changed.py` — 081-reviews-and-checks-follow-what-changed
-- `scripts/mutation/rule-verdicts-converge.py` — 022-deterministic-runtime, 066-audit-records-and-the-completion-gate, 082-rule-assessments-converge-across-runs
-- `scripts/mutation/scope-attribution.py` — 081-reviews-and-checks-follow-what-changed
-- `scripts/mutation/suffixed-task-number.py` — 022-deterministic-runtime, 041-task-pruning
-- `scripts/mutation/waived-verdict.py` — 073-decided-rule-departures-are-recorded
-- `scripts/tests/test-departure-attribution.sh` — 073-decided-rule-departures-are-recorded
-- `scripts/tests/test-deprecation-removal.sh` — 067-analyze-and-audit-checks
-- `scripts/tests/test-migration-coverage.sh` — 027-bootstrap-migration-registry
-- `scripts/tests/test-pre-commit-staging.sh` — 017-derive-dont-ask
-- `specs/000-slash-commands/plan.md` — 000-slash-commands
-- `specs/000-slash-commands/scenarios/a-done-stop-says-the-request-is-not-built.md` — 000-slash-commands
-- `specs/000-slash-commands/scenarios/analyze-reads-the-layout-derived-command-set.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/000-slash-commands/spec.md` — 000-slash-commands
-- `specs/000-slash-commands/tasks.md` — 000-slash-commands, 050-constitution, 066-audit-records-and-the-completion-gate
-- `specs/003-bootstrap-automation/plan.md` — 003-bootstrap-automation
-- `specs/003-bootstrap-automation/scenarios/a-language-with-no-template-of-its-name.md` — 003-bootstrap-automation
-- `specs/003-bootstrap-automation/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/003-bootstrap-automation/tasks.md` — 003-bootstrap-automation, 023-govern-refinement, 026-framework-self-audit, 027-bootstrap-migration-registry
-- `specs/007-govern-workflow/scenarios/a-first-adoption-with-existing-specs-is-not-an-update.md` — 007-govern-workflow
-- `specs/007-govern-workflow/scenarios/ductus-self-update-precheck.md` — 007-govern-workflow
-- `specs/007-govern-workflow/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/007-govern-workflow/tasks.md` — 007-govern-workflow
-- `specs/010-agent-autonomy/review.md` — 010-agent-autonomy
-- `specs/010-agent-autonomy/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/012-multi-agent-govern/plan.md` — 012-multi-agent-govern
-- `specs/012-multi-agent-govern/scenarios/a-dropped-hosts-leftover-tree-is-named.md` — 012-multi-agent-govern
-- `specs/012-multi-agent-govern/scenarios/settings-template-bash-allowlist.md` — 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime
-- `specs/012-multi-agent-govern/spec.md` — 012-multi-agent-govern
-- `specs/012-multi-agent-govern/tasks.md` — 012-multi-agent-govern
-- `specs/013-text-first-artifacts/scenarios/criterion-identifiers.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning
-- `specs/013-text-first-artifacts/spec.md` — 013-text-first-artifacts
-- `specs/014-reclarify-backedge/plan.md` — 014-reclarify-backedge, 023-govern-refinement
-- `specs/014-reclarify-backedge/scenarios/reopen-after-informal-edits.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/014-reclarify-backedge/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/015-tarball-fetch/spec.md` — 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime
-- `specs/017-derive-dont-ask/plan.md` — 017-derive-dont-ask
-- `specs/017-derive-dont-ask/scenarios/a-commit-stages-only-its-own-generated-files.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/017-derive-dont-ask/scenarios/ranged-and-inventoried-config-values-from-any-source.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/017-derive-dont-ask/scenarios/tracked-specs-not-worktree.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/017-derive-dont-ask/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/017-derive-dont-ask/tasks.md` — 017-derive-dont-ask
-- `specs/018-adopter-owned-pre-commit/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 042-consolidate-govern-per-project-files-under-govern-directory, 043-workflows-sunset, 044-relocate-constitution-under-govern-directory, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/018-adopter-owned-pre-commit/spec.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `specs/019-config-decisions/data-model.md` — 019-config-decisions, 079-review-and-analysis-work-converges
-- `specs/019-config-decisions/spec.md` — 019-config-decisions, 079-review-and-analysis-work-converges
-- `specs/020-code-review/plan.md` — 020-code-review
-- `specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md` — 020-code-review
-- `specs/020-code-review/scenarios/waiver-expiry.md` — 020-code-review, 022-deterministic-runtime, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/020-code-review/tasks.md` — 020-code-review
-- `specs/022-deterministic-runtime/data-model.md` — 013-text-first-artifacts, 020-code-review, 022-deterministic-runtime, 041-task-pruning, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 079-review-and-analysis-work-converges, 082-rule-assessments-converge-across-runs
-- `specs/022-deterministic-runtime/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 012-multi-agent-govern, 014-reclarify-backedge, 015-tarball-fetch, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/022-deterministic-runtime/scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/a-path-argument-resolves-inside-its-base.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/022-deterministic-runtime/scenarios/an-unsubstituted-placeholder-is-not-a-clean-run.md` — 022-deterministic-runtime
-- `specs/022-deterministic-runtime/scenarios/append-task-honours-slug-with-explicit-body.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/apply-manifest-substitution-contract.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/022-deterministic-runtime/scenarios/ask-consolidation.md` — 022-deterministic-runtime, 076-waived-and-deferred-findings-are-distinct-dispositions, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/022-deterministic-runtime/scenarios/check-stuck-tasks-md-advancement.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/coverage-expansion-primitives.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/criterion-label-assignment.md` — 013-text-first-artifacts, 022-deterministic-runtime, 041-task-pruning
-- `specs/022-deterministic-runtime/scenarios/dashboard-primitive.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/derive-boundary-uncommitted-spec-dir.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/every-mcp-argument-has-a-cli-form.md` — 022-deterministic-runtime
-- `specs/022-deterministic-runtime/scenarios/framework-list-dedup.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/scaffolding-primitives.md` — 022-deterministic-runtime, 079-review-and-analysis-work-converges
-- `specs/022-deterministic-runtime/scenarios/the-constitutions-registry-validates-its-values.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/022-deterministic-runtime/scenarios/the-pi-command-candidate.md` — 022-deterministic-runtime
-- `specs/022-deterministic-runtime/spec.md` — 020-code-review, 022-deterministic-runtime, 041-task-pruning, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/022-deterministic-runtime/tasks.md` — 007-govern-workflow, 012-multi-agent-govern, 015-tarball-fetch, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory, 048-govern-acquired-runtime
-- `specs/023-govern-refinement/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/023-govern-refinement/scenarios/configure-retires-formerly-canonical-entries.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/023-govern-refinement/scenarios/living-specs.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/023-govern-refinement/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/024-rule-loader/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/024-rule-loader/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/025-rule-opt-out/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/025-rule-opt-out/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/026-framework-self-audit/plan.md` — 003-bootstrap-automation, 023-govern-refinement, 026-framework-self-audit, 027-bootstrap-migration-registry
-- `specs/026-framework-self-audit/scenarios/family-10-migration-coverage.md` — 026-framework-self-audit
-- `specs/026-framework-self-audit/scenarios/family-22-adopter-shell-behavior.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/026-framework-self-audit/scenarios/family-39-shipped-anchor-resolution.md` — 023-govern-refinement, 026-framework-self-audit, 041-task-pruning, 063-oversized-artifacts-warn-with-a-fix, 079-review-and-analysis-work-converges
-- `specs/026-framework-self-audit/scenarios/family-40-deprecated-rules-are-removed-on-time.md` — 023-govern-refinement, 026-framework-self-audit, 041-task-pruning, 063-oversized-artifacts-warn-with-a-fix, 079-review-and-analysis-work-converges
-- `specs/026-framework-self-audit/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 047-analyze-findings-durability, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed
-- `specs/027-bootstrap-migration-registry/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/027-bootstrap-migration-registry/scenarios/a-projects-own-constitution-is-not-relocated.md` — 027-bootstrap-migration-registry
-- `specs/027-bootstrap-migration-registry/scenarios/migration-chain-reference-integrity.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/027-bootstrap-migration-registry/tasks.md` — 027-bootstrap-migration-registry
-- `specs/029-bootstrap-runtime-autowire/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/029-bootstrap-runtime-autowire/scenarios/archive-fetch-direct-codeload.md` — 012-multi-agent-govern, 015-tarball-fetch, 022-deterministic-runtime, 029-bootstrap-runtime-autowire, 048-govern-acquired-runtime
-- `specs/029-bootstrap-runtime-autowire/scenarios/runtime-probe-parity-audit.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/029-bootstrap-runtime-autowire/scenarios/state-a-deterministic-path-forcing.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/029-bootstrap-runtime-autowire/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 012-multi-agent-govern, 014-reclarify-backedge, 015-tarball-fetch, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/030-cross-service-references/data-model.md` — 030-cross-service-references, 079-review-and-analysis-work-converges
-- `specs/030-cross-service-references/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/033-rule-surface-setting/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/033-rule-surface-setting/scenarios/an-out-of-surface-citation-resolves.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/033-rule-surface-setting/spec.md` — 033-rule-surface-setting, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks
-- `specs/033-rule-surface-setting/tasks.md` — 033-rule-surface-setting, 067-analyze-and-audit-checks
-- `specs/036-quality-cross-rules/scenarios/a-bound-test-pins-the-stated-figure.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/036-quality-cross-rules/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/038-concurrency-backend-rules/analysis.md` — 038-concurrency-backend-rules
-- `specs/038-concurrency-backend-rules/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/038-concurrency-backend-rules/scenarios/lock-the-parent-before-rewriting-its-children.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/039-reliability-backend-rules/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/040-configurable-specs-dir/spec.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/041-task-pruning/data-model.md` — 013-text-first-artifacts, 022-deterministic-runtime, 023-govern-refinement, 026-framework-self-audit, 041-task-pruning, 063-oversized-artifacts-warn-with-a-fix, 079-review-and-analysis-work-converges
-- `specs/041-task-pruning/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/041-task-pruning/scenarios/a-plan-edit-does-not-reopen-a-done-spec.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/041-task-pruning/scenarios/a-pruned-task-number-is-never-reissued.md` — 041-task-pruning
-- `specs/041-task-pruning/scenarios/plan-records-the-design-as-it-stands.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/041-task-pruning/spec.md` — 022-deterministic-runtime, 041-task-pruning
-- `specs/041-task-pruning/tasks.md` — 041-task-pruning, 060-exec-analyze-assesses-each-loaded-rule, 067-analyze-and-audit-checks
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/plan.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `specs/042-consolidate-govern-per-project-files-under-govern-directory/spec.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `specs/043-workflows-sunset/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/044-relocate-constitution-under-govern-directory/plan.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `specs/044-relocate-constitution-under-govern-directory/spec.md` — 018-adopter-owned-pre-commit, 022-deterministic-runtime, 042-consolidate-govern-per-project-files-under-govern-directory, 044-relocate-constitution-under-govern-directory
-- `specs/045-decision-state-drift-detection/analysis.md` — 045-decision-state-drift-detection
-- `specs/045-decision-state-drift-detection/data-model.md` — 045-decision-state-drift-detection, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks
-- `specs/045-decision-state-drift-detection/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/045-decision-state-drift-detection/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/047-analyze-findings-durability/analysis.md` — 047-analyze-findings-durability
-- `specs/047-analyze-findings-durability/plan.md` — 047-analyze-findings-durability
-- `specs/047-analyze-findings-durability/scenarios/analyze-record-freshness.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/048-govern-acquired-runtime/data-model.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/plan.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/review.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/scenarios/fetch-archive-reads-its-proxy-once.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/scenarios/pointer-follows-the-store.md` — 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/scenarios/retired-namespace-tools-are-off-limits.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/scenarios/state-a-version-checks-the-pin.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 012-multi-agent-govern, 014-reclarify-backedge, 015-tarball-fetch, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 040-configurable-specs-dir, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/048-govern-acquired-runtime/tasks.md` — 040-configurable-specs-dir, 048-govern-acquired-runtime, 079-review-and-analysis-work-converges
-- `specs/050-constitution/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 047-analyze-findings-durability, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed
-- `specs/050-constitution/scenarios/a-review-may-precede-its-commit.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 047-analyze-findings-durability, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed
-- `specs/050-constitution/scenarios/adopter-practices-classified-for-promotion.md` — 050-constitution
-- `specs/050-constitution/scenarios/agents-md-holds-only-what-every-session-needs.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/050-constitution/scenarios/artifacts-are-as-short-as-their-required-content.md` — 050-constitution
-- `specs/050-constitution/scenarios/findings-route-by-scope.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/050-constitution/scenarios/governance-is-multi-source.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/050-constitution/scenarios/knowledge-routes-by-population-not-by-kind.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/050-constitution/scenarios/memory-routing-lives-in-agents-md.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/050-constitution/spec.md` — 020-code-review, 022-deterministic-runtime, 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `specs/050-constitution/tasks.md` — 000-slash-commands, 050-constitution, 067-analyze-and-audit-checks
-- `specs/051-branch-scoped-spec-numbering/analysis.md` — 051-branch-scoped-spec-numbering
-- `specs/051-branch-scoped-spec-numbering/data-model.md` — 051-branch-scoped-spec-numbering, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges
-- `specs/051-branch-scoped-spec-numbering/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/051-branch-scoped-spec-numbering/scenarios/a-fold-owed-to-another-tree-does-not-hold-done.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/051-branch-scoped-spec-numbering/scenarios/a-fold-target-is-held-to-the-name-grammar.md` — 051-branch-scoped-spec-numbering, 079-review-and-analysis-work-converges
-- `specs/051-branch-scoped-spec-numbering/scenarios/a-pending-fold-never-holds-done.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/051-branch-scoped-spec-numbering/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/052-spec-supersession-and-consolidation/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/052-spec-supersession-and-consolidation/scenarios/the-content-move-and-the-consolidation-commit-together.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/052-spec-supersession-and-consolidation/tasks.md` — 052-spec-supersession-and-consolidation
-- `specs/055-shared-constitution/data-model.md` — 055-shared-constitution, 079-review-and-analysis-work-converges
-- `specs/055-shared-constitution/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/055-shared-constitution/spec.md` — 055-shared-constitution, 079-review-and-analysis-work-converges
-- `specs/056-bootstrap-archive-boundary-split/scenarios/the-walker-places-every-archive-half-section.md` — 056-bootstrap-archive-boundary-split
-- `specs/056-bootstrap-archive-boundary-split/tasks.md` — 056-bootstrap-archive-boundary-split
-- `specs/058-findings-route-at-discovery/data-model.md` — 058-findings-route-at-discovery
-- `specs/058-findings-route-at-discovery/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/058-findings-route-at-discovery/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/059-project-in-a-repository-subdirectory/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/060-exec-analyze-assesses-each-loaded-rule/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/an-assessment-sees-the-rule-it-asks-about.md` — 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule
-- `specs/060-exec-analyze-assesses-each-loaded-rule/spec.md` — 020-code-review, 022-deterministic-runtime, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md` — 041-task-pruning, 060-exec-analyze-assesses-each-loaded-rule, 067-analyze-and-audit-checks
-- `specs/062-concurrent-session-targets/data-model.md` — 062-concurrent-session-targets, 079-review-and-analysis-work-converges
-- `specs/062-concurrent-session-targets/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/062-concurrent-session-targets/spec.md` — 062-concurrent-session-targets, 079-review-and-analysis-work-converges
-- `specs/063-oversized-artifacts-warn-with-a-fix/data-model.md` — 023-govern-refinement, 026-framework-self-audit, 041-task-pruning, 051-branch-scoped-spec-numbering, 063-oversized-artifacts-warn-with-a-fix, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges
-- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/063-oversized-artifacts-warn-with-a-fix/spec.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/063-oversized-artifacts-warn-with-a-fix/tasks.md` — 063-oversized-artifacts-warn-with-a-fix
-- `specs/064-pi-host-support/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/065-configurable-source-repository/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/066-audit-records-and-the-completion-gate/data-model.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 020-code-review, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 047-analyze-findings-durability, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `specs/066-audit-records-and-the-completion-gate/plan.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-multi-number-renumber-is-one-rewrite.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/a-renamed-file-contributes-its-rewrites.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/freshness-results-have-a-bounded-size.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/only-gating-findings-hold-done.md` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges
-- `specs/066-audit-records-and-the-completion-gate/scenarios/process-decisions-results-have-a-bounded-size.md` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-includes-uncommitted-work.md` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-reads-every-cell-path-and-sets-deleted-files-apart.md` — 066-audit-records-and-the-completion-gate
-- `specs/066-audit-records-and-the-completion-gate/scenarios/review-staleness-on-done-specs.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/066-audit-records-and-the-completion-gate/spec.md` — 020-code-review, 022-deterministic-runtime, 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs
-- `specs/066-audit-records-and-the-completion-gate/tasks.md` — 000-slash-commands, 022-deterministic-runtime, 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/067-analyze-and-audit-checks/data-model.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 063-oversized-artifacts-warn-with-a-fix, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/067-analyze-and-audit-checks/plan.md` — 022-deterministic-runtime, 033-rule-surface-setting, 045-decision-state-drift-detection, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/a-record-cites-a-removed-rule.md` — 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/adopter-corpus-link-integrity.md` — 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges
-- `specs/067-analyze-and-audit-checks/scenarios/analyze-artifact-checks.md` — 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges
-- `specs/067-analyze-and-audit-checks/scenarios/anchor-reference-kinds.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/067-analyze-and-audit-checks/scenarios/check-artifacts-skipped-targets.md` — 045-decision-state-drift-detection, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/derive-unparseable-frontmatter-is-reported.md` — 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges
-- `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-check.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/067-analyze-and-audit-checks/scenarios/pointers-into-shipped-files-are-judged.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/067-analyze-and-audit-checks/scenarios/sibling-symlink-trust-boundary.md` — 022-deterministic-runtime, 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/spec-integrity-and-plan-consistency-are-run.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/067-analyze-and-audit-checks/scenarios/the-promotion-coverage-line.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/067-analyze-and-audit-checks/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 020-code-review, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 073-decided-rule-departures-are-recorded, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency, 082-rule-assessments-converge-across-runs
-- `specs/067-analyze-and-audit-checks/tasks.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/068-api-backend-rules/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/071-command-reference-split/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/071-command-reference-split/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/072-governing-documents-stay-within-one-read/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/073-decided-rule-departures-are-recorded/analysis.md` — 073-decided-rule-departures-are-recorded
-- `specs/073-decided-rule-departures-are-recorded/data-model.md` — 073-decided-rule-departures-are-recorded
-- `specs/073-decided-rule-departures-are-recorded/plan.md` — 073-decided-rule-departures-are-recorded
-- `specs/073-decided-rule-departures-are-recorded/review.md` — 073-decided-rule-departures-are-recorded
-- `specs/073-decided-rule-departures-are-recorded/spec.md` — 058-findings-route-at-discovery, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/073-decided-rule-departures-are-recorded/tasks.md` — 073-decided-rule-departures-are-recorded
-- `specs/075-agents-md-holds-what-every-session-needs/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/075-agents-md-holds-what-every-session-needs/tasks.md` — 075-agents-md-holds-what-every-session-needs
-- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/077-security-cross-rules/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/077-security-cross-rules/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/data-model.md` — 051-branch-scoped-spec-numbering, 063-oversized-artifacts-warn-with-a-fix, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/scenarios/fix-round-results-have-a-bounded-size.md` — 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/079-review-and-analysis-work-converges/analysis.md` — 079-review-and-analysis-work-converges
-- `specs/079-review-and-analysis-work-converges/data-model.md` — 026-framework-self-audit, 051-branch-scoped-spec-numbering, 063-oversized-artifacts-warn-with-a-fix, 067-analyze-and-audit-checks, 078-review-fix-rounds-are-re-read-within-a-bound, 079-review-and-analysis-work-converges
-- `specs/079-review-and-analysis-work-converges/plan.md` — 079-review-and-analysis-work-converges
-- `specs/079-review-and-analysis-work-converges/spec.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 074, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/079-review-and-analysis-work-converges/tasks.md` — 048-govern-acquired-runtime, 079-review-and-analysis-work-converges
-- `specs/080-deterministic-runtime-efficiency/data-model.md` — 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/plan.md` — 000-slash-commands, 003-bootstrap-automation, 007-govern-workflow, 010-agent-autonomy, 014-reclarify-backedge, 017-derive-dont-ask, 018-adopter-owned-pre-commit, 022-deterministic-runtime, 023-govern-refinement, 024-rule-loader, 025-rule-opt-out, 026-framework-self-audit, 027-bootstrap-migration-registry, 029-bootstrap-runtime-autowire, 030-cross-service-references, 033-rule-surface-setting, 036-quality-cross-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 041-task-pruning, 043-workflows-sunset, 045-decision-state-drift-detection, 048-govern-acquired-runtime, 050-constitution, 051-branch-scoped-spec-numbering, 052-spec-supersession-and-consolidation, 055-shared-constitution, 058-findings-route-at-discovery, 059-project-in-a-repository-subdirectory, 060-exec-analyze-assesses-each-loaded-rule, 062-concurrent-session-targets, 064-pi-host-support, 065-configurable-source-repository, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 068-api-backend-rules, 071-command-reference-split, 072-governing-documents-stay-within-one-read, 075-agents-md-holds-what-every-session-needs, 076-waived-and-deferred-findings-are-distinct-dispositions, 077-security-cross-rules, 078-review-fix-rounds-are-re-read-within-a-bound, 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/spec.md` — 079-review-and-analysis-work-converges, 080-deterministic-runtime-efficiency
-- `specs/081-reviews-and-checks-follow-what-changed/analysis.md` — 081-reviews-and-checks-follow-what-changed
-- `specs/081-reviews-and-checks-follow-what-changed/plan.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/081-reviews-and-checks-follow-what-changed/review.md` — 081-reviews-and-checks-follow-what-changed
-- `specs/081-reviews-and-checks-follow-what-changed/spec.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/081-reviews-and-checks-follow-what-changed/tasks.md` — 026-framework-self-audit, 041-task-pruning, 047-analyze-findings-durability, 050-constitution, 063-oversized-artifacts-warn-with-a-fix, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/082-rule-assessments-converge-across-runs/analysis.md` — 082-rule-assessments-converge-across-runs
-- `specs/082-rule-assessments-converge-across-runs/data-model.md` — 020-code-review, 022-deterministic-runtime, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/082-rule-assessments-converge-across-runs/plan.md` — 020-code-review, 022-deterministic-runtime, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/082-rule-assessments-converge-across-runs/review.md` — 082-rule-assessments-converge-across-runs
-- `specs/082-rule-assessments-converge-across-runs/spec.md` — 020-code-review, 022-deterministic-runtime, 050-constitution, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 067-analyze-and-audit-checks, 073-decided-rule-departures-are-recorded, 082-rule-assessments-converge-across-runs
-- `specs/082-rule-assessments-converge-across-runs/tasks.md` — 082-rule-assessments-converge-across-runs
+- `.claude/commands/ductus/amend.md`
+- `.claude/commands/ductus/analyze.md`
+- `.claude/commands/ductus/audit.md`
+- `.claude/commands/ductus/clarify.md`
+- `.claude/commands/ductus/configure.md`
+- `.claude/commands/ductus/consolidate.md`
+- `.claude/commands/ductus/fold.md`
+- `.claude/commands/ductus/groom.md`
+- `.claude/commands/ductus/help.md`
+- `.claude/commands/ductus/implement.md`
+- `.claude/commands/ductus/link.md`
+- `.claude/commands/ductus/log.md`
+- `.claude/commands/ductus/plan.md`
+- `.claude/commands/ductus/prune.md`
+- `.claude/commands/ductus/review.md`
+- `.claude/commands/ductus/specify.md`
+- `.claude/commands/ductus/status.md`
+- `.claude/commands/ductus/target.md`
+- `.ductus/config.toml`
+- `.ductus/docs/agents/developing-ductus.md`
+- `.ductus/reference/analyze.md`
+- `.ductus/reference/audit.md`
+- `.ductus/reference/clarify.md`
+- `.ductus/reference/consolidate.md`
+- `.ductus/reference/fold.md`
+- `.ductus/reference/groom.md`
+- `.ductus/reference/implement.md`
+- `.ductus/reference/plan.md`
+- `.ductus/reference/prune.md`
+- `.ductus/reference/review.md`
+- `.ductus/reference/specify.md`
+- `.ductus/reference/status.md`
+- `.gitattributes`
+- `.githooks/pre-commit`
+- `.githooks/pre-push`
+- `.github/workflows/framework-checks.yml`
+- `.github/workflows/generators.yml`
+- `.github/workflows/runtime-acquisition.yml`
+- `.github/workflows/runtime-currency.yml`
+- `.github/workflows/runtime-release.yml`
+- `.github/workflows/runtime.yml`
+- `.gitignore`
+- `.pi/extensions/ductus.ts`
+- `.pi/prompts/ductus-amend.md`
+- `.pi/prompts/ductus-analyze.md`
+- `.pi/prompts/ductus-audit.md`
+- `.pi/prompts/ductus-clarify.md`
+- `.pi/prompts/ductus-configure.md`
+- `.pi/prompts/ductus-consolidate.md`
+- `.pi/prompts/ductus-fold.md`
+- `.pi/prompts/ductus-groom.md`
+- `.pi/prompts/ductus-help.md`
+- `.pi/prompts/ductus-implement.md`
+- `.pi/prompts/ductus-link.md`
+- `.pi/prompts/ductus-log.md`
+- `.pi/prompts/ductus-plan.md`
+- `.pi/prompts/ductus-prune.md`
+- `.pi/prompts/ductus-review.md`
+- `.pi/prompts/ductus-specify.md`
+- `.pi/prompts/ductus-status.md`
+- `.pi/prompts/ductus-target.md`
+- `AGENTS.md`
+- `CHANGELOG.md`
+- `README.md`
+- `docs/analyze.md`
+- `docs/configuration.md`
+- `docs/cross-service-references.md`
+- `docs/rules.md`
+- `docs/runtime.md`
+- `docs/shared-constitution.md`
+- `docs/slash-commands.md`
+- `framework/bootstrap/configure/claude.md`
+- `framework/bootstrap/configure/pi.md`
+- `framework/bootstrap/ductus-procedure.md`
+- `framework/bootstrap/govern.md`
+- `framework/bootstrap/hooks/ductus-pre-commit`
+- `framework/bootstrap/hooks/ductus-pre-push`
+- `framework/bootstrap/hooks/pre-push`
+- `framework/bootstrap/pi/ductus-bridge.ts`
+- `framework/commands/amend.md`
+- `framework/commands/analyze.md`
+- `framework/commands/audit.md`
+- `framework/commands/clarify.md`
+- `framework/commands/consolidate.md`
+- `framework/commands/fold.md`
+- `framework/commands/groom.md`
+- `framework/commands/help.md`
+- `framework/commands/implement.md`
+- `framework/commands/link.md`
+- `framework/commands/log.md`
+- `framework/commands/plan.md`
+- `framework/commands/prune.md`
+- `framework/commands/review.md`
+- `framework/commands/specify.md`
+- `framework/commands/status.md`
+- `framework/commands/target.md`
+- `framework/constitution.md`
+- `framework/migrations.toml`
+- `framework/migrations/audit-record-relocate.md`
+- `framework/migrations/constitution-relocate.md`
+- `framework/migrations/criterion-label-backfill.md`
+- `framework/migrations/ductus-rename.md`
+- `framework/migrations/project-review-record.md`
+- `framework/migrations/remove-legacy-constitutions-region.md`
+- `framework/migrations/report-project-file-links-into-docs.md`
+- `framework/migrations/section-digest-backfill.md`
+- `framework/migrations/substitute-seed-placeholders.md`
+- `framework/reference/analyze.md`
+- `framework/reference/audit.md`
+- `framework/reference/clarify.md`
+- `framework/reference/consolidate.md`
+- `framework/reference/fold.md`
+- `framework/reference/groom.md`
+- `framework/reference/implement.md`
+- `framework/reference/plan.md`
+- `framework/reference/prune.md`
+- `framework/reference/review.md`
+- `framework/reference/specify.md`
+- `framework/reference/status.md`
+- `framework/rules/accessibility-frontend.md`
+- `framework/rules/api-backend.md`
+- `framework/rules/concurrency-backend.md`
+- `framework/rules/configuration-cross.md`
+- `framework/rules/observability-backend.md`
+- `framework/rules/performance-backend.md`
+- `framework/rules/quality-cross.md`
+- `framework/rules/reliability-backend.md`
+- `framework/rules/security-backend.md`
+- `framework/rules/security-cross.md`
+- `framework/rules/security-frontend.md`
+- `framework/runtime-tools.txt`
+- `framework/templates/ci/adopter-generators.yml`
+- `framework/templates/spec/spec.md`
+- `install.sh`
+- `runtime/CHANGELOG.md`
+- `runtime/Cargo.lock`
+- `runtime/Cargo.toml`
+- `runtime/README.md`
+- `runtime/legacy-prose-commands.txt`
+- `runtime/rust-toolchain.toml`
+- `runtime/src/host.rs`
+- `runtime/src/interpreter/analyze_tally.rs`
+- `runtime/src/interpreter/mod.rs`
+- `runtime/src/interpreter/payload.rs`
+- `runtime/src/interpreter/stops.rs`
+- `runtime/src/io.rs`
+- `runtime/src/main.rs`
+- `runtime/src/mcp/flag_help.rs`
+- `runtime/src/mcp/mod.rs`
+- `runtime/src/mcp/server.rs`
+- `runtime/src/parser/mod.rs`
+- `runtime/src/primitives/analyze_subjects.rs`
+- `runtime/src/primitives/append_inbox.rs`
+- `runtime/src/primitives/append_question.rs`
+- `runtime/src/primitives/append_task.rs`
+- `runtime/src/primitives/apply_manifest.rs`
+- `runtime/src/primitives/backfill_section_digest.rs`
+- `runtime/src/primitives/bounded_lists.rs`
+- `runtime/src/primitives/brief_re_read.rs`
+- `runtime/src/primitives/check_artifact_size.rs`
+- `runtime/src/primitives/check_artifacts.rs`
+- `runtime/src/primitives/check_audit_records.rs`
+- `runtime/src/primitives/check_command_flags.rs`
+- `runtime/src/primitives/check_corpus_links.rs`
+- `runtime/src/primitives/check_departures.rs`
+- `runtime/src/primitives/check_orphaned_references.rs`
+- `runtime/src/primitives/check_owed_work.rs`
+- `runtime/src/primitives/check_prescriptions.rs`
+- `runtime/src/primitives/check_promotion_coverage.rs`
+- `runtime/src/primitives/check_review_gate.rs`
+- `runtime/src/primitives/check_rule_ids.rs`
+- `runtime/src/primitives/check_step_references.rs`
+- `runtime/src/primitives/check_stuck.rs`
+- `runtime/src/primitives/check_unfolded_specs.rs`
+- `runtime/src/primitives/check_unreviewed_code.rs`
+- `runtime/src/primitives/code_rule.rs`
+- `runtime/src/primitives/commit_attribution.rs`
+- `runtime/src/primitives/commit_tag.rs`
+- `runtime/src/primitives/compute_review_scope.rs`
+- `runtime/src/primitives/create_feature.rs`
+- `runtime/src/primitives/create_plan_artifacts.rs`
+- `runtime/src/primitives/create_scenario.rs`
+- `runtime/src/primitives/criterion_verdicts.rs`
+- `runtime/src/primitives/dashboard.rs`
+- `runtime/src/primitives/decisions.rs`
+- `runtime/src/primitives/departures.rs`
+- `runtime/src/primitives/derive_dependencies.rs`
+- `runtime/src/primitives/derive_references.rs`
+- `runtime/src/primitives/derive_routing_candidates.rs`
+- `runtime/src/primitives/diff_cross_spec.rs`
+- `runtime/src/primitives/discover_rule_files.rs`
+- `runtime/src/primitives/enforce_manifest.rs`
+- `runtime/src/primitives/extract_archive.rs`
+- `runtime/src/primitives/fetch_archive.rs`
+- `runtime/src/primitives/fix_rounds.rs`
+- `runtime/src/primitives/gate_confirm.rs`
+- `runtime/src/primitives/guarded.rs`
+- `runtime/src/primitives/host_config.rs`
+- `runtime/src/primitives/inbox_standing.rs`
+- `runtime/src/primitives/installed_paths.rs`
+- `runtime/src/primitives/invalidate_review.rs`
+- `runtime/src/primitives/label_criteria.rs`
+- `runtime/src/primitives/line_citations.rs`
+- `runtime/src/primitives/lint_markdown.rs`
+- `runtime/src/primitives/mark_criterion.rs`
+- `runtime/src/primitives/mark_task.rs`
+- `runtime/src/primitives/measure_reopenings.rs`
+- `runtime/src/primitives/mechanical_sweep.rs`
+- `runtime/src/primitives/merge_managed_block.rs`
+- `runtime/src/primitives/merge_permissions.rs`
+- `runtime/src/primitives/merge_status_hook.rs`
+- `runtime/src/primitives/migrate_session_file.rs`
+- `runtime/src/primitives/mod.rs`
+- `runtime/src/primitives/owed_work.rs`
+- `runtime/src/primitives/pipeline_view.rs`
+- `runtime/src/primitives/process_decisions.rs`
+- `runtime/src/primitives/process_waivers.rs`
+- `runtime/src/primitives/project_parts.rs`
+- `runtime/src/primitives/prune_plan.rs`
+- `runtime/src/primitives/prune_project.rs`
+- `runtime/src/primitives/prune_project/moves.rs`
+- `runtime/src/primitives/prune_review.rs`
+- `runtime/src/primitives/prune_tasks.rs`
+- `runtime/src/primitives/read_deprecation_labels.rs`
+- `runtime/src/primitives/read_re_read.rs`
+- `runtime/src/primitives/read_section.rs`
+- `runtime/src/primitives/read_spec.rs`
+- `runtime/src/primitives/read_tasks.rs`
+- `runtime/src/primitives/register_service.rs`
+- `runtime/src/primitives/relocate_audit_records.rs`
+- `runtime/src/primitives/remove_inbox_item.rs`
+- `runtime/src/primitives/render_help.rs`
+- `runtime/src/primitives/resolve_anchor.rs`
+- `runtime/src/primitives/resolve_constitutions.rs`
+- `runtime/src/primitives/resolve_feature.rs`
+- `runtime/src/primitives/resolve_references.rs`
+- `runtime/src/primitives/retire_feature.rs`
+- `runtime/src/primitives/review_subject.rs`
+- `runtime/src/primitives/rewrite_decision.rs`
+- `runtime/src/primitives/rewrite_spec_links.rs`
+- `runtime/src/primitives/rule_sections.rs`
+- `runtime/src/primitives/rule_verdicts.rs`
+- `runtime/src/primitives/set_status.rs`
+- `runtime/src/primitives/shipped_rule_ids.txt`
+- `runtime/src/primitives/spec_links.rs`
+- `runtime/src/primitives/spec_ownership.rs`
+- `runtime/src/primitives/start_fix_rounds.rs`
+- `runtime/src/primitives/tasks_counter.rs`
+- `runtime/src/primitives/tool_loading.rs`
+- `runtime/src/primitives/traverse_deps.rs`
+- `runtime/src/primitives/unwritable_dir.rs`
+- `runtime/src/primitives/validate_frontmatter.rs`
+- `runtime/src/primitives/write_analysis.rs`
+- `runtime/src/primitives/write_review.rs`
+- `runtime/src/primitives/write_review/departure_waivers.rs`
+- `runtime/src/primitives/write_review/moved_scope.rs`
+- `runtime/src/primitives/write_review/project_record.rs`
+- `runtime/src/primitives/write_review/seed.rs`
+- `runtime/src/schema/config_keys.rs`
+- `runtime/src/schema/descriptions.rs`
+- `runtime/src/schema/extensions.rs`
+- `runtime/src/schema/paths.rs`
+- `runtime/src/schema/primitives.rs`
+- `runtime/src/schema/protocol.rs`
+- `runtime/src/schema/registry.rs`
+- `runtime/src/schema/severity.rs`
+- `runtime/src/session.rs`
+- `runtime/tests/bounded_list_gates.rs`
+- `runtime/tests/check_artifact_size_cli.rs`
+- `runtime/tests/check_audit_records_cli.rs`
+- `runtime/tests/check_step_references_cli.rs`
+- `runtime/tests/check_unreviewed_code_cli.rs`
+- `runtime/tests/common/mod.rs`
+- `runtime/tests/config_unknown_keys.rs`
+- `runtime/tests/crlf_preservation.rs`
+- `runtime/tests/cross_service.rs`
+- `runtime/tests/derive_dependencies_golden.rs`
+- `runtime/tests/derive_references_golden.rs`
+- `runtime/tests/derive_unwritable_cli.rs`
+- `runtime/tests/exec_stderr_gone.rs`
+- `runtime/tests/exec_subprocess.rs`
+- `runtime/tests/fix_rounds.rs`
+- `runtime/tests/fixtures/cross-service-basic/checkouts/api/specs/003-user/scenarios/edge.md`
+- `runtime/tests/fixtures/cross-service-basic/specs/002-targets/spec.md`
+- `runtime/tests/fixtures/ductus-basic/framework/bootstrap/install.md`
+- `runtime/tests/fixtures/ductus-basic/project/framework/skills/old-skill.md`
+- `runtime/tests/fixtures/exec-pi-legacy-host/.govern.toml`
+- `runtime/tests/fixtures/exec-pi-session/.govern.session.toml`
+- `runtime/tests/fixtures/exec-pi-session/.govern.toml`
+- `runtime/tests/fixtures/gitignore-releases/ductus-v0.28.0`
+- `runtime/tests/fixtures/gitignore-releases/ductus-v0.29.11`
+- `runtime/tests/fixtures/gitignore-releases/ductus-v0.49.2`
+- `runtime/tests/fixtures/gitignore-releases/ductus-v0.56.0`
+- `runtime/tests/fixtures/gitignore-releases/ductus-v0.59.0`
+- `runtime/tests/fixtures/gitignore-releases/gvrn-v0.10.0`
+- `runtime/tests/fixtures/gitignore-releases/gvrn-v0.12.0`
+- `runtime/tests/fixtures/gitignore-releases/gvrn-v0.13.0`
+- `runtime/tests/fixtures/gitignore-releases/gvrn-v0.22.0`
+- `runtime/tests/fixtures/gitignore-releases/unreleased`
+- `runtime/tests/fixtures/gitignore-releases/v0.1.0`
+- `runtime/tests/fixtures/gitignore-releases/v0.2.0`
+- `runtime/tests/fixtures/implement-basic/.govern.session.toml`
+- `runtime/tests/fixtures/implement-basic/stdin.jsonl`
+- `runtime/tests/fixtures/plan-basic/.govern.session.toml`
+- `runtime/tests/fixtures/review-basic/specs/007-review/plan.md`
+- `runtime/tests/fixtures/review-basic/specs/007-review/spec.md`
+- `runtime/tests/fixtures/review-basic/stdin.jsonl`
+- `runtime/tests/fixtures/specify-basic/.govern.session.toml`
+- `runtime/tests/golden/cross-service-targets.jsonl`
+- `runtime/tests/golden/derive-generators/refs-branch-refs.md`
+- `runtime/tests/golden/derive-generators/refs-directory-link.md`
+- `runtime/tests/golden/derive-generators/refs-mistyped-file.md`
+- `runtime/tests/golden/derive-generators/refs-no-feature-dir.md`
+- `runtime/tests/golden/derive-generators/refs-scenario-link.md`
+- `runtime/tests/golden/derive-generators/refs-unreachable-anchored-only.md`
+- `runtime/tests/golden/derive-generators/refs-wrong-root-harvested.md`
+- `runtime/tests/golden/implement-basic.jsonl`
+- `runtime/tests/golden/plan-basic.jsonl`
+- `runtime/tests/golden/review-basic.jsonl`
+- `runtime/tests/golden/specify-basic.jsonl`
+- `runtime/tests/line_ending_discipline.rs`
+- `runtime/tests/mcp.rs`
+- `runtime/tests/measure_reopenings.rs`
+- `runtime/tests/mechanical_sweep_parity.rs`
+- `runtime/tests/merge_status_hook.rs`
+- `runtime/tests/mixed_corpus.rs`
+- `runtime/tests/parity.rs`
+- `runtime/tests/result_sizes.rs`
+- `runtime/tests/review_command.rs`
+- `runtime/tests/size_hook.rs`
+- `runtime/tests/walker.rs`
+- `scripts/analyze/analyze_lib.py`
+- `scripts/analyze/briefs.py`
+- `scripts/analyze/check.py`
+- `scripts/analyze/combine.py`
+- `scripts/analyze/detect.py`
+- `scripts/analyze/judge-brief.md`
+- `scripts/analyze/record.py`
+- `scripts/analyze/scenario-brief.md`
+- `scripts/analyze/split.py`
+- `scripts/analyze/step15-brief.md`
+- `scripts/audit/README.md`
+- `scripts/audit/adopter-shell-behavior.sh`
+- `scripts/audit/analyze-record-backlog.sh`
+- `scripts/audit/archive-contents.sh`
+- `scripts/audit/audit-family-parity.sh`
+- `scripts/audit/check-zero.sh`
+- `scripts/audit/command-flag-hint-parity.sh`
+- `scripts/audit/cross-doc-consistency.sh`
+- `scripts/audit/deprecation-removal.sh`
+- `scripts/audit/done-spec-criteria.sh`
+- `scripts/audit/feature-dir-grammar-parity.sh`
+- `scripts/audit/fixture-session-shape.sh`
+- `scripts/audit/host-namespace-parity.sh`
+- `scripts/audit/installer-command-parity.sh`
+- `scripts/audit/introducing-drift.sh`
+- `scripts/audit/lib.sh`
+- `scripts/audit/manifest-destination-links.sh`
+- `scripts/audit/migration-coverage.sh`
+- `scripts/audit/permission-wildcard-position.sh`
+- `scripts/audit/placeholder-roundtrip.sh`
+- `scripts/audit/primitive-promotion-candidates.sh`
+- `scripts/audit/promotion-coverage.sh`
+- `scripts/audit/readme-command-parity.sh`
+- `scripts/audit/rename-sweep-residue.sh`
+- `scripts/audit/run-all.sh`
+- `scripts/audit/runtime-hardcoded-paths.sh`
+- `scripts/audit/self-url-resolution.sh`
+- `scripts/audit/shipped-anchor-resolution.sh`
+- `scripts/audit/sibling-coupling.sh`
+- `scripts/audit/ssot-invariants.sh`
+- `scripts/audit/step-reference-integrity.sh`
+- `scripts/audit/sweep-target-manifest-parity.sh`
+- `scripts/audit/template-alignment.sh`
+- `scripts/audit/transitional-bootstrap-parity.sh`
+- `scripts/check-npm-audit.py`
+- `scripts/check-release-tag.sh`
+- `scripts/check-runtime-currency.sh`
+- `scripts/gen-claude-commands.sh`
+- `scripts/gen-configure-mcp.sh`
+- `scripts/install-hooks.sh`
+- `scripts/lint-frontmatter.sh`
+- `scripts/lint-governing-size.sh`
+- `scripts/lint-release-ordering.sh`
+- `scripts/lint-tool-coverage.sh`
+- `scripts/measure-command-cost.py`
+- `scripts/measure-replace-under-server.sh`
+- `scripts/mutation/analysis-design-fix-067.py`
+- `scripts/mutation/anchor-and-label-results-bounded.py`
+- `scripts/mutation/append-task-lost-update.py`
+- `scripts/mutation/archive-staging-outside.py`
+- `scripts/mutation/artifact-size-bounded.py`
+- `scripts/mutation/audit-records-085.py`
+- `scripts/mutation/clarify-scenario-questions-046.py`
+- `scripts/mutation/command-file-containment.py`
+- `scripts/mutation/command-reference-split.py`
+- `scripts/mutation/commit-counts.py`
+- `scripts/mutation/compare-and-set-022.py`
+- `scripts/mutation/compare-and-set-041.py`
+- `scripts/mutation/compare-and-set-051.py`
+- `scripts/mutation/compare-and-set-057.py`
+- `scripts/mutation/compare-and-set-066.py`
+- `scripts/mutation/compare-and-set-067.py`
+- `scripts/mutation/config-key-lists-bounded.py`
+- `scripts/mutation/containment-and-bounds-067.py`
+- `scripts/mutation/corpus-link-containment.py`
+- `scripts/mutation/corpus-walk-visits-once-022.py`
+- `scripts/mutation/create-scenario-exclusive.py`
+- `scripts/mutation/criteria-in-review-066.py`
+- `scripts/mutation/criterion-body-path-links.py`
+- `scripts/mutation/criterion-sweep-066.py`
+- `scripts/mutation/criterion-ticks-outside-the-digest.py`
+- `scripts/mutation/cross-service-references.py`
+- `scripts/mutation/departure-waivers.py`
+- `scripts/mutation/departures-bounded.py`
+- `scripts/mutation/departures.py`
+- `scripts/mutation/destination-checks.py`
+- `scripts/mutation/disabled-rule-files-in-analysis-025.py`
+- `scripts/mutation/dotted-sequential-names-051.py`
+- `scripts/mutation/exec-arguments.py`
+- `scripts/mutation/exec-clarify-branches-022.py`
+- `scripts/mutation/exec-command-bindings-022.py`
+- `scripts/mutation/exec-fold-write-spec-body-022.py`
+- `scripts/mutation/exec-implement-stops-022.py`
+- `scripts/mutation/exec-requests-bounded.py`
+- `scripts/mutation/exec-scenario-anchors-067.py`
+- `scripts/mutation/fetch-archive-loopback-http.py`
+- `scripts/mutation/fetch-archive-startup-env.py`
+- `scripts/mutation/first-review-scope-086.py`
+- `scripts/mutation/fix-round-record.py`
+- `scripts/mutation/freshness-results-have-a-bounded-size.py`
+- `scripts/mutation/gate-body-questions-066.py`
+- `scripts/mutation/gate-cross-spec-containment.py`
+- `scripts/mutation/gitignore-release-replay.py`
+- `scripts/mutation/installed-file-modes.py`
+- `scripts/mutation/json-flag-help-022.py`
+- `scripts/mutation/line-citation-strip-066.py`
+- `scripts/mutation/line-number-citations-067.py`
+- `scripts/mutation/loop-inputs-screened.py`
+- `scripts/mutation/merge-permissions-canonical.py`
+- `scripts/mutation/merge-status-hook.py`
+- `scripts/mutation/moved-scope-066.py`
+- `scripts/mutation/never-owed-084.py`
+- `scripts/mutation/outcomes-outside-the-scope-086.py`
+- `scripts/mutation/outward-link-reads-067.py`
+- `scripts/mutation/owed-at-084.py`
+- `scripts/mutation/owed-work-084.py`
+- `scripts/mutation/owner-reviews-067-checks.py`
+- `scripts/mutation/owner-reviews-067.py`
+- `scripts/mutation/plan-edit-takes-no-back-edge.py`
+- `scripts/mutation/process-decisions-results-bounded.py`
+- `scripts/mutation/process-decisions-retained.py`
+- `scripts/mutation/project-parts-087.py`
+- `scripts/mutation/project-record-084.py`
+- `scripts/mutation/protected-paths.py`
+- `scripts/mutation/prune-open-region.py`
+- `scripts/mutation/prune-plan-bounded.py`
+- `scripts/mutation/prune-project-containment.py`
+- `scripts/mutation/prune-project.py`
+- `scripts/mutation/prune-result-keys.py`
+- `scripts/mutation/prune-review-086.py`
+- `scripts/mutation/prune-review-fixes-041.py`
+- `scripts/mutation/pruned-task-number.py`
+- `scripts/mutation/quoted-heading-forms-067.py`
+- `scripts/mutation/reachable-trigger-bar-078.py`
+- `scripts/mutation/record-path-quoting-066.py`
+- `scripts/mutation/reference-and-rule-reads.py`
+- `scripts/mutation/register-service-extension-022.py`
+- `scripts/mutation/relocate-merge-children-057.py`
+- `scripts/mutation/render-help.py`
+- `scripts/mutation/reopen-measure.py`
+- `scripts/mutation/resolve-constitutions-size.py`
+- `scripts/mutation/retire-feature-screens.py`
+- `scripts/mutation/review-022-fixes-2026-11-19.py`
+- `scripts/mutation/review-022-since-1a71b69f.py`
+- `scripts/mutation/review-022-since-24497bf7.py`
+- `scripts/mutation/review-022-task-41.py`
+- `scripts/mutation/review-022-task-42.py`
+- `scripts/mutation/review-022-task-43.py`
+- `scripts/mutation/review-022-task-44.py`
+- `scripts/mutation/review-022-task-46.py`
+- `scripts/mutation/review-022-task-48.py`
+- `scripts/mutation/review-departures-bounded.py`
+- `scripts/mutation/review-drops-unowned-086.py`
+- `scripts/mutation/review-read-credit.py`
+- `scripts/mutation/review-scope-cells-and-deletions.py`
+- `scripts/mutation/reviews-follow-what-changed.py`
+- `scripts/mutation/rewrite-decision-079.py`
+- `scripts/mutation/rewrite-spec-links.py`
+- `scripts/mutation/root-prefixed-references.py`
+- `scripts/mutation/routing-path-claims.py`
+- `scripts/mutation/routing-status-and-slugs-022.py`
+- `scripts/mutation/rule-files-left-to-analysis-020.py`
+- `scripts/mutation/rule-judgments-088.py`
+- `scripts/mutation/rule-sections-fences.py`
+- `scripts/mutation/rule-verdicts-converge.py`
+- `scripts/mutation/run.py`
+- `scripts/mutation/scenario-listing-drops-022.py`
+- `scripts/mutation/scope-attribution.py`
+- `scripts/mutation/scope-results-bounded.py`
+- `scripts/mutation/session-file-containment.py`
+- `scripts/mutation/site-anchors-020.py`
+- `scripts/mutation/spec-ownership-086.py`
+- `scripts/mutation/status-count-084.py`
+- `scripts/mutation/status-view-fit-022.py`
+- `scripts/mutation/status-view-identity.py`
+- `scripts/mutation/stderr-warnings-022.py`
+- `scripts/mutation/step-references-bounded.py`
+- `scripts/mutation/step-references-reach.py`
+- `scripts/mutation/stored-waiver-fixes-079-a.py`
+- `scripts/mutation/stored-waiver-fixes-079-b.py`
+- `scripts/mutation/stored-waiver-fixes-079-c.py`
+- `scripts/mutation/suffixed-task-number.py`
+- `scripts/mutation/tool-loading.py`
+- `scripts/mutation/undecodable-attribution-083.py`
+- `scripts/mutation/undecodable-feature-dirs-022.py`
+- `scripts/mutation/undecodable-tracked-paths-022.py`
+- `scripts/mutation/undecodable-untracked-specs-022.py`
+- `scripts/mutation/unlistable-spec-root-022.py`
+- `scripts/mutation/unreadable-scenario-paths-046.py`
+- `scripts/mutation/unreviewed-code-084.py`
+- `scripts/mutation/waiver-notices-flatten.py`
+- `scripts/mutation/waivers-bounded.py`
+- `scripts/mutation/writecode-no-incomplete-task-022.py`
+- `scripts/npm-audit-allowed.json`
+- `scripts/run-workflow-steps.py`
+- `scripts/stale-literals.sh`
+- `scripts/tests/pi-bridge-harness.mjs`
+- `scripts/tests/test-analyze-scripts.py`
+- `scripts/tests/test-anchor-and-label-families.sh`
+- `scripts/tests/test-archive-contents.sh`
+- `scripts/tests/test-audit-family-cases.sh`
+- `scripts/tests/test-audit-path-containment.sh`
+- `scripts/tests/test-audit-record-gate.sh`
+- `scripts/tests/test-check-npm-audit.sh`
+- `scripts/tests/test-check-release-tag.sh`
+- `scripts/tests/test-check-runtime-currency.sh`
+- `scripts/tests/test-departure-attribution.sh`
+- `scripts/tests/test-deprecation-removal.sh`
+- `scripts/tests/test-done-spec-owed-work.sh`
+- `scripts/tests/test-feature-dir-grammar-parity.sh`
+- `scripts/tests/test-gen-claude-commands.sh`
+- `scripts/tests/test-gen-configure-mcp.sh`
+- `scripts/tests/test-host-namespace-parity.sh`
+- `scripts/tests/test-install.sh`
+- `scripts/tests/test-lint-governing-size.sh`
+- `scripts/tests/test-lint-release-ordering.sh`
+- `scripts/tests/test-migration-coverage.sh`
+- `scripts/tests/test-mutation-run.py`
+- `scripts/tests/test-pre-commit-staging.sh`
+- `scripts/tests/test-run-workflow-steps.sh`
+- `scripts/tests/test-stale-literals.sh`
+- `scripts/tests/test-step-reference-integrity.sh`
+- `scripts/tests/test-transitional-bootstrap-parity.sh`
+- `specs/000-slash-commands/analysis.md`
+- `specs/000-slash-commands/plan.md`
+- `specs/000-slash-commands/review.md`
+- `specs/000-slash-commands/scenarios/a-done-stop-says-the-request-is-not-built.md`
+- `specs/000-slash-commands/scenarios/command-autocomplete-summary.md`
+- `specs/000-slash-commands/scenarios/criterion-route-after-draft.md`
+- `specs/000-slash-commands/scenarios/dashboard-dependencies-column.md`
+- `specs/000-slash-commands/scenarios/implement-stops-below-planned.md`
+- `specs/000-slash-commands/scenarios/scenario-without-task-visibility.md`
+- `specs/000-slash-commands/scenarios/target-clear-flag.md`
+- `specs/000-slash-commands/scenarios/validation-gates.md`
+- `specs/000-slash-commands/spec.md`
+- `specs/000-slash-commands/tasks.md`
+- `specs/001-system-spec-templates/tasks.md`
+- `specs/003-bootstrap-automation/analysis.md`
+- `specs/003-bootstrap-automation/plan.md`
+- `specs/003-bootstrap-automation/review.md`
+- `specs/003-bootstrap-automation/scenarios/a-language-with-no-template-of-its-name.md`
+- `specs/003-bootstrap-automation/spec.md`
+- `specs/003-bootstrap-automation/tasks.md`
+- `specs/006-bug-workflow/spec.md`
+- `specs/006-bug-workflow/tasks.md`
+- `specs/007-govern-workflow/analysis.md`
+- `specs/007-govern-workflow/plan.md`
+- `specs/007-govern-workflow/review.md`
+- `specs/007-govern-workflow/scenarios/a-first-adoption-with-existing-specs-is-not-an-update.md`
+- `specs/007-govern-workflow/scenarios/ductus-self-update-precheck.md`
+- `specs/007-govern-workflow/spec.md`
+- `specs/007-govern-workflow/tasks.md`
+- `specs/008-security-rules/analysis.md`
+- `specs/008-security-rules/plan.md`
+- `specs/008-security-rules/review.md`
+- `specs/008-security-rules/scenarios/a-cache-partition-is-purged-when-the-session-ends.md`
+- `specs/008-security-rules/scenarios/a-statement-carries-one-obligation-keyword.md`
+- `specs/008-security-rules/scenarios/a-throwaway-credential-owes-no-revocation-path.md`
+- `specs/008-security-rules/scenarios/an-absent-origin-on-a-cookie-connection-is-flagged.md`
+- `specs/008-security-rules/scenarios/be-deps-005-flags-what-its-statement-requires.md`
+- `specs/008-security-rules/scenarios/be-err-001-flags-what-its-statement-requires.md`
+- `specs/008-security-rules/scenarios/rules-are-as-short-as-their-required-content.md`
+- `specs/008-security-rules/scenarios/security-rules-flag-what-their-sources-support.md`
+- `specs/008-security-rules/scenarios/the-tag-check-reads-every-entry-above-the-newest-version.md`
+- `specs/008-security-rules/spec.md`
+- `specs/008-security-rules/tasks.md`
+- `specs/009-scenario-targeting/analysis.md`
+- `specs/009-scenario-targeting/plan.md`
+- `specs/009-scenario-targeting/review.md`
+- `specs/009-scenario-targeting/spec.md`
+- `specs/009-scenario-targeting/tasks.md`
+- `specs/010-agent-autonomy/analysis.md`
+- `specs/010-agent-autonomy/plan.md`
+- `specs/010-agent-autonomy/review.md`
+- `specs/010-agent-autonomy/spec.md`
+- `specs/010-agent-autonomy/tasks.md`
+- `specs/011-brownfield-process/spec.md`
+- `specs/011-brownfield-process/tasks.md`
+- `specs/012-multi-agent-govern/analysis.md`
+- `specs/012-multi-agent-govern/data-model.md`
+- `specs/012-multi-agent-govern/plan.md`
+- `specs/012-multi-agent-govern/review.md`
+- `specs/012-multi-agent-govern/scenarios/a-dropped-hosts-leftover-tree-is-named.md`
+- `specs/012-multi-agent-govern/scenarios/settings-template-bash-allowlist.md`
+- `specs/012-multi-agent-govern/spec.md`
+- `specs/012-multi-agent-govern/tasks.md`
+- `specs/013-text-first-artifacts/analysis.md`
+- `specs/013-text-first-artifacts/plan.md`
+- `specs/013-text-first-artifacts/scenarios/criterion-identifiers.md`
+- `specs/013-text-first-artifacts/scenarios/the-precheck-ignores-what-the-same-run-wrote.md`
+- `specs/013-text-first-artifacts/spec.md`
+- `specs/013-text-first-artifacts/tasks.md`
+- `specs/014-reclarify-backedge/analysis.md`
+- `specs/014-reclarify-backedge/plan.md`
+- `specs/014-reclarify-backedge/review.md`
+- `specs/014-reclarify-backedge/scenarios/reopen-after-informal-edits.md`
+- `specs/014-reclarify-backedge/spec.md`
+- `specs/014-reclarify-backedge/tasks.md`
+- `specs/015-tarball-fetch/analysis.md`
+- `specs/015-tarball-fetch/plan.md`
+- `specs/015-tarball-fetch/review.md`
+- `specs/015-tarball-fetch/spec.md`
+- `specs/015-tarball-fetch/tasks.md`
+- `specs/016-cross-cutting-rules/plan.md`
+- `specs/016-cross-cutting-rules/review.md`
+- `specs/016-cross-cutting-rules/spec.md`
+- `specs/016-cross-cutting-rules/tasks.md`
+- `specs/017-derive-dont-ask/analysis.md`
+- `specs/017-derive-dont-ask/data-model.md`
+- `specs/017-derive-dont-ask/plan.md`
+- `specs/017-derive-dont-ask/review.md`
+- `specs/017-derive-dont-ask/scenarios/a-commit-stages-only-its-own-generated-files.md`
+- `specs/017-derive-dont-ask/scenarios/a-path-list-commit-leaves-the-shared-index-current.md`
+- `specs/017-derive-dont-ask/scenarios/a-secret-at-rest-is-flagged-in-every-project-shape.md`
+- `specs/017-derive-dont-ask/scenarios/a-throwaway-credential-is-not-a-secret.md`
+- `specs/017-derive-dont-ask/scenarios/generator-sync-claim-honesty.md`
+- `specs/017-derive-dont-ask/scenarios/tracked-specs-not-worktree.md`
+- `specs/017-derive-dont-ask/spec.md`
+- `specs/017-derive-dont-ask/tasks.md`
+- `specs/018-adopter-owned-pre-commit/analysis.md`
+- `specs/018-adopter-owned-pre-commit/plan.md`
+- `specs/018-adopter-owned-pre-commit/review.md`
+- `specs/018-adopter-owned-pre-commit/spec.md`
+- `specs/018-adopter-owned-pre-commit/tasks.md`
+- `specs/019-config-decisions/analysis.md`
+- `specs/019-config-decisions/data-model.md`
+- `specs/019-config-decisions/plan.md`
+- `specs/019-config-decisions/review.md`
+- `specs/019-config-decisions/scenarios/an-unknown-config-key-is-named.md`
+- `specs/019-config-decisions/spec.md`
+- `specs/019-config-decisions/tasks.md`
+- `specs/020-code-review/analysis.md`
+- `specs/020-code-review/data-model.md`
+- `specs/020-code-review/plan.md`
+- `specs/020-code-review/review.md`
+- `specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md`
+- `specs/020-code-review/scenarios/waiver-expiry.md`
+- `specs/020-code-review/scenarios/waiver-file-lists.md`
+- `specs/020-code-review/spec.md`
+- `specs/020-code-review/tasks.md`
+- `specs/021-runtime-boundary/plan.md`
+- `specs/021-runtime-boundary/review.md`
+- `specs/021-runtime-boundary/spec.md`
+- `specs/021-runtime-boundary/tasks.md`
+- `specs/022-deterministic-runtime/analysis.md`
+- `specs/022-deterministic-runtime/data-model.md`
+- `specs/022-deterministic-runtime/plan.md`
+- `specs/022-deterministic-runtime/review.md`
+- `specs/022-deterministic-runtime/scenarios/a-closed-stdout-is-a-quiet-exit.md`
+- `specs/022-deterministic-runtime/scenarios/a-confirmed-gate-authorizes-the-writes-after-it.md`
+- `specs/022-deterministic-runtime/scenarios/a-path-argument-resolves-inside-its-base.md`
+- `specs/022-deterministic-runtime/scenarios/append-inbox-comment-aware-write.md`
+- `specs/022-deterministic-runtime/scenarios/append-primitive-marker-normalization.md`
+- `specs/022-deterministic-runtime/scenarios/apply-manifest-substitution-contract.md`
+- `specs/022-deterministic-runtime/scenarios/ask-consolidation.md`
+- `specs/022-deterministic-runtime/scenarios/clarify-command-acceleration.md`
+- `specs/022-deterministic-runtime/scenarios/commands-dir-parameterization.md`
+- `specs/022-deterministic-runtime/scenarios/config-resolution-single-probe.md`
+- `specs/022-deterministic-runtime/scenarios/constitution-excerpts-as-skill-resources.md`
+- `specs/022-deterministic-runtime/scenarios/coverage-expansion-primitives.md`
+- `specs/022-deterministic-runtime/scenarios/coverage-residue-cleanup.md`
+- `specs/022-deterministic-runtime/scenarios/criterion-label-assignment.md`
+- `specs/022-deterministic-runtime/scenarios/dashboard-primitive.md`
+- `specs/022-deterministic-runtime/scenarios/done-when-authoring-forms.md`
+- `specs/022-deterministic-runtime/scenarios/every-mcp-argument-has-a-cli-form.md`
+- `specs/022-deterministic-runtime/scenarios/exec-analyze-derives-its-list-seeds.md`
+- `specs/022-deterministic-runtime/scenarios/exec-clarify-asks-each-open-question.md`
+- `specs/022-deterministic-runtime/scenarios/framework-list-dedup.md`
+- `specs/022-deterministic-runtime/scenarios/govern-bootstrap.md`
+- `specs/022-deterministic-runtime/scenarios/groom-command-acceleration.md`
+- `specs/022-deterministic-runtime/scenarios/host-protocol-conformance.md`
+- `specs/022-deterministic-runtime/scenarios/implement-completion-gate.md`
+- `specs/022-deterministic-runtime/scenarios/installed-files-are-not-group-writable.md`
+- `specs/022-deterministic-runtime/scenarios/link-registration-is-an-extension-point.md`
+- `specs/022-deterministic-runtime/scenarios/lint-markdown-tool-resolution.md`
+- `specs/022-deterministic-runtime/scenarios/mcp-arg-unknown-field-strictness.md`
+- `specs/022-deterministic-runtime/scenarios/merge-managed-block-renamed-subsection.md`
+- `specs/022-deterministic-runtime/scenarios/parser-nested-list-continuation.md`
+- `specs/022-deterministic-runtime/scenarios/parser-walker-conventions.md`
+- `specs/022-deterministic-runtime/scenarios/resolve-references-cli-exec-wiring.md`
+- `specs/022-deterministic-runtime/scenarios/review-exec-wiring.md`
+- `specs/022-deterministic-runtime/scenarios/review-runtime-acceleration.md`
+- `specs/022-deterministic-runtime/scenarios/review-scope-parse-fidelity.md`
+- `specs/022-deterministic-runtime/scenarios/routing-ranks-by-claimed-path.md`
+- `specs/022-deterministic-runtime/scenarios/runtime-review-019-hardening.md`
+- `specs/022-deterministic-runtime/scenarios/scaffolding-primitives.md`
+- `specs/022-deterministic-runtime/scenarios/scenario-open-question-signal.md`
+- `specs/022-deterministic-runtime/scenarios/severity-is-a-closed-set-not-a-string.md`
+- `specs/022-deterministic-runtime/scenarios/skipscanner-inline-code-exemption.md`
+- `specs/022-deterministic-runtime/scenarios/spec-side-parser-hardening.md`
+- `specs/022-deterministic-runtime/scenarios/specify-routes-before-scaffolding.md`
+- `specs/022-deterministic-runtime/scenarios/the-cli-surface-nothing-pins.md`
+- `specs/022-deterministic-runtime/scenarios/the-pi-command-candidate.md`
+- `specs/022-deterministic-runtime/scenarios/unchecked-done-when-clause-tally.md`
+- `specs/022-deterministic-runtime/scenarios/unreadable-scenario-is-reported.md`
+- `specs/022-deterministic-runtime/scenarios/write-boundary-path-normalization.md`
+- `specs/022-deterministic-runtime/scenarios/write-session-primitive.md`
+- `specs/022-deterministic-runtime/scenarios/writecode-payload-bundling.md`
+- `specs/022-deterministic-runtime/scenarios/writecode-payload-canonicalize-paths.md`
+- `specs/022-deterministic-runtime/spec.md`
+- `specs/022-deterministic-runtime/tasks.md`
+- `specs/023-govern-refinement/analysis.md`
+- `specs/023-govern-refinement/plan.md`
+- `specs/023-govern-refinement/review.md`
+- `specs/023-govern-refinement/scenarios/configure-inert-write-path-entries.md`
+- `specs/023-govern-refinement/scenarios/configure-permission-pattern-safety.md`
+- `specs/023-govern-refinement/scenarios/configure-retires-formerly-canonical-entries.md`
+- `specs/023-govern-refinement/scenarios/extend-existing-scenario-task.md`
+- `specs/023-govern-refinement/scenarios/living-specs.md`
+- `specs/023-govern-refinement/spec.md`
+- `specs/023-govern-refinement/tasks.md`
+- `specs/024-rule-loader/analysis.md`
+- `specs/024-rule-loader/plan.md`
+- `specs/024-rule-loader/review.md`
+- `specs/024-rule-loader/spec.md`
+- `specs/024-rule-loader/tasks.md`
+- `specs/025-rule-opt-out/analysis.md`
+- `specs/025-rule-opt-out/plan.md`
+- `specs/025-rule-opt-out/review.md`
+- `specs/025-rule-opt-out/scenarios/a-malformed-disabled-entry-fails-fast.md`
+- `specs/025-rule-opt-out/spec.md`
+- `specs/025-rule-opt-out/tasks.md`
+- `specs/026-framework-self-audit/analysis.md`
+- `specs/026-framework-self-audit/plan.md`
+- `specs/026-framework-self-audit/review.md`
+- `specs/026-framework-self-audit/scenarios/audit-ci-hard-gate.md`
+- `specs/026-framework-self-audit/scenarios/audit-script-refactors.md`
+- `specs/026-framework-self-audit/scenarios/families-follow-the-command-reference-split.md`
+- `specs/026-framework-self-audit/scenarios/family-10-migration-coverage.md`
+- `specs/026-framework-self-audit/scenarios/family-18-marker-list-parity.md`
+- `specs/026-framework-self-audit/scenarios/family-22-adopter-shell-behavior.md`
+- `specs/026-framework-self-audit/scenarios/family-23-sweep-target-manifest-parity.md`
+- `specs/026-framework-self-audit/scenarios/family-24-rename-sweep-residue.md`
+- `specs/026-framework-self-audit/scenarios/family-26-broken-relative-links.md`
+- `specs/026-framework-self-audit/scenarios/family-27-done-spec-unchecked-criteria.md`
+- `specs/026-framework-self-audit/scenarios/family-28-audit-family-registry-parity.md`
+- `specs/026-framework-self-audit/scenarios/family-34-reference-section-reachability.md`
+- `specs/026-framework-self-audit/scenarios/family-34-step-reference-integrity.md`
+- `specs/026-framework-self-audit/scenarios/family-35-manifest-destination-links.md`
+- `specs/026-framework-self-audit/scenarios/family-36-self-url-resolution.md`
+- `specs/026-framework-self-audit/scenarios/family-39-shipped-anchor-resolution.md`
+- `specs/026-framework-self-audit/scenarios/family-40-deprecated-rules-are-removed-on-time.md`
+- `specs/026-framework-self-audit/scenarios/host-namespace-parity.md`
+- `specs/026-framework-self-audit/scenarios/readme-command-parity.md`
+- `specs/026-framework-self-audit/spec.md`
+- `specs/026-framework-self-audit/tasks.md`
+- `specs/027-bootstrap-migration-registry/analysis.md`
+- `specs/027-bootstrap-migration-registry/plan.md`
+- `specs/027-bootstrap-migration-registry/review.md`
+- `specs/027-bootstrap-migration-registry/scenarios/a-first-adoption-runs-no-migration.md`
+- `specs/027-bootstrap-migration-registry/scenarios/a-projects-own-constitution-is-not-relocated.md`
+- `specs/027-bootstrap-migration-registry/scenarios/migration-chain-reference-integrity.md`
+- `specs/027-bootstrap-migration-registry/scenarios/migrations-apply-once-per-repo.md`
+- `specs/027-bootstrap-migration-registry/scenarios/seed-files-keep-no-literal-placeholder.md`
+- `specs/027-bootstrap-migration-registry/spec.md`
+- `specs/027-bootstrap-migration-registry/tasks.md`
+- `specs/029-bootstrap-runtime-autowire/analysis.md`
+- `specs/029-bootstrap-runtime-autowire/plan.md`
+- `specs/029-bootstrap-runtime-autowire/review.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/archive-fetch-direct-codeload.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/project-inputs-asked-once.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/runtime-probe-parity-audit.md`
+- `specs/029-bootstrap-runtime-autowire/scenarios/state-a-deterministic-path-forcing.md`
+- `specs/029-bootstrap-runtime-autowire/spec.md`
+- `specs/029-bootstrap-runtime-autowire/tasks.md`
+- `specs/030-cross-service-references/analysis.md`
+- `specs/030-cross-service-references/data-model.md`
+- `specs/030-cross-service-references/plan.md`
+- `specs/030-cross-service-references/review.md`
+- `specs/030-cross-service-references/scenarios/malformed-and-scenario-links-are-reported.md`
+- `specs/030-cross-service-references/scenarios/referenced-service-spec-root.md`
+- `specs/030-cross-service-references/scenarios/registration-writes-through-a-primitive.md`
+- `specs/030-cross-service-references/scenarios/unreachable-services-keep-their-entries.md`
+- `specs/030-cross-service-references/spec.md`
+- `specs/030-cross-service-references/tasks.md`
+- `specs/033-rule-surface-setting/analysis.md`
+- `specs/033-rule-surface-setting/plan.md`
+- `specs/033-rule-surface-setting/review.md`
+- `specs/033-rule-surface-setting/scenarios/an-out-of-surface-citation-resolves.md`
+- `specs/033-rule-surface-setting/spec.md`
+- `specs/033-rule-surface-setting/tasks.md`
+- `specs/034-performance-backend-rules/analysis.md`
+- `specs/034-performance-backend-rules/review.md`
+- `specs/034-performance-backend-rules/spec.md`
+- `specs/034-performance-backend-rules/tasks.md`
+- `specs/035-groom-session-target/plan.md`
+- `specs/035-groom-session-target/review.md`
+- `specs/035-groom-session-target/scenarios/confirmation-names-reopen.md`
+- `specs/035-groom-session-target/scenarios/reopen-done-spec-on-scenario.md`
+- `specs/035-groom-session-target/tasks.md`
+- `specs/036-quality-cross-rules/analysis.md`
+- `specs/036-quality-cross-rules/plan.md`
+- `specs/036-quality-cross-rules/review.md`
+- `specs/036-quality-cross-rules/spec.md`
+- `specs/036-quality-cross-rules/tasks.md`
+- `specs/037-observability-backend-rules/analysis.md`
+- `specs/037-observability-backend-rules/plan.md`
+- `specs/037-observability-backend-rules/review.md`
+- `specs/037-observability-backend-rules/spec.md`
+- `specs/037-observability-backend-rules/tasks.md`
+- `specs/038-concurrency-backend-rules/analysis.md`
+- `specs/038-concurrency-backend-rules/plan.md`
+- `specs/038-concurrency-backend-rules/review.md`
+- `specs/038-concurrency-backend-rules/scenarios/a-declared-loss-tolerant-message-owes-no-outbox.md`
+- `specs/038-concurrency-backend-rules/spec.md`
+- `specs/038-concurrency-backend-rules/tasks.md`
+- `specs/039-reliability-backend-rules/analysis.md`
+- `specs/039-reliability-backend-rules/plan.md`
+- `specs/039-reliability-backend-rules/review.md`
+- `specs/039-reliability-backend-rules/scenarios/expendable-messages-may-be-dropped-when-recorded.md`
+- `specs/039-reliability-backend-rules/spec.md`
+- `specs/039-reliability-backend-rules/tasks.md`
+- `specs/040-configurable-specs-dir/analysis.md`
+- `specs/040-configurable-specs-dir/plan.md`
+- `specs/040-configurable-specs-dir/scenarios/command-prose-resolves-spec-root.md`
+- `specs/040-configurable-specs-dir/scenarios/spec-root-rule-stated-once.md`
+- `specs/040-configurable-specs-dir/spec.md`
+- `specs/040-configurable-specs-dir/tasks.md`
+- `specs/041-task-pruning/analysis.md`
+- `specs/041-task-pruning/data-model.md`
+- `specs/041-task-pruning/plan.md`
+- `specs/041-task-pruning/review.md`
+- `specs/041-task-pruning/scenarios/a-plan-edit-does-not-reopen-a-done-spec.md`
+- `specs/041-task-pruning/scenarios/a-pruned-task-number-is-never-reissued.md`
+- `specs/041-task-pruning/scenarios/a-suffixed-task-number-is-a-task.md`
+- `specs/041-task-pruning/scenarios/an-open-fenced-block-or-comment-is-not-examined.md`
+- `specs/041-task-pruning/scenarios/plan-records-the-design-as-it-stands.md`
+- `specs/041-task-pruning/scenarios/prune-all-walks-every-spec.md`
+- `specs/041-task-pruning/scenarios/prune-reduces-the-spec-directory.md`
+- `specs/041-task-pruning/scenarios/prune-walks-the-project-files.md`
+- `specs/041-task-pruning/spec.md`
+- `specs/041-task-pruning/tasks.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/analysis.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/plan.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/review.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/scenarios/provenance-tags-name-resolved-config-path.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/spec.md`
+- `specs/042-consolidate-govern-per-project-files-under-govern-directory/tasks.md`
+- `specs/043-workflows-sunset/analysis.md`
+- `specs/043-workflows-sunset/plan.md`
+- `specs/043-workflows-sunset/review.md`
+- `specs/043-workflows-sunset/spec.md`
+- `specs/043-workflows-sunset/tasks.md`
+- `specs/044-relocate-constitution-under-govern-directory/plan.md`
+- `specs/044-relocate-constitution-under-govern-directory/tasks.md`
+- `specs/045-decision-state-drift-detection/analysis.md`
+- `specs/045-decision-state-drift-detection/data-model.md`
+- `specs/045-decision-state-drift-detection/plan.md`
+- `specs/045-decision-state-drift-detection/review.md`
+- `specs/045-decision-state-drift-detection/spec.md`
+- `specs/045-decision-state-drift-detection/tasks.md`
+- `specs/046-scenario-open-question-visibility/analysis.md`
+- `specs/046-scenario-open-question-visibility/plan.md`
+- `specs/046-scenario-open-question-visibility/review.md`
+- `specs/046-scenario-open-question-visibility/spec.md`
+- `specs/046-scenario-open-question-visibility/tasks.md`
+- `specs/047-analyze-findings-durability/plan.md`
+- `specs/047-analyze-findings-durability/review.md`
+- `specs/047-analyze-findings-durability/scenarios/analyze-record-freshness.md`
+- `specs/047-analyze-findings-durability/scenarios/analyze-run-durability.md`
+- `specs/047-analyze-findings-durability/spec.md`
+- `specs/047-analyze-findings-durability/tasks.md`
+- `specs/048-govern-acquired-runtime/analysis.md`
+- `specs/048-govern-acquired-runtime/data-model.md`
+- `specs/048-govern-acquired-runtime/plan.md`
+- `specs/048-govern-acquired-runtime/review.md`
+- `specs/048-govern-acquired-runtime/scenarios/fetch-archive-reads-its-proxy-once.md`
+- `specs/048-govern-acquired-runtime/scenarios/pin-is-readable-when-acquisition-needs-it.md`
+- `specs/048-govern-acquired-runtime/scenarios/pointer-follows-the-store.md`
+- `specs/048-govern-acquired-runtime/scenarios/release-halves-publish-together.md`
+- `specs/048-govern-acquired-runtime/scenarios/state-b-continues-in-session.md`
+- `specs/048-govern-acquired-runtime/spec.md`
+- `specs/048-govern-acquired-runtime/tasks.md`
+- `specs/049-rename-govern-to-ductus/analysis.md`
+- `specs/049-rename-govern-to-ductus/plan.md`
+- `specs/049-rename-govern-to-ductus/review.md`
+- `specs/049-rename-govern-to-ductus/spec.md`
+- `specs/049-rename-govern-to-ductus/tasks.md`
+- `specs/050-constitution/analysis.md`
+- `specs/050-constitution/plan.md`
+- `specs/050-constitution/review.md`
+- `specs/050-constitution/scenarios/a-canonical-source-is-pointed-at-not-copied.md`
+- `specs/050-constitution/scenarios/a-decision-is-attributed-to-whoever-made-it.md`
+- `specs/050-constitution/scenarios/a-declared-cross-spec-impact-gates-done.md`
+- `specs/050-constitution/scenarios/a-hand-off-prompt-carries-the-closing-line.md`
+- `specs/050-constitution/scenarios/a-primitive-is-probed-in-a-local-clone.md`
+- `specs/050-constitution/scenarios/a-retired-filename-leaves-a-decision-record.md`
+- `specs/050-constitution/scenarios/adopter-practices-classified-for-promotion.md`
+- `specs/050-constitution/scenarios/artifacts-are-as-short-as-their-required-content.md`
+- `specs/050-constitution/scenarios/findings-route-by-scope.md`
+- `specs/050-constitution/scenarios/knowledge-routes-by-population-not-by-kind.md`
+- `specs/050-constitution/scenarios/reports-end-with-the-remaining-work.md`
+- `specs/050-constitution/scenarios/the-constitution-fits-one-read.md`
+- `specs/050-constitution/spec.md`
+- `specs/050-constitution/tasks.md`
+- `specs/051-branch-scoped-spec-numbering/analysis.md`
+- `specs/051-branch-scoped-spec-numbering/data-model.md`
+- `specs/051-branch-scoped-spec-numbering/plan.md`
+- `specs/051-branch-scoped-spec-numbering/review.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/a-definition-and-a-title-follow-the-link-grammar.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/a-fold-owed-to-another-tree-does-not-hold-done.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/a-fold-target-is-held-to-the-name-grammar.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/a-pending-fold-never-holds-done.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/fold-target-checked-before-the-rewrite.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/rewrites-preserve-line-endings.md`
+- `specs/051-branch-scoped-spec-numbering/scenarios/the-spec-root-is-read-before-the-first-write.md`
+- `specs/051-branch-scoped-spec-numbering/spec.md`
+- `specs/051-branch-scoped-spec-numbering/tasks.md`
+- `specs/052-spec-supersession-and-consolidation/analysis.md`
+- `specs/052-spec-supersession-and-consolidation/plan.md`
+- `specs/052-spec-supersession-and-consolidation/review.md`
+- `specs/052-spec-supersession-and-consolidation/scenarios/stranded-session-after-removal.md`
+- `specs/052-spec-supersession-and-consolidation/scenarios/the-content-move-and-the-consolidation-commit-together.md`
+- `specs/052-spec-supersession-and-consolidation/spec.md`
+- `specs/052-spec-supersession-and-consolidation/tasks.md`
+- `specs/054-remove-supersession/plan.md`
+- `specs/054-remove-supersession/review.md`
+- `specs/054-remove-supersession/spec.md`
+- `specs/054-remove-supersession/tasks.md`
+- `specs/055-shared-constitution/analysis.md`
+- `specs/055-shared-constitution/data-model.md`
+- `specs/055-shared-constitution/plan.md`
+- `specs/055-shared-constitution/review.md`
+- `specs/055-shared-constitution/spec.md`
+- `specs/055-shared-constitution/tasks.md`
+- `specs/056-bootstrap-archive-boundary-split/analysis.md`
+- `specs/056-bootstrap-archive-boundary-split/plan.md`
+- `specs/056-bootstrap-archive-boundary-split/review.md`
+- `specs/056-bootstrap-archive-boundary-split/scenarios/the-walker-places-every-archive-half-section.md`
+- `specs/056-bootstrap-archive-boundary-split/spec.md`
+- `specs/056-bootstrap-archive-boundary-split/tasks.md`
+- `specs/057-analyze-artifact-and-record-relocation/analysis.md`
+- `specs/057-analyze-artifact-and-record-relocation/data-model.md`
+- `specs/057-analyze-artifact-and-record-relocation/plan.md`
+- `specs/057-analyze-artifact-and-record-relocation/review.md`
+- `specs/057-analyze-artifact-and-record-relocation/scenarios/a-merge-carries-each-keys-whole-value.md`
+- `specs/057-analyze-artifact-and-record-relocation/spec.md`
+- `specs/057-analyze-artifact-and-record-relocation/tasks.md`
+- `specs/058-findings-route-at-discovery/analysis.md`
+- `specs/058-findings-route-at-discovery/data-model.md`
+- `specs/058-findings-route-at-discovery/plan.md`
+- `specs/058-findings-route-at-discovery/review.md`
+- `specs/058-findings-route-at-discovery/scenarios/findings-cost-in-proportion-to-risk.md`
+- `specs/058-findings-route-at-discovery/spec.md`
+- `specs/058-findings-route-at-discovery/tasks.md`
+- `specs/059-project-in-a-repository-subdirectory/plan.md`
+- `specs/059-project-in-a-repository-subdirectory/review.md`
+- `specs/059-project-in-a-repository-subdirectory/spec.md`
+- `specs/059-project-in-a-repository-subdirectory/tasks.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/analysis.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/plan.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/review.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/spec.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md`
+- `specs/061-updates-track-the-latest-release-tag/analysis.md`
+- `specs/061-updates-track-the-latest-release-tag/plan.md`
+- `specs/061-updates-track-the-latest-release-tag/review.md`
+- `specs/061-updates-track-the-latest-release-tag/spec.md`
+- `specs/061-updates-track-the-latest-release-tag/tasks.md`
+- `specs/062-concurrent-session-targets/analysis.md`
+- `specs/062-concurrent-session-targets/data-model.md`
+- `specs/062-concurrent-session-targets/plan.md`
+- `specs/062-concurrent-session-targets/review.md`
+- `specs/062-concurrent-session-targets/scenarios/first-writers-create-the-ignore-file-once.md`
+- `specs/062-concurrent-session-targets/spec.md`
+- `specs/062-concurrent-session-targets/tasks.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/analysis.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/data-model.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/review.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/scenarios/a-plan-trim-does-not-reopen-a-done-spec.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/scenarios/an-invalid-threshold-fails-fast.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/scenarios/project-files-are-measured.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/spec.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/tasks.md`
+- `specs/064-pi-host-support/analysis.md`
+- `specs/064-pi-host-support/plan.md`
+- `specs/064-pi-host-support/review.md`
+- `specs/064-pi-host-support/scenarios/colon-form-commands-run-on-pi.md`
+- `specs/064-pi-host-support/scenarios/the-bridge-closes-its-server-at-shutdown.md`
+- `specs/064-pi-host-support/spec.md`
+- `specs/064-pi-host-support/tasks.md`
+- `specs/065-configurable-source-repository/plan.md`
+- `specs/065-configurable-source-repository/spec.md`
+- `specs/065-configurable-source-repository/tasks.md`
+- `specs/066-audit-records-and-the-completion-gate/analysis.md`
+- `specs/066-audit-records-and-the-completion-gate/data-model.md`
+- `specs/066-audit-records-and-the-completion-gate/plan.md`
+- `specs/066-audit-records-and-the-completion-gate/review.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-commit-after-the-scope-was-resolved-refuses-the-write.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-multi-number-renumber-is-one-rewrite.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-renamed-file-contributes-its-rewrites.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-review-states-what-it-read.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-supplied-summary-carries-the-loops-account.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/a-write-result-states-what-it-wrote.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/an-empty-scope-flag-does-not-decide-the-denominator.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/criteria-are-verified-in-review.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/freshness-results-have-a-bounded-size.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/process-decisions-results-have-a-bounded-size.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/process-waivers-file-lists.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/record-paths-are-quoted-only-when-they-need-it.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/review-base-includes-the-transition-commit.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-includes-uncommitted-work.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/review-scope-plan-affected-table-format.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/review-staleness-on-done-specs.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/scope-results-have-a-bounded-size.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/the-committed-tree-horizon.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/the-cross-spec-impact-gate.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/write-analysis-and-the-second-gate.md`
+- `specs/066-audit-records-and-the-completion-gate/spec.md`
+- `specs/066-audit-records-and-the-completion-gate/tasks.md`
+- `specs/067-analyze-and-audit-checks/analysis.md`
+- `specs/067-analyze-and-audit-checks/data-model.md`
+- `specs/067-analyze-and-audit-checks/plan.md`
+- `specs/067-analyze-and-audit-checks/review.md`
+- `specs/067-analyze-and-audit-checks/scenarios/a-bare-port-span-names-its-remedy.md`
+- `specs/067-analyze-and-audit-checks/scenarios/a-none-list-item-is-no-open-question.md`
+- `specs/067-analyze-and-audit-checks/scenarios/a-plan-heading-is-matched-without-regard-to-case.md`
+- `specs/067-analyze-and-audit-checks/scenarios/a-record-cites-a-removed-rule.md`
+- `specs/067-analyze-and-audit-checks/scenarios/adopter-generator-promotion.md`
+- `specs/067-analyze-and-audit-checks/scenarios/anchor-reference-kinds.md`
+- `specs/067-analyze-and-audit-checks/scenarios/body-path-existence-family.md`
+- `specs/067-analyze-and-audit-checks/scenarios/check-artifacts-skipped-targets.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-references-results-are-bounded.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-references-unstaged-drift-is-reported.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-unparseable-frontmatter-is-reported.md`
+- `specs/067-analyze-and-audit-checks/scenarios/disposition-drift-is-advisory.md`
+- `specs/067-analyze-and-audit-checks/scenarios/orphan-check-skips-ignored-local-state.md`
+- `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-check.md`
+- `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-historical-roots.md`
+- `specs/067-analyze-and-audit-checks/scenarios/promotion-coverage-header-without-a-key.md`
+- `specs/067-analyze-and-audit-checks/scenarios/shared-constitution-references-are-judged.md`
+- `specs/067-analyze-and-audit-checks/scenarios/sibling-link-grammar-is-the-shared-one.md`
+- `specs/067-analyze-and-audit-checks/scenarios/sibling-symlink-trust-boundary.md`
+- `specs/067-analyze-and-audit-checks/scenarios/traverse-deps-cycle-check.md`
+- `specs/067-analyze-and-audit-checks/spec.md`
+- `specs/067-analyze-and-audit-checks/tasks.md`
+- `specs/068-api-backend-rules/analysis.md`
+- `specs/068-api-backend-rules/plan.md`
+- `specs/068-api-backend-rules/review.md`
+- `specs/068-api-backend-rules/scenarios/repr-003-bounded-numbers-and-patch-001-format-home.md`
+- `specs/068-api-backend-rules/spec.md`
+- `specs/068-api-backend-rules/tasks.md`
+- `specs/069-accessibility-frontend-rules/analysis.md`
+- `specs/069-accessibility-frontend-rules/plan.md`
+- `specs/069-accessibility-frontend-rules/review.md`
+- `specs/069-accessibility-frontend-rules/scenarios/verifications-flag-only-what-the-statement-covers.md`
+- `specs/069-accessibility-frontend-rules/spec.md`
+- `specs/069-accessibility-frontend-rules/tasks.md`
+- `specs/070-performance-frontend-rules/analysis.md`
+- `specs/070-performance-frontend-rules/plan.md`
+- `specs/070-performance-frontend-rules/review.md`
+- `specs/070-performance-frontend-rules/spec.md`
+- `specs/070-performance-frontend-rules/tasks.md`
+- `specs/071-command-reference-split/analysis.md`
+- `specs/071-command-reference-split/plan.md`
+- `specs/071-command-reference-split/review.md`
+- `specs/071-command-reference-split/scenarios/reference-sections-are-reached-by-a-step.md`
+- `specs/071-command-reference-split/spec.md`
+- `specs/071-command-reference-split/tasks.md`
+- `specs/072-governing-documents-stay-within-one-read/plan.md`
+- `specs/072-governing-documents-stay-within-one-read/spec.md`
+- `specs/072-governing-documents-stay-within-one-read/tasks.md`
+- `specs/073-decided-rule-departures-are-recorded/analysis.md`
+- `specs/073-decided-rule-departures-are-recorded/data-model.md`
+- `specs/073-decided-rule-departures-are-recorded/plan.md`
+- `specs/073-decided-rule-departures-are-recorded/review.md`
+- `specs/073-decided-rule-departures-are-recorded/spec.md`
+- `specs/073-decided-rule-departures-are-recorded/tasks.md`
+- `specs/075-agents-md-holds-what-every-session-needs/analysis.md`
+- `specs/075-agents-md-holds-what-every-session-needs/plan.md`
+- `specs/075-agents-md-holds-what-every-session-needs/review.md`
+- `specs/075-agents-md-holds-what-every-session-needs/spec.md`
+- `specs/075-agents-md-holds-what-every-session-needs/tasks.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/analysis.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/data-model.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/plan.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/review.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/spec.md`
+- `specs/076-waived-and-deferred-findings-are-distinct-dispositions/tasks.md`
+- `specs/077-security-cross-rules/analysis.md`
+- `specs/077-security-cross-rules/data-model.md`
+- `specs/077-security-cross-rules/plan.md`
+- `specs/077-security-cross-rules/review.md`
+- `specs/077-security-cross-rules/scenarios/url-pii-query-only-and-oauth-stricter-than-rfc-9700.md`
+- `specs/077-security-cross-rules/spec.md`
+- `specs/077-security-cross-rules/tasks.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/analysis.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/data-model.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/review.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/tasks.md`
+- `specs/079-review-and-analysis-work-converges/analysis.md`
+- `specs/079-review-and-analysis-work-converges/data-model.md`
+- `specs/079-review-and-analysis-work-converges/plan.md`
+- `specs/079-review-and-analysis-work-converges/research.md`
+- `specs/079-review-and-analysis-work-converges/review.md`
+- `specs/079-review-and-analysis-work-converges/scenarios/the-excluded-section-lists-paths-only.md`
+- `specs/079-review-and-analysis-work-converges/spec.md`
+- `specs/079-review-and-analysis-work-converges/tasks.md`
+- `specs/080-deterministic-runtime-efficiency/analysis.md`
+- `specs/080-deterministic-runtime-efficiency/data-model.md`
+- `specs/080-deterministic-runtime-efficiency/plan.md`
+- `specs/080-deterministic-runtime-efficiency/research.md`
+- `specs/080-deterministic-runtime-efficiency/review.md`
+- `specs/080-deterministic-runtime-efficiency/scenarios/a-step-gates-on-a-bounded-list-by-its-count.md`
+- `specs/080-deterministic-runtime-efficiency/scenarios/groom-derives-routing-candidates.md`
+- `specs/080-deterministic-runtime-efficiency/spec.md`
+- `specs/080-deterministic-runtime-efficiency/tasks.md`
+- `specs/081-reviews-and-checks-follow-what-changed/analysis.md`
+- `specs/081-reviews-and-checks-follow-what-changed/plan.md`
+- `specs/081-reviews-and-checks-follow-what-changed/review.md`
+- `specs/081-reviews-and-checks-follow-what-changed/spec.md`
+- `specs/081-reviews-and-checks-follow-what-changed/tasks.md`
+- `specs/082-rule-assessments-converge-across-runs/analysis.md`
+- `specs/082-rule-assessments-converge-across-runs/data-model.md`
+- `specs/082-rule-assessments-converge-across-runs/plan.md`
+- `specs/082-rule-assessments-converge-across-runs/review.md`
+- `specs/082-rule-assessments-converge-across-runs/spec.md`
+- `specs/082-rule-assessments-converge-across-runs/tasks.md`
+- `specs/083-commit-attribution/analysis.md`
+- `specs/083-commit-attribution/plan.md`
+- `specs/083-commit-attribution/review.md`
+- `specs/083-commit-attribution/spec.md`
+- `specs/083-commit-attribution/tasks.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/analysis.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/data-model.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/plan.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/review.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/scenarios/review-owed-on-a-done-spec.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/scenarios/uncommitted-paths-in-another-specs-directory.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/spec.md`
+- `specs/084-reopen-for-owed-code-review-every-code-change/tasks.md`
+- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/analysis.md`
+- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/data-model.md`
+- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md`
+- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/review.md`
+- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/spec.md`
+- `specs/085-the-audit-record-gate-reads-records-through-the-runtime/tasks.md`
+- `specs/086-review-records-hold-only-what-their-scope-judged/analysis.md`
+- `specs/086-review-records-hold-only-what-their-scope-judged/plan.md`
+- `specs/086-review-records-hold-only-what-their-scope-judged/review.md`
+- `specs/086-review-records-hold-only-what-their-scope-judged/spec.md`
+- `specs/086-review-records-hold-only-what-their-scope-judged/tasks.md`
+- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/analysis.md`
+- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/plan.md`
+- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/review.md`
+- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md`
+- `specs/087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/tasks.md`
+- `specs/088-rule-judgments-cost-only-what-changed/analysis.md`
+- `specs/088-rule-judgments-cost-only-what-changed/data-model.md`
+- `specs/088-rule-judgments-cost-only-what-changed/plan.md`
+- `specs/088-rule-judgments-cost-only-what-changed/review.md`
+- `specs/088-rule-judgments-cost-only-what-changed/spec.md`
+- `specs/088-rule-judgments-cost-only-what-changed/tasks.md`
+- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/analysis.md`
+- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/plan.md`
+- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/review.md`
+- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/spec.md`
+- `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/tasks.md`
+- `specs/README.md`
+- `specs/inbox.md`
+- `specs/review.md`
+- `specs/system.md`
+- `version`
 
 ## Unexamined governance
 

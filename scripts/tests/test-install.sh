@@ -37,6 +37,8 @@
 #      writing nothing
 #   X. claude seeds .claude/settings.local.json when it is absent, and leaves
 #      an existing one untouched
+#   Y. a DUCTUS_REPO that is not owner/repo halts naming it, before any
+#      network call, writing nothing
 #
 # Each assertion was shown to fail against an installer with its check
 # removed before it was trusted (spec 061, task 5).
@@ -409,6 +411,21 @@ if [ "$rc" -eq 0 ] \
 else
   fail "X: claude kept settings (rc=$rc): $(cat "$WORK/x-keep/.claude/settings.local.json")"
 fi
+
+# Y. a DUCTUS_REPO that is not owner/repo halts naming it before any request
+# (CFG-ENV-008): no slash, a second slash, a .. repo that would name another
+# path on the host, and a space.
+y=0
+for value in "myfork" "a/b/c" "fork/.." "fo rk/ductus"; do
+  y=$((y + 1))
+  DUCTUS_REPO="$value" run "y-$y" --ref=main
+  if [ "$rc" -ne 0 ] && wrote_nothing "y-$y" && [ "$(requests "y-$y")" -eq 0 ] \
+    && out "y-$y" | grep -qF "invalid DUCTUS_REPO \"$value\""; then
+    pass "Y: DUCTUS_REPO \"$value\" halts naming it before any network call"
+  else
+    fail "Y: DUCTUS_REPO \"$value\" (rc=$rc): $(out "y-$y")"
+  fi
+done
 
 echo
 if [ "$failures" -gt 0 ]; then

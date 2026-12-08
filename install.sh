@@ -30,11 +30,29 @@
 # variable for its subsequent fetches (version pin, archive, runtime release,
 # self-update), so the whole adoption stays on one origin. Any other origin is
 # announced on stderr, so a variable left set in a shell profile cannot
-# silently change where the runtime binary comes from.
+# silently change where the runtime binary comes from. A value that is not
+# owner/repo halts, naming it, before anything is fetched.
 set -eu
 
 CANONICAL_REPO="stonean/ductus"
 repo="${DUCTUS_REPO:-$CANONICAL_REPO}"
+# Parsed as owner/repo before any URL names it (CFG-ENV-008): one slash, an
+# owner of letters, digits and -, a repo of letters, digits, ., _ and - that is
+# neither . nor .., so no value fails at a fetch naming a URL, or names another
+# path on the host. The classes are spelled out, so no locale widens them.
+repo_owner="${repo%%/*}"
+repo_name="${repo#*/}"
+case "$repo" in */*) ;; *) repo_owner="" ;; esac
+case "$repo_owner" in
+  "" | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-]*) repo_owner="" ;;
+esac
+case "$repo_name" in
+  "" | . | .. | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) repo_owner="" ;;
+esac
+if [ -z "$repo_owner" ]; then
+  echo "ductus: invalid DUCTUS_REPO \"$repo\" — expected owner/repo, as in myfork/ductus" >&2
+  exit 1
+fi
 REPO_RAW="https://raw.githubusercontent.com/$repo"
 LATEST_URL="https://github.com/$repo/releases/latest"
 if [ "$repo" != "$CANONICAL_REPO" ]; then
