@@ -195,6 +195,8 @@ mechanism; nothing in the pipeline depends on either.
   pre-tag composition check.
 
 > **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+>
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) quoted the `{tempdir}` operand of `framework/bootstrap/configure/pi.md`'s bridge fetch, as it quoted the bootstrap's command lines, so a `TMPDIR` holding whitespace stays one operand.
 
 ## Acceptance Criteria
 

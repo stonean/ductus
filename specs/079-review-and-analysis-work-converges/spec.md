@@ -12,10 +12,12 @@ cross-spec-impact:
   - 051-branch-scoped-spec-numbering
   - 058-findings-route-at-discovery
   - 063-oversized-artifacts-warn-with-a-fix
+  - 064-pi-host-support
   - 067-analyze-and-audit-checks
   - 066-audit-records-and-the-completion-gate
   - 076-waived-and-deferred-findings-are-distinct-dispositions
   - 078-review-fix-rounds-are-re-read-within-a-bound
+  - 080-deterministic-runtime-efficiency
 ---
 
 # 079 — Review and analysis work converges

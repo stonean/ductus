@@ -252,9 +252,11 @@ The spec's `cross-spec-impact:` lists what each owes, discharged by a blockquote
 | `051-branch-scoped-spec-numbering` | What the review after a fold reads, which its AC24 requires |
 | `058-findings-route-at-discovery` | Dispositions; its task 5 waits for this |
 | `063-oversized-artifacts-warn-with-a-fix` | Which trims `check-artifact-size`'s warning says reopen a `done` spec, read by the owed-work rule (spec 084's AC18) |
+| `064-pi-host-support` | `configure/pi.md`'s bridge fetch quotes `{tempdir}`, as the bootstrap's command lines do |
 | `067-analyze-and-audit-checks` | A condition added to review-state drift |
 | `066-audit-records-and-the-completion-gate` | Records, gate, scope; its tasks 17–21 rebase on this |
 | `076-waived-and-deferred-findings-are-distinct-dispositions` | Dispositions; its data model held a false canonicality claim |
 | `078-review-fix-rounds-are-re-read-within-a-bound` | The loop; its task 15 waits for this |
+| `080-deterministic-runtime-efficiency` | `render-status` escapes a `\|` in its markdown table's cells |
 
 Correcting false claims also reopened `010-agent-autonomy`, `014-reclarify-backedge`, `019-config-decisions`, `023-govern-refinement`, `030-cross-service-references`, `032` and `035-groom-session-target` (a scenario or data model), and `059-project-in-a-repository-subdirectory` and `062-concurrent-session-targets` (a criterion), each with a task naming what its reopening owed. These owe no back-link; the correction names this spec in its commit. Task 19 rewrote the boxes that scheduled a run, or held a note as a box, in the task lists of 008, 010, 014, 019, 023, 026, 030, 032, 035, 048, 054, 058, 059, 062, 076 and 078 as prose, and task 26 those of 022 and 047, which task 19 missed, a correction to each that reopens nothing.

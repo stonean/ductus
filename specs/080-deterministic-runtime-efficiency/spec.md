@@ -47,6 +47,8 @@ The view also carries what step 3 of `framework/commands/status.md` had the mode
 
 On the model path, `/{project}:status` reads the view alone, not `dashboard`'s structured payload, because nothing in the command reads the payload once the view carries the grouping. `/{project}:review --all` still reads `specs[].status` from the full payload.
 
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) escapes a `|` in the model path's markdown table cells, so a slug, status or dependency holding one keeps its row's cells (`render-status`).
+
 ### Loading tools
 
 Claude Code defers each MCP tool's schema until the agent searches for it. Each search costs an extra model step, while the search itself returns in about 0.01 s.
