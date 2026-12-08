@@ -170,8 +170,13 @@ jobs:
       - name: (g) Rule filename suffix lint
         run: bash scripts/lint-rule-filenames.sh
 
+      # A fenced example heading is the fence's content to this lint, as it is
+      # to the runtime's rule readers (spec 008 task 52), so its test runs
+      # beside it and shows it fails on each case it claims to catch.
       - name: (i) Rule-ID grammar lint
-        run: bash scripts/lint-rule-ids.sh
+        run: |
+          bash scripts/lint-rule-ids.sh
+          bash scripts/tests/test-lint-rule-ids.sh
 
       # (k) The release pipeline must attempt the irreversible half first: the
       # crates.io publish, which can be yanked but never unpublished, before the

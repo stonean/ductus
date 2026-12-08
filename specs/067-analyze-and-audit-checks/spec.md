@@ -12,6 +12,8 @@ The runtime primitives that check a spec corpus without judging it: the artifact
 
 > **Signpost:** [033](../033-rule-surface-setting/spec.md) changed `check-rule-ids`: a citation of a shipped rule whose file `[rules] surfaces` kept uninstalled is reported `not-installed`, an informational state recorded unexamined under `rule-not-installed`, never `missing`.
 >
+> **Signpost:** [008](../008-security-rules/spec.md) task 52 changed `check-rule-ids` and `read-deprecation-labels`: a rule heading or `**DEPRECATED` label inside a fenced block defines, ends or labels nothing, nor does a heading a tab follows the `#` run of, as `parse_rule_sections` reads them, which 008's data model states.
+>
 > **Signpost:** [079](../079-review-and-analysis-work-converges/spec.md) added a condition to review-state drift: a `done` spec holding an unticked criterion, with no grandfather rule.
 >
 > **Signpost:** [073 — Decided rule departures are recorded](../073-decided-rule-departures-are-recorded/spec.md) added the `check-departures` primitive and its `Departure entries (blocking)` family to the analyze checks, and the report's `## Waived rules` section.

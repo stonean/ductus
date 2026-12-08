@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
-use crate::primitives::rule_sections::{heading_id_regex, section_label_lines};
+use crate::primitives::rule_sections::{rule_headings, section_label_lines};
 use crate::primitives::{Result, contained_path, read_text, split_frontmatter};
 use crate::schema::primitives::{CheckRuleIdsArgs, CheckRuleIdsResult, ListsForm, RuleCitation};
 
@@ -114,10 +114,8 @@ pub(crate) fn compute(args: &CheckRuleIdsArgs, repo: &Path) -> Result<Checked> {
     let mut known: HashMap<String, bool> = HashMap::new();
     for path in &rule_paths {
         let content = read_text(path)?;
-        for cap in heading_id_regex().captures_iter(&content) {
-            let Some(whole) = cap.get(0) else { continue };
-            let id = cap[1].to_string();
-            let deprecated = section_is_deprecated(&content, whole.start());
+        for (heading_start, id) in rule_headings(&content) {
+            let deprecated = section_is_deprecated(&content, heading_start);
             // A rule ID defined by more than one heading (unusual, but
             // representable) is deprecated when ANY defining section
             // carries the label.
@@ -276,7 +274,8 @@ fn retired_rules_and_body<'a>(target: &Path, content: &'a str) -> (HashSet<Strin
 
 /// Plain text citations: `BE-AUTHN-001` anywhere in a body (not the heading
 /// line itself for the rule file's self-references). The category segment
-/// mirrors [`heading_id_regex`] and allows digit-bearing categories.
+/// mirrors [`crate::primitives::rule_sections::heading_id_regex`] and allows
+/// digit-bearing categories.
 fn citation_regex() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
     R.get_or_init(|| {
@@ -687,6 +686,44 @@ mod tests {
         assert!(found.contains(&"FE-A11YMEDIA-002"));
     }
 
+    /// A rule heading or a label inside a fenced block is the block's
+    /// content, an example, so it defines and labels no rule, and a fenced
+    /// heading ends no section; a heading a tab follows the `#` run of defines
+    /// none either. These are the rules `parse_rule_sections` reads (008's data
+    /// model, Rule file structure; 008 task 52).
+    #[test]
+    fn a_fenced_heading_or_label_defines_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(
+            tmp.path().join("spec.md"),
+            "Cites TS-RULE-001, TS-RULE-002, TS-RULE-003 and TS-RULE-004.\n",
+        )
+        .unwrap();
+        let rules = "### TS-RULE-001\n\n> A MUST.\n\n**Verification:** v, as:\n\n\
+             ```markdown\n### TS-RULE-002\n```\n\n\
+             **DEPRECATED in 1.0.0:** removed in 2.0.0.\n\n\
+             ### TS-RULE-003\n\n> A MUST.\n\n**Verification:** v\n\n\
+             ~~~\n**DEPRECATED in 1.0.0:** removed in 2.0.0.\n~~~\n\n###\tTS-RULE-004\n";
+        std::fs::write(tmp.path().join("rules.md"), rules).unwrap();
+        let result = run(
+            &CheckRuleIdsArgs {
+                path: "spec.md".into(),
+                rule_files: vec!["rules.md".into()],
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        let mut missing = result.missing.clone();
+        missing.sort();
+        assert_eq!(missing, ["TS-RULE-002", "TS-RULE-004"]);
+        assert_eq!(result.deprecated, ["TS-RULE-001"]);
+        let sections: Vec<String> = crate::primitives::rule_sections::parse_rule_sections(rules)
+            .into_iter()
+            .map(|section| section.id)
+            .collect();
+        assert_eq!(sections, ["TS-RULE-001", "TS-RULE-003"]);
+    }
+
     /// Run the primitive on `target` (a file written under a temp project)
     /// against one rule file defining `BE-LIVE-001` only.
     fn run_on(target: &str, content: &str) -> Checked {
@@ -806,11 +843,7 @@ mod tests {
                 continue;
             }
             let content = std::fs::read_to_string(&path).unwrap();
-            ids.extend(
-                heading_id_regex()
-                    .captures_iter(&content)
-                    .map(|cap| cap[1].to_string()),
-            );
+            ids.extend(rule_headings(&content).into_iter().map(|(_, id)| id));
         }
         assert!(!ids.is_empty(), "no rule IDs under {}", dir.display());
         ids.sort();

@@ -45,10 +45,11 @@
 #      leaves it open, so a nested rule's own label is a second in the outer
 #      rule's section and a label on a deeper heading line is the rule's; a ##
 #      rule heading is a rule and a ##### one is not; a
-#      tab after a rule heading's hashes reads as level 4, so a #### heading
-#      ends its section and a ##### one does not; a lone carriage return or a
-#      U+001C makes no heading; and a fenced block is not special-cased: each
-#      as the runtime's section_is_deprecated reads it
+#      tab after a rule heading's hashes makes no rule heading; a lone
+#      carriage return or a U+001C makes no heading; and a line inside a
+#      fenced block is the block's content, so a label there is no label and
+#      a heading there ends no section: each as the runtime's rule readers
+#      read it (008's data model, Rule file structure)
 #   R. only a `removed in` that starts like a version is a target, and the
 #      paragraph ends at a blank line (one of spaces included), a block
 #      quote, a **Field:** line (a line merely opening with bold does not), a
@@ -435,11 +436,7 @@ expect "and the nested rule's label" 1 'fixture-backend.md:9 [|] BE-XX-002 is de
 run_family "$(make_tree deeper-heading-label 0.62.0 "$(printf '# Rules\n\n### BE-XX-001\n\n> A MUST.\n\n#### Notes **DEPRECATED in 0.60.0:** removed in 0.62.0.\n')")"
 expect "a label on a deeper heading line is the rule's" 1 "fixture-backend.md:7 [|] BE-XX-001's deprecation label does not open its line"
 run_family "$(make_tree tab 0.62.0 "$(printf '# Rules\n\n###\tBE-XX-001\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n\n### BE-XX-002\n\n> A MUST.\n')")"
-expect "a tab after the hashes" 1 'fixture-backend.md:5 [|] BE-XX-001 is deprecated in 0.60.0 and removed in 0.62.0'
-run_family "$(make_tree tab-level 0.62.0 "$(printf '# Rules\n\n###\tBE-XX-001\n\n#### Notes\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n')")"
-expect "a tab heading is read as level 4, so a #### heading ends it" 1 'fixture-backend.md:7 [|] a deprecation label outside any rule section'
-run_family "$(make_tree tab-below 0.62.0 "$(printf '# Rules\n\n###\tBE-XX-001\n\n##### Notes\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n')")"
-expect "and a ##### heading leaves it open" 1 'fixture-backend.md:7 [|] BE-XX-001 is deprecated'
+expect "a tab after the hashes makes no rule heading" 1 'fixture-backend.md:5 [|] a deprecation label outside any rule section'
 run_family "$(make_tree level-2-rule 0.62.0 "$(printf '# Rules\n\n## BE-XX-001\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n')")"
 expect "a ## rule heading is a rule" 1 'fixture-backend.md:5 [|] BE-XX-001 is deprecated'
 run_family "$(make_tree level-5-rule 0.62.0 "$(printf '# Rules\n\n##### BE-XX-001\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n')")"
@@ -455,9 +452,10 @@ expect "U+001C is not whitespace before the hashes" 1 'fixture-backend.md:7 [|] 
 run_family "$(make_tree unit-separator-heading 0.62.0 "$(printf '# Rules\n\n###\034BE-XX-001\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n')")"
 expect "nor after them" 1 'fixture-backend.md:5 [|] a deprecation label outside any rule section'
 run_family "$(make_tree fenced-label 0.62.0 "$(printf '# Rules\n\n### BE-XX-001\n\n```\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n```\n')")"
-expect "a label in a fenced block is read" 1 'fixture-backend.md:6 [|] BE-XX-001 is deprecated'
+expect "a label in a fenced block is no label" 0 ""
+counted '^deprecation-removal: 1 of 1 rule file[(]s[)] examined; no deprecation label'
 run_family "$(make_tree fenced-heading 0.62.0 "$(printf '# Rules\n\n### BE-XX-001\n\n```\n### Notes\n```\n\n**DEPRECATED in 0.60.0:** moved; removed in 0.62.0.\n')")"
-expect "and so is a heading in one" 1 'fixture-backend.md:9 [|] a deprecation label outside any rule section'
+expect "and a heading in one ends no section" 1 'fixture-backend.md:9 [|] BE-XX-001 is deprecated'
 
 echo "R. a target starts like a version, and the paragraph ends at a quote or a field"
 run_family "$(make_tree favour 0.62.0 "$(rule '**DEPRECATED in 0.60.0:** removed in favour of `SEC-AUTH-001`; removed in 0.62.0.')")"

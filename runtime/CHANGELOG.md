@@ -34,7 +34,11 @@ checkout through a link as `broken` where it gave that file's status, and a
 dangling per-process session record is an error naming it in
 `resolve-session`, `dashboard`, `render-status` and `ductus exec`, and is
 named `unreadable` by `write-session`, as a dangling shared default is by
-`retarget-sessions`, where each read as absent (spec 079's review). Otherwise
+`retarget-sessions`, where each read as absent (spec 079's review); and
+`check-rule-ids` and `read-deprecation-labels` read a rule heading or
+`**DEPRECATED` label inside a fenced block, and a heading a tab follows the
+`#` run of, as defining or labelling nothing, where they read one (spec 008
+task 52). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
 `real-bug` flag on `write-review`'s observations, on
 `performReview`'s and on a stored review decision (spec 079), three result fields on each
@@ -187,6 +191,15 @@ release carries as a minor bump.
   reaches a production client, its stack trace included, to `BE-ERR-003`, so
   `/analyze` and `/review` report each once. Each removes a duplicate finding
   and adds none.
+- **BREAKING: every reader of a rule file sees the same rules (spec 008 task
+  52).** `check-rule-ids` and `read-deprecation-labels` read a rule heading
+  or a `**DEPRECATED` label inside a fenced block as the block's content, an
+  example, so it defines, ends or labels nothing, and a heading a tab follows
+  the `#` run of as no rule heading, as `/analyze`'s rule reader already
+  did; 008's data model states it. Breaking for a rule file a project
+  authors that holds such a line: a citation of a fenced or tab-led
+  heading's ID is now a missing rule, a blocking `/analyze` finding, and a
+  fenced label deprecates nothing. No shipped rule file holds one.
 
 ### Fixed
 

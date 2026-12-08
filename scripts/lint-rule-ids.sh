@@ -2,7 +2,9 @@
 # Verify rule-ID grammar and per-file uniqueness in framework/rules/*.md.
 #
 # Per the rule schema, every level-3 heading in a rule file is a rule ID and
-# carries nothing but the ID. Each MUST match the grammar
+# carries nothing but the ID; a line inside a fenced code block is the block's
+# content, an example, and no heading, as the runtime's rule readers read it.
+# Each MUST match the grammar
 # `{SURFACE}-{CATEGORY}-{NNN}`:
 #   - SURFACE   one of BE, FE, CFG, QUAL, SEC (registered surfaces)
 #   - CATEGORY  [A-Z][A-Z0-9]*  (uppercase alphanumeric; first char a letter)
@@ -66,7 +68,11 @@ for f in "${files[@]}"; do
   rel="${f#"$ROOT"/}"
   seen=""
 
-  # Level-3 headings only: the schema reserves `### ` for rule IDs.
+  # Level-3 headings only: the schema reserves `### ` for rule IDs. A fence
+  # opens at a run of three or more backticks, whose info string holds no
+  # backtick, or tildes, and closes at a bare run of its character at least as
+  # long, as CommonMark's fenced code blocks do; one left open runs to the end
+  # of the file. Every line from the opening run to the closing one is skipped.
   while IFS= read -r line; do
     id="${line#"### "}"
     id="${id%%[[:space:]]*}"   # defensive: drop any trailing content
@@ -86,7 +92,29 @@ for f in "${files[@]}"; do
         ;;
       *) seen="$seen $id" ;;
     esac
-  done < <(grep -E '^### ' "$f" || true)
+  done < <(awk '
+    {
+      t = $0
+      sub(/^[ \t]+/, "", t)
+      sub(/[ \t\r]+$/, "", t)
+      if (fence_len) {
+        n = 0
+        while (substr(t, n + 1, 1) == fence_ch) n++
+        if (n >= fence_len && n == length(t)) fence_len = 0
+        next
+      }
+      c = substr(t, 1, 1)
+      if (c == "`" || c == "~") {
+        n = 0
+        while (substr(t, n + 1, 1) == c) n++
+        if (n >= 3 && (c == "~" || index(substr(t, n + 1), "`") == 0)) {
+          fence_ch = c
+          fence_len = n
+          next
+        }
+      }
+      if ($0 ~ /^### /) print
+    }' "$f")
 done
 
 # The examined counts are the guard: they are what makes a clean exit 0 a claim

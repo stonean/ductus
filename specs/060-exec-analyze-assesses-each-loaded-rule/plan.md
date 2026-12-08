@@ -43,7 +43,7 @@ pub(crate) fn parse_rule_sections(content: &str) -> Vec<RuleSection>;
 pub(crate) fn heading_id_regex() -> &'static Regex;
 ```
 
-`heading_id_regex` moves here and `check_rule_ids.rs` imports it. A section runs from its heading to the next heading of the same or higher level, the boundary `section_is_deprecated` already uses (`runtime/src/primitives/check_rule_ids.rs`). The Verification runs from its marker to the next `**Field:**` line or heading, every block between included (scenario `an-assessment-sees-the-rule-it-asks-about`), and a line inside a fenced block is neither a field nor a heading.
+`heading_id_regex` moves here, and `check_rule_ids.rs` reads rule headings through it. A section runs from its heading to the next heading of the same or higher level, the boundary `section_is_deprecated` already uses (`runtime/src/primitives/check_rule_ids.rs`). The Verification runs from its marker to the next `**Field:**` line or heading, every block between included (scenario `an-assessment-sees-the-rule-it-asks-about`), and a line inside a fenced block is neither a field nor a heading.
 
 The keyword scan splits the Statement on non-alphanumeric characters and matches the whole tokens `MUST` and `SHOULD`, case-sensitively. This repository's rule files write RFC 2119 keywords in capitals, none of the 192 Statements counted below lacking one, and a lowercase "must" in a Statement's prose is not an obligation keyword. Over this repository's 192 rules, 151 Statements carry MUST alone, 25 SHOULD alone, 16 both and none neither (measured during clarification over the Statement block quotes in `framework/rules/*.md`), so the scan yields 167 MUST-tier and 25 SHOULD-tier rules. A deprecated rule parses like any other and is asked about, as the spec's Edge Cases decide.
 
@@ -170,7 +170,7 @@ They stay in this repository, since the Shared Files manifest in `framework/boot
 | --- | --- | --- |
 | `runtime/src/primitives/rule_sections.rs` | Create | Rule-section parser, tier derivation, shared heading grammar |
 | `runtime/src/primitives/mod.rs` | Modify | Register `rule_sections` |
-| `runtime/src/primitives/check_rule_ids.rs` | Modify | Import `heading_id_regex` from `rule_sections` |
+| `runtime/src/primitives/check_rule_ids.rs` | Modify | Read rule headings through `rule_sections` |
 | `runtime/src/interpreter/mod.rs` | Modify | Lazy rule-set load, per-rule request loop, empty-step progress, tests |
 | `runtime/src/interpreter/payload.rs` | Modify | Per-rule request builder carrying the loaded rule files; remove the single-rule resolver and its parsers; doc comment |
 | `runtime/src/schema/extensions.rs` | Modify | `AssessSpecQualityRequest` gains `loaded-rule-files`; `AssessSpecQualityRule` gains `statement` |

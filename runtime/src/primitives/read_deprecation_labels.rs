@@ -1,9 +1,10 @@
 //! `read-deprecation-labels` — the deprecation labels of rule files, one entry
-//! for each line containing `**DEPRECATED` (spec 067, scenario
-//! deprecation-labels-are-read-by-the-runtime).
+//! for each line outside a fenced block containing `**DEPRECATED` (spec 067,
+//! scenario deprecation-labels-are-read-by-the-runtime).
 //!
-//! Which lines label which rules is [`section_label_lines`], the reader
-//! `check-rule-ids` calls a rule deprecated by, so the two cannot disagree.
+//! Which rules a file defines is [`rule_headings`] and which lines label them
+//! [`section_label_lines`], the readers `check-rule-ids` calls a rule
+//! deprecated by, so the two cannot disagree.
 //! What this adds is Family 40's grammar for the label itself
 //! (`specs/008-security-rules/data-model.md`, the Deprecated field), which
 //! the release audit's `scripts/audit/deprecation-removal.sh` used to apply
@@ -17,7 +18,7 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
-use crate::primitives::rule_sections::{heading_id_regex, section_label_lines};
+use crate::primitives::rule_sections::{Fences, rule_headings, section_label_lines};
 use crate::primitives::{Result, contained_path, parse_atx_heading, read_text};
 use crate::schema::primitives::{
     DeprecationLabel, LabelFollows, ListsForm, MalformedLabel, ReadDeprecationLabelsArgs,
@@ -130,29 +131,27 @@ fn read_file(name: &str, content: &str) -> Vec<DeprecationLabel> {
     // Line index -> the rules it is the first label of, and those it follows.
     let mut owners: BTreeMap<usize, Vec<String>> = BTreeMap::new();
     let mut follows: BTreeMap<usize, Vec<LabelFollows>> = BTreeMap::new();
-    for cap in heading_id_regex().captures_iter(content) {
-        let (Some(whole), Some(id)) = (cap.get(0), cap.get(1)) else {
-            continue;
-        };
-        let in_section = section_label_lines(content, whole.start());
+    for (heading_start, id) in rule_headings(content) {
+        let in_section = section_label_lines(content, heading_start);
         let Some((&first, rest)) = in_section.split_first() else {
             continue;
         };
-        owners
-            .entry(first)
-            .or_default()
-            .push(id.as_str().to_string());
         for &extra in rest {
             follows.entry(extra).or_default().push(LabelFollows {
-                rule: id.as_str().to_string(),
+                rule: id.clone(),
                 first_line: first + 1,
             });
         }
+        owners.entry(first).or_default().push(id);
     }
+    // A label inside a fenced block is the block's content, an example, and
+    // no label, as `section_label_lines` reads it.
+    let mut fences = Fences::default();
+    let in_fence: Vec<bool> = lines.iter().map(|line| fences.holds(line.trim())).collect();
     lines
         .iter()
         .enumerate()
-        .filter(|(_, line)| line.contains("**DEPRECATED"))
+        .filter(|&(index, line)| !in_fence[index] && line.contains("**DEPRECATED"))
         .map(|(index, _)| {
             let rules = owners.remove(&index).unwrap_or_default();
             let mut label = DeprecationLabel {
@@ -371,6 +370,26 @@ mod tests {
                 first_line: 3
             }]
         );
+    }
+
+    /// A label inside a fenced block is the block's content, an example, and
+    /// no label, and a rule heading there defines no rule and ends no section;
+    /// a heading a tab follows the `#` run of defines no rule either, and nor
+    /// does an ID on the line after an empty heading, which ends the section
+    /// it is in. Rule headings are read a line at a time, as `check-rule-ids`
+    /// reads them (008's data model, Rule file structure; 008 task 52).
+    #[test]
+    fn a_fenced_heading_or_label_is_the_fences_content() {
+        let body = "### BE-OLD-001\n\n> A MUST.\n\n```markdown\n### BE-EX-002\n\n**DEPRECATED in 0.60.0:** x; removed in 0.62.0.\n```\n\n###\tBE-EX-003\n\n**DEPRECATED in 0.60.0:** y; removed in 0.62.0.\n\n###\nBE-EX-004\n\n**DEPRECATED in 0.60.0:** z; removed in 0.62.0.\n";
+        let result = read(&[("r.md", body)]);
+        let [owned, unowned] = result.labels.as_slice() else {
+            panic!("{:?}", result.labels);
+        };
+        assert_eq!(owned.line, 13);
+        assert_eq!(owned.rules, ["BE-OLD-001"]);
+        assert!(owned.follows.is_empty() && owned.malformed.is_none());
+        assert_eq!(unowned.line, 18);
+        assert!(unowned.rules.is_empty() && unowned.follows.is_empty());
     }
 
     #[test]

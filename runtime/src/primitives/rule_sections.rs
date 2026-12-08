@@ -181,6 +181,33 @@ pub(crate) fn heading_id_regex() -> &'static Regex {
     })
 }
 
+/// Each rule heading in `content`, in order, with the byte offset its line
+/// starts at and the rule ID it defines: the headings [`parse_rule_sections`]
+/// opens a section at, a line [`parse_atx_heading`] reads as a heading and
+/// [`heading_id_regex`] matches. A line inside a fenced block is the block's
+/// content, so a rule heading there, an example, defines no rule (008's data
+/// model, Rule file structure). `check-rule-ids` and `read-deprecation-labels`
+/// read a file's rules here, so every reader of one sees the same rules.
+pub(crate) fn rule_headings(content: &str) -> Vec<(usize, String)> {
+    let mut fences = Fences::default();
+    let mut headings = Vec::new();
+    let mut start = 0;
+    for raw in content.split_inclusive('\n') {
+        // The line as `str::lines` yields it, so offsets agree with readers
+        // that walk `content.lines()`.
+        let line = raw.strip_suffix('\n').unwrap_or(raw);
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if !fences.holds(line.trim())
+            && parse_atx_heading(line).is_some()
+            && let Some(cap) = heading_id_regex().captures(line)
+        {
+            headings.push((start, cap[1].to_string()));
+        }
+        start += raw.len();
+    }
+    headings
+}
+
 /// An ATX heading whose `#` run, one to six long, is followed by a tab.
 fn tab_heading_regex() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
@@ -234,27 +261,35 @@ pub(crate) fn other_headings(content: &str) -> Vec<(usize, String, String)> {
         .collect()
 }
 
-/// The lines of the rule section whose heading [`heading_id_regex`] matched at
+/// The lines of the rule section whose heading [`rule_headings`] found at
 /// `heading_start` that carry the deprecation label token `**DEPRECATED`, as
 /// 0-based indices into `content.lines()`, in order.
 ///
 /// The one label reader: `check-rule-ids` calls a rule deprecated when this is
 /// non-empty, and `read-deprecation-labels` lists these lines, so the two
 /// cannot disagree. The section runs from the heading to the next heading of
-/// the same or higher level (a heading whose level cannot be read counts as
-/// level 4); deeper headings, another rule's included, stay inside it. The
+/// the same or higher level; deeper headings, another rule's included, stay
+/// inside it, and an offset that opens no heading has no section. A line
+/// inside a fenced block is the block's content, as [`rule_headings`] reads
+/// it: a heading there ends no section and a label there labels nothing. The
 /// bold-uppercase token avoids a prose mention of "deprecated". Slicing only
-/// happens at regex match offsets and line boundaries, so it cannot land
-/// inside a multi-byte character.
+/// happens at line boundaries, so it cannot land inside a multi-byte
+/// character.
 pub(crate) fn section_label_lines(content: &str, heading_start: usize) -> Vec<usize> {
     let first = content[..heading_start].matches('\n').count();
     let mut lines = content[heading_start..].lines().enumerate();
     let Some((_, heading_line)) = lines.next() else {
         return Vec::new();
     };
-    let heading_level = parse_atx_heading(heading_line).map_or(4, |(level, _)| level);
+    let Some((heading_level, _)) = parse_atx_heading(heading_line) else {
+        return Vec::new();
+    };
+    let mut fences = Fences::default();
     let mut found = Vec::new();
     for (offset, line) in lines {
+        if fences.holds(line.trim()) {
+            continue;
+        }
         if let Some((level, _)) = parse_atx_heading(line)
             && level <= heading_level
         {
@@ -950,6 +985,25 @@ mod tests {
         assert_eq!(section.statement, "Keys MUST rotate.");
     }
 
+    /// The rules a file defines are one set to every reader: a heading or a
+    /// label inside a fenced block is the block's content, and a tab after
+    /// the `#` run opens no rule, so [`rule_headings`] lists what
+    /// [`parse_rule_sections`] opens and [`section_label_lines`] passes over
+    /// a fenced line (008's data model, Rule file structure; 008 task 52).
+    #[test]
+    fn every_reader_sees_the_same_rules() {
+        let content = "### TS-RULE-001\n\n> A MUST.\n\n**Verification:** v\n\n```\n### TS-RULE-002\n**DEPRECATED in 1.0.0:** x\n```\n\n**DEPRECATED in 1.0.0:** y\n\n###\tTS-RULE-003\n\n### TS-RULE-004\n\n> A MUST.\n\n**Verification:** v\n";
+        let headings = rule_headings(content);
+        let ids: Vec<&str> = headings.iter().map(|(_, id)| id.as_str()).collect();
+        assert_eq!(ids, ["TS-RULE-001", "TS-RULE-004"]);
+        let sections: Vec<String> = parse_rule_sections(content)
+            .into_iter()
+            .map(|section| section.id)
+            .collect();
+        assert_eq!(sections, ids);
+        assert_eq!(section_label_lines(content, headings[0].0), [11]);
+    }
+
     /// Every rule `check-rule-ids` recognizes in the shipped rule files is a
     /// section the walker can assess: it parses, carries a Verification, and
     /// has a tier. A shipped rule failing any of the three would be recorded
@@ -959,7 +1013,7 @@ mod tests {
         let mut total = 0;
         for file in &shipped_rule_files() {
             let content = std::fs::read_to_string(file).unwrap();
-            let headings = heading_id_regex().captures_iter(&content).count();
+            let headings = rule_headings(&content).len();
             let sections = parse_rule_sections(&content);
             assert_eq!(sections.len(), headings, "{}", file.display());
             for section in &sections {

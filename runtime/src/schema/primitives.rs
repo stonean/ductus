@@ -4346,7 +4346,7 @@ pub struct MalformedLabel {
     pub fix: String,
 }
 
-/// One line containing `**DEPRECATED`.
+/// One line outside a fenced block containing `**DEPRECATED`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct DeprecationLabel {
@@ -4377,8 +4377,8 @@ pub struct DeprecationLabel {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ReadDeprecationLabelsResult {
-    /// One entry per line containing `**DEPRECATED`, file by file in the order
-    /// given, by line. Absent in the file form.
+    /// One entry per line outside a fenced block containing `**DEPRECATED`,
+    /// file by file in the order given, by line. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<Vec<DeprecationLabel>>,
     /// Entries in `labels`, in either form.

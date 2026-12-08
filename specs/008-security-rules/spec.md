@@ -5,7 +5,7 @@ dependencies: [007-govern-workflow]
 tags: [security, format]
 next-criterion: 29
 retired-rules: [BE-AUTHN-009, BE-AUTHN-013, BE-AUTHN-020, BE-DEPS-006]
-cross-spec-impact: [016-cross-cutting-rules, 017-derive-dont-ask, 020-code-review, 034-performance-backend-rules, 036-quality-cross-rules, 037-observability-backend-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 048-govern-acquired-runtime, 060-exec-analyze-assesses-each-loaded-rule, 068-api-backend-rules, 069-accessibility-frontend-rules, 070-performance-frontend-rules, 077-security-cross-rules]
+cross-spec-impact: [016-cross-cutting-rules, 017-derive-dont-ask, 020-code-review, 034-performance-backend-rules, 036-quality-cross-rules, 037-observability-backend-rules, 038-concurrency-backend-rules, 039-reliability-backend-rules, 048-govern-acquired-runtime, 060-exec-analyze-assesses-each-loaded-rule, 067-analyze-and-audit-checks, 068-api-backend-rules, 069-accessibility-frontend-rules, 070-performance-frontend-rules, 077-security-cross-rules]
 ---
 
 # 008 — Security Rules
