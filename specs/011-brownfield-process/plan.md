@@ -18,11 +18,11 @@ Capturing an existing feature uses `/{project}:specify` (`framework/commands/spe
 
 The rename is a direct find-and-replace across all files that reference `triage`. The word "triage" is replaced with "inbox" in file names, headings, section markers, command references, and prose. Files are renamed (not copied) to preserve git history.
 
-The rename touches 16 files. To keep the diff reviewable, the rename is done as a single task before other content changes.
+To keep the diff reviewable, the rename is done as a single task before other content changes.
 
 ### Ductus file manifest updates
 
-`framework/bootstrap/ductus.md` references `triage` in three places: the file manifest (template source → destination), the slash command manifest, and the post-scaffolding output. All three update to `inbox`.
+`framework/bootstrap/ductus.md` names the inbox where it named `triage`: its file manifest installs `framework/templates/project/inbox.md` as `specs/inbox.md`, and its slash command manifest installs `framework/commands/groom.md`.
 
 ### Constitution additions
 
@@ -31,6 +31,8 @@ Three new sections added to `constitution.md`:
 - **Brownfield process** — beside the brownfield inbox section, under Bug Handling. Documents the capture → incremental growth → promotion lifecycle.
 - **Scenario promotion** — under the existing scenarios section. Documents when and how to promote a scenario to its own spec.
 - **Cross-spec impact** — new pipeline boundary. Documents that changes land where they belong with a signpost back to the originating spec.
+
+They belong in the constitution because each is a rule for every project running the pipeline, which §drift-prevention routes there, and every command already reads it there (`/{project}:target` loads it once per session), so no command restates them.
 
 ### A spec edit writes no open question above `draft`
 

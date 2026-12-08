@@ -12,9 +12,9 @@ A formalized process for initializing and incrementally building out specs in br
 
 ## Problem
 
-After a brownfield project adopts `ductus`, the team faces existing features with no specs. The current framework assumes specs are written before code, but brownfield features already have code and no documentation. Reverse-engineering full acceptance criteria from existing code is impractical, and gathering accurate information from issue trackers and wikis is unreliable.
+After a brownfield project adopts `ductus`, the team faces existing features with no specs. Before this spec, the framework assumed specs are written before code, but brownfield features already have code and no documentation. Reverse-engineering full acceptance criteria from existing code is impractical, and gathering accurate information from issue trackers and wikis is unreliable.
 
-The current `/specify` command assumes a new feature is being defined. There is no path for initializing a spec that captures an existing feature's known behavior without pressure to be comprehensive.
+Before this spec, `/specify` assumed a new feature was being defined, and there was no path for initializing a spec that captures an existing feature's known behavior without pressure to be comprehensive.
 
 ## Capture Phase via `/specify`
 
@@ -149,16 +149,16 @@ For this spec specifically: 006-bug-workflow gets a signpost noting that `triage
 
 ## Resolved Questions
 
-- **Visual indicator for brownfield specs:** No. A brownfield spec and a greenfield spec are the same artifact. The `draft` status already communicates incompleteness. The process converges to the same outcome regardless of origin.
-- **Validate relaxation for brownfield:** No special treatment. Validate already scales checks to the spec's current status. A `draft` spec is not expected to have comprehensive criteria. Validate applies uniformly.
-- **Automatic advancement to clarified:** No. Explicit user action, always. This is an existing pipeline boundary. The user runs `/clarify` when ready.
+- **Visual indicator for brownfield specs:** No. A brownfield spec and a greenfield spec are the same artifact. The `draft` status already communicates incompleteness (§spec-lifecycle). The process converges to the same outcome regardless of origin.
+- **Validate relaxation for brownfield:** No special treatment. Validate, now `/{project}:analyze`, already scales checks to the spec's current status: `framework/reference/analyze.md`'s Artifact completeness requires `plan.md` and `tasks.md` only from `planned`. A `draft` spec is not expected to have comprehensive criteria. Validate applies uniformly.
+- **Automatic advancement to clarified:** No. Explicit user action, always. This is an existing pipeline boundary (§pipeline-boundaries). The user runs `/clarify` when ready.
 - **Automatic brownfield detection in `/specify`:** Yes, input-driven — the richness of the description selects the brownfield vs greenfield outcome without the user picking a mode.
 - **Dedicated capture command vs. modal `/specify`:** One `/specify` (per [023](../023-govern-refinement/spec.md)): the two are the same artifact with two verbs, so `/specify` covers both and the brownfield/greenfield split is input-driven.
 - **What brownfield initialization asks for:** Freeform. The user describes the feature in their own words. No guided checklist. The command suggests starting broad — decomposition happens through scenarios over time.
-- **Code reading during capture:** No. The spec captures intended behavior as understood by the user. Existing code is referenced during `/implement` for task context, not during spec creation.
+- **Code reading during capture:** No. The spec captures intended behavior as understood by the user. Existing code is referenced during `/implement` for task context (`framework/reference/implement.md`'s Walk through tasks, step 3), not during spec creation.
 - **Template:** Standard `spec.md`. The output is indistinguishable from any other spec. The command provides brownfield framing; the artifact is the same.
 - **Pipeline fit:** `/specify` creates the spec and stops. The normal pipeline applies from that point. No prescribed next step — depends on why the user captured it.
-- **Interaction with inbox:** `/{project}:groom` tells the user to run `/specify` when an item has no matching spec. Commands stay decoupled.
+- **Interaction with inbox:** `/{project}:groom` tells the user to run `/specify` when an item has no matching spec (`framework/commands/groom.md` step 2's `spec` route). Commands stay decoupled.
 - **Scenario creation during capture:** No. `/specify` creates the spec only. The user runs `/{project}:amend` separately.
 
 ## References
