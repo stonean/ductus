@@ -23,7 +23,7 @@ Verify and, when drifted, repair the Pi extension bridge that exposes the `ductu
 
    ```text
    curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {connect-timeout} --max-time {request-timeout} \
-     "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{ref}/framework/bootstrap/pi/ductus-bridge.ts" -o {tempdir}/ductus-bridge.ts
+     "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{ref}/framework/bootstrap/pi/ductus-bridge.ts" -o "{tempdir}/ductus-bridge.ts"
    ```
 
    Comparing against any other ref — `main` for a project on a release — would have this command and `/ductus` overwrite each other's bridge on every run.

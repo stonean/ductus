@@ -76,15 +76,13 @@ cd "$ROOT"
 # Resolve the runtime the way /ductus registers it: the repo-relative pointer
 # `.ductus/bin/ductus`, which every run compares with the resolved binary and
 # re-makes when it differs: a symlink to the ductus-owned store (or to a
-# project's own `[runtime] path`), or on Windows a copy of it. PATH is a
-# fallback for a hand-installed binary only. Since spec 048 moved the runtime
-# into the store, /ductus never puts `ductus` on PATH — so a PATH-only guard
-# would be false for every adopter.
+# project's own `[runtime] path`), or on Windows a copy of it. A `ductus` on
+# PATH is never used: the runtime is never whatever PATH resolves
+# (§runtime-boundary; spec 048), and a binary placed by hand is named by
+# `[runtime] path`.
 ductus_bin=""
 if [ -x .ductus/bin/ductus ]; then
   ductus_bin=".ductus/bin/ductus"
-elif command -v ductus > /dev/null; then
-  ductus_bin="ductus"
 fi
 
 # An unreachable runtime HALTS the generator pass rather than skipping it.
@@ -105,7 +103,7 @@ fi
 # The escape hatch is the one git already provides: `git commit --no-verify`.
 if [ -z "$ductus_bin" ]; then
   echo "ductus: pre-commit halted — the ductus runtime is not reachable." >&2
-  echo "  Looked for .ductus/bin/ductus, then \`ductus\` on PATH." >&2
+  echo "  Looked for .ductus/bin/ductus." >&2
   echo "  The spec frontmatter indexes (dependencies:, references:) are" >&2
   echo "  derived on commit, so skipping them would capture stale values." >&2
   echo "  Run /ductus to acquire the runtime, or commit with --no-verify to" >&2

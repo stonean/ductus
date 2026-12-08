@@ -243,7 +243,7 @@ Every fetch this step makes, and the self-update fetch in the **Self-update chec
 
    ```text
    curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {connect-timeout} --max-time {request-timeout} \
-     "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{raw-ref}/version" -o {tempdir}/version
+     "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{raw-ref}/version" -o "{tempdir}/version"
    ```
 
    This fetch is also the existence check for a named or recorded tag, so a tag costs no extra request: every release at or above the floor carries a `version` file, so an HTTP 404 on a tag means the tag does not exist.
@@ -260,7 +260,7 @@ Every fetch this step makes, and the self-update fetch in the **Self-update chec
 
    ```text
    curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {connect-timeout} --max-time {request-timeout} \
-     "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{raw-ref}/framework/migrations.toml" -o {tempdir}/migrations.toml.ref
+     "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{raw-ref}/framework/migrations.toml" -o "{tempdir}/migrations.toml.ref"
    ```
 
    - **The id is an entry there**: the tag knows the migration, so it is not older than it. Pass.
@@ -412,10 +412,10 @@ When `.ductus/config.toml` has a `[runtime]` `path` key, the project has taken r
    ```text
    curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {download-connect-timeout} --max-time {download-timeout} \
      "https://github.com/${DUCTUS_REPO:-stonean/ductus}/releases/download/ductus-v{pin}/ductus-{triple}.tar.gz" \
-     -o {tempdir}/ductus-{triple}.tar.gz
+     -o "{tempdir}/ductus-{triple}.tar.gz"
    curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {download-connect-timeout} --max-time {download-timeout} \
      "https://github.com/${DUCTUS_REPO:-stonean/ductus}/releases/download/ductus-v{pin}/ductus-{triple}.tar.gz.sha256" \
-     -o {tempdir}/ductus-{triple}.tar.gz.sha256
+     -o "{tempdir}/ductus-{triple}.tar.gz.sha256"
    ```
 
    Both downloads are HTTPS only at TLS 1.2 or later, redirects included, keep `curl`'s certificate and host-name verification (never pass `-k`/`--insecure`), and are bounded: `--connect-timeout {download-connect-timeout}` for the connection and `--max-time {download-timeout}` for the whole transfer (**Derived paths**). A download that times out is a network failure under **Failure** below.
@@ -425,8 +425,8 @@ When `.ductus/config.toml` has a `[runtime]` `path` key, the project has taken r
 6. **Install into the store**, only after the digest matches:
 
    ```text
-   tar -tvzf {tempdir}/ductus-{triple}.tar.gz
-   tar -xzf {tempdir}/ductus-{triple}.tar.gz -C {tempdir} ductus
+   tar -tvzf "{tempdir}/ductus-{triple}.tar.gz"
+   tar -xzf "{tempdir}/ductus-{triple}.tar.gz" -C "{tempdir}" ductus
    mkdir -p {store-dir}
    ```
 
@@ -435,7 +435,7 @@ When `.ductus/config.toml` has a `[runtime]` `path` key, the project has taken r
    Write the extracted binary to `{store-path}` via **tempfile + rename** — the same atomic write every other ductus write uses — so a concurrent `/ductus` run in another project sees the old binary or the new one, never a partial file. Copy it to a tempfile of this run's own beside the destination, named by the shell's process ID (`$$`) so no two runs write one tempfile, then rename that over it with the shell's `mv -f`:
 
    ```text
-   cp {tempdir}/ductus {store-path}.tmp.$$ && mv -f {store-path}.tmp.$$ {store-path} || { rm -f {store-path}.tmp.$$; false; }
+   cp "{tempdir}/ductus" {store-path}.tmp.$$ && mv -f {store-path}.tmp.$$ {store-path} || { rm -f {store-path}.tmp.$$; false; }
    ```
 
    Spell it this way on every platform: the shell's `mv -f` is what replaces a store a running `ductus mcp` server holds. It succeeded on Linux and macOS with the server still running. The measurement is `scripts/measure-replace-under-server.sh`, and 048's §Edge Cases records its method. A copy or rename that fails removes its own tempfile and exits non-zero, leaving the store as it was, and halts under **Failure**. Then `chmod +x {store-path}`.
@@ -516,7 +516,7 @@ Issue exactly one `curl` against `raw.githubusercontent.com` for the upstream bo
 ```text
 curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {connect-timeout} --max-time {request-timeout} \
   "https://raw.githubusercontent.com/${DUCTUS_REPO:-stonean/ductus}/{raw-ref}/framework/bootstrap/ductus.md" \
-  -o {tempdir}/ductus.md.upstream
+  -o "{tempdir}/ductus.md.upstream"
 ```
 
 "Upstream" is the resolved source's copy, not `main`'s: a project on the latest release or a tag compares its installed bootstrap with that release's, so an update replaces it only with a released bootstrap.
@@ -856,14 +856,14 @@ Issue exactly one `curl` against GitHub's archive host, at the ref **Source reso
 ```text
 curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout {download-connect-timeout} --max-time {download-timeout} \
   "https://codeload.github.com/${DUCTUS_REPO:-stonean/ductus}/tar.gz/{archive-ref}" \
-  -o {tempdir}/framework.tar.gz
+  -o "{tempdir}/framework.tar.gz"
 ```
 
 This is the direct `codeload.github.com` endpoint — the target that `https://github.com/${DUCTUS_REPO:-stonean/ductus}/archive/{archive-ref}.tar.gz` 302-redirects to. Fetch it directly: the redirect form lands the command on a **new host mid-flight**, which some hosts gate with a permission prompt even when a `curl` allow is pre-granted, because the grant matched the original host, not the redirect target. The direct URL has no redirect, so one `curl` fetches it: an allow a project grants itself covers it, and Claude's seed grants no `curl`, which can write anywhere with `-o` (022 task 18, question 2), so it is one prompt in Manual mode rather than two.
 
 After fetching:
 
-1. Extract the archive into the existing temp directory: `tar -xzf {tempdir}/framework.tar.gz -C {tempdir}`.
+1. Extract the archive into the existing temp directory: `tar -xzf "{tempdir}/framework.tar.gz" -C "{tempdir}"`.
 2. Derive the framework root, `{framework-root}`: **the single top-level directory the extraction produced** — `{tempdir}/` joined with the first path component every entry in `extract-archive`'s `files` shares (those paths are relative to the extraction's destination). Treat it for the rest of the run as the local copy of the files a run reads from the `ductus` repo, which the archive carries and nothing else (spec 015 AC14); the framework files live at `{framework-root}/framework/...`. GitHub names that directory after the ref — `ductus-main/` for `main`, `ductus-ductus-v0.55.0/` for that tag — and the rule is GitHub's, so it is read from the extraction rather than predicted from the ref, where a restated rule would break silently the day GitHub changed it.
 
 If the fetch or extraction fails — non-zero exit from `curl`, an `extract-archive` call that refuses the archive or cannot run (Instructions step 3), or an extraction that produced zero or several top-level directories, so that no single `{framework-root}` exists — abort the run with this error and do not continue scaffolding:
@@ -912,7 +912,7 @@ needs that file — which is the same set of sections that branch already skips.
 
 These files are scaffolded **once per `/ductus` invocation**, regardless of how many agents are selected. They are unaffected by the agent registry.
 
-**Invoking `apply-manifest` on the State B (CLI) path.** `entries`, `pinned`, and `substitutions` are arrays and maps of objects, so they are not clap flags — on the MCP and interpreter paths they arrive through the JSON context. From the CLI, write each to a file in `{tempdir}` and pass its path, which must lie inside a staging directory or the CLI refuses it naming the flag: `{pointer-path} apply-manifest --source-root {framework-root} --target-root . --entries-json {file} --pinned-json {file} --substitutions-json {file}`. **Slash command cleanup**'s `enforce-manifest` takes `--expected-json` and `--pinned-json` the same way. An unreadable or malformed file is an **error**, never an empty default: an empty manifest is a legal manifest, so a silent fallback would copy nothing and report success — the adopter would end the run with none of the shared files and no indication why.
+**Invoking `apply-manifest` on the State B (CLI) path.** `entries`, `pinned`, and `substitutions` are arrays and maps of objects, so they are not clap flags — on the MCP and interpreter paths they arrive through the JSON context. From the CLI, write each to a file in `{tempdir}` and pass its path, which must lie inside a staging directory or the CLI refuses it naming the flag: `{pointer-path} apply-manifest --source-root "{framework-root}" --target-root . --entries-json "{file}" --pinned-json "{file}" --substitutions-json "{file}"`. **Slash command cleanup**'s `enforce-manifest` takes `--expected-json` and `--pinned-json` the same way. An unreadable or malformed file is an **error**, never an empty default: an empty manifest is a legal manifest, so a silent fallback would copy nothing and report success — the adopter would end the run with none of the shared files and no indication why.
 
 **Rule-file surface filter.** The `framework/rules/*.md → specs/rules/*.md` entries below are filtered by `[rules] surfaces` (§Project Configuration) before the manifest is applied: an entry is kept when its suffix matches a configured surface (`*-backend.md` for `backend`, `*-frontend.md` for `frontend`), and every `*-cross.md` entry is kept unconditionally. When `surfaces` is the **empty list** (`[]`), no surface-suffixed entry matches, so only the `*-cross.md` entries are kept (cross-only). When `surfaces` is unset, all rule files are kept (pre-033 behavior). (A degenerate `surfaces` value — an unrecognized member or a non-list — has already halted the run at §Collect Project Inputs item 4 before this filter runs.) Entries the filter omits are simply not applied — never pruned — so a rule file already on disk for a now-unconfigured surface is left in place (rule files are not in `enforce-directories`); it just stops receiving updates.
 

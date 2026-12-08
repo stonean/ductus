@@ -203,6 +203,48 @@ check_halts_without_runtime() {
   rm -rf "$fixture"
 }
 
+# --- Case 1a: a runtime reachable only on PATH is never run -----------------
+#
+# The runtime is ductus-owned: the pointer names the store or a `[runtime]
+# path`, never whatever PATH resolves (§runtime-boundary; 048's Resolved
+# Question on a PATH-installed `ductus`). So with no pointer, a `ductus` on PATH
+# halts each shipped hook as an unreachable runtime does, and never runs.
+check_path_runtime_is_not_used() {
+  local fixture bindir hook out status
+  fixture="$(mktemp -d 2>/dev/null)" || fixture=""
+  bindir="$(mktemp -d 2>/dev/null)" || bindir=""
+  if [ -z "$fixture" ] || [ -z "$bindir" ] || ! scaffold "$fixture" specs \
+    || ! cp "$PUSH_HOOK" "$fixture/.githooks/ductus-pre-push"; then
+    fixture_failed "the PATH-only runtime fixture" "$fixture"
+    if [ -n "$bindir" ]; then rm -rf "$bindir"; fi
+    return
+  fi
+  printf '#!/usr/bin/env bash\necho "$@" >> "%s/invoked"\nexit 0\n' "$bindir" > "$bindir/ductus"
+  chmod +x "$bindir/ductus"
+  for hook in ductus-pre-commit ductus-pre-push; do
+    rm -f "$bindir/invoked"
+    out="$(cd "$fixture" && PATH="$bindir:/usr/bin:/bin" bash ".githooks/$hook" origin url < /dev/null 2>&1)"
+    status=$?
+    if [ -e "$bindir/invoked" ]; then
+      emit "framework/bootstrap/hooks/$hook" \
+        "the hook ran the \`ductus\` PATH resolves, with no .ductus/bin/ductus pointer: $(head -n 1 "$bindir/invoked")" \
+        "resolve the runtime through the pointer alone; PATH is no fallback (048's Resolved Question)"
+    fi
+    if [ "$status" -eq 0 ]; then
+      emit "framework/bootstrap/hooks/$hook" \
+        "the hook exited 0 with a runtime on PATH and no pointer" \
+        "halt as for an unreachable runtime, naming /ductus as the fix"
+    fi
+    case "$out" in
+      *"runtime is not reachable"*) ;;
+      *) emit "framework/bootstrap/hooks/$hook" \
+           "with a runtime on PATH and no pointer, the hook did not halt as unreachable: ${out:-<no output>}" \
+           "halt as for an unreachable runtime, naming /ductus as the fix" ;;
+    esac
+  done
+  rm -rf "$fixture" "$bindir"
+}
+
 # --- Case 1b: a too-old runtime is named without its own control output -----
 #
 # The capability guard echoes the binary's `--version` output, which this hook
@@ -319,7 +361,7 @@ build_and_run() {
   if [ -z "$invoked" ]; then
     emit "framework/bootstrap/hooks/ductus-pre-commit" \
       "with specs-root '$specs_dir' the hook never invoked the runtime, although .ductus/bin/ductus was present and executable" \
-      "resolve the runtime through the .ductus/bin/ductus pointer before falling back to PATH"
+      "resolve the runtime through the .ductus/bin/ductus pointer"
   fi
 
   # Assertion 2 — both derivations run, as writes over the staged specs, not
@@ -677,6 +719,7 @@ check_pre_push() {
 }
 
 check_halts_without_runtime
+check_path_runtime_is_not_used
 check_pre_push
 check_too_old_runtime_echo_is_printable
 check_hung_runtime_is_bounded "it hangs" 'exec sleep 60'

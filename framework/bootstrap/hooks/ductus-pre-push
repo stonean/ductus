@@ -23,18 +23,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# The runtime is the .ductus/bin/ductus pointer /ductus makes, never a
+# `ductus` on PATH (§runtime-boundary; spec 048).
 ductus_bin=""
 if [ -x .ductus/bin/ductus ]; then
   ductus_bin=".ductus/bin/ductus"
-elif command -v ductus > /dev/null; then
-  ductus_bin="ductus"
 fi
 
 # A missing runtime halts whatever the key says: the runtime is required, and
 # only it can read the key.
 if [ -z "$ductus_bin" ]; then
   echo "ductus: pre-push halted — the ductus runtime is not reachable." >&2
-  echo "  Looked for .ductus/bin/ductus, then \`ductus\` on PATH." >&2
+  echo "  Looked for .ductus/bin/ductus." >&2
   echo "  It reports the code this push carries that no committed review covers." >&2
   echo "  Run /ductus to acquire the runtime, or push with --no-verify to" >&2
   echo "  bypass this hook deliberately." >&2

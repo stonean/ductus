@@ -51,7 +51,8 @@ family asserts is the hook's orchestration, each assertion isolating one cause:
 
 1. An unreachable runtime halts the commit rather than skipping the
    derivations.
-2. The hook invokes the runtime — resolution goes through the pointer.
+2. The hook invokes the runtime — resolution goes through the pointer alone:
+   with no pointer, a `ductus` on `PATH` halts each shipped hook and never runs.
 3. Both derivations run as writes over the staged specs and reach the spec.
 4. The worktree and index agree afterwards — the re-stage loop was scoped to the
    configured root, so no rewrite was left unstaged.

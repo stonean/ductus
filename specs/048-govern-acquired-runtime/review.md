@@ -180,11 +180,6 @@ decisions:
     reason: "Owner, 2026-11-12 (048 tasks.md task 30): contrived, the fix reaching every proxy read."
     decided-at: 2026-11-13T14:31:31Z
     decided-by: andy@stone.dev
-  - key: convention — the bootstrap interpolates {tempdir} unquoted, so a TMPDIR holding whitespace splits the operands — `framework/bootstrap/ductus.md`
-    outcome: waived
-    reason: "Owner, 2026-11-12 (048 tasks.md task 30): the plan states that a TMPDIR holding whitespace is unsupported."
-    decided-at: 2026-11-13T14:31:31Z
-    decided-by: andy@stone.dev
   - key: bug — a hung probe or a failed mktemp halts the hook with 'It has no <primitive> subcommand', naming the wrong cause — `framework/bootstrap/hooks/ductus-pre-commit`
     outcome: deferred
     target: specs/048-govern-acquired-runtime/tasks.md
@@ -309,11 +304,6 @@ decisions:
   - key: "other: the same verify, list, extract, install and `--version` probe sequence is written out in `runtime-release.yml` `acquire`, `runtime-acquisition.yml` and (as a packaging probe) `runtime.yml`, so a change to Branch 2 of the bootstrap must be applied in each — `.github/workflows/runtime-acquisition.yml`"
     outcome: waived
     reason: the acquisition workflow's header states it is the executable copy of the bootstrap sequence, `acquire` reads staged artifacts where the other fetches the published URL, and `verify-published` already reuses the workflow by `workflow_call` rather than restating it
-    decided-at: 2026-11-19T13:57:32Z
-    decided-by: rule
-  - key: "convention: the shipped hook falls back to a bare `ductus` on PATH after `.ductus/bin/ductus`, while 048's Resolved Question rejects PATH as any fallback; it only widens where a hand-installed binary is found and no document tells anyone to install onto PATH, so AC12 is not touched — `framework/bootstrap/hooks/ductus-pre-commit`"
-    outcome: waived
-    reason: the hook is out of this run's scope, its comment says the PATH lookup is for a hand-installed binary only, and the Resolved Question governs what /ductus acquires and registers, not a hook's lookup
     decided-at: 2026-11-19T13:57:32Z
     decided-by: rule
   - key: other — no Windows run has had a host write State B's --*-json files into {tempdir}, which the CLI must find inside a staging directory — `framework/bootstrap/ductus.md`
