@@ -28,8 +28,7 @@ The template is deliberately minimal: two imports, `@.ductus/constitution.md` th
 | `framework/templates/project/claude-md.md` | Create | CLAUDE.md importing `@.ductus/constitution.md` and `@AGENTS.md`, with the shared-constitution managed block |
 | `framework/migrations.toml` | Modify | `claude-md-import-syntax` registry entry |
 | `framework/migrations/claude-md-import-syntax.md` | Create | Migration procedure rewriting an adopter's `@import` lines |
-| `framework/bootstrap/ductus.md` | Modify | Shared constitution imports render `@{document-path}`; how the block loads |
-| `framework/bootstrap/govern.md` | Modify | Byte-identical copy of `ductus.md` |
+| `framework/bootstrap/ductus.md` | Modify | Shared constitution imports render `@{document-path}`; how the block loads; the `.gitignore` merge's one section per language template, and its re-run test |
 | `framework/bootstrap/ductus-procedure.md` | Modify | Step 8's dangling-import sentence |
 | `framework/commands/target.md` | Modify | Step 4 loads a document only when it is not already in context |
 | `framework/reference/analyze.md` | Modify | Orphaned-references dangling-import sentence |

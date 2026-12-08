@@ -16,10 +16,10 @@ A language with no github/gitignore template of its name neither halts the run n
 
 ## Edge Cases
 
-- **Two languages that resolve to one template**, TypeScript and JavaScript both to `Node`, append it once.
+- **Two languages that resolve to one template**, TypeScript and JavaScript both to `Node`, append it once, in one section headed by the first of them in the order given; the other is covered by it, so the closing summary does not name it (002's task 8; the agent's recommendation, adopted by the operator, 2026-12-08).
 - **An unmapped language whose template does not exist** (a 404) is named in the closing summary as having no template of its name, so the operator can name GitHub's template on the next run.
 - **A fetch that fails for another reason** (no network, a server error) is reported apart from a template that does not exist, since the repairs differ: retry, or name another language.
-- **A re-run** leaves an existing `# {Language}` section alone, as step 5 already does, so a language resolved on a later run adds its section then.
+- **A re-run** leaves a template's existing section alone whichever name resolving to it heads it, a sibling language's or one since dropped from the list, so it leaves the file as the run before wrote it; a language resolved on a later run adds a section only when none holds its template.
 - **A language value that names no template**, one holding anything but letters, digits, spaces and `+ # . -`, is rejected at Collect Project Inputs before any fetch, so no value can make the fetch name another path on that host (owner, 2026-11-17).
 
 ## Open Questions

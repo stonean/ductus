@@ -95,7 +95,7 @@ Slash command templates use a `{cli-config-dir}` placeholder for agent-specific 
 
 - **AGENTS.md** (strategy: `skip`) — if it exists, leave it alone. If not, write it from the project template, substituting the project name and description.
 - **CLAUDE.md** (strategy: `skip`) — written only when a selected agent reads `CLAUDE.md` natively (the `claude-style` layout), and only when the file does not exist. An adoption whose agents all read `AGENTS.md` gets no `CLAUDE.md`.
-- **.gitignore** (strategy: `merge`) — the framework's patterns live in a managed block opened by a `# ductus` line. A run creates the file if it is missing, rewrites only that block, and removes any copy of a managed pattern found outside it. Language patterns are appended once per language below a `# {Language}` header, and are the project's to edit afterwards.
+- **.gitignore** (strategy: `merge`) — the framework's patterns live in a managed block opened by a `# ductus` line. A run creates the file if it is missing, rewrites only that block, and removes any copy of a managed pattern found outside it. Language patterns are appended once per template below a `# {Language}` header, the first language's when two share one, and are the project's to edit afterwards.
 
 ### Placeholder substitution
 
