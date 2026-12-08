@@ -4,8 +4,8 @@
 //! what there is to hold, as `review_command.rs` holds review's fix-and-route
 //! step. The property: the edit never writes an open question into a spec
 //! above `draft`, the one status that tolerates one (§spec-lifecycle), since
-//! the edge into `draft` is `/ductus:amend`'s alone and a `done` spec accepts
-//! only scenarios and criteria, as amend rejects a question there. The guard
+//! the edge into `draft` is `/ductus:amend`'s alone and a `done` spec takes a
+//! question only as a scenario or a criterion, as amend rejects one there. The guard
 //! lives once, in Step 3 of the reference's §Groom decision tree, which
 //! `/ductus:implement`, `/ductus:review` and `/ductus:analyze` walk without
 //! `groom.md`, and the command's spec route points at it.
@@ -80,19 +80,22 @@ fn the_trees_spec_edit_writes_no_open_question_above_draft() {
     assert!(step.contains("as a criterion"), "{step}");
 }
 
-/// Groom refuses on a `done` spec what amend refuses there, in amend's words,
-/// so neither command can drop the rule while the other keeps it.
+/// Groom refuses on a `done` spec the question amend refuses there, so neither
+/// command can drop the rule while the other keeps it. Amend's refusal is its
+/// question route's, so the tree scopes it to the question: a `done` spec still
+/// takes a spec edit that leaves it owing nothing.
 #[test]
 fn the_tree_refuses_on_a_done_spec_what_amend_refuses() {
-    let refusal = "a `done` spec accepts only scenarios and criteria";
+    let amend_refusal = "a `done` spec accepts only scenarios and criteria";
     let amend = read("framework/commands/amend.md").to_lowercase();
     assert!(
-        amend.contains(refusal),
-        "amend.md no longer states its refusal: {refusal}"
+        amend.contains(amend_refusal),
+        "amend.md no longer states its refusal: {amend_refusal}"
     );
+    let tree_refusal = "a `done` spec takes a question only as a scenario or a criterion";
     assert!(
-        tree_step_3().to_lowercase().contains(refusal),
-        "Step 3 of the groom reference's decision tree does not refuse what amend refuses: {refusal}"
+        tree_step_3().to_lowercase().contains(tree_refusal),
+        "Step 3 of the groom reference's decision tree does not refuse what amend refuses: {tree_refusal}"
     );
 }
 

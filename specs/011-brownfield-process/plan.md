@@ -28,19 +28,19 @@ The rename touches 16 files. To keep the diff reviewable, the rename is done as 
 
 Three new sections added to `constitution.md`:
 
-- **Brownfield process** — under the existing brownfield triage section (renamed to brownfield inbox). Documents the capture → incremental growth → promotion lifecycle.
+- **Brownfield process** — beside the brownfield inbox section, under Bug Handling. Documents the capture → incremental growth → promotion lifecycle.
 - **Scenario promotion** — under the existing scenarios section. Documents when and how to promote a scenario to its own spec.
 - **Cross-spec impact** — new pipeline boundary. Documents that changes land where they belong with a signpost back to the originating spec.
 
 ### A spec edit writes no open question above `draft`
 
-Step 3 of the groom reference's §Groom decision tree, which `/{project}:implement`, `/{project}:review` and `/{project}:analyze` also walk, bars a confirmed spec edit from writing an open question into a spec above `draft`: the edge into `draft` is `/{project}:amend`'s alone (014), and a `done` spec accepts only scenarios and criteria, as amend rejects a question there, since a question is no owed work and reopens nothing (084). An undecided item routes as a scenario and a requirement gap as a criterion; groom's spec route points at the guard rather than restating it. A `done → draft` back-edge was rejected, since it would reverse 084's decision (the agent's recommendation, adopted by the operator, 2026-12-08). `runtime/tests/groom_command.rs` holds the guard, the route's pointer and amend's `done` refusal together, so neither command drops the rule while the other keeps it.
+Step 3 of the groom reference's §Groom decision tree, which `/{project}:implement`, `/{project}:review` and `/{project}:analyze` also walk, bars a confirmed spec edit from writing an open question into a spec above `draft`: the edge into `draft` is `/{project}:amend`'s alone (014), and a `done` spec takes a question only as a scenario or a criterion, as amend rejects one there, since a question is no owed work and reopens nothing (084). An undecided item routes as a scenario and a requirement gap as a criterion; groom's spec route points at the guard rather than restating it. A `done → draft` back-edge was rejected, since it would reverse 084's decision (the agent's recommendation, adopted by the operator, 2026-12-08). `runtime/tests/groom_command.rs` holds the guard, the route's pointer and amend's `done` refusal together, so neither command drops the rule while the other keeps it.
 
 ### Cross-spec signposts
 
 A brief note is added to 006-bug-workflow's spec.md indicating that `triage` was renamed to `inbox` by 011. The note does not change 006's status — it is informational only, not a behavioral change.
 
-A brief note is added to 007-govern-workflow's spec.md indicating that the ductus command gains a triage → inbox migration step and `/capture` in the command manifest by 011. This is also informational — 007's status does not change.
+A brief note in 007-govern-workflow's spec.md records that 011 renamed it from `007-adopt-workflow`. This is also informational — 007's status does not change.
 
 ## Affected Files
 
@@ -63,7 +63,6 @@ Not modified (historical specs — self-contained at time of writing):
 
 - `specs/006-bug-workflow/plan.md`
 - `specs/006-bug-workflow/tasks.md`
-- `specs/007-govern-workflow/spec.md`
 - `specs/007-govern-workflow/plan.md`
 
 ## Open Questions Resolved

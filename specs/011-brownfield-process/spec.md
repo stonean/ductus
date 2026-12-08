@@ -53,9 +53,11 @@ The normal pipeline applies from that point. What happens next depends on why th
 
 Every subsequent touch on the feature adds precision to the spec:
 
-- **Bug fix** — the bug reveals missing behavior. The fix adds either:
+- **Bug fix** — when the bug reveals missing behavior, the fix adds either:
   - An acceptance criterion to the spec (the behavior was never specified at a high level)
   - A scenario (the high-level behavior exists but a specific situation was not elaborated)
+
+  When a criterion already describes the behavior and the code is what is wrong, the fix corrects the code and adds neither (§bug-handling's decision tree).
 - **Enhancement** — new behavior is added to the spec before implementation, following the normal pipeline
 - **Clarification** — an open question is resolved, narrowing ambiguity
 
@@ -78,14 +80,15 @@ Promotion is a user decision, not automated. The framework provides the pattern;
 
 ## Inbox
 
-`specs/inbox.md` is the entry point for known issues in brownfield projects. When items are processed via `/{project}:groom`, each item migrates to either:
+`specs/inbox.md` is the entry point for known issues in brownfield projects. When items are processed via `/{project}:groom`, each item migrates to one of:
 
+- **A rule** — when the item is a cross-cutting concern: the covering rule file is amended, and with no covering rule file the item stays in the inbox, surfaced on every groom pass, until a spec creates one
 - **Acceptance criteria** on an existing or new spec — when the item reveals a high-level behavior gap
 - **A scenario** under an existing spec — when the item elaborates a specific situation within a known behavior
 
 When an item does not map to any existing spec, `/{project}:groom` tells the user to run `/specify` to initialize a spec first, then come back to process the item. The commands stay decoupled.
 
-An item that names a requirement gap does not remain standalone — the spec or scenario is its permanent home. A **chore** is the exception: project maintenance belonging to no feature has no spec home, so it stays an inbox checkbox and is resolved by being *done*, then removed. The brownfield backlog drains toward empty as adoption completes, but the file persists — capturing incidental findings is an ongoing role, not a migration phase ([§brownfield-inbox](../../framework/constitution.md#brownfield-inbox)).
+An item that names a requirement gap does not remain standalone — the rule, spec or scenario is its permanent home, save the cross-cutting item that waits for its rule file. A **chore** is the exception: project maintenance belonging to no feature has no spec home, so it stays an inbox checkbox and is resolved by being *done*, then removed. The brownfield backlog drains toward empty as adoption completes, but the file persists — capturing incidental findings is an ongoing role, not a migration phase ([§brownfield-inbox](../../framework/constitution.md#brownfield-inbox)).
 
 ### Rename from triage
 
@@ -128,14 +131,14 @@ For this spec specifically: 006-bug-workflow gets a signpost noting that `triage
 - [x] AC5: `/specify` sets the session target to the new feature
 - [x] AC6: `/specify` detects naming conflicts with existing spec directories
 - [x] AC7: Brownfield skeleton specs pass validation at `draft` status without requiring comprehensive acceptance criteria
-- [x] AC8: Bug fixes on a brownfield spec add either an acceptance criterion or a scenario
+- [x] AC8: A bug fix on a brownfield spec adds an acceptance criterion or a scenario when the bug shows behavior the spec does not describe, and otherwise fixes the code an existing criterion describes (§bug-handling's decision tree)
 - [x] AC9: Enhancements to a brownfield spec follow the normal pipeline (spec change before implementation)
-- [x] AC10: An inbox item that names a requirement gap migrates to acceptance criteria or a scenario and does not remain standalone; a chore, which has no feature home, stays an inbox checkbox until it is done and removed (§bug-handling's durability test).
+- [x] AC10: An inbox item that names a requirement gap migrates to a rule, acceptance criteria or a scenario and does not remain standalone, except a cross-cutting gap no rule file covers, which stays in the inbox until a spec creates that rule file; a chore, which has no feature home, stays an inbox checkbox until it is done and removed (§bug-handling's durability test).
 - [x] AC11: `/{project}:groom` directs user to `/specify` when an item has no matching spec
 - [x] AC12: Scenario promotion pattern is documented in `constitution.md`
 - [x] AC13: `triage` is renamed to `inbox` across all framework artifacts (templates, commands, constitution, README)
 - [x] AC14: 006-bug-workflow spec includes a signpost noting the `triage` → `inbox` rename by this spec
-- [x] AC15: 007-govern-workflow spec includes a signpost noting the ductus command gains a triage → inbox migration and brownfield-initialization handling by this spec
+- [x] AC15: 007-govern-workflow spec includes a signpost noting that this spec renamed it from `007-adopt-workflow`
 - [x] AC16: Cross-spec impact pattern is documented in `constitution.md`
 - [x] AC17: The brownfield process is documented in `constitution.md` under brownfield adoption
 - [x] AC19: `README.md` brownfield section references the process
