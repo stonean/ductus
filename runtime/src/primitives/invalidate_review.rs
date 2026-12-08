@@ -199,7 +199,10 @@ fn invalidated_record(
     let mut kept = String::new();
     let mut skipping = false;
     for line in fm_text.lines() {
-        if !line.starts_with([' ', '\t']) {
+        // A column-0 sequence item is the list of the key above it (YAML lets a
+        // block sequence sit at its key's own indent), so it follows that key.
+        let sequence_item = line == "-" || line.starts_with("- ");
+        if !line.starts_with([' ', '\t']) && !sequence_item {
             let key = line.split(':').next().unwrap_or("").trim();
             skipping = SCALARS.contains(&key);
         }
@@ -359,6 +362,30 @@ mod tests {
         let record = review_md(tmp.path());
         assert!(!record.contains("captured-issues"), "{record}");
         assert!(record.contains("last-run: null"), "{record}");
+    }
+
+    /// A block sequence may sit at its key's own indent: its column-0 items
+    /// go with a dropped key and stay with a kept one, and the record parses.
+    #[test]
+    fn a_list_at_its_keys_own_indent_goes_or_stays_with_its_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        write_spec(tmp.path(), "050-alpha", SPEC);
+        fs::write(
+            tmp.path().join("specs/050-alpha/review.md"),
+            "---\nspec: 050-alpha\nlast-run: 2026-08-01T00:00:00Z\nmust-violations: 0\n\
+             skipped-passes:\n- quality\n- reuse\nnotes:\n- keep-me\nblocking: false\n---\n\n# Review — 050-alpha\n",
+        )
+        .unwrap();
+        let result = run(&args("050-alpha"), tmp.path()).unwrap();
+        assert!(result.invalidated);
+        let record = review_md(tmp.path());
+        assert!(!record.contains("quality"), "{record}");
+        assert!(!record.contains("reuse"), "{record}");
+        assert!(record.contains("notes:\n- keep-me\n"), "{record}");
+        let fm = record.split("---\n").nth(1).unwrap();
+        let parsed: serde_norway::Value =
+            serde_norway::from_str(fm).unwrap_or_else(|e| panic!("{e}: {record}"));
+        assert_eq!(parsed["notes"][0], "keep-me");
     }
 
     /// The fix-round fields are the invalidated run's outcomes, and a round

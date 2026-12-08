@@ -11,10 +11,12 @@
 //! The walk goes newest first and skips a commit past the window with no closing commit
 //! waiting for its start, so `/{project}:status` reads trees and records only for the
 //! window and the reopenings closed in it; the sorted walk still parses every commit
-//! header once. A path is followed by name, so a renamed
-//! spec's history starts at the rename. A reopening squashed into one commit shows no
-//! pass: when its status moves to `done` from another status it is reported as not
-//! counted, and from `done` to `done` nothing can show it.
+//! header once. A path is followed by name, so a renamed spec's history starts
+//! at the rename, and a `last-run` already in its records there, moved with the
+//! directory, is carried in and no run of the reopening. A reopening squashed
+//! into one commit shows no pass: when its status moves to `done` from another
+//! status it is reported as not counted, and from `done` to `done` nothing can
+//! show it.
 //!
 //! Each closed reopening with a start, counted or not, also says whether it held owed
 //! work (spec 084, AC16): whether a version of the spec's directory the walk observes
@@ -980,6 +982,15 @@ fn walk(
                 status.as_deref() != Some(DONE) && any_parent(DONE) && !any_parent(IN_PROGRESS);
             if left_done || (entered && !history.opened_earlier(&commit, feature)?) {
                 let mut carried_in = HashSet::new();
+                // A `last-run` already present where the spec's path first appears, as
+                // under a rename that moved the records with the directory, is carried
+                // in: no parent holds the path to show it was ever this one's.
+                if parents.iter().all(|parent| !parent.contains_key(feature)) {
+                    let records = history.records_of(*directory)?;
+                    for state in [&records.review, &records.analysis] {
+                        carried_in.extend(state.last_run().map(str::to_string));
+                    }
+                }
                 for parent in &parents {
                     if let Some(earlier) = parent.get(feature) {
                         let records = history.records_of(*earlier)?;
@@ -1355,6 +1366,53 @@ mod tests {
         );
         assert_eq!(measurement.counts().closed_count, 2);
         assert_eq!(measurement.counts().runs, 2);
+    }
+
+    /// A spec directory renamed while `in-progress` carries its records with it, so a
+    /// `last-run` already present where the new path first appears is no run of the
+    /// reopening, and a later run in the new directory still counts.
+    #[test]
+    fn a_record_carried_across_a_rename_is_no_run_of_the_reopening() {
+        let fixture = Fixture::new();
+        fixture.status("in-progress");
+        fixture.commit("review.md", &review("2026-01-01T00:00:00Z", ""));
+        let specs = fixture.root.join("specs");
+        std::fs::rename(specs.join(FEATURE), specs.join("013-renamed")).unwrap();
+        commit_all(&fixture.repository, "chore(013): rename the spec");
+        let renamed = specs.join("013-renamed");
+        write(
+            &renamed.join("review.md"),
+            &review("2026-01-02T00:00:00Z", ""),
+        );
+        commit_all(&fixture.repository, "work(013): a run in the new directory");
+        write(&renamed.join("spec.md"), &spec("done"));
+        commit_all(&fixture.repository, "status(013): done");
+        let measurement = fixture.measure();
+        assert_eq!(measurement.reopenings.len(), 1, "{measurement:?}");
+        let reopening = &measurement.reopenings[0];
+        assert_eq!(reopening.feature, "013-renamed");
+        assert_eq!(reopening.reviews, 1);
+        assert!(!reopening.over_bound);
+    }
+
+    /// With no later run, a rename alone leaves the reopening with no run of its own.
+    #[test]
+    fn a_rename_alone_leaves_the_carried_record_uncounted() {
+        let fixture = Fixture::new();
+        fixture.status("in-progress");
+        fixture.commit("review.md", &review("2026-01-01T00:00:00Z", ""));
+        let specs = fixture.root.join("specs");
+        std::fs::rename(specs.join(FEATURE), specs.join("013-renamed")).unwrap();
+        commit_all(&fixture.repository, "chore(013): rename the spec");
+        write(&specs.join("013-renamed/spec.md"), &spec("done"));
+        commit_all(&fixture.repository, "status(013): done");
+        let measurement = fixture.measure();
+        assert!(measurement.reopenings.is_empty(), "{measurement:?}");
+        assert_eq!(measurement.not_counted.len(), 1, "{measurement:?}");
+        assert_eq!(
+            measurement.not_counted[0].reason,
+            NotCountedReason::NoRecordedRun
+        );
     }
 
     /// The carried value is excluded by name, so a run in the reopening still counts

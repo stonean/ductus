@@ -352,14 +352,13 @@ pub(crate) fn compute(args: &CheckArtifactsArgs, repo: &Path) -> Result<Checked>
 
     // Task parsing is shared by families (b) and (c); parse once.
     let tasks_md = feature_dir.join("tasks.md");
-    let tasks = if !outward.covers(&tasks_md) && tasks_md.is_file() {
-        Some(read_tasks::read_checked(&tasks_args(args), repo, &root)?)
-    } else {
-        None
-    };
-    if let Some(tasks) = &tasks {
-        check_task_consistency(&mut findings, &tasks.tasks, &tasks.path);
-    }
+    let tasks = read_and_check_tasks(
+        &mut findings,
+        &mut skipped,
+        args,
+        (repo, &root),
+        (&status, &tasks_md, &outward),
+    );
     check_scenario_consistency(
         &mut findings,
         &mut skipped,
@@ -424,6 +423,35 @@ pub(crate) fn compute(args: &CheckArtifactsArgs, repo: &Path) -> Result<Checked>
         skipped,
         path: rel_path(&spec_path, repo),
     })
+}
+
+/// The feature's task list, with task consistency checked, `None` for a
+/// `tasks.md` that is absent or that the link guard skipped. One that will not
+/// read is an unreadable artifact, as `plan.md` is, never an abort of the whole
+/// run (067's AC3): the families that need the list (task consistency, scenario
+/// mapping, unchecked boxes) examine nothing, and this records that.
+fn read_and_check_tasks(
+    findings: &mut Vec<ArtifactFinding>,
+    skipped: &mut Vec<SkippedTarget>,
+    args: &CheckArtifactsArgs,
+    (repo, root): (&Path, &str),
+    (status, tasks_md, outward): (&str, &Path, &super::OutwardLinks),
+) -> Option<read_tasks::TaskList> {
+    if outward.covers(tasks_md) || !tasks_md.is_file() {
+        return None;
+    }
+    let read = read_tasks::read_checked(&tasks_args(args), repo, root);
+    match &read {
+        Ok(list) => check_task_consistency(findings, &list.tasks, &list.path),
+        Err(_) => record_unreadable_artifact(
+            findings,
+            skipped,
+            "task-consistency",
+            status,
+            rel_path(tasks_md, repo),
+        ),
+    }
+    read.ok()
 }
 
 /// The families that read the spec's own text and its plan: criterion labels,
@@ -4889,6 +4917,61 @@ mod tests {
                 .skipped
                 .iter()
                 .any(|s| s.family == "plan-consistency"),
+            "{:?}",
+            result.skipped
+        );
+    }
+
+    /// A `tasks.md` that is not UTF-8 is an unreadable artifact, as `plan.md`
+    /// is (067's AC3), never an abort of the run: below `done` a skipped
+    /// target under `task-consistency`.
+    #[test]
+    fn an_unreadable_tasks_file_is_skipped_below_done_not_an_abort() {
+        let tmp = tempdir().unwrap();
+        seed_for_drift(tmp.path(), "# Plan\n");
+        fs::write(
+            tmp.path().join(format!("specs/{FEATURE}/tasks.md")),
+            [0xff, 0xfe, 0xfd],
+        )
+        .unwrap();
+        let result = run_every_family(&args(), tmp.path()).unwrap();
+        assert!(
+            result.skipped.iter().any(|s| s.family == "task-consistency"
+                && s.reason == "artifact-unreadable"
+                && s.path == "specs/042-demo/tasks.md"),
+            "{:?}",
+            result.skipped
+        );
+    }
+
+    /// At `done` the same `tasks.md` is a blocking finding under
+    /// `task-consistency`, and the run still returns a result.
+    #[test]
+    fn an_unreadable_tasks_file_blocks_a_done_spec_under_task_consistency() {
+        let tmp = tempdir().unwrap();
+        seed_feature(tmp.path(), "done", Some(CLEAN_REVIEW), Some(CLEAN_ANALYZE));
+        fs::write(
+            tmp.path().join(format!("specs/{FEATURE}/tasks.md")),
+            [0xff, 0xfe, 0xfd],
+        )
+        .unwrap();
+        let result = run_every_family(&args(), tmp.path()).unwrap();
+        assert!(
+            result
+                .findings
+                .iter()
+                .any(|f| f.family == "task-consistency"
+                    && f.severity == AnalyzeSeverity::Blocking
+                    && f.message.contains("unreadable artifact")
+                    && f.path == "specs/042-demo/tasks.md"),
+            "{:?}",
+            result.findings
+        );
+        assert!(
+            !result
+                .skipped
+                .iter()
+                .any(|s| s.family == "task-consistency"),
             "{:?}",
             result.skipped
         );

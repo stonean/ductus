@@ -456,11 +456,6 @@ decisions:
     reason: each parse is a sub-millisecond read of one small file and the walk is bounded at 192 requests, each of which waits on a host round trip that costs seconds
     decided-at: 2026-11-17T16:58:33Z
     decided-by: rule
-  - key: other — session-file tier resolution (newest_existing) probes with exists(), which follows links, so a dangling link at the newest tier reads as absent and the next older tier is chosen — `runtime/src/schema/paths.rs:158`
-    outcome: waived
-    reason: a link leaving the project is refused by session::contained before any open, and a dangling link at the newest tier is the contributor's own repair to make; no rule or contract of 022 names the case
-    decided-at: 2026-11-17T16:58:33Z
-    decided-by: rule
   - key: other — scripts/mutation/session-file-containment.py records mutation M13 (the ductus exec seed in runtime/src/main.rs) as 'proved by hand with cargo test --bin ductus' because run.py runs only --lib and --test filters. The killing test exists (main.rs an_exec_seed_refuses_a_shared_default_linked_outside_the_project, line 1820) and the call it guards is at main.rs:775, but the proof cannot be re-run, so a later edit that drops that contained() call is caught by the test alone, with nothing showing the test fails without it. — `scripts/mutation/session-file-containment.py:1-12`
     outcome: waived
     reason: The gap is stated in the list's own header and the killing test is in the tree; extending run.py to bin tests is new harness work, an observation about the pipeline's own machinery made while reviewing framework work, which AGENTS.md Workflow waives with its reason.
@@ -577,11 +572,6 @@ decisions:
   - key: "other — the 21 --{name}-json flags are each hydrated by one hydrate_field call in main.rs (checked: 21 flags in schema/primitives.rs, 21 calls, every flag paired with its own field), but only process-waivers' fired-json and write-review's fix-rounds-json are driven by a test; every_mcp_argument_has_a_cli_form checks that a flag exists, not that main.rs reads it, so dropping a hydrate_field call for any of the other 19 passes the suite and silently sends an empty list. The commit message records one mutation proof only. — `runtime/src/main.rs:1719-1814`"
     outcome: waived
     reason: scenario every-mcp-argument-has-a-cli-form requires one test that every MCP argument has a CLI form, which every_mcp_argument_has_a_cli_form meets, and the hydration test the commit adds proves its behavior for two flags; the other pairings were read and are correct today, and no loaded rule's Statement is violated by the gap
-    decided-at: 2026-11-17T16:58:33Z
-    decided-by: rule
-  - key: bug — ignore_everything writes the self-ignoring .gitignore of a lock directory under whichever lock the caller holds, and .ductus/locks now holds two lock files (append-task.lock and compare-and-set.lock) that do not exclude each other, so two first-use callers (append-task, and a mark-task or other guarded writer) can both find the file absent and rename onto it at once; the function's own comment says Windows refuses that rename with os error 5, so the loser fails. Unix lets the last rename win. Not run on Windows; read from lock_file_waiting and its two callers. — `runtime/src/session.rs:339-345`
-    outcome: waived
-    reason: needs a fresh tree, two different writers inside one instant and Windows; both writers write identical bytes and the failed writer's operation fails with an Io error naming the file and succeeds on the re-run the error calls for; no run has observed it
     decided-at: 2026-11-17T16:58:33Z
     decided-by: rule
   - key: security — ductus parse FILE reads any path it is given with no containment and prints the parsed procedure (the whole AST, content included) when the file is Procedure-shaped markdown; every primitive path argument goes through validate_contained. The subcommand is CLI-only (excluded from the MCP registry by NON_PRIMITIVE_SUBCOMMANDS) and is driven by scripts/lint-procedure-parseability.sh over framework/commands. — `runtime/src/main.rs:635-681`
@@ -822,11 +812,6 @@ decisions:
     reason: Those sites lock stderr once across a loop of lines, which a one-line warn would not do.
     decided-at: 2026-11-19T15:52:41Z
     decided-by: rule
-  - key: security — `await_llm_response` and `await_gate_response` in `runtime/src/interpreter/mod.rs` write a host-supplied request-id raw into a stderr warning — `runtime/src/interpreter/mod.rs`
-    outcome: waived
-    reason: the id comes from the operator's own agent host over a local stdio protocol and the line is a diagnostic, not a log store; the same class as the low-confidence finding recorded for `report_broken_links`
-    decided-at: 2026-11-20T01:29:41Z
-    decided-by: rule
   - key: other — `merge-managed-block` sets 0644 by path after the rename, so a same-user process swapping the path for a symlink in that window would have the chmod follow it — `runtime/src/primitives/merge_managed_block.rs`
     outcome: waived
     reason: not exploitable beyond the operator's own account on a local tool, and `merge-managed-block` replacing an in-project symlink is a recorded owner decision
@@ -992,11 +977,6 @@ decisions:
     outcome: waived
     reason: Outbound fields are ones a host reads and does not have to send, and a host that ignores them still works, unlike the `request-id` an inbound message must carry. The data model is the protocol's documentation and gives all of them.
     decided-at: 2026-11-28T04:19:12Z
-    decided-by: rule
-  - key: "bug: `invalidated_record` drops a `SCALARS` key's block by column-0 key lines alone, so a record whose list sits at the key's own indent (`skipped-passes:` then `- quality` at column 0, as PyYAML and other YAML emitters write it) keeps the items as orphan lines and `invalidate-review` reports `invalidated: true` over an unparseable `review.md`. — `runtime/src/primitives/invalidate_review.rs`"
-    outcome: waived
-    reason: only a hand edit or an outside YAML tool writes a list at its key's own indent, since `write-review`'s renderers indent lists, and the next call fails loudly with the parse error naming the file, never a silent wrong result; refusing such a record is a new requirement, not a chore
-    decided-at: 2026-11-29T20:10:33Z
     decided-by: rule
   - key: "bug: `parse_atx_heading` strips every trailing `#` from a heading with `trim_end_matches('#')`, so a heading ending in an unspaced `#` such as `### 3. Port to C#` reads as `3. Port to C`, where `CommonMark` closes a heading only on a `#` run after a space. — `runtime/src/primitives/mod.rs`"
     outcome: deferred

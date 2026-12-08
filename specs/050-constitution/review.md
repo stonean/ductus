@@ -352,11 +352,6 @@ decisions:
     reason: each test is named for the call being an error, which `is_err()` asserts, and the first's variant is pinned by its sibling; a variant pin adds precision, not a missing check
     decided-at: 2026-11-28T01:36:36Z
     decided-by: rule
-  - key: "other: test `a_loaded_document_that_cannot_be_opened_is_not_measured` in `runtime/src/primitives/resolve_constitutions.rs` returns early when the file opens anyway, as it would for root, and then asserts nothing — `runtime/src/primitives/resolve_constitutions.rs`"
-    outcome: waived
-    reason: the early return fires only when the suite runs as root, and nothing shows this project's runners or local runs do; making a skipped case visible is a test-harness design choice, not a mechanical fix
-    decided-at: 2026-11-28T01:36:36Z
-    decided-by: rule
   - key: "other: AC14 names 'Family 6 stays green' as evidence, but Family 6 (`scripts/audit/ssot-invariants.sh`) detects nothing and writes a skip line, so its exit 0 cannot show the claim — `specs/050-constitution/spec.md`"
     outcome: waived
     reason: "an observation about the pipeline's own machinery: Family 6's unimplemented detection is 026's, recorded by its AC8 and the audit reference's item 6, and AC14's stated-once half is judged by reading the constitution, as its verdict says"

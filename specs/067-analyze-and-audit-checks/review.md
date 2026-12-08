@@ -232,11 +232,6 @@ decisions:
     real-bug: true
     decided-at: 2026-12-07T23:29:53Z
     decided-by: andy@stone.dev
-  - key: "bug: `check-artifacts` aborts with an I/O error (exit 1, no result) on a non-UTF-8 `tasks.md`, at every status, instead of recording `artifact-unreadable` as `plan.md`, scenarios, `data-model.md` and `research.md` are; the failure is loud so it never reads as a pass — `runtime/src/primitives/check_artifacts.rs`"
-    outcome: waived
-    reason: The abort is the documented `PrimitiveError::Io` result of `check-artifacts`, a distinct non-passing outcome that never reads as clean, so `QUAL-CLAIM-001` holds; recording a `tasks.md` the task parser cannot read as an `artifact-unreadable` skip or finding would be a new behavior for 067's data model to state, not a mechanical fix, and AC3's finding-or-skip form holds for every artifact the families record.
-    decided-at: 2026-11-19T03:33:47Z
-    decided-by: rule
   - key: "bug: a non-UTF-8 `review.md` is read as no record, so a `done` spec returns exit 0 with no finding and no skip (grandfathered), where the constitution calls an unparseable record undeterminable, not never-run — `runtime/src/primitives/check_artifacts.rs`"
     outcome: waived
     reason: "`check_artifacts.rs` treats an unparseable review record as absent by design, as its comment at the review-drift call states: a record that will not parse is `validate-frontmatter`'s hard fail and the completion gate's `record-unreadable` block, so reporting it here as well would name one defect twice in two vocabularies."

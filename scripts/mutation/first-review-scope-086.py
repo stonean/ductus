@@ -1,6 +1,6 @@
 """Mutation list for spec 086's AC6: `compute-review-scope`
 (`runtime/src/primitives/compute_review_scope.rs`), for a spec whose record at
-`HEAD` names no run, puts in the scope each file a commit attributed to the
+`HEAD` names no finished run, puts in the scope each file a commit attributed to the
 spec changed that is still on disk and inside the project, taking it out of
 `excluded`, beside each plan entry (`first_review_reads`), asking
 `spec_ownership::of_spec_or_why` (`runtime/src/primitives/spec_ownership.rs`);
@@ -65,7 +65,7 @@ MUTATIONS = [
         'M7 a later review reports ownership',
         'src/primitives/compute_review_scope.rs',
         '            (&working, &mut left_out),\n        ))\n    } else {\n        None\n    };',
-        '            (&working, &mut left_out),\n        ))\n    } else {\n        Some((OwnershipState::Examined, None))\n    };',
+        '            (&working, &mut left_out),\n        ))\n    } else {\n        Some((OwnershipState::Examined, None, BTreeSet::new()))\n    };',
         'primitives::compute_review_scope::tests::a_first_review_reads_each_file_the_specs_commits_changed',
     ),
     (

@@ -934,7 +934,7 @@ pub(crate) fn load_record<T: serde::de::DeserializeOwned>(path: &Path) -> Record
 /// found, or not a directory because a parent is a file. Any other answer, a
 /// dangling link or a parent that refuses search among them, is a file that
 /// exists and cannot be read, which no caller may take for never written.
-fn is_missing(path: &Path) -> bool {
+pub(crate) fn is_missing(path: &Path) -> bool {
     matches!(
         std::fs::symlink_metadata(path),
         Err(error) if matches!(
@@ -1463,7 +1463,9 @@ pub(crate) fn with_line_ending(text: &str, ending: &str) -> String {
 pub fn read_text_if_present(path: &Path) -> Result<Option<String>> {
     match std::fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        // A dangling link answers not found when followed, yet it is a file
+        // that exists and cannot be read: reported, never taken for absent.
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound && is_missing(path) => Ok(None),
         Err(source) => Err(PrimitiveError::Io {
             path: path.into(),
             source,
@@ -3272,6 +3274,22 @@ pub(crate) mod git_fixture {
             )
             .unwrap()
     }
+}
+
+/// A fixture project whose `.ductus/config.toml` is a dangling link inside it:
+/// a config that exists and cannot be read, which every reader of the resolved
+/// config reports naming the file and none takes for absent.
+#[cfg(all(test, unix))]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+pub(crate) fn dangling_config_project() -> tempfile::TempDir {
+    let repo = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(repo.path().join(".ductus")).unwrap();
+    std::os::unix::fs::symlink(
+        repo.path().join("gone.toml"),
+        repo.path().join(".ductus/config.toml"),
+    )
+    .unwrap();
+    repo
 }
 
 /// A symbolic link planted in a fixture project that leaves it, for the
@@ -5176,6 +5194,24 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
+
+    /// A dangling link answers not found when followed, but it is a file that
+    /// exists and cannot be read: an error naming it, never `None`.
+    #[cfg(unix)]
+    #[test]
+    fn read_text_if_present_reports_a_dangling_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let link = dir.path().join("link.toml");
+        std::os::unix::fs::symlink(dir.path().join("gone.toml"), &link).unwrap();
+        let err = read_text_if_present(&link).unwrap_err();
+        assert!(matches!(err, PrimitiveError::Io { .. }), "{err}");
+        assert!(err.to_string().contains("link.toml"), "{err}");
+        assert!(
+            read_text_if_present(&dir.path().join("absent.toml"))
+                .unwrap()
+                .is_none()
+        );
+    }
 
     // --- project repository ----------------------------------------------------
     // Git names paths from the work tree and a project names them from its own

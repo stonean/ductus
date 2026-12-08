@@ -11,6 +11,11 @@
 //! reopen flow commits the back-edge flip together with the work it authorises — see
 //! `specs/066-audit-records-and-the-completion-gate/scenarios/review-base-includes-the-transition-commit.md`.
 //!
+//! A spec's **first review** is one whose record at `HEAD` names no finished
+//! run: none, or one that recorded a skipped pass or a budget stop, which left
+//! what it did not read unread. It alone keeps the plan's unchanged entries and
+//! reads each file the spec's attributed commits changed.
+//!
 //! The review reads the working tree, so the files modified since the base are the
 //! diff from the base to the working tree, and with no review to start from an
 //! uncommitted transition starts the window at `HEAD`. Answered from commits alone, a review run before its work was
@@ -280,11 +285,13 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
 
     // A spec's first review reads what belongs to it beyond the window, and a later one
     // only what changed. The record at `HEAD` decides, so a run's own uncommitted record
-    // does not change the answer between its two writes, and one naming no run
-    // (`last-run: null`) records no review.
+    // does not change the answer between its two writes, and one naming no finished
+    // run (`last-run: null`, or a run that recorded a skipped pass or a budget stop) records no
+    // review.
     let head_commit = repository.head()?.peel_to_commit()?;
     let head_tree = head_commit.tree()?;
-    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?.is_none()
+    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?
+        .is_none_or(|run| run.cut_short)
     {
         Some(first_review_reads(
             &project,
@@ -981,6 +988,9 @@ struct RecordedRun {
     /// repository holds. What it did not read stays in the next window, which then
     /// starts no later than an earlier run that did.
     stopped_early: bool,
+    /// The run recorded a skipped pass or a budget stop: it is not a finished run, so the
+    /// spec's next review is a first review again (spec 079, AC5 and AC6).
+    cut_short: bool,
     /// The gate holds the record until a review runs, and its passes read their scope.
     held: Option<HeldRun>,
     /// The record's `unread`, empty when it states none.
@@ -1031,11 +1041,11 @@ fn recorded_run(
         }),
         _ => None,
     };
+    let cut_short = record.budget_stop == Some(true) || !record.skipped_passes.is_empty();
     Ok(Some(RecordedRun {
         last_run,
-        stopped_early: (gate_holds && held.is_none())
-            || record.budget_stop == Some(true)
-            || !record.skipped_passes.is_empty(),
+        stopped_early: (gate_holds && held.is_none()) || cut_short,
+        cut_short,
         held,
         unread,
         loop_open: record.fix_rounds_open == Some(true),
@@ -3430,15 +3440,13 @@ mod tests {
 
     /// What the record the window starts at left unread joins too, past a later run
     /// passed over that does not list it again.
+    /// The commit changing it names no spec, since the passed-over run leaves the next
+    /// review a first review, which reads each file a commit attributed to the spec
+    /// changed and would owe this one by that alone.
     #[test]
     fn what_the_start_record_left_unread_joins_past_a_later_partial_run() {
         let (tmp, repo, _) = two_specs(&[], &[]);
-        change(
-            &tmp,
-            &repo,
-            "src/read.rs",
-            "feat(001): skipped by the passes",
-        );
+        change(&tmp, &repo, "src/read.rs", "chore: skipped by the passes");
         write(
             &tmp.path().join("specs/001-x/review.md"),
             &record_against(&head_sha(&repo), "unread:\n  - src/read.rs\n"),
@@ -5563,6 +5571,42 @@ mod tests {
             ["src/planned.rs", "src/touched.rs"],
             "plan-affected keeps its meaning"
         );
+    }
+
+    /// A run that recorded a skipped pass or a budget stop is not a finished run: the
+    /// next review is a first review again and keeps the plan entry the pass never read
+    /// (spec 079, AC5, AC6).
+    #[test]
+    fn a_run_that_stopped_early_leaves_the_next_review_a_first_review() {
+        for stopped in ["budget-stop: true\n", "skipped-passes: [quality]\n"] {
+            let (tmp, repo, _) = two_specs(&["src/planned.rs", "src/touched.rs"], &[]);
+            commit_record(
+                &tmp,
+                &repo,
+                &format!("{DISPOSITIONS}{stopped}"),
+                "2026-11-01T00:00:00Z",
+            );
+            change(&tmp, &repo, "src/touched.rs", "feat(001): the second pass");
+            let scope = x(&tmp);
+            assert!(
+                has(&scope, "src/planned.rs"),
+                "{stopped}: {:?}",
+                scope.scope
+            );
+            assert_eq!(scope.ownership, Some(OwnershipState::Examined), "{stopped}");
+        }
+    }
+
+    /// A finished run is followed by a review that drops the unchanged plan entry,
+    /// and names no ownership.
+    #[test]
+    fn a_finished_run_leaves_the_next_review_a_later_one() {
+        let (tmp, repo, _) = two_specs(&["src/planned.rs", "src/touched.rs"], &[]);
+        commit_record(&tmp, &repo, DISPOSITIONS, "2026-11-01T00:00:00Z");
+        change(&tmp, &repo, "src/touched.rs", "feat(001): the second pass");
+        let scope = x(&tmp);
+        assert!(!has(&scope, "src/planned.rs"), "{:?}", scope.scope);
+        assert_eq!(scope.ownership, None);
     }
 
     /// A record naming no run records no review, as the gate reads it.

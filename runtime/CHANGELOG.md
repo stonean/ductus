@@ -21,7 +21,14 @@ a `fold-into` holding a path separator, whitespace or a control character,
 or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
 where 0.67.1 accepted one holding no `.` (spec 051); and
 `write-review` leaves out of `open-findings` a broken contract deferred to
-an external work item alone, which it listed (spec 079, AC31). Otherwise
+an external work item alone, which it listed (spec 079, AC31); and a dangling
+link at a config or session tier, or a config path that is a directory, is an
+error naming it where an older tier or the defaults answered,
+`compute-review-scope` reads a spec whose last run stopped early as awaiting
+its first review, so its `scope` and `ownership` change, `measure-reopenings`
+counts no `last-run` a rename carried in, `render-status` escapes a `|` in a
+table cell, and `check-artifacts` records a `tasks.md` it cannot read as
+`artifact-unreadable` where it failed (spec 079, AC33). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
 `real-bug` flag on `write-review`'s observations, on
 `performReview`'s and on a stored review decision (spec 079), three result fields on each
@@ -375,6 +382,58 @@ release carries as a minor bump.
   `check-artifacts` say `Retry`. It now takes the slug by `read-spec`'s own
   derivation. This restores the documented behavior, so by `BE-COMPAT-001` it
   changes no contract.
+
+The fixes below are real bugs that the re-judging of stored review waivers
+found (spec 079, task 51, AC33).
+
+- **BREAKING: a dangling config or session link is reported, never taken for
+  absent.** A dangling symbolic link at `.ductus/config.toml` or
+  `.ductus/session.toml`, or at an older tier of a split layout, is now the
+  tier chosen and is reported unreadable, naming the file, by every primitive
+  and by `ductus exec`. Before, the tier probe and the readers followed the
+  link and found nothing, so an older tier or the defaults answered silently.
+  A config path that is a directory is reported the same way, where it read as
+  absent. `write-session` over a dangling shared default names it replaced
+  rather than created.
+- **A lock directory's `.gitignore` is created exclusively.** `.ductus/locks`
+  and `.ductus/sessions` get their self-ignoring file through the same
+  `create_new` write `.ductus/review-rounds/` uses, so an entry already at that
+  name, a link included, is left as it is. Before, a rename replaced it, and
+  two first writers under the two lock files, which do not exclude each other,
+  could race on Windows.
+- **An ignored response's `request-id` is escaped on stderr (`BE-INPUT-011`).**
+  `ductus exec`'s warning for an `llm-response` or `gate-response` carrying
+  another request's id wrote the host's id raw, so a control character in it
+  could forge a stderr line. `gate-confirm`'s CLI error for a mismatched
+  `request-id` escapes the host's id the same way.
+- **`invalidate-review` keeps a record parseable when a list sits at its key's
+  own indent.** A column-0 `- item` under a dropped field was kept as an
+  orphan line, so the primitive wrote a `review.md` that does not parse and
+  reported `invalidated: true`. Such an item now goes with its key, dropped or
+  kept.
+- **BREAKING: `check-artifacts` returns a result over a `tasks.md` it cannot
+  read.** One that is not UTF-8 ended the run with an I/O error (exit 1). It is
+  now `artifact-unreadable` under `task-consistency`, as `plan.md` is: a
+  skipped target below `done`, a blocking finding at `done` (067's AC3).
+- **BREAKING: `render-status` escapes a `|` in a markdown table cell.** A `|`
+  in a slug, status or dependency added a cell and shifted the row. It is now
+  written `\|` in the table; the summary lines carry it as written.
+- **BREAKING: a run that stopped early leaves the next review a first
+  review.** `compute-review-scope` took any recorded run as ending the first
+  review, so after a run that recorded a skipped pass or a budget stop, the
+  next review dropped the plan's unchanged entries the skipped pass never
+  read. A first review is now one whose record names no finished run, so
+  that review keeps them, reads the files the spec's attributed commits
+  changed, and carries `ownership`.
+- **BREAKING: `measure-reopenings` counts no run a rename carried in.** A spec
+  directory renamed while `in-progress` brought its records' `last-run` into
+  the new path, where it counted as a run of the reopening and could report a
+  false over-bound. A `last-run` already present where the spec's path first
+  appears is now carried in, as the description states.
+- **Two served docs state what the runtime does.**
+  `RecordFreshness::Undeterminable` names a review record that does not parse
+  beside one with no digest, and `check-step-references`' `not-a-procedure`
+  names a file with no numbered step or too few beside one with several lists.
 
 ## [0.67.1] — 2026-12-03
 

@@ -496,7 +496,7 @@ struct DisabledRuleFile {
 fn load_config(repo: &Path) -> Result<(DashboardConfig, &'static str)> {
     let (toml_path, name) = paths::resolve_config(repo);
     super::contained_file(repo, &toml_path)?;
-    if !toml_path.is_file() {
+    if super::is_missing(&toml_path) {
         return Ok((
             DashboardConfig {
                 present: false,
@@ -653,6 +653,16 @@ mod tests {
     };
     use std::time::{Duration, UNIX_EPOCH};
     use tempfile::TempDir;
+
+    /// A dangling `.ductus/config.toml` is reported naming the file, never
+    /// read as an absent config.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_config_is_reported_not_read_as_absent() {
+        let repo = crate::primitives::dangling_config_project();
+        let err = load_config(repo.path()).unwrap_err();
+        assert!(err.to_string().contains("config.toml"), "{err}");
+    }
 
     /// The payload and the view one load renders, so a test reads both as it
     /// did before spec 080 moved the view to `render-status`.

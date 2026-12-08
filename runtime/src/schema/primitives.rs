@@ -1482,10 +1482,12 @@ pub struct ComputeReviewScopeResult {
     /// `commits-examined`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commits_unclaimed: Option<usize>,
-    /// On a spec's first review, whether the files a commit attributed to the spec
-    /// changed could be told, which then join the scope (spec 086, AC6): `examined`,
-    /// or `not-examined`, as in a shallow clone, when the scope holds the plan's
-    /// entries without them and `ownership-reason` says why. Inline in either form,
+    /// On a spec's first review, one whose record at `HEAD` names no finished
+    /// run (none, or one that recorded a skipped pass or a budget stop), whether
+    /// the files a commit attributed to the spec changed could be told, which
+    /// then join the scope (spec 086, AC6): `examined`, or `not-examined`, as in
+    /// a shallow clone, when the scope holds the plan's entries without them and
+    /// `ownership-reason` says why. Inline in either form,
     /// and absent on a later review.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ownership: Option<OwnershipState>,
@@ -8436,8 +8438,9 @@ pub enum RecordFreshness {
         paths: Vec<String>,
     },
     /// Freshness could not be determined: the record carries no digest, so
-    /// what it examined is unknown — a record written before digests were
-    /// recorded.
+    /// what it examined is unknown (a record written before digests were
+    /// recorded), or it does not parse, so what it recorded is unknown (a
+    /// review record the runtime could not read).
     ///
     /// A distinct state rather than a fold into [`Self::Current`]: reporting
     /// "could not check" as "checked and clean" is the `QUAL-CLAIM-001`
@@ -9828,11 +9831,13 @@ pub struct CheckStepReferencesResult {
     pub with_steps: Option<Vec<String>>,
     /// Entries in `with-steps`, in either form.
     pub with_steps_count: usize,
-    /// Files whose Instructions section holds several numbered lists rather
-    /// than one procedure — `amend.md` restarts at 1 under each subsection,
-    /// `status.md` uses three separate one-item lists. Their references
-    /// cannot be resolved against a single set without inventing findings,
-    /// so they are named here rather than examined. Absent in the file form.
+    /// Files whose Instructions section is not one procedure: its numbered
+    /// steps are not a single ascending run from 1 of at least three, so a
+    /// file with no numbered step, too few, or several lists (`amend.md`
+    /// restarts at 1 under each subsection, `status.md` uses three separate
+    /// one-item lists) is named here. Their references cannot be resolved
+    /// against a single set without inventing findings, so they are named
+    /// here rather than examined. Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub not_a_procedure: Option<Vec<String>>,
     /// Entries in `not-a-procedure`, in either form.

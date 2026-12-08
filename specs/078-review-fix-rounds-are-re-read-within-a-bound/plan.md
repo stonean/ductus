@@ -30,7 +30,7 @@ A brief the host writes can carry scope the fixer chose, so `brief-re-read` rend
 
 ### The round directory ignores itself
 
-`.ductus/review-rounds/` writes its own `.gitignore` of `*`, as `.ductus/sessions/` does (`runtime/src/session.rs`, `ignore_everything`). Its files then never enter a snapshot, and so no round's paths, including in an adopter whose `.gitignore` predates 078, so no gitignore migration is needed. One subdirectory per round is named by its base sha, and `start-fix-rounds` removes earlier ones.
+`.ductus/review-rounds/` writes its own `.gitignore` of `*`, as `.ductus/sessions/` does, through the same function (`runtime/src/primitives/fix_rounds.rs`, `ignore_everything`). Its files then never enter a snapshot, and so no round's paths, including in an adopter whose `.gitignore` predates 078, so no gitignore migration is needed. One subdirectory per round is named by its base sha, and `start-fix-rounds` removes earlier ones.
 
 ### The re-read reports through a file the runtime reads
 

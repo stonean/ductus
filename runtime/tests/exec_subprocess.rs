@@ -343,6 +343,56 @@ fn an_ignored_stdin_line_warns_without_failing_the_walk_when_stderr_is_gone() {
     );
 }
 
+/// A host-supplied `request-id` on a response the walker ignores is shown
+/// escaped on stderr, never raw: a newline in it must not begin a forged line
+/// nor an ESC restyle the terminal (`BE-INPUT-011`), in `await_llm_response`'s
+/// warning and in `await_gate_response`'s.
+#[test]
+fn an_ignored_responses_request_id_is_escaped_on_stderr() {
+    ensure_binary_built();
+    let tmp = tempfile::tempdir().unwrap();
+    write_procedure_repo(
+        tmp.path(),
+        "ext",
+        "# /ductus:ext\n\n## Instructions\n\n1. <!-- llm:writeCode --> Ask the LLM to write code.\n2. Invoke `gate-confirm` with a prompt naming the write.\n",
+    );
+    let mut child = ductus_command(runtime_binary())
+        .arg("exec")
+        .arg("ext")
+        .current_dir(tmp.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn runtime");
+    let mut stdin = child.stdin.take().unwrap();
+    stdin
+        .write_all(
+            b"{\"type\":\"llm-response\",\"request-id\":\"a\\nruntime: forged\\u001b[2J\",\"response\":{}}\n\
+              {\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"edits\":[],\"summary\":\"no-op\"}}\n\
+              {\"type\":\"gate-response\",\"request-id\":\"b\\nruntime: forged\\u001b[2J\",\"confirmed\":true}\n\
+              {\"type\":\"gate-response\",\"request-id\":\"req-2\",\"confirmed\":true}\n",
+        )
+        .unwrap();
+    drop(stdin);
+
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "exit: {:?}", output.status);
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(!stderr.contains('\u{1b}'), "{stderr:?}");
+    assert!(
+        !stderr
+            .lines()
+            .any(|line| line.starts_with("runtime: forged")),
+        "{stderr:?}"
+    );
+    for (kind, id) in [("llm-response", 'a'), ("gate-response", 'b')] {
+        let shown =
+            format!("ignoring {kind} for request-id `{id}\\u000Aruntime: forged\\u001B[2J`");
+        assert!(stderr.contains(&shown), "{shown} not in {stderr:?}");
+    }
+}
+
 #[test]
 fn exec_chains_bootstrap_primitives_extract_apply_merge() {
     ensure_binary_built();

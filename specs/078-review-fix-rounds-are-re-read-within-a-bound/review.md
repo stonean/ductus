@@ -110,11 +110,6 @@ decisions:
     reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
     decided-at: 2026-11-04T20:51:31Z
     decided-by: andy@stone.dev
-  - key: "convention: RecordFreshness::Undeterminable's doc names only a missing digest, where an unparseable review.md also answers it — `runtime/src/schema/primitives.rs`"
-    outcome: waived
-    reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-04T20:51:31Z
-    decided-by: andy@stone.dev
   - key: "convention: the Family 19 parity test spawns bash without ductus_command, so session identities reach the runtime — `runtime/tests/mechanical_sweep_parity.rs`"
     outcome: waived
     reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."

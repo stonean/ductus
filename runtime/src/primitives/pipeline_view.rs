@@ -877,7 +877,9 @@ fn markdown_table(rows: &[&Row]) -> String {
         format!("|{}", " --- |".repeat(HEADINGS.len())),
     ];
     for row in rows {
-        let mut cells: Vec<String> = row.cells.to_vec();
+        // A `|` in a cell would add one, so it is escaped here, in the table
+        // alone: the summary lines around it carry it as written.
+        let mut cells: Vec<String> = row.cells.iter().map(|c| c.replace('|', "\\|")).collect();
         if row.target {
             cells[0] = format!("**{}**", cells[0]);
         }
@@ -1246,6 +1248,32 @@ mod tests {
                     .collect()
             })
             .collect()
+    }
+
+    /// A `|` in a slug, a status or a dependency is escaped in the markdown
+    /// table, so the row keeps its eight cells; a tag, which the summary
+    /// carries outside the table, is written as it is.
+    #[test]
+    fn a_pipe_in_a_slug_status_or_dependency_stays_in_its_markdown_cell() {
+        let mut fixture = Fixture::new(None);
+        fixture.specs = vec![spec("001-a|b", "in|progress")];
+        fixture.specs[0].dependencies = vec!["x|y".to_string()];
+        fixture.tags = vec!["t|ag".to_string()];
+        let markdown = whole(&fixture.model(), Format::Markdown);
+        let row = blocks(&markdown)[1].lines().nth(2).unwrap().to_string();
+        let cells: Vec<&str> = row
+            .strip_prefix("| ")
+            .and_then(|r| r.strip_suffix(" |"))
+            .unwrap()
+            .split(" | ")
+            .collect();
+        assert_eq!(cells.len(), HEADINGS.len(), "{row}");
+        assert_eq!(cells[0], "001-a\\|b", "{row}");
+        assert_eq!(cells[1], "in\\|progress", "{row}");
+        assert_eq!(cells[6], "x\\|y", "{row}");
+        let outside = lines_outside_the_table(&markdown).join("\n");
+        assert!(outside.contains("t|ag"), "{outside}");
+        assert!(!outside.contains("t\\|ag"), "{outside}");
     }
 
     /// Every line outside the table, with the markdown's emphasis removed.

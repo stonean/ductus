@@ -321,29 +321,6 @@ impl ProcessRecord {
     }
 }
 
-/// Write `.ductus/sessions/.gitignore` containing `*` when it is absent, so
-/// the per-process files never show as untracked — whatever the state of the
-/// repository's own `.gitignore` (spec 062 plan, §Gitignore).
-///
-/// Called only with the session lock held, which has judged `dir` contained;
-/// the file itself is written only when absent, and the write replaces a link
-/// at that name rather than following it. Every first writer in a fresh
-/// working tree finds the file absent, and each writing it replaces the same
-/// path by rename; Windows refuses a rename onto a file another process is
-/// replacing, with *Access is denied* (os error 5), so unserialized first
-/// writers failed there while Unix let the last rename win.
-///
-/// # Errors
-///
-/// [`PrimitiveError::Io`] on a failed write.
-fn ignore_everything(dir: &Path) -> Result<()> {
-    let ignore = dir.join(".gitignore");
-    if !ignore.exists() {
-        write_atomic(&ignore, "*\n")?;
-    }
-    Ok(())
-}
-
 /// An exclusive hold on the session lock, released when dropped.
 #[derive(Debug)]
 pub struct SessionLock {
@@ -514,7 +491,14 @@ fn lock_file_waiting(
         match file.try_lock() {
             Ok(()) => {
                 let held = SessionLock { _file: file };
-                ignore_everything(dir)?;
+                // The directory's self-ignoring `.gitignore` (spec 062 plan,
+                // §Gitignore), created exclusively: `.ductus/locks` holds two
+                // lock files that do not exclude each other, so this lock does
+                // not serialize every writer of the file, and a rename-based
+                // write let Windows refuse the loser's rename (*Access is
+                // denied*, os error 5). A writer that finds it present, a link
+                // at that name included, leaves it.
+                crate::primitives::fix_rounds::ignore_everything(dir)?;
                 return Ok(held);
             }
             // Only a lock another process holds is retried; any other error
@@ -746,7 +730,10 @@ fn read_default_lenient(repo: &Path, path: &Path) -> Result<(DefaultRecord, bool
     Ok(match std::fs::read_to_string(path) {
         Ok(content) => toml::from_str(&content)
             .map_or((DefaultRecord::default(), true), |record| (record, false)),
-        Err(_) => (DefaultRecord::default(), path.exists()),
+        Err(_) => (
+            DefaultRecord::default(),
+            !crate::primitives::is_missing(path),
+        ),
     })
 }
 
@@ -758,7 +745,7 @@ fn read_default_lenient(repo: &Path, path: &Path) -> Result<(DefaultRecord, bool
 fn read_default_strict(repo: &Path) -> Result<Option<DefaultRecord>> {
     let path = paths::session_path(repo);
     contained(repo, &path)?;
-    if !path.is_file() {
+    if crate::primitives::is_missing(&path) {
         return Ok(None);
     }
     let content = std::fs::read_to_string(&path).map_err(|source| PrimitiveError::Io {
@@ -1419,7 +1406,7 @@ pub fn write(
     let lock = lock_for_write(repo)?;
 
     let default_path = paths::session_path_for_write(repo);
-    let created = !default_path.exists();
+    let created = crate::primitives::is_missing(&default_path);
     let (mut default, default_unreadable) = read_default_lenient(repo, &default_path)?;
     let stamp = iso8601_utc(now);
 
@@ -2305,6 +2292,20 @@ mod tests {
         assert_eq!(feature_of(&resolved), Some("055-a"));
     }
 
+    /// A write over a dangling shared default names it replaced, as for one
+    /// that does not parse, and does not report it created: it was there.
+    #[cfg(unix)]
+    #[test]
+    fn a_write_over_a_dangling_default_names_it_replaced_not_created() {
+        let tmp = repo();
+        let default = tmp.path().join(".ductus/session.toml");
+        std::os::unix::fs::symlink(tmp.path().join("gone.toml"), &default).unwrap();
+        let out = set(tmp.path(), None, "055-a", at(1));
+        assert_eq!(out.unreadable, vec![default.clone()]);
+        assert!(!out.created);
+        assert!(default.is_file());
+    }
+
     /// A write that fails part-way — here, storing the shared default — leaves
     /// the own record, and the notice it holds, for the next resolution.
     #[test]
@@ -2709,6 +2710,53 @@ mod tests {
             peer_record("055-a", &iso8601_utc(t0()))
         );
         std::fs::remove_file(&far).unwrap();
+    }
+
+    /// The self-ignoring `.gitignore` is created exclusively: an entry already
+    /// at that name, a dangling link included, is left as it is, never replaced
+    /// by a rename, which is what raced between two writers under locks that do
+    /// not exclude each other.
+    #[cfg(unix)]
+    #[test]
+    fn a_lock_directorys_ignore_file_is_created_exclusively_and_never_replaced() {
+        let tmp = repo();
+        let sessions = tmp.path().join(".ductus/sessions");
+        std::fs::create_dir_all(&sessions).unwrap();
+        let ignore = sessions.join(".gitignore");
+        std::os::unix::fs::symlink(tmp.path().join("gone"), &ignore).unwrap();
+        drop(lock(tmp.path()).unwrap());
+        assert!(
+            ignore.symlink_metadata().unwrap().file_type().is_symlink(),
+            "the entry already there is left as it is"
+        );
+
+        let fresh = repo();
+        drop(lock(fresh.path()).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(fresh.path().join(".ductus/sessions/.gitignore")).unwrap(),
+            "*\n"
+        );
+    }
+
+    /// A dangling shared default is an unreadable file the resolution reports
+    /// naming it, never an absent one, and an older tier does not answer for it.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_shared_default_is_reported_naming_the_file() {
+        let tmp = repo();
+        std::fs::write(
+            tmp.path().join(".govern.session.toml"),
+            "feature = \"old\"\npath = \"specs/old\"\n",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(
+            tmp.path().join("gone.toml"),
+            tmp.path().join(".ductus/session.toml"),
+        )
+        .unwrap();
+        let err = resolve(tmp.path(), None, at(1)).unwrap_err();
+        assert!(matches!(err, PrimitiveError::Io { .. }), "{err}");
+        assert!(err.to_string().contains("session.toml"), "{err}");
     }
 
     #[cfg(unix)]

@@ -285,7 +285,7 @@ fn malformed(index: usize, finding: &ReReadFinding) -> Option<String> {
 pub(crate) fn re_reads_off(repo: &Path) -> Result<Option<String>> {
     let (path, _) = paths::resolve_config(repo);
     super::contained_file(repo, &path)?;
-    if !path.is_file() {
+    if super::is_missing(&path) {
         return Ok(None);
     }
     let content = super::read_text(&path)?;
@@ -533,9 +533,10 @@ pub(crate) fn subject_rounds_dir(repo: &Path, subject: ReviewSubject<'_>) -> Res
 ///
 /// Created with `create_new`, so two first writers cannot replace one
 /// another's file: the second finds it present and leaves it. A rename-based
-/// write raced on Windows for the session directory's identical file
-/// (`crate::session`, `ignore_everything`), which serializes behind a lock
-/// this directory has no need of.
+/// write raced on Windows (*Access is denied*, os error 5), so the session
+/// lock directories' identical file (`crate::session`, `lock_file_waiting`)
+/// is created through this too, since the locks there do not exclude each
+/// other.
 pub(crate) fn ignore_everything(dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir).map_err(|source| PrimitiveError::Io {
         path: dir.into(),
@@ -878,6 +879,16 @@ mod tests {
 
     use super::*;
     use crate::primitives::git_fixture::write;
+
+    /// A dangling `.ductus/config.toml` is reported naming the file, never
+    /// read as an absent config.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_config_is_reported_not_read_as_absent() {
+        let repo = crate::primitives::dangling_config_project();
+        let err = re_reads_off(repo.path()).unwrap_err();
+        assert!(err.to_string().contains("config.toml"), "{err}");
+    }
 
     const REASON: &str = "Reviews here run on a host without subagents.";
 

@@ -310,7 +310,7 @@ fn over_limit_warning(record: &ConstitutionRecord, bytes: u64, limit: u64) -> St
 fn load_constitutions(repo: &Path) -> Result<Constitutions> {
     let toml_path = paths::config_path(repo);
     super::contained_file(repo, &toml_path)?;
-    if !toml_path.exists() {
+    if super::is_missing(&toml_path) {
         return Ok(Constitutions::default());
     }
     let content = read_text(&toml_path)?;
@@ -407,6 +407,16 @@ mod tests {
     use crate::schema::primitives::{ReadSizeThreshold, ThresholdSource};
     use std::fs;
     use tempfile::TempDir;
+
+    /// A dangling `.ductus/config.toml` is reported naming the file, never
+    /// read as an absent config.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_config_is_reported_not_read_as_absent() {
+        let repo = crate::primitives::dangling_config_project();
+        let err = load_constitutions(repo.path()).unwrap_err();
+        assert!(err.to_string().contains("config.toml"), "{err}");
+    }
 
     /// Build a repo root with the given config contents (or none at all).
     fn repo_with_config(config: Option<&str>) -> TempDir {
@@ -873,8 +883,10 @@ mod tests {
         checkout_of_size(&dir, "gov", 10);
         let document = dir.path().join("gov/constitution.md");
         fs::set_permissions(&document, fs::Permissions::from_mode(0o000)).unwrap();
+        // A test that cannot make its subject must fail, never pass unrun.
         if fs::File::open(&document).is_ok() {
-            return; // running as root: permissions do not bind
+            fs::set_permissions(&document, fs::Permissions::from_mode(0o644)).unwrap();
+            panic!("permissions do not bind (running as root?): no file can be made unreadable");
         }
         let result = measured_in(&dir);
         fs::set_permissions(&document, fs::Permissions::from_mode(0o644)).unwrap();

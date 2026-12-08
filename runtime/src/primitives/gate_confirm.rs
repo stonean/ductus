@@ -93,8 +93,11 @@ where
             request_id: other, ..
         } => Err(PrimitiveError::Io {
             path: std::path::PathBuf::from("<stdin>"),
+            // The host's id is a peer's value, escaped before it reaches the
+            // CLI's stderr (`BE-INPUT-011`), as the walker's warnings escape it.
             source: std::io::Error::other(format!(
-                "gate-response request-id mismatch: expected {request_id}, got {other}",
+                "gate-response request-id mismatch: expected {request_id}, got {}",
+                crate::schema::config_keys::display_text(&other),
             )),
         }),
         _ => Err(PrimitiveError::Io {
@@ -192,6 +195,23 @@ mod tests {
             }
             other => panic!("expected Io error, got {other:?}"),
         }
+    }
+
+    /// A host's id holding a newline or an escape sequence cannot forge a
+    /// stderr line through the mismatch error the CLI prints.
+    #[test]
+    fn a_mismatched_request_id_is_escaped_in_the_error() {
+        let response = "{\"type\":\"gate-response\",\"request-id\":\"x\\nforged\\u001b[31m\",\"confirmed\":true}\n";
+        let mut writer: Vec<u8> = Vec::new();
+        let mut reader = Cursor::new(response.to_string());
+        let err = run_blocking(&args(), "expected-id", &mut reader, &mut writer).unwrap_err();
+        let text = err.to_string();
+        assert!(text.contains("request-id mismatch"), "{text}");
+        assert!(!text.contains('\n') && !text.contains('\u{1b}'), "{text:?}");
+        assert!(
+            text.contains("\\u000A") && text.contains("\\u001B"),
+            "{text}"
+        );
     }
 
     #[test]

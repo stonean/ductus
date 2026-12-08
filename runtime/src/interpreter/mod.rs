@@ -85,6 +85,7 @@ use serde_json::{Map, Value};
 use crate::io::{read_envelope, warn, write_envelope};
 use crate::primitives;
 use crate::primitives::rule_verdicts::Currency;
+use crate::schema::config_keys::display_text;
 use crate::schema::extensions::{
     self, AssessSpecQualityRule, PerformReviewResponse, ValidationError, VerifyCriteriaResponse,
     WriteCodeResponse,
@@ -1350,8 +1351,11 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 ProtocolMessage::LlmResponse {
                     request_id: other, ..
                 } => {
+                    // A host-supplied id is shown escaped (`BE-INPUT-011`): a
+                    // newline or an escape in it must not forge a stderr line.
                     warn(format_args!(
-                        "runtime: ignoring llm-response for request-id `{other}` while awaiting `{request_id}`"
+                        "runtime: ignoring llm-response for request-id `{}` while awaiting `{request_id}`",
+                        display_text(&other)
                     ));
                 }
                 other => {
@@ -1378,7 +1382,8 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                     request_id: other, ..
                 } => {
                     warn(format_args!(
-                        "runtime: ignoring gate-response for request-id `{other}` while awaiting `{request_id}`"
+                        "runtime: ignoring gate-response for request-id `{}` while awaiting `{request_id}`",
+                        display_text(&other)
                     ));
                 }
                 other => {

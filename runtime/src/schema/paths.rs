@@ -149,6 +149,14 @@ pub(crate) fn config_display_name(repo: &Path) -> &'static str {
     newest_existing(repo, &CONFIG_CHAIN)
 }
 
+/// Whether `rel` under `repo` holds any entry, a link not followed: a dangling
+/// link is a tier that exists and cannot be read, which the reader of the
+/// chosen tier reports, never a tier that is absent (as `read_record`'s
+/// `is_missing` reads it).
+fn holds_entry(repo: &Path, rel: &str) -> bool {
+    std::fs::symlink_metadata(repo.join(rel)).is_ok()
+}
+
 /// The newest entry in `chain` that exists under `repo`, falling back to the
 /// oldest when none does. Shared by the config and session read resolvers so
 /// the precedence rule is stated once (spec 049).
@@ -159,7 +167,7 @@ fn newest_existing(repo: &Path, chain: &[&'static str; TIERS]) -> &'static str {
     // silently for a state that cannot occur.
     chain
         .iter()
-        .find(|rel| repo.join(rel).exists())
+        .find(|rel| holds_entry(repo, rel))
         .copied()
         .unwrap_or(chain[TIERS - 1])
 }
@@ -217,7 +225,7 @@ pub fn config_path_for_write(repo: &Path) -> PathBuf {
 /// write with nothing on disk targets the *newest* location, while a read with
 /// nothing on disk names the *oldest* (the caller treats it as absent).
 fn active_path(repo: &Path, chain: &[&'static str; TIERS]) -> PathBuf {
-    let existing = chain.iter().find(|rel| repo.join(rel).exists()).copied();
+    let existing = chain.iter().find(|rel| holds_entry(repo, rel)).copied();
     repo.join(existing.unwrap_or(chain[0]))
 }
 
@@ -667,6 +675,56 @@ mod tests {
                 "present: {present:?}"
             );
         }
+    }
+
+    /// A dangling link at the newest tier is a tier that exists and cannot be
+    /// read: it is the tier chosen, so its reader reports it, and neither an
+    /// older tier nor the defaults answer in its place.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_link_at_the_newest_config_tier_is_the_tier_chosen_and_reported() {
+        let repo = tmp_repo();
+        touch(repo.path(), LEGACY_CONFIG_FILE);
+        std::fs::create_dir_all(repo.path().join(".ductus")).unwrap();
+        std::os::unix::fs::symlink(repo.path().join("gone.toml"), repo.path().join(CONFIG_FILE))
+            .unwrap();
+        assert_eq!(config_display_name(repo.path()), CONFIG_FILE);
+        assert_eq!(config_path(repo.path()), repo.path().join(CONFIG_FILE));
+        assert_eq!(
+            config_path_for_write(repo.path()),
+            repo.path().join(CONFIG_FILE)
+        );
+        let err = Paths::load(repo.path()).unwrap_err();
+        assert!(matches!(err, PrimitiveError::Io { .. }), "{err}");
+        assert!(err.to_string().contains("config.toml"), "{err}");
+
+        // With no older tier the defaults must not answer either.
+        let alone = tmp_repo();
+        std::fs::create_dir_all(alone.path().join(".ductus")).unwrap();
+        std::os::unix::fs::symlink(
+            alone.path().join("gone.toml"),
+            alone.path().join(CONFIG_FILE),
+        )
+        .unwrap();
+        assert!(Paths::load(alone.path()).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_link_at_the_newest_session_tier_is_the_tier_chosen() {
+        let repo = tmp_repo();
+        touch(repo.path(), LEGACY_SESSION_FILE);
+        std::fs::create_dir_all(repo.path().join(".ductus")).unwrap();
+        std::os::unix::fs::symlink(
+            repo.path().join("gone.toml"),
+            repo.path().join(SESSION_FILE),
+        )
+        .unwrap();
+        assert_eq!(session_path(repo.path()), repo.path().join(SESSION_FILE));
+        assert_eq!(
+            session_path_for_write(repo.path()),
+            repo.path().join(SESSION_FILE)
+        );
     }
 
     #[test]

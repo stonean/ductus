@@ -874,7 +874,7 @@ pub(crate) fn header_leaves_to_analysis(text: &str) -> bool {
 fn load_ductus_toml(repo: &Path) -> Result<(DuctusToml, Vec<UnknownKey>, &'static str, PathBuf)> {
     let (path, name) = paths::resolve_config(repo);
     super::contained_file(repo, &path)?;
-    if !path.is_file() {
+    if super::is_missing(&path) {
         return Ok((DuctusToml::default(), Vec::new(), name, path));
     }
     let content = read_text(&path)?;
@@ -924,6 +924,18 @@ mod tests {
 
     use super::*;
     use tempfile::TempDir;
+
+    /// A dangling `.ductus/config.toml` is reported naming the file, never
+    /// read as an absent config.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_config_is_reported_not_read_as_absent() {
+        let repo = crate::primitives::dangling_config_project();
+        let Err(err) = load_ductus_toml(repo.path()) else {
+            panic!("a dangling config was read as absent");
+        };
+        assert!(err.to_string().contains("config.toml"), "{err}");
+    }
 
     /// Build a repo with `framework/rules/{files}` and an optional
     /// `.govern.toml`. Returns the tempdir.

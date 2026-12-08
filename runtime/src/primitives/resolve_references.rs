@@ -192,7 +192,7 @@ pub(crate) fn resolve(args: &ResolveReferencesArgs, repo: &Path) -> Result<Resol
 pub(crate) fn load_services(repo: &Path) -> Result<Services> {
     let toml_path = paths::config_path(repo);
     super::contained_file(repo, &toml_path)?;
-    if !toml_path.exists() {
+    if super::is_missing(&toml_path) {
         return Ok(Services::default());
     }
     let content = read_text(&toml_path)?;
@@ -361,6 +361,16 @@ mod tests {
 
     use super::*;
     use std::path::Path;
+
+    /// A dangling `.ductus/config.toml` is reported naming the file, never
+    /// read as an absent config.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_config_is_reported_not_read_as_absent() {
+        let repo = crate::primitives::dangling_config_project();
+        let err = load_services(repo.path()).unwrap_err();
+        assert!(err.to_string().contains("config.toml"), "{err}");
+    }
 
     /// Write `content` to `path`, creating parent directories.
     fn write_file(path: &Path, content: &str) {

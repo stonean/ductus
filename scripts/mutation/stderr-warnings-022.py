@@ -68,8 +68,8 @@ MUTATIONS = [
     (
         "M4 await_llm_response's other-request warning panics on a broken stderr",
         'src/interpreter/mod.rs',
-        '                    warn(format_args!(\n                        "runtime: ignoring llm-response for request-id `{other}` while awaiting `{request_id}`"\n                    ));\n',
-        '                    eprintln!(\n                        "runtime: ignoring llm-response for request-id `{other}` while awaiting `{request_id}`"\n                    );\n',
+        '                    warn(format_args!(\n                        "runtime: ignoring llm-response for request-id `{}` while awaiting `{request_id}`",\n                        display_text(&other)\n                    ));\n',
+        '                    eprintln!(\n                        "runtime: ignoring llm-response for request-id `{}` while awaiting `{request_id}`",\n                        display_text(&other)\n                    );\n',
         '--test exec_subprocess an_ignored_stdin_line_warns_without_failing_the_walk_when_stderr_is_gone',
     ),
     (
@@ -82,8 +82,8 @@ MUTATIONS = [
     (
         "M6 await_gate_response's other-request warning panics on a broken stderr",
         'src/interpreter/mod.rs',
-        '                    warn(format_args!(\n                        "runtime: ignoring gate-response for request-id `{other}` while awaiting `{request_id}`"\n                    ));\n',
-        '                    eprintln!(\n                        "runtime: ignoring gate-response for request-id `{other}` while awaiting `{request_id}`"\n                    );\n',
+        '                    warn(format_args!(\n                        "runtime: ignoring gate-response for request-id `{}` while awaiting `{request_id}`",\n                        display_text(&other)\n                    ));\n',
+        '                    eprintln!(\n                        "runtime: ignoring gate-response for request-id `{}` while awaiting `{request_id}`",\n                        display_text(&other)\n                    );\n',
         '--test exec_subprocess an_ignored_stdin_line_warns_without_failing_the_walk_when_stderr_is_gone',
     ),
     (

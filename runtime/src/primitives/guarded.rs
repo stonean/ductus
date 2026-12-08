@@ -237,8 +237,8 @@ mod raw_writes_allowlist {
         ),
         (
             "src/session.rs",
-            3,
-            "the session files and their ignore file, each written while the session lock is held",
+            2,
+            "the session files, each written while the session lock is held",
         ),
     ];
 

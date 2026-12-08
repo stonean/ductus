@@ -171,8 +171,8 @@ MUTATIONS = [
     (
         'M54 no record is read for what was carried in',
         'src/primitives/measure_reopenings.rs',
-        'carried_in.extend(state.last_run().map(str::to_string));',
-        'let _ = state;',
+        '                            carried_in.extend(state.last_run().map(str::to_string));',
+        '                            let _ = state;',
         'measure_reopenings::tests::a_record_from_an_earlier_reopening_is_no_run_of_this_one',
     ),
     (

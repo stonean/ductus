@@ -939,7 +939,7 @@ const DONE_RULE: &str = "A fix reopens this done spec only if it leaves an unche
 pub(crate) fn resolve_threshold(repo: &Path) -> Result<(ReadSizeThreshold, Vec<String>)> {
     let (path, name) = paths::resolve_config(repo);
     super::contained_file(repo, &path)?;
-    if !path.is_file() {
+    if super::is_missing(&path) {
         return Ok((DEFAULT_THRESHOLD, Vec::new()));
     }
     let content = read_text(&path)?;
@@ -997,6 +997,23 @@ mod tests {
 
     use super::*;
     use tempfile::TempDir;
+
+    /// A dangling `.ductus/config.toml` is a config that exists and cannot be
+    /// read: the limit's resolution reports it naming the file, never the
+    /// default.
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_config_link_halts_the_threshold_naming_it() {
+        let tmp = repo(None);
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::os::unix::fs::symlink(
+            tmp.path().join("gone.toml"),
+            tmp.path().join(".ductus/config.toml"),
+        )
+        .unwrap();
+        let err = resolve_threshold(tmp.path()).unwrap_err();
+        assert!(err.to_string().contains("config.toml"), "{err}");
+    }
 
     /// A repo holding one draft spec, and `config` at `.ductus/config.toml`
     /// when given.

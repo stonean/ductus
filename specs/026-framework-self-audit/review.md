@@ -123,11 +123,6 @@ decisions:
     reason: 063's own plan, which its close's analysis reads; the value is right and only the parenthetical is narrow
     decided-at: 2026-11-10T14:03:43Z
     decided-by: rule
-  - key: "other: check-step-references' not-a-procedure field doc defines the set by files holding several numbered lists, though it also holds files with no step or too few — `runtime/src/schema/primitives.rs`"
-    outcome: waived
-    reason: the primitive's schema doc, 067's surface and outside 026's code; the family's own stderr line now says not one procedure
-    decided-at: 2026-11-10T14:03:43Z
-    decided-by: rule
   - key: "other: BE-ERR-002's Verification reaches a request-response protocol a process serves over its stdio, while AGENTS.md's gotcha says BE-ERR-002's correlation ID never fires against the runtime and an MCP tool error carries no code — `AGENTS.md`"
     outcome: waived
     reason: "Not mechanical, and 077's review waived the same tension by the rule: AGENTS.md's gotcha is this repository's reading of the rule against its own local runtime, naming the parts that assume a deployed service, while the rule states what an adopter's API owes, and the two meet at the gotcha's 'Name the boundary first'."

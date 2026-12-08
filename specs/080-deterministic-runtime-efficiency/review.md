@@ -162,11 +162,6 @@ decisions:
     reason: Such a namespace names no command on any host, since Pi registers `{project}-status` from it and every installed command file is named by it, so no respelled hint could run; aligning the bridge would change 064's verbatim bridge, not a mechanical edit.
     decided-at: 2026-11-11T00:12:04Z
     decided-by: rule
-  - key: "other: a `|` in a slug, status or tag adds a cell to the model path's markdown table, since view_text replaces only control characters and tabs — `runtime/src/primitives/pipeline_view.rs`"
-    outcome: waived
-    reason: No loaded rule covers a printable character, the pre-080 dashboard's table rendered the same cells raw (150b4dc1), and escaping each cell changes the table the model path re-types, which is not a mechanical edit.
-    decided-at: 2026-11-11T00:12:04Z
-    decided-by: rule
   - key: "other: the markdown-only reference-cleanup prose differs from enforce-manifest at the edges (links never removed, dot-prefixed .md matched) — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: "contrived: nobody writes either into a ductus-owned directory (owner decision, 2026-10-26)"
@@ -232,11 +227,6 @@ decisions:
     reason: "the two differ on purpose: the payload readers skip a missing or outside path and give None for a non-UTF-8 name, where the check refuses with an error and judges a missing path, so one helper would carry both behaviors"
     decided-at: 2026-11-11T14:41:07Z
     decided-by: andy@stone.dev
-  - key: "convention: RecordFreshness::Undeterminable's doc names only a missing digest, where an unparseable review.md also answers it — `runtime/src/schema/primitives.rs`"
-    outcome: waived
-    reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: andy@stone.dev
   - key: "other: the tasks 43 and 44 changelog entry does not name BE-API-013's explicit bar on a credential or PII in a link sent to a person — `runtime/CHANGELOG.md`"
     outcome: waived
     reason: "Not mechanical, and not untrue: BE-API-013's earlier Not-flagged clause already kept a URL sent in an email or another message as its own, so the entry, which lists new obligations, omits a clarification rather than a change."
@@ -245,11 +235,6 @@ decisions:
   - key: "other: a security-frontend.md copied from main between afb8a865 and 0481c218^ hands over only a server the project serves, so it keeps an authorization-server library's redirect_uri case beside SEC-AUTHN-004 — `runtime/CHANGELOG.md`"
     outcome: waived
     reason: "A contrived input: both windows are unreleased main, the second about an hour long, and a project pinning such a copy re-syncs it as the changelog's pinned-copy sentence already says."
-    decided-at: 2026-11-11T14:41:07Z
-    decided-by: rule
-  - key: "other: check-step-references' not-a-procedure field doc defines the set by files holding several numbered lists, though it also holds files with no step or too few — `runtime/src/schema/primitives.rs`"
-    outcome: waived
-    reason: the primitive's schema doc, 067's surface and outside 026's code; the family's own stderr line now says not one procedure
     decided-at: 2026-11-11T14:41:07Z
     decided-by: rule
   - key: "other: under ductus exec a malformed shared session default halts as config-unreadable, since Host::load reads it first, so main.rs's session-unreadable branch is reached only by the process's own record — `runtime/src/main.rs`"
