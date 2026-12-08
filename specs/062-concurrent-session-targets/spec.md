@@ -180,6 +180,8 @@ their edits apart is still what `git worktree` and platform isolation are for,
 and the constitution keeps pointing there for it. Each worktree already has its
 own session file, so the two compose.
 
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) made a dangling link at the shared default, at a process's own session file or at a newer tier a file that exists and cannot be read: a resolution fails naming it, and a write or a retarget lists it unreadable, never adopting over it, replacing it unnamed or skipping it.
+
 ## Acceptance Criteria
 
 - [x] AC1: With two agent processes in one working tree, a target write in the first, whether by `/ductus:target` or as a side effect of `/ductus:specify`, `/ductus:groom`, `/ductus:amend`, `/ductus:fold` or `/ductus:consolidate`, leaves the target the second process resolves unchanged, except that a fold or consolidation that removes the spec the second process targets re-points or clears that target too, as AC21 requires; a target naming any other spec is left unchanged.

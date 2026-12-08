@@ -52,6 +52,8 @@ Measured at `0a04268d` on Darwin arm64 (Apple M4 Max), with no other build runni
 - **Loaded schema**, a tool's description plus its input schema as compact JSON. `prune-review`'s is 3,291 plus 1,166. Since `1718c8c1`, the descriptions tasks 2 to 4 change grew: `write-review`'s by 293 characters, `process-decisions`' by 652 and `process-waivers`' by 647, each of those two input schemas by 72 more, and `compute-review-scope`'s by 652, 2,388 in all.
 - **What it retires.** No check, field or primitive. Every function, type, constant and public field 086's commits removed from `runtime/src` was rewritten in place (the four descriptions, `read_anchors`, `Retained::ALL`, a renamed test), and nothing but `write-review`, which renders it, and `prune-review` reads a `## Excluded from scope` line: `git grep -l 'Excluded from scope' -- . ':!specs' ':!*.md'` names besides them only the text of two schema files and a CRLF test. The drop ends only the indefinite retention of an unfired entry, a behavior rather than a check, and `prune-review` takes no existing primitive's work: `prune-tasks` and `prune-plan` each own another file.
 
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) made a first review one whose record at `HEAD` names no finished run, so a review after a run that recorded a skipped pass or a budget stop keeps the plan's unchanged entries and reads each file the spec's attributed commits changed, as AC6 states for a record naming no run.
+
 ## Acceptance Criteria
 
 - [x] AC1: `write-review` refuses, writing nothing, a finding or an observation on a file the run's scope does not hold, naming the file, and a test proves the refusal and fails with it removed.

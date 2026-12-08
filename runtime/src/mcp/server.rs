@@ -276,31 +276,31 @@ fn strip_numeric_formats(value: &mut Value) {
 /// Run a blocking primitive on tokio's dedicated blocking pool and map its
 /// outcome into the tool-handler result shape.
 ///
-/// `fetch-archive` drives reqwest's *blocking* client, which panics when
-/// invoked from an async context in debug builds (reqwest guards
-/// blocking-in-async under `cfg(debug_assertions)`) and would pin a tokio
-/// worker thread for the whole download in release. `lint-markdown` shells
-/// out via `std::process::Command`, and
-/// `extract-archive` decompresses entire archives — the same
-/// worker-pinning hazard, so they take the same seam. The git-walk tools
-/// (`check-stuck`, `compute-review-scope`, `derive-boundary`,
-/// `diff-cross-spec`, `measure-reopenings`, `check-unreviewed-code`,
-/// `check-artifacts`) run a
-/// full-history `libgit2` revwalk that is likewise
-/// CPU-bound and unbounded in a large adopter repo, so they route here too,
-/// as do `check-review-gate`, which shells out to the markdown linter and
-/// reads history for its rename exemption, `write-review`, `process-waivers`
-/// and `process-decisions`, which resolve a review's scope and may walk the
-/// history for what a spec owns (spec 086), `prune-review`, which walks it
-/// once for every record, `dashboard` and `render-status`,
-/// which blame the inbox for its oldest item, measure reopenings and walk the
-/// history for unreviewed code,
-/// `merge-status-hook`, which waits on `claude --version` under its probe
-/// timeout. `write-session`, `resolve-session` and
-/// `retarget-sessions` wait on the sessions lock for up to ten seconds, so
-/// they take the seam as well. The CLI surfaces
-/// (`main.rs` subcommands and the subprocess interpreter) call the
-/// primitives directly with no tokio runtime and are unaffected.
+/// A primitive goes through here when its work can pin an async worker thread,
+/// and the handlers that call this are the list. `fetch-archive` drives
+/// reqwest's *blocking* client, which panics when invoked from an async context
+/// in debug builds (reqwest guards blocking-in-async under
+/// `cfg(debug_assertions)`) and would pin a worker for the whole download in
+/// release. A subprocess pins one as well (`lint-markdown`, `check-review-gate`
+/// on the markdown linter, `merge-status-hook` on `claude --version` under its
+/// probe timeout), as does whole-archive decompression (`extract-archive`). So
+/// does any `libgit2` walk of the history or the work tree, CPU-bound and
+/// unbounded in a large adopter repo: a full-history revwalk (`check-stuck`,
+/// `derive-boundary`, `diff-cross-spec`, `measure-reopenings`,
+/// `check-unreviewed-code`, `check-artifacts`, and `check-review-gate` for its
+/// rename exemption), resolving a review's scope or what a spec owns
+/// (`compute-review-scope`, `write-review`, `process-waivers`,
+/// `process-decisions`, spec 086), `prune-review`, which walks it once for
+/// every record, a fix round's snapshot of the work tree and the round state
+/// resolved against it (`start-fix-rounds`, `brief-re-read`, `read-re-read`,
+/// `check-prescriptions`), the first-parent walk that attributes a departure
+/// entry (`check-departures`, `write-analysis`), and `dashboard` and
+/// `render-status`, which blame the inbox for its oldest item, measure
+/// reopenings and walk the history for unreviewed code. `write-session`,
+/// `resolve-session` and `retarget-sessions` wait on the sessions lock for up to
+/// ten seconds, so they take the seam too. The CLI surfaces (`main.rs`
+/// subcommands and the subprocess interpreter) call the primitives directly
+/// with no tokio runtime and are unaffected.
 async fn dispatch_blocking<T, F>(work: F) -> Result<Json<T>, String>
 where
     F: FnOnce() -> primitives::Result<T> + Send + 'static,
@@ -478,9 +478,9 @@ impl GovRuntimeServer {
         &self,
         params: Parameters<CheckDeparturesArgs>,
     ) -> Result<Json<CheckDeparturesResult>, String> {
-        primitives::check_departures::run(&params.0, self.repo())
-            .map(Json)
-            .map_err(|e| e.to_string())
+        let repo = Arc::clone(&self.repo);
+        dispatch_blocking(move || primitives::check_departures::run(&params.0, repo.as_path()))
+            .await
     }
 
     #[tool(
@@ -813,9 +813,8 @@ impl GovRuntimeServer {
         &self,
         params: Parameters<WriteAnalysisArgs>,
     ) -> Result<Json<WriteAnalysisResult>, String> {
-        primitives::write_analysis::run(&params.0, self.repo())
-            .map(Json)
-            .map_err(|e| e.to_string())
+        let repo = Arc::clone(&self.repo);
+        dispatch_blocking(move || primitives::write_analysis::run(&params.0, repo.as_path())).await
     }
 
     #[tool(

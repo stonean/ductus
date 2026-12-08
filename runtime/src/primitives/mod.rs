@@ -934,7 +934,8 @@ pub(crate) fn load_record<T: serde::de::DeserializeOwned>(path: &Path) -> Record
 /// found, or not a directory because a parent is a file. Any other answer, a
 /// dangling link or a parent that refuses search among them, is a file that
 /// exists and cannot be read, which no caller may take for never written.
-pub(crate) fn is_missing(path: &Path) -> bool {
+#[must_use]
+pub fn is_missing(path: &Path) -> bool {
     matches!(
         std::fs::symlink_metadata(path),
         Err(error) if matches!(

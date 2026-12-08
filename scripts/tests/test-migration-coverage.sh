@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Test surface for scripts/audit/migration-coverage.sh checks 10a, 10d, 10e,
-# 10f and 10b's archived half (Family 10).
+# Test surface for scripts/audit/migration-coverage.sh checks 10a, 10c, 10d,
+# 10e, 10f and 10b's archived half (Family 10).
 #
 # 10d holds the registry's ordering key, (introduced_in, id), against the order
 # entries were added: Pre-run Migrations runs only entries after an adopter's
@@ -52,6 +52,8 @@
 #   S. 10f: a registry whose id is no string, which the history and duplicate
 #      comparisons cannot read, fails with the "produced no output" finding
 #      rather than passing
+#   PF. 10c: an entry whose procedure_file is another existing file, or whose
+#      id is not a slug, fails, naming it (027's AC19)
 #
 # Every fixture holds a version file (0.59.0), since 10e reads it.
 #

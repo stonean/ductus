@@ -49,11 +49,11 @@ MUTATIONS = [
         'session::tests::a_peek_refuses_an_outward_own_link',
     ),
     (
-        'M6 the exec seed probes an own session file that is a link out of the project',
+        'M6 the exec seed probes its own session file under a link out of the project',
         'src/main.rs',
-        '    ductus::session::contained(repo, &own)?;\n    Ok(own.exists())',
-        '    Ok(own.exists())',
-        '--bin ductus tests::an_exec_seed_refuses_an_own_record_that_is_a_link_out',
+        '    ductus::session::contained(repo, &own)?;\n    Ok(!ductus::primitives::is_missing(&own))',
+        '    Ok(!ductus::primitives::is_missing(&own))',
+        '--bin ductus tests::an_exec_seed_refuses_an_own_record_that_is_a_link_out tests::an_exec_seed_refuses_a_sessions_directory_linked_outside_the_project',
     ),
     (
         'M7 the four fix-round primitives skip the feature check',

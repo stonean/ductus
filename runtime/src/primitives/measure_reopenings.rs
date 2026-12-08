@@ -1,5 +1,5 @@
 //! `measure-reopenings` — whether a spec's review and analysis converged, from the
-//! repository's history (spec 079, AC1, AC17, AC19). Its method is
+//! repository's history (spec 079, AC1, AC19, AC32). Its method is
 //! `schema::descriptions::MEASURE_REOPENINGS`.
 //!
 //! A commit is judged against its own parents, never its walk-order neighbours, as
@@ -804,7 +804,7 @@ impl OpenPass {
     /// Take from each run the decisions another spec's record already held at the
     /// parents of the run's first write with the same key and outcome: a decision
     /// carried from that record is that record's, and counts there alone (spec 079,
-    /// AC17). The spec's own earlier records are not read, since a writer keeps a stored
+    /// AC32). The spec's own earlier records are not read, since a writer keeps a stored
     /// decision's stamp, so only another spec's record can hand one over.
     fn drop_carried(&mut self, history: &mut History<'_>, feature: &str) -> Result<()> {
         for run in self.reviews.iter_mut().chain(self.analyses.iter_mut()) {
@@ -1959,10 +1959,15 @@ mod tests {
         );
     }
 
-    /// The default window is the constant's days before `now`: a closing inside it
-    /// counts and one before it does not.
+    /// The default window is the 30 days before `now` that `MEASURE_REOPENINGS`
+    /// and 079's data model state: a closing inside it counts and one before it
+    /// does not.
     #[test]
     fn the_default_window_counts_back_from_now() {
+        assert_eq!(
+            REOPENING_WINDOW_DAYS, 30,
+            "the window MEASURE_REOPENINGS states"
+        );
         let fixture = Fixture::new();
         let mut parent = fixture.head();
         let now = 1_800_000_000_i64;

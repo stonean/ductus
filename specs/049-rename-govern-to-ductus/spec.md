@@ -141,6 +141,8 @@ as fixed rather than deferred.
 
 The relationship ran the other way too: 048's remaining migration entry and this spec's both rewrite an adopter's MCP configuration. Both shipped in 0.28.0 and compose by order: `ductus-rename` renames the server key and command, then `runtime-store-path` rewrites the path, run second by the lexicographic tie-break on their equal `introduced_in` (`framework/migrations.toml`).
 
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) made a dangling link at a config or session tier the tier chosen, reported unreadable naming the file, where the tier probe followed the link and an older tier or the defaults answered.
+
 ## Acceptance Criteria
 
 - [x] AC1: No live artifact under `framework/`, `scripts/`, `runtime/src/`, `.github/`, `README.md`, or `AGENTS.md` references the old project name, except where it is recording history

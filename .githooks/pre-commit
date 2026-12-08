@@ -101,6 +101,19 @@ shopt -s nullglob
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+# Each switch is unset, 0 or 1, and any other value stops the commit naming it
+# (CFG-ENV-008): `true` would otherwise read as off and run what it meant to
+# skip.
+for switch in DUCTUS_SKIP_RUNTIME_CHECKS DUCTUS_ALLOW_EMPTY; do
+  case "${!switch-0}" in
+    0 | 1) ;;
+    *)
+      printf 'pre-commit: %s must be 0 or 1, not %q.\n' "$switch" "${!switch}" >&2
+      exit 1
+      ;;
+  esac
+done
+
 # Was anything staged when this hook STARTED? The empty-commit guard below
 # needs the answer, and it can only be had here — the scratch run between this
 # line and that check rewrites the index, so by then the two states the guard

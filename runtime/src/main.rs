@@ -1143,7 +1143,9 @@ fn seed_context(
 /// in `repo`, whose target then overrides the shared default's target keys in
 /// the exec seed. The file is contained before it is probed, so a link at it
 /// that leaves the project is refused, as `resolve-session` refuses it, and
-/// never read as no record (`BE-INPUT-004`; 022 task 46).
+/// never read as no record (`BE-INPUT-004`; 022 task 46). A dangling link
+/// inside it is a record, probed by its own metadata, so the seed's read of it
+/// halts naming the file rather than seeding the shared default (062's AC22).
 ///
 /// # Errors
 ///
@@ -1158,7 +1160,7 @@ fn has_own_record(
     };
     let own = ductus::session::own_path(repo, identity);
     ductus::session::contained(repo, &own)?;
-    Ok(own.exists())
+    Ok(!ductus::primitives::is_missing(&own))
 }
 
 /// The first of [`exec_candidates`] that exists, or the exec error code and
@@ -2799,6 +2801,41 @@ mod tests {
             "{err}"
         );
         assert!(!gone.exists());
+    }
+
+    /// A sessions directory linked outside the project is refused by the seed
+    /// before it probes the process's own file there, which it would otherwise
+    /// take for no record when that file is absent (`BE-INPUT-004`).
+    #[cfg(unix)]
+    #[test]
+    fn an_exec_seed_refuses_a_sessions_directory_linked_outside_the_project() {
+        let tmp = repo_with_default("feature = \"055-a\"\npath = \"specs/055-a\"\n");
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), tmp.path().join(".ductus/sessions")).unwrap();
+        let review = Identity::named("review").unwrap();
+        let err = seed_context(tmp.path(), Some(&review)).unwrap_err();
+        assert!(
+            matches!(err, ductus::primitives::PrimitiveError::InvalidPath { .. }),
+            "{err}"
+        );
+    }
+
+    /// A dangling link inside the project at the process's own session file
+    /// halts the seed naming the file, never read as no record so the shared
+    /// default seeds in its place (062's AC22).
+    #[cfg(unix)]
+    #[test]
+    fn an_exec_seed_halts_on_a_dangling_own_record() {
+        let tmp = repo_with_default("feature = \"055-a\"\npath = \"specs/055-a\"\n");
+        std::fs::create_dir_all(tmp.path().join(".ductus/sessions")).unwrap();
+        std::os::unix::fs::symlink(
+            tmp.path().join(".ductus/sessions/gone.toml"),
+            tmp.path().join(".ductus/sessions/review.toml"),
+        )
+        .unwrap();
+        let review = Identity::named("review").unwrap();
+        let err = seed_context(tmp.path(), Some(&review)).unwrap_err();
+        assert!(err.to_string().contains("review.toml"), "{err}");
     }
 
     #[test]

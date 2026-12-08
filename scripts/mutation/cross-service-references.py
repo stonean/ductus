@@ -506,8 +506,8 @@ MUTATIONS = [
     (
         'M74 a spec holding only spec-and-plan.md is not resolved by its status',
         'src/primitives/resolve_references.rs',
-        '    let Some(target) = SPEC_FILES\n        .into_iter()\n',
-        '    let Some(target) = ["spec.md"]\n        .into_iter()\n',
+        '    for name in SPEC_FILES {\n',
+        '    for name in ["spec.md"] {\n',
         'resolve_references::tests::a_spec_and_plan_spec_resolves_by_its_own_status',
     ),
     (

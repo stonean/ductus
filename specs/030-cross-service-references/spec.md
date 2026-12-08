@@ -59,6 +59,8 @@ Introducing a reference into an existing spec is a body edit. Because references
 - **No CI-specific cross-project functionality.** Status resolution runs only where the linked service is already locally present — a developer workstation, or a CI job that has itself checked out the sibling repo. Headless resolution without a local checkout shows status as unknown; building anything that reaches into other repos in CI is out of scope.
 - **No producer-maintained or auto-discovered consumer list.** References are author-chosen, in either direction; `ductus` does not enumerate or scan repos to discover who references whom.
 
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) made `resolve-references` check each spec file it may read, `spec-and-plan.md` included, for a link leaving the checkout, so such a file is broken and never read.
+
 ## Acceptance Criteria
 
 - [x] AC1: A spec declares a cross-service reference as a standard markdown link to the linked spec's canonical repo URL; the URL is never fetched.

@@ -6,7 +6,10 @@ session lock directory's self-ignoring `.gitignore` is created exclusively
 (`runtime/src/session.rs`); an ignored response's host-supplied request-id is
 escaped on stderr (`runtime/src/interpreter/mod.rs`), as is a mismatched one in
 `gate-confirm`'s error (`runtime/src/primitives/gate_confirm.rs`, M17). A4 is
-test-only: no mutant.
+test-only: no mutant. From spec 079's review of 2026-12-07: a dangling own
+record or shared default is a record, probed by its own metadata, so a write
+and a retarget name it unreadable and a resolution, a peek and the exec seed
+halt naming it rather than reading it as absent (M18 to M22).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/stored-waiver-fixes-079-a.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -134,5 +137,40 @@ MUTATIONS = [
         '                crate::schema::config_keys::display_text(&other),',
         '                other,',
         'primitives::gate_confirm::tests::a_mismatched_request_id_is_escaped_in_the_error',
+    ),
+    (
+        'M18 a write over a dangling own record reads it as absent',
+        'src/session.rs',
+        '        if !crate::primitives::is_missing(&own) {\n            match ProcessRecord::load(repo, &own) {',
+        '        if own.exists() {\n            match ProcessRecord::load(repo, &own) {',
+        'session::tests::a_write_over_a_dangling_own_record_names_it_replaced',
+    ),
+    (
+        'M19 a retarget skips a dangling default as absent',
+        'src/session.rs',
+        '    if !crate::primitives::is_missing(&default_path) {\n        match read_default_strict(repo) {',
+        '    if default_path.is_file() {\n        match read_default_strict(repo) {',
+        'session::tests::a_retarget_over_a_dangling_default_lists_it_unreadable',
+    ),
+    (
+        'M20 a resolution reads a dangling own record as absent and adopts the default',
+        'src/session.rs',
+        '    if !crate::primitives::is_missing(&own) {\n        let mut record = ProcessRecord::load(repo, &own)?;',
+        '    if own.exists() {\n        let mut record = ProcessRecord::load(repo, &own)?;',
+        'session::tests::a_dangling_own_record_is_reported_not_replaced_by_adoption',
+    ),
+    (
+        'M21 a peek reads a dangling own record as absent',
+        'src/session.rs',
+        '    if !crate::primitives::is_missing(&own) {\n        let record = ProcessRecord::load(repo, &own)?;',
+        '    if own.exists() {\n        let record = ProcessRecord::load(repo, &own)?;',
+        'session::tests::a_dangling_own_record_is_reported_not_replaced_by_adoption',
+    ),
+    (
+        'M22 the exec seed reads a dangling own record as absent',
+        'src/main.rs',
+        '    Ok(!ductus::primitives::is_missing(&own))',
+        '    Ok(own.exists())',
+        '--bin ductus tests::an_exec_seed_halts_on_a_dangling_own_record',
     ),
 ]

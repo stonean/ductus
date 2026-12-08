@@ -60,6 +60,8 @@ A `done` spec reopens only when it owes code: an unchecked task or an unticked a
 - A later `/{project}:analyze` of a `done` spec still judges the record it writes, so a blocking finding a non-reopening edit introduced is reported then as analyze-state drift, which `--fix` does not revert (`framework/reference/analyze.md` §Analyze state drift (blocking)).
 
 > **Signpost:** [049 — Rename govern to ductus](../049-rename-govern-to-ductus/spec.md)'s AC14 made `framework/bootstrap/govern.md` a stub naming the installer, no longer a byte-identical copy of `framework/bootstrap/ductus.md`.
+>
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) made `check-unreviewed-code`'s read of `[review] unreviewed-push` fail naming a dangling `.ductus/config.toml`, where it read the link as no config and so `block`.
 
 ## Acceptance Criteria
 

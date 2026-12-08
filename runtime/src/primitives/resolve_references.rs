@@ -275,18 +275,24 @@ fn classify(
     }
     // `spec` is committed frontmatter text turned into a path: an absolute or
     // `..` value, or a link on the way leaving the spec root, names a file the
-    // checkout does not hold. Refused before any read, so the target does not
-    // resolve: `broken`, never a status (`BE-INPUT-004`).
-    if super::validate_contained(&specs_dir, &format!("{}/spec.md", entry.spec)).is_err() {
-        return Ok((ReferenceOutcome::Broken, None));
-    }
-    // The spec's own file, `spec.md` before the single-file `spec-and-plan.md`.
+    // checkout does not hold. The spec's own file is `spec.md` before the
+    // single-file `spec-and-plan.md`, and each candidate, in that order, is
+    // refused before it is probed or read: the first that leaves the spec root
+    // makes the reference `broken`, as does finding neither, never a status
+    // (`BE-INPUT-004`).
     let dir = specs_dir.join(&entry.spec);
-    let Some(target) = SPEC_FILES
-        .into_iter()
-        .map(|name| dir.join(name))
-        .find(|path| path.is_file())
-    else {
+    let mut own = None;
+    for name in SPEC_FILES {
+        if super::validate_contained(&specs_dir, &format!("{}/{name}", entry.spec)).is_err() {
+            return Ok((ReferenceOutcome::Broken, None));
+        }
+        let path = dir.join(name);
+        if path.is_file() {
+            own = Some(path);
+            break;
+        }
+    }
+    let Some(target) = own else {
         return Ok((ReferenceOutcome::Broken, None));
     };
 
@@ -1027,6 +1033,66 @@ mod tests {
             assert_eq!(rec.outcome, ReferenceOutcome::Broken, "{target}");
             assert_eq!(rec.status, None, "{target}");
         }
+    }
+
+    /// A `spec-and-plan.md` that is a link leaving the checkout is refused
+    /// unread, as a `spec.md` is: `broken`, never the outside file's status,
+    /// whether reached by the spec or by a `target` naming it (`BE-INPUT-004`).
+    #[cfg(unix)]
+    #[test]
+    fn a_spec_and_plan_linked_outside_the_checkout_is_broken_not_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        let outside = tempfile::tempdir().unwrap();
+        write_file(
+            &outside.path().join("sp.md"),
+            "---\nstatus: done\n---\n# outside\n",
+        );
+        let dir = repo.join("checkouts/api/specs/003-user");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::os::unix::fs::symlink(outside.path().join("sp.md"), dir.join("spec-and-plan.md"))
+            .unwrap();
+        seed_consumer(
+            repo,
+            API_TOML,
+            "references:\n  - service: api\n    spec: 003-user\n",
+        );
+        let rec = run_consumer(repo).references.remove(0);
+        assert_eq!(rec.outcome, ReferenceOutcome::Broken);
+        assert_eq!(rec.status, None);
+        let rec = resolve_target(repo, "specs/003-user/spec-and-plan.md");
+        assert_eq!(rec.outcome, ReferenceOutcome::Broken);
+        assert_eq!(rec.status, None);
+    }
+
+    /// A `spec.md` that is a link leaving the checkout makes the reference
+    /// `broken`, never the status of the `spec-and-plan.md` beside it: the
+    /// spec's own file is `spec.md` first, and it is refused unread
+    /// (`BE-INPUT-004`).
+    #[cfg(unix)]
+    #[test]
+    fn a_spec_linked_outside_the_checkout_is_broken_beside_a_spec_and_plan() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = tmp.path();
+        let outside = tempfile::tempdir().unwrap();
+        write_file(
+            &outside.path().join("spec.md"),
+            "---\nstatus: done\n---\n# outside\n",
+        );
+        let dir = repo.join("checkouts/api/specs/003-user");
+        write_file(
+            &dir.join("spec-and-plan.md"),
+            "---\nstatus: done\n---\n# U\n",
+        );
+        std::os::unix::fs::symlink(outside.path().join("spec.md"), dir.join("spec.md")).unwrap();
+        seed_consumer(
+            repo,
+            API_TOML,
+            "references:\n  - service: api\n    spec: 003-user\n",
+        );
+        let rec = run_consumer(repo).references.remove(0);
+        assert_eq!(rec.outcome, ReferenceOutcome::Broken);
+        assert_eq!(rec.status, None);
     }
 
     /// A record whose entry has no `target` serializes as it always has: no

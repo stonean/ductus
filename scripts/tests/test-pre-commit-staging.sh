@@ -46,10 +46,12 @@
 #      carried file (spec 017 task 50)
 #   N. a markdown lint that reaches no verdict (an exit other than 1) lets the
 #      commit go on and says so on stderr (spec 079 task 50)
+#   S. a switch set to anything but unset, 0 or 1 (`true` or the empty string,
+#      say) stops the commit naming it (CFG-ENV-008; spec 079's review)
 #
 # HOOK_UNDER_TEST overrides the hook (scripts/mutation-style proofs that a case
-# fails with a behavior removed). The runtime is ./runtime/target/release/ductus
-# or `ductus` on PATH; without either the test fails rather than skipping.
+# fails with a behavior removed). The runtime is ./runtime/target/release/ductus;
+# without it the test fails rather than skipping.
 #
 # Usage: scripts/tests/test-pre-commit-staging.sh
 
@@ -451,6 +453,26 @@ else
 fi
 check "N: the hook says the lint reached no verdict" \
   grep -qF "markdownlint exited 2, which this hook cannot read as a verdict" "$CASE/commit.out"
+
+# S. a switch set to anything but 0 or 1 stops the commit naming it
+# (CFG-ENV-008), where `true` once read as off.
+new_case s
+printf '\nanother line\n' >> "$R/README.md"
+g "$R" add -- README.md
+if ( export DUCTUS_ALLOW_EMPTY=true; commit "$R" "case s" ); then
+  fail "S: a switch set to true let the commit through"
+else
+  pass "S: a switch set to true stops the commit"
+fi
+check "S: the hook names the switch and its value" \
+  grep -qF "DUCTUS_ALLOW_EMPTY must be 0 or 1, not true" "$CASE/commit.out"
+if ( export DUCTUS_SKIP_RUNTIME_CHECKS=; commit "$R" "case s, empty" ); then
+  fail "S: a switch set to the empty string let the commit through"
+else
+  pass "S: a switch set to the empty string stops the commit"
+fi
+check "S: the hook names the empty switch" \
+  grep -qF "DUCTUS_SKIP_RUNTIME_CHECKS must be 0 or 1, not ''" "$CASE/commit.out"
 
 # L. a commit from a linked worktree with a runtime/ path staged. Git hands the
 # hook an absolute GIT_DIR and GIT_INDEX_FILE there, and the hook runs the

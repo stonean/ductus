@@ -209,10 +209,10 @@ jobs:
         run: bash scripts/tests/test-check-runtime-currency.sh
 
       # (n) The configure generator runs on every commit through the
-      # pre-commit hook and rewrites four shipped permission files. Its test
-      # shows the four in sync and that a swapped or repeated marker is
-      # refused with the file left as it was, where the splice would
-      # otherwise delete lines.
+      # pre-commit hook and rewrites the shipped Claude permission file. Its
+      # test shows it in sync, that a swapped or repeated marker is refused
+      # with the file left as it was, where the splice would otherwise delete
+      # lines, and that a rewrite keeps the file's mode.
       - name: (n) Configure generator
         run: bash scripts/tests/test-gen-configure-mcp.sh
 

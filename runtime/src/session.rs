@@ -1090,7 +1090,7 @@ pub fn resolve(repo: &Path, identity: Option<&Identity>, now: SystemTime) -> Res
     let _lock = lock(repo)?;
     let own = own_path(repo, identity);
 
-    if own.exists() {
+    if !crate::primitives::is_missing(&own) {
         let mut record = ProcessRecord::load(repo, &own)?;
         let due = due_notices(repo, identity, &record, now)?;
         record.notice = None;
@@ -1202,7 +1202,7 @@ pub fn peek(repo: &Path, identity: Option<&Identity>, now: SystemTime) -> Result
     // whether or not its target exists, and is not read as no record.
     contained(repo, &own)?;
     let _lock = lock_if_shared(repo)?;
-    if own.exists() {
+    if !crate::primitives::is_missing(&own) {
         let record = ProcessRecord::load(repo, &own)?;
         let due = due_notices(repo, identity, &record, now)?;
         return Ok(own_resolution(
@@ -1303,7 +1303,7 @@ pub fn retarget(
     if let Some(identity) = identity {
         contained(repo, &own_path(repo, identity))?;
     }
-    if default_path.is_file() {
+    if !crate::primitives::is_missing(&default_path) {
         match read_default_strict(repo) {
             Ok(Some(mut default)) if default.feature.as_deref() == Some(from) => {
                 default.set_target(to, to.map(|_| iso8601_utc(now)));
@@ -1369,8 +1369,9 @@ pub struct WriteOutcome {
     pub peers: Vec<SessionPeer>,
     /// Labels of per-process targets the expiry sweep removed.
     pub expired: Vec<String>,
-    /// Session files the write could not read — a file that does not parse,
-    /// or whose `used-at` the sweep cannot read: another session's are left in
+    /// Session files the write could not read — a file that does not parse
+    /// or cannot be read, a dangling link included, or whose `used-at` the
+    /// sweep cannot read: another session's are left in
     /// place, and the caller's own record and the shared default are replaced
     /// by this write (the default's `cli-config-dir` is then not carried
     /// forward).
@@ -1433,7 +1434,7 @@ pub fn write(
         // A link leaving the project is refused here, not read as a record
         // that does not parse and replaced.
         contained(repo, &own)?;
-        if own.exists() {
+        if !crate::primitives::is_missing(&own) {
             match ProcessRecord::load(repo, &own) {
                 Ok(record) => {
                     outcome.notices = record.notice.iter().map(removal_notice).collect();
@@ -2304,6 +2305,65 @@ mod tests {
         assert_eq!(out.unreadable, vec![default.clone()]);
         assert!(!out.created);
         assert!(default.is_file());
+    }
+
+    /// A write over a dangling own record names it replaced, as for one that
+    /// does not parse: it was there, and cannot be checked for a notice.
+    #[cfg(unix)]
+    #[test]
+    fn a_write_over_a_dangling_own_record_names_it_replaced() {
+        let tmp = repo();
+        let x = id("x");
+        std::fs::create_dir_all(tmp.path().join(".ductus/sessions")).unwrap();
+        let own = own_path(tmp.path(), &x);
+        std::os::unix::fs::symlink(tmp.path().join("gone.toml"), &own).unwrap();
+        let out = set(tmp.path(), Some(&x), "055-a", at(1));
+        assert!(out.unreadable.contains(&own), "{:?}", out.unreadable);
+    }
+
+    /// A retarget over a dangling shared default lists it unreadable, never
+    /// skips it as absent.
+    #[cfg(unix)]
+    #[test]
+    fn a_retarget_over_a_dangling_default_lists_it_unreadable() {
+        let tmp = repo();
+        let default = tmp.path().join(".ductus/session.toml");
+        std::os::unix::fs::symlink(tmp.path().join("gone.toml"), &default).unwrap();
+        let out = retarget(
+            tmp.path(),
+            None,
+            "055-a",
+            None,
+            RemovalCause::Consolidate,
+            at(1),
+        )
+        .unwrap();
+        assert_eq!(out.unreadable, vec![default]);
+    }
+
+    /// A dangling own record is reported naming the file by a resolution and a
+    /// peek, never read as absent so the shared default is adopted over it
+    /// (AC22).
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_own_record_is_reported_not_replaced_by_adoption() {
+        let tmp = repo();
+        let x = id("x");
+        set(tmp.path(), None, "055-a", at(1));
+        std::fs::create_dir_all(tmp.path().join(".ductus/sessions")).unwrap();
+        let own = own_path(tmp.path(), &x);
+        std::os::unix::fs::symlink(tmp.path().join("gone.toml"), &own).unwrap();
+        let name = own.file_name().unwrap().to_string_lossy().into_owned();
+        let err = resolve(tmp.path(), Some(&x), at(2)).unwrap_err();
+        assert!(err.to_string().contains(&name), "{err}");
+        let err = peek(tmp.path(), Some(&x), at(2)).unwrap_err();
+        assert!(err.to_string().contains(&name), "{err}");
+        assert!(
+            std::fs::symlink_metadata(&own)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
     }
 
     /// A write that fails part-way — here, storing the shared default — leaves

@@ -28,7 +28,13 @@ error naming it where an older tier or the defaults answered,
 its first review, so its `scope` and `ownership` change, `measure-reopenings`
 counts no `last-run` a rename carried in, `render-status` escapes a `|` in a
 table cell, and `check-artifacts` records a `tasks.md` it cannot read as
-`artifact-unreadable` where it failed (spec 079, AC33). Otherwise
+`artifact-unreadable` where it failed (spec 079, AC33); and
+`resolve-references` reads a reference whose `spec-and-plan.md` leaves the
+checkout through a link as `broken` where it gave that file's status, and a
+dangling per-process session record is an error naming it in
+`resolve-session`, `dashboard`, `render-status` and `ductus exec`, and is
+named `unreadable` by `write-session`, as a dangling shared default is by
+`retarget-sessions`, where each read as absent (spec 079's review). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
 `real-bug` flag on `write-review`'s observations, on
 `performReview`'s and on a stored review decision (spec 079), three result fields on each
@@ -50,9 +56,9 @@ release carries as a minor bump.
   project record, and changes no other entry or field. The one exception is
   `open-findings`: a real bug or broken contract left open by a deferral that
   releases nothing gets its file listed there, as `write-review` lists one.
-  It refuses to rewrite a stored deferral, and refuses the rule's waiver, a
-  violation's deferral that releases nothing, and a record with an open
-  fix-round loop. The edit is
+  It refuses to rewrite a stored deferral or to record a waiver as the rule's
+  (`by-rule`, or `decided-by: rule`), and refuses a violation's deferral that
+  releases nothing and a record with an open fix-round loop. The edit is
   spliced line by line and read back (`UnsplicableRecord`), and the write is
   guarded (`BE-TXN-002`). `prune-review` shares its list reader.
 - **What `/ductus` overwrites is no code while unpinned (spec 081, AC15).**
@@ -434,6 +440,33 @@ found (spec 079, task 51, AC33).
   `RecordFreshness::Undeterminable` names a review record that does not parse
   beside one with no digest, and `check-step-references`' `not-a-procedure`
   names a file with no numbered step or too few beside one with several lists.
+
+The fixes below are what spec 079's review of 2026-12-07 found.
+
+- **BREAKING: a `spec-and-plan.md` that leaves the checkout is never read
+  (`BE-INPUT-004`).** `resolve-references` refused a spec whose `spec.md`
+  leaves the checkout's spec root through a link, then read the first of
+  `spec.md` and `spec-and-plan.md` that is a file, so a `spec-and-plan.md`
+  linked outside the checkout was read through and its status reported. Each
+  is now checked in that order before it is probed: the first that leaves
+  makes the reference `broken`, whether reached by `spec` or by a `target`
+  naming it.
+- **BREAKING: a dangling per-process session record is reported, never taken
+  for absent.** `resolve-session`, `dashboard` and `render-status`, and a
+  `ductus exec` walk's seed read a dangling link at
+  `.ductus/sessions/{key}.toml` as no record and answered from the shared
+  default; they now fail naming the file, as over a record that does not
+  parse (062's AC22). `write-session` over one names it in `unreadable` as
+  replaced, and `retarget-sessions` lists a dangling shared default in
+  `unreadable` where it skipped it.
+- **`check-departures` and `write-analysis` run on the MCP server's blocking
+  pool.** Both walk first-parent history to attribute a departure entry, and
+  ran it on an async worker; they now take the seam `write-review` takes. The
+  CLI is unchanged.
+- **`prune-tasks` and `append-task` list on a short line.** The one-line
+  `--help` summary ends at a description's first sentence or colon, and these
+  two ran to 1,477 and 561 characters; each opening clause now ends at a
+  colon. Their descriptions say the same otherwise.
 
 ## [0.67.1] — 2026-12-03
 

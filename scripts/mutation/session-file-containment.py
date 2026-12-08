@@ -47,8 +47,8 @@ MUTATIONS = [
     (
         'M5 write checks the caller\'s own file only after it has written the default',
         'src/session.rs',
-        '        contained(repo, &own)?;\n        if own.exists() {',
-        '        if own.exists() {',
+        '        contained(repo, &own)?;\n        if !crate::primitives::is_missing(&own) {',
+        '        if !crate::primitives::is_missing(&own) {',
         'session::tests::',
     ),
     (
