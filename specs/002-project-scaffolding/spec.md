@@ -12,7 +12,7 @@ Templates for the project-level files that every `ductus`-adopting project needs
 
 ## Problem
 
-Bootstrapping a new project requires creating several files that follow `ductus` conventions but are not currently provided as templates: a `.gitignore` that excludes claude settings but preserves commands, and a `CLAUDE.md` with import directives. Adopter projects created both independently.
+Every adopting project needs two files that follow `ductus` conventions: a `.gitignore` that excludes claude settings but preserves commands, and a `CLAUDE.md` with import directives. Without a template, each project writes its own, and nothing holds either to those conventions.
 
 ## Behavior
 
