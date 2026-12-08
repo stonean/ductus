@@ -22,7 +22,7 @@
 # built under a temp directory, never read from the checkout.
 #
 # Usage: scripts/tests/test-departure-attribution.sh
-# Needs git and jq, and ./runtime/target/release/ductus (or `ductus` on PATH).
+# Needs git and jq, and ./runtime/target/release/ductus.
 
 set -euo pipefail
 
@@ -36,8 +36,6 @@ fi
 
 if [ -x "$REPO_ROOT/runtime/target/release/ductus" ]; then
   RUNTIME="$REPO_ROOT/runtime/target/release/ductus"
-elif command -v ductus > /dev/null; then
-  RUNTIME="$(command -v ductus)"
 else
   echo "FAIL: no ductus runtime: build runtime/target/release/ductus first" >&2
   exit 1

@@ -57,10 +57,11 @@ emit() {
 
 # ductus_bin — echo the path to a usable runtime binary, or nothing.
 #
-# The three tiers in preference order: the adopter-owned pointer, this repo's
-# release build, then `PATH`. Declared here because several families need it
-# and a copy per family is how the tiers drift — the same reasoning that put
-# the directory-membership rule in one predicate (spec 051).
+# The two tiers in preference order: the adopter-owned pointer, then this
+# repo's release build. A `ductus` on `PATH` is never used: the runtime is never
+# whatever `PATH` resolves (§runtime-boundary). Declared here because several
+# families need it and a copy per family is how the tiers drift — the same
+# reasoning that put the directory-membership rule in one predicate (spec 051).
 #
 # Returns empty rather than failing: whether an unreachable runtime is a
 # precondition finding or a silent skip is the caller's decision, not this
@@ -70,8 +71,6 @@ ductus_bin() {
     echo ".ductus/bin/ductus"
   elif [ -x runtime/target/release/ductus ]; then
     echo "runtime/target/release/ductus"
-  elif command -v ductus > /dev/null 2>&1; then
-    command -v ductus
   fi
 }
 

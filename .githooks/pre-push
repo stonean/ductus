@@ -19,16 +19,16 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+# This repo's own release build is the runtime, never a `ductus` on PATH
+# (§runtime-boundary), as the pre-commit hook resolves it.
 ductus_bin=""
 if [ -x runtime/target/release/ductus ]; then
   ductus_bin="$ROOT/runtime/target/release/ductus"
-elif command -v ductus > /dev/null; then
-  ductus_bin="ductus"
 fi
 
 if [ -z "$ductus_bin" ]; then
   echo "pre-push: the ductus runtime is not reachable." >&2
-  echo "  Looked for runtime/target/release/ductus, then \`ductus\` on PATH." >&2
+  echo "  Looked for runtime/target/release/ductus." >&2
   echo "  Build it with (cd runtime && cargo build --release), or push with" >&2
   echo "  --no-verify to bypass this hook deliberately." >&2
   exit 1

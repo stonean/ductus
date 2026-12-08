@@ -109,20 +109,18 @@ staged_at_entry=0
 git diff --cached --quiet || staged_at_entry=1
 
 # Resolve the runtime. This repo builds the binary it ships, so its own release
-# build wins over anything installed: the framework repo is where the primitives
-# are developed, and a `cargo install` lag would otherwise derive this repo's
-# frontmatter, and build its Claude copies, with a binary older than the one
-# under test.
+# build is the runtime, never a `ductus` on PATH (§runtime-boundary): the
+# framework repo is where the primitives are developed, and an installed binary
+# would otherwise derive this repo's frontmatter, and build its Claude copies,
+# with a version other than the one under test.
 ductus_bin=""
 if [ -x runtime/target/release/ductus ]; then
   ductus_bin="$ROOT/runtime/target/release/ductus"
-elif command -v ductus > /dev/null; then
-  ductus_bin="ductus"
 fi
 
 if [ -z "$ductus_bin" ]; then
   echo "pre-commit: the ductus runtime is not reachable." >&2
-  echo "  Looked for runtime/target/release/ductus, then \`ductus\` on PATH." >&2
+  echo "  Looked for runtime/target/release/ductus." >&2
   echo "  Build it with (cd runtime && cargo build --release), or commit with" >&2
   echo "  --no-verify to bypass this hook deliberately." >&2
   exit 1
