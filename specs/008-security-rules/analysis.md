@@ -1,16 +1,16 @@
 ---
 spec: 008-security-rules
-last-run: 2026-12-03T12:58:41Z
-analyzed-against: 609e11bd23e94ef4c0b04474531b41aa9e5de304
+last-run: 2026-12-08T20:10:54Z
+analyzed-against: 769c3ef2ec35c3bfaf24345dd7c14eb7174ce2f7
 hard-fail: 0
 blocking-findings: 0
-advisory: 5
+advisory: 6
 unexamined: 10
 analyzed-digest:
-  data-model.md: b3c50297287cbc973c443e03f8f40f62dd8921d274b613aabf22bc87cdbc7acc
+  data-model.md: 3ac5f601393266feb56b35053c47ab17d9f7ce965c8b4633b5701d9df525c914
   plan.md: a2a5fd9eec7fac2ea465a0223b97f98ed4075b7ce6037f1ebccdce80f88167bb
   research.md: ed21f392dba2461ab97f92269f73dcaa38aaf924e16ce309427a316a797da9d4
-  review.md: 33ba3ad27dbca5953be957d282896e5e179ad47d001f82069581d4a9578422b2
+  review.md: 2f9d0887dbe74885951d3a5c01af908ccfc36bf94faa44091b08337623f8c931
   scenarios/a-cache-partition-is-purged-when-the-session-ends.md: 482b7e2099f5bae522f49820d1830f6cc99d5afeb41ff2ed2cfff756910ef535
   scenarios/a-custom-credential-header-does-not-follow-a-redirect.md: 2c25f447f5731eb05192956205e08b600cc355376fd35492fc47573d2ebe0b2f
   scenarios/a-statement-carries-one-obligation-keyword.md: d4a0ce6b40a3aae1ae732295938b10eaf8cf798f60788ae0b9821941bcd455b7
@@ -19,14 +19,14 @@ analyzed-digest:
   scenarios/an-operator-proxy-is-the-fetch-trust-boundary.md: db3d868a816c78dd41f62dd5bb08b44da41e0d694ea28097e8de53dcba753011
   scenarios/be-deps-005-flags-what-its-statement-requires.md: f8ac2b621a3cdfb580d1499f4739ad6ef9412f4fe4d74a8106a5ce0941dc7493
   scenarios/be-err-001-flags-what-its-statement-requires.md: 7db4fa9b4907d59b39c5f7f6415fc5e02afd7b3e195dfe813d1e4f4f150a2566
-  scenarios/independent-review-findings-await-the-owner.md: 356a0ea3225449ddeff7e75966ade95c35af36f83e3187baf9ca05db8eed5c30
+  scenarios/independent-review-findings-await-the-owner.md: fa53e886e3b519bf43e547c38982bc069b7bb8ee176a6a278b73f028756c951d
   scenarios/rules-are-as-short-as-their-required-content.md: a8035c71e16d8f49dea58385a6c99c1e0c569cc2a2d50faa65f0ba7dc0877677
   scenarios/security-rules-flag-what-their-sources-support.md: 06bd4aeb2c2ce217df0452da7d6310ed4247b6572296fbfcdbeddd99c427f6f8
   scenarios/single-host-appliance-rule-fit.md: 8f352bb3397cb2ccd81c841a72c74a19f6f125f8171485948969d337b1441a14
   scenarios/the-tag-check-reads-every-entry-above-the-newest-version.md: 9996dcc1c45968e29903cd2d1c85f9e5b8169d5a4581ef3a412543112ab65d0a
-  scenarios/x-frame-options-carries-one-strength.md: 3f003bce779297c8d2af9d604d36f9d197534e28cfe7e835a2c4d5463ce5ee06
-  spec.md: 0242358e7b7f4a6e1e2659c1a1d94625cf76cf21626a53dd7b8616dd367509e5
-  tasks.md: 6effcbfbed37f50111779b37bebd6d55f150d334e0a835fefaa3ff531bc22e8b
+  scenarios/x-frame-options-carries-one-strength.md: 4de3a89ad6be15fd1518269432c74dc19f365f60b077564b642632f728cecea4
+  spec.md: 33d9069035a58373609fc043c318aa084da0f4b41c4c5814f178e0d9788c3dd6
+  tasks.md: 02635ebe1fdd9d3b7e427d60708b01f63314bc7fdfe37e9248d71cb777198401
 unexamined-by-reason:
   not-a-live-claim: 4
   root-absent: 1
@@ -37,13 +37,13 @@ rule-digest:
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
   observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
-  performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
+  performance-backend.md: c3ef56bf285d3a2c368cf67f855951ab889dc9ee381bc5b9b10556beb55fa585
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
-  quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
+  quality-cross.md: d43c791c0365f61ced787e152b9e4c68117040db196818846fa74041ecb220e2
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: 5743da5f3f99f549713b6dcc80f5d88ee6bed197536260d991689ca249ea824a
+  security-backend.md: c5e47af7136d57ef11eb97eae2e0cdb64d1ca30751f542b4d399afb33df730f8
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
-  security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
+  security-frontend.md: 688d1d86ece05da4ee067447d00f4f0e595e0111394ac77f9eefde8aa2402e46
 section-digest:
   "data-model.md": b3ff6cd14897e6b8
   "data-model.md#008 — Security Rules Data Model": 9387fd5f02931e02
@@ -53,7 +53,7 @@ section-digest:
   "data-model.md#Rule ID format": c8f20ab8793b088e
   "data-model.md#Rule entry fields": d0b5c1c566a67dc7
   "data-model.md#Rule file integrity": 3e9118d2020b9d92
-  "data-model.md#Rule file structure": 62536748a40b8f69
+  "data-model.md#Rule file structure": 248fecefe63da879
   "data-model.md#Severity classification": 85993b0583eeee26
   "data-model.md#Verification phrasing": 8dbba8ffc7ef85cf
   "plan.md": a3f480b7582171f5
@@ -136,7 +136,7 @@ section-digest:
   "scenarios/be-err-001-flags-what-its-statement-requires.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/independent-review-findings-await-the-owner.md": f4036d4aa3763d17
   "scenarios/independent-review-findings-await-the-owner.md#Behavior": e8999e59207720bf
-  "scenarios/independent-review-findings-await-the-owner.md#Context": d908edbd7ea8370f
+  "scenarios/independent-review-findings-await-the-owner.md#Context": d13408a3d60ffe1d
   "scenarios/independent-review-findings-await-the-owner.md#Edge Cases": ce17c73c7143b8a7
   "scenarios/independent-review-findings-await-the-owner.md#Independent-review-findings-await-the-owner": c8dce226c5444c61
   "scenarios/independent-review-findings-await-the-owner.md#Open Questions": 20edda8881516e4e
@@ -172,11 +172,11 @@ section-digest:
   "scenarios/x-frame-options-carries-one-strength.md": 4cdb53960f38cccc
   "scenarios/x-frame-options-carries-one-strength.md#Behavior": cefe7d2cab01fe63
   "scenarios/x-frame-options-carries-one-strength.md#Context": b4a4c74c6bc25489
-  "scenarios/x-frame-options-carries-one-strength.md#Edge Cases": d7c339ff6e779fe9
+  "scenarios/x-frame-options-carries-one-strength.md#Edge Cases": 6c9708428b56aca5
   "scenarios/x-frame-options-carries-one-strength.md#Open Questions": 20edda8881516e4e
   "scenarios/x-frame-options-carries-one-strength.md#Resolved Questions": 397845cefbd54705
   "scenarios/x-frame-options-carries-one-strength.md#X-frame-options-carries-one-strength": 988e9ca14e902fd8
-  "spec.md": 9199fced20d71b25
+  "spec.md": 8724404e3307184a
   "spec.md#008 — Security Rules": de50df2df01620af
   "spec.md#Acceptance Criteria": 22162e6761ba81f1
   "spec.md#Analyze Integration": 4f17bfd8baed7d63
@@ -195,7 +195,7 @@ section-digest:
   "spec.md#Open Questions": 3e91c5044330286f
   "spec.md#References": cd842b648699eaf4
   "spec.md#Reporting": dd1ec5081cd5cc30
-  "spec.md#Resolved Questions": 52a073defe23ca86
+  "spec.md#Resolved Questions": 91c62a3c6bc695f1
   "spec.md#Rule Files": 07a2201de274c636
   "spec.md#Rule Format": 1316b45b37f24b93
   "spec.md#Trigger": f8509c54c7558fc7
@@ -203,13 +203,13 @@ section-digest:
   "spec.md#Verification phrasing": 88336fbad5d271ca
   "spec.md#Versioning and Evolution": ec9c1c76b83c46a3
   "spec.md#Why not block the analyze gate instead?": 71ea7d8d154ba046
-rules-judged: 306
+rules-judged: 307
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 1
   deferred: 0
-  waived: 5
+  waived: 6
   undispositioned: 0
 decisions:
   - key: "grounding — Technical Decisions, Coverage rationale: the claim that OWASP's 2025 edition maps SSRF (CWE-918) into A01:2025 is stated as fact with no link, fetch date or citation to a fetched source."
@@ -227,15 +227,20 @@ decisions:
     reason: The rationale records why the categories were written; the rules it introduced carry their fetched sources in their Source lines, so a citation here would copy them, and adding it is no mechanical edit.
     decided-at: 2026-12-03T12:58:41Z
     decided-by: rule
-  - key: "grounding — §Trade-offs, Starter set vs. comprehensive coverage: states the shipped files include a GraphQL rule under BE-INPUT and leave gRPC and mobile surfaces uncovered, naming no rule ID or file-and-symbol reference."
-    outcome: waived
-    reason: The trade-off records why the starter set's coverage was acceptable, and the rule files are the record of what is covered; that no rule is specific to gRPC or to mobile apps is a judgment of rule subjects a citation does not ground, so the edit is not mechanical.
-    decided-at: 2026-12-03T12:58:41Z
-    decided-by: rule
   - key: "scenario-consistency — specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md: behavior"
     outcome: waived
     reason: The scenario records the owner-review procedure whose requirements its Resolved Questions moved into the rule files, where they are stated; rewriting its Behavior as a requirement is no mechanical edit, and the window did not touch it.
     decided-at: 2026-12-03T12:58:41Z
+    decided-by: rule
+  - key: "grounding — Technical Decisions, Coverage rationale, BE-INPUT XXE: states that default XML parser configurations frequently allow external entity expansion, with no citation"
+    outcome: waived
+    reason: The rationale records why the category was written; the rule it introduced carries its fetched source in its Source line, so a citation here would copy that one, and adding it is no mechanical edit.
+    decided-at: 2026-12-08T20:10:54Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions 12: states a backend-only project was flagged for an RFC 8058 unsubscribe link, with no analysis record or commit cited"
+    outcome: waived
+    reason: A resolved question records the owner's reason as given on 2026-11-19; the disagreement it names was between BE-API-013's and FE-STORAGE-003's texts at that commit, which the rule file's history holds, and rewording the reason would rewrite the decision's record.
+    decided-at: 2026-12-08T20:10:54Z
     decided-by: rule
 ---
 
@@ -243,7 +248,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 5 advisory; not blocking. 10 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 5 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 6 advisory; not blocking. 10 unexamined target(s). Dispositions: 1 fixed, 0 deferred, 6 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -255,11 +260,12 @@ decisions:
 
 ## Advisory findings
 
-- grounding — §Technical Decisions, Coverage rationale, BE-INPUT SSRF: states as fact that OWASP's 2025 edition maps SSRF (CWE-918) into A01:2025 and that SSRF is OWASP API7:2023 / A10:2021, with no fetched source, link or assumption marker. — `specs/008-security-rules/plan.md` — **waived**: the claim names its source, the OWASP Top 10's 2025 edition and its A01:2025 category, as constitution §grounding's citation rule asks of a citation; the coverage rationale records why the rule was written (decided by the rule)
-- grounding — §Technical Decisions, Coverage rationale, BE-INPUT deserialization: states as fact that Java ObjectInputStream, Python Pickle and .NET BinaryFormatter deserialization of untrusted input enables RCE, with no citation. — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the category was written; the rule it introduced carries its fetched source in its Source line, so a citation here would copy that one, and adding it is no mechanical edit. (decided by the rule)
-- grounding — §Technical Decisions, Coverage rationale, BE-AUTHZ mass assignment and BE-INPUT SSTI: states how frameworks bind request bodies and that Jinja/Twig RCE on user-controlled template strings, with no citation. — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the categories were written; the rules it introduced carry their fetched sources in their Source lines, so a citation here would copy them, and adding it is no mechanical edit. (decided by the rule)
-- grounding — §Trade-offs, Starter set vs. comprehensive coverage: states the shipped files include a GraphQL rule under BE-INPUT and leave gRPC and mobile surfaces uncovered, naming no rule ID or file-and-symbol reference. — `specs/008-security-rules/plan.md` — **waived**: The trade-off records why the starter set's coverage was acceptable, and the rule files are the record of what is covered; that no rule is specific to gRPC or to mobile apps is a judgment of rule subjects a citation does not ground, so the edit is not mechanical. (decided by the rule)
-- scenario-consistency — scenarios/independent-review-findings-await-the-owner.md: Behavior states a process (owner answers, answer moves to Resolved Questions), not a system requirement; the requirements it produced live only in Resolved Questions. — `specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md` — **waived**: The scenario records the owner-review procedure whose requirements its Resolved Questions moved into the rule files, where they are stated; rewriting its Behavior as a requirement is no mechanical edit, and the window did not touch it. (decided by the rule)
+- grounding — Technical Decisions, Coverage rationale, BE-INPUT SSRF: states OWASP API7:2023, A10:2021 and the 2025 edition's mapping of SSRF (CWE-918) into A01:2025 as fact, with no link or fetch date — `specs/008-security-rules/plan.md` — **waived**: the claim names its source, the OWASP Top 10's 2025 edition and its A01:2025 category, as constitution §grounding's citation rule asks of a citation; the coverage rationale records why the rule was written (decided by the rule)
+- grounding — Technical Decisions, Coverage rationale, BE-INPUT deserialization: states that native deserialization (ObjectInputStream, Pickle, BinaryFormatter) enables RCE on many platforms, with no citation — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the category was written; the rule it introduced carries its fetched source in its Source line, so a citation here would copy that one, and adding it is no mechanical edit. (decided by the rule)
+- grounding — Technical Decisions, Coverage rationale, BE-INPUT SSTI: states that Jinja, Twig and similar engines RCE when user input reaches template strings, with no citation — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the categories were written; the rules it introduced carry their fetched sources in their Source lines, so a citation here would copy them, and adding it is no mechanical edit. (decided by the rule)
+- grounding — Technical Decisions, Coverage rationale, BE-INPUT XXE: states that default XML parser configurations frequently allow external entity expansion, with no citation — `specs/008-security-rules/plan.md` — **waived**: The rationale records why the category was written; the rule it introduced carries its fetched source in its Source line, so a citation here would copy that one, and adding it is no mechanical edit. (decided by the rule)
+- grounding — Resolved Questions 12: states a backend-only project was flagged for an RFC 8058 unsubscribe link, with no analysis record or commit cited — `specs/008-security-rules/spec.md` — **waived**: A resolved question records the owner's reason as given on 2026-11-19; the disagreement it names was between BE-API-013's and FE-STORAGE-003's texts at that commit, which the rule file's history holds, and rewording the reason would rewrite the decision's record. (decided by the rule)
+- scenario-consistency — scenarios/independent-review-findings-await-the-owner.md: Behavior still says each open question below is answered by the owner, though none remain; it states a finished process, and the resulting rule changes live only in Resolved Questions. — `specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md` — **waived**: The scenario records the owner-review procedure whose requirements its Resolved Questions moved into the rule files, where they are stated; rewriting its Behavior as a requirement is no mechanical edit, and the window did not touch it. (decided by the rule)
 
 ## Deferred to other specs
 
@@ -277,4 +283,4 @@ decisions:
 
 ## Fixed in this run
 
-*None.*
+- scenario-consistency — specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md: context — `specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md` — **fixed** (decided by the rule)
