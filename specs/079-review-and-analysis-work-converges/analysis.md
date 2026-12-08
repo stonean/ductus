@@ -1,7 +1,7 @@
 ---
 spec: 079-review-and-analysis-work-converges
-last-run: 2026-12-08T13:16:45Z
-analyzed-against: 2b2461ecaa5a3ff308d7dd52707e8519652a0c0d
+last-run: 2026-12-08T13:28:29Z
+analyzed-against: ea26271f1c6a5353728612b973d5331551d7429e
 hard-fail: 0
 blocking-findings: 0
 advisory: 1
@@ -12,7 +12,7 @@ analyzed-digest:
   research.md: 66ed0f69a1ee1369ac1e87344c3beb69e3ecc573065f9c002e8a4dbbdf11463b
   review.md: d5948d142926f7aa6bfdbf601fefa303d263ff1c842692887506ffeb2c633bf4
   scenarios/the-excluded-section-lists-paths-only.md: 1763a8c3a9dd478a6f39d2813a73d4804c21dc8e9581c401af3fdaf35e6ea8b1
-  spec.md: c8966ac779d45db00e064eb9bab2c6541e8930ab72c635cbc05cb6421d16e601
+  spec.md: 7489676f5019de4cfa36cc1cb1e53afed400aa39b1f68e99d77109400518cbb9
   tasks.md: 5d3856790a5986aabf8e109ef356fca7d3a486fccc3e41f5a4d2f36138025dee
 unexamined-by-reason:
   anchor-target-unjudgeable: 1
@@ -78,7 +78,7 @@ section-digest:
   "scenarios/the-excluded-section-lists-paths-only.md#Open Questions": 9fc5979d590cdb97
   "scenarios/the-excluded-section-lists-paths-only.md#Resolved Questions": b5f7b98fb3491576
   "scenarios/the-excluded-section-lists-paths-only.md#The-excluded-section-lists-paths-only": e9dfd6102a162346
-  "spec.md": baaa4bcda94b63cf
+  "spec.md": 3ff40ad1c023182c
   "spec.md#079 — Review and analysis work converges": 67bd2ea267d808f8
   "spec.md#Acceptance Criteria": 8ec00829147156e4
   "spec.md#Applicable Rules": fd6f5b30f908d6ef
@@ -140,7 +140,7 @@ decisions:
 
 ## Advisory findings
 
-- artifact-size — `specs/079-review-and-analysis-work-converges/spec.md` is 113967 bytes, 3 read pages at the 50000-byte read size — `specs/079-review-and-analysis-work-converges/spec.md` — **waived**: A trim of this size is no chore, and splitting this spec would part the criteria AC1 and AC20 measure together; the size blocks nothing. (decided by the rule)
+- artifact-size — `specs/079-review-and-analysis-work-converges/spec.md` is 114308 bytes, 3 read pages at the 50000-byte read size — `specs/079-review-and-analysis-work-converges/spec.md` — **waived**: A trim of this size is no chore, and splitting this spec would part the criteria AC1 and AC20 measure together; the size blocks nothing. (decided by the rule)
 
 ## Deferred to other specs
 
