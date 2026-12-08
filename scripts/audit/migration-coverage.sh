@@ -141,7 +141,7 @@ if [ "$REGISTERED_OK" = 1 ]; then
 fi
 
 # 10c no-broken-procedure-references: every TOML procedure_file path
-# must exist on disk.
+# is the entry's own framework/migrations/{id}.md and exists on disk.
 while IFS=$'\037' read -r id pf tps; do
   [ -n "$id" ] || continue
   # The registry field is committed text, contained before it is probed.
@@ -157,6 +157,20 @@ while IFS=$'\037' read -r id pf tps; do
       exit "$drift"
       ;;
   esac
+  # The guard in framework/bootstrap/ductus-procedure.md aborts every
+  # adopter's /ductus on an id that is not a slug or a procedure_file that is
+  # not exactly framework/migrations/{id}.md, the path 10c's rule states, so
+  # each is a finding here instead (027's AC19; 079 task 50).
+  if ! printf '%s\n' "$id" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+    emit "$REGISTRY" "[[migrations]] entry '$id' has an id that is not a slug (lowercase letters and digits with single hyphens between)" \
+      "rename the entry and its procedure file to a slug"
+    continue
+  fi
+  if [ -n "$pf" ] && [ "$pf" != "framework/migrations/$id.md" ]; then
+    emit "$REGISTRY" "[[migrations]] entry '$id' procedure_file is not framework/migrations/$id.md: $pf" \
+      "name the entry's own procedure file, framework/migrations/$id.md"
+    continue
+  fi
   if [ ! -f "$pf" ]; then
     emit "$REGISTRY" "[[migrations]] entry '$id' references missing procedure_file: $pf" \
       "create $pf or correct the procedure_file value"

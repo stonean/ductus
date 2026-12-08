@@ -144,11 +144,6 @@ decisions:
     reason: both need a maintainer to commit a registry value no entry has, `procedure_file` is a path the 10c check probes, and the sentinel fails closed for every real parse error (case T)
     decided-at: 2026-11-19T01:36:57Z
     decided-by: rule
-  - key: "other: no Family 10 check ties an entry's `procedure_file` to `framework/migrations/{id}.md` or tests the slug rule, so an entry breaking the guard's unsafe rule passes `scripts/audit/migration-coverage.sh` and aborts every adopter's `/ductus` at Pre-run Migrations step 1, before anything applies — `scripts/audit/migration-coverage.sh`"
-    outcome: waived
-    reason: adding a check for the slug rule and the exact procedure_file path is a requirement spec 027 would add, not a mechanical fix; the guard aborts such an entry before anything applies, its text states the gap, and all 15 entries pass the rule
-    decided-at: 2026-11-19T02:11:06Z
-    decided-by: rule
   - key: "other: with the guard requiring `procedure_file` to equal `framework/migrations/{id}.md`, the registry field carries nothing `id` does not, and Pre-run Migrations step 7.1 reads the `id`-derived path without consulting it — `framework/migrations.toml`"
     outcome: waived
     reason: dropping the field changes AC1, AC5 and AC19, the registry and Family 10, a schema change spec 027 would make, not a mechanical fix

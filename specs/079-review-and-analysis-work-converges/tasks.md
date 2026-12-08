@@ -78,12 +78,12 @@ Each was read against its stored reason and the source before its fix; the items
 
 ## 50. Fix the real bugs task 45 found in scripts and hooks, each with a test that fails without its fix (AC33)
 
-- [ ] `.githooks/pre-commit` swallows a markdownlint run that reached no verdict (the npx fallback, a local exit other than 1) without a word, so a lint that did not run looks like one that passed (constitution §design-principles); 017's task 46 decided only that it never blocks
-- [ ] `scripts/audit/permission-wildcard-position.sh`'s `mid_wildcard` misses a leading wildcard such as `Bash(* ls)` (023's scenario `configure-permission-pattern-safety`)
-- [ ] `scripts/audit/primitive-promotion-candidates.sh` expands an empty `legacy_files` under `set -u`, which bash 3.2 reports as unbound, so an emptied allowlist kills Family 9
-- [ ] `scripts/gen-configure-mcp.sh` replaces the configure file through `mv` from `mktemp`, leaving it at mode 0600
-- [ ] `scripts/gen-claude-commands.sh` lets a timeout of 20 or more digits, which `[ -lt ]` cannot compare, through to `sleep`, which fails without naming the setting (`CFG-ENV-008`)
-- [ ] `scripts/audit/migration-coverage.sh` Family 10 checks only that a `procedure_file` exists, where 027's AC19 requires it to be `framework/migrations/{id}.md`
+- [x] `.githooks/pre-commit` swallows a markdownlint run that reached no verdict (the npx fallback, a local exit other than 1) without a word, so a lint that did not run looks like one that passed (constitution §design-principles); 017's task 46 decided only that it never blocks
+- [x] `scripts/audit/permission-wildcard-position.sh`'s `mid_wildcard` misses a leading wildcard such as `Bash(* ls)` (023's scenario `configure-permission-pattern-safety`)
+- [x] `scripts/audit/primitive-promotion-candidates.sh` expands an empty `legacy_files` under `set -u`, which bash 3.2 reports as unbound, so an emptied allowlist kills Family 9
+- [x] `scripts/gen-configure-mcp.sh` replaces the configure file through `mv` from `mktemp`, leaving it at mode 0600
+- [x] `scripts/gen-claude-commands.sh` lets a timeout of 20 or more digits, which `[ -lt ]` cannot compare, through to `sleep`, which fails without naming the setting (`CFG-ENV-008`)
+- [x] `scripts/audit/migration-coverage.sh` Family 10 checks only that a `procedure_file` exists, where 027's AC19 requires it to be `framework/migrations/{id}.md`, and never tests the id against the guard's slug rule
 
 - **Done when**: each is fixed with a test that fails without it, or, proving not mechanical, is put to the operator under task 52; the framework-checks and generators steps pass (`scripts/run-workflow-steps.py`); and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
 

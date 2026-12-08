@@ -176,6 +176,12 @@ case "$out" in
     pass "F: a timeout below the floor is refused, naming it" ;;
   *) fail "F: a timeout of 0 was not refused naming the floor: $out" ;;
 esac
+out="$(DUCTUS_GEN_TIMEOUT_SECONDS=99999999999999999999 DUCTUS_BIN="$current" "$root/scripts/gen-claude-commands.sh" 2>&1 || true)"
+case "$out" in
+  *"DUCTUS_GEN_TIMEOUT_SECONDS is too large for a shell integer, got '99999999999999999999'"*)
+    pass "F: a timeout past the shell's integer range is refused, naming it" ;;
+  *) fail "F: a 20-digit timeout was not refused naming the setting: $out" ;;
+esac
 gen="$root/scripts/gen-claude-commands.sh"
 sed 's/^MIN_GEN_TIMEOUT_SECONDS=1$/MIN_GEN_TIMEOUT_SECONDS=5/' "$gen" > "$gen.raised"
 mv "$gen.raised" "$gen"

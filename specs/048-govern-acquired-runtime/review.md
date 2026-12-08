@@ -331,11 +331,6 @@ decisions:
     reason: the procedure passed Git Bash paths to certutil before this change too, and no Windows runner exists since 048's AC25 (owner, 2026-11-19)
     decided-at: 2026-11-22T04:36:06Z
     decided-by: rule
-  - key: "bug: mid_wildcard does not flag a pattern whose first token is a wildcard, such as Bash(* ls) — `scripts/audit/permission-wildcard-position.sh`"
-    outcome: waived
-    reason: the predicate predates this change and serves both subjects, and no allow entry either set ships has that shape
-    decided-at: 2026-11-22T04:36:06Z
-    decided-by: rule
   - key: "other: Family 29's seed parse is a third copy of the Agent Registry row read that Families 32c and 14 also carry — `scripts/audit/permission-wildcard-position.sh`"
     outcome: waived
     reason: each family is a standalone script by the audit contract and lib.sh holds bash helpers only, so a shared reader is a new surface rather than a mechanical fix; a broken parse reports findings, never a pass

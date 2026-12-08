@@ -63,7 +63,9 @@ fi
 
 is_legacy() {
   local target="$1"
-  for entry in "${legacy_files[@]}"; do
+  # bash before 4.4 reads an empty array as unbound under `set -u`, so an
+  # emptied allowlist, its end state, would kill the family (079 task 50).
+  for entry in ${legacy_files[@]+"${legacy_files[@]}"}; do
     if [ "$entry" = "$target" ]; then
       return 0
     fi

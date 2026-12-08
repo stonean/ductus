@@ -429,6 +429,14 @@ jobs:
       - name: (ag) The mutation harness never reads a run of no test as a survivor
         run: python3 -I scripts/tests/test-mutation-run.py
 
+      # (ah) Two audit families' own cases, each run in a scratch tree: Family
+      # 29 flags an allow entry whose first token is a wildcard, and Family 9
+      # runs over an empty legacy allowlist. The ubuntu runner's bash expands
+      # an empty array under `set -u`, so case B fails only on a bash before
+      # 4.4, such as macOS's, and says so when it cannot (spec 079 task 50).
+      - name: (ah) Audit families flag the cases they claim
+        run: bash scripts/tests/test-audit-family-cases.sh
+
       # (j) The shell surface is the framework's own machinery — the audit
       # families that form the release gate, the generators, the lints, the
       # installer and the hooks. The Rust half has been gated at

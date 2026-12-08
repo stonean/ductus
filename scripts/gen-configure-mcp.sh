@@ -145,9 +145,9 @@ splice() {
 }
 
 # Process the configure file. Compare against the source; rewrite or report.
-# `out` is mktemp'd and registered for trap cleanup; the happy path
-# either `mv`s it onto $file (consuming the temp) or leaves it to the
-# trap.
+# `out` is mktemp'd and registered for trap cleanup. The rewrite copies it
+# into $file rather than moving it, so $file keeps its own mode: a moved
+# temp file would land at mktemp's 0600 (079 task 50).
 process() {
   local file="$1"
   local block_file="$2"
@@ -164,7 +164,7 @@ process() {
     echo "Would update $file"
     return 1
   fi
-  mv "$out" "$file"
+  cat "$out" > "$file"
   echo "Updated $file"
   return 0
 }

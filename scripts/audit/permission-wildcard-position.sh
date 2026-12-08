@@ -79,9 +79,12 @@ fi
 # A pattern violates the invariant when it contains a standalone `*` token with
 # further content after it: ` * ` followed by a non-space. A trailing `* )` is
 # the safe form, and an in-word glob (`scripts/gen-*.sh`) is not a token at all.
+# A leading `*` token, or a pattern that is `*` alone, violates it too: it stands
+# before every word of the command.
 mid_wildcard() {
   case "$1" in
     *" * "*) return 0 ;;
+    "* "*|"*") return 0 ;;
     *) return 1 ;;
   esac
 }

@@ -44,6 +44,8 @@
 #   M. a path-list commit naming a markdown file --fix rewrites carries the
 #      fixed blob into the shared index too, so `git diff --cached` names no
 #      carried file (spec 017 task 50)
+#   N. a markdown lint that reaches no verdict (an exit other than 1) lets the
+#      commit go on and says so on stderr (spec 079 task 50)
 #
 # HOOK_UNDER_TEST overrides the hook (scripts/mutation-style proofs that a case
 # fails with a behavior removed). The runtime is ./runtime/target/release/ductus
@@ -432,6 +434,25 @@ check "H: HEAD did not move" \
   test "$(g "$R" rev-parse HEAD)" = "$head_before"
 check "H: the index is as it was staged" \
   test "$(g "$R" write-tree)" = "$index_before"
+
+# N. a lint that reaches no verdict lets the commit go on and says so.
+new_case n
+cat > "$R/node_modules/.bin/markdownlint-cli2" <<'STUB'
+#!/usr/bin/env bash
+exit 2
+STUB
+chmod +x "$R/node_modules/.bin/markdownlint-cli2"
+printf '
+another line
+' >> "$R/README.md"
+g "$R" add -- README.md
+if commit "$R" "case n"; then
+  pass "N: a lint that reaches no verdict does not block the commit"
+else
+  fail "N: a lint that reaches no verdict blocked the commit: $(cat "$CASE/commit.out")"
+fi
+check "N: the hook says the lint reached no verdict" \
+  grep -qF "markdownlint exited 2, which this hook cannot read as a verdict" "$CASE/commit.out"
 
 # L. a commit from a linked worktree with a runtime/ path staged. Git hands the
 # hook an absolute GIT_DIR and GIT_INDEX_FILE there, and the hook runs the

@@ -39,11 +39,6 @@ decisions:
     reason: Changing the shape alters check-rule-ids' serialized result, a contract 067 owns and its goldens pin, so the change is not mechanical and adds no requirement of 033's; 033's added field follows the pattern 067's `retired` set.
     decided-at: 2026-11-14T04:37:16Z
     decided-by: rule
-  - key: "bug — gen-configure-mcp.sh `process` rewrites the configure file with `mv \"$out\" \"$file\"`, so the rewritten file takes mktemp's 0600 mode instead of the source's 0644 (AGENTS.md Gotchas name the same hazard for the runtime's write_atomic_bytes). Predates the window; git tracks no mode but the executable bit, so only the local working copy is affected. — `scripts/gen-configure-mcp.sh:167`"
-    outcome: waived
-    reason: Pipeline-machinery observation made while reviewing framework work (AGENTS.md Workflow); git normalises the mode on checkout, so no adopter or CI is reached.
-    decided-at: 2026-11-14T04:37:16Z
-    decided-by: rule
   - key: "other — Family 2's stray-entry scan reads only a bullet that names the tool inside a code span (pattern `mcp__ductus(__...)?` in backticks); an unbackticked bullet such as `- mcp__ductus__bogus` outside the block is neither a finding nor a skip (proved on a scratch copy of claude.md: examined 73, clean). The scan's comment says 'a bullet naming the tool', wider than the pattern. — `scripts/audit/manifest-parity.sh:123-125`"
     outcome: waived
     reason: Pipeline-machinery observation (AGENTS.md Workflow); configure/claude.md step 2 makes only backticked bullets canonical, so an unbackticked one grants nothing the generator or the walker reads.

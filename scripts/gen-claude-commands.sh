@@ -101,7 +101,13 @@ refuse_timeout() {
 case "$runtime_timeout" in
   '' | *[!0-9]*) refuse_timeout ;;
 esac
-# All digits, so a decimal comparison; `00` is zero too.
+# All digits, so a decimal comparison; `00` is zero too. A value past the
+# shell's integer range makes `[` fail, which an `if` reads as false, so it is
+# refused before the floor is compared (CFG-ENV-008; 079 task 50).
+if ! [ "$runtime_timeout" -ge 0 ] 2> /dev/null; then
+  echo "gen-claude-commands: DUCTUS_GEN_TIMEOUT_SECONDS is too large for a shell integer, got '$runtime_timeout'." >&2
+  exit 1
+fi
 if [ "$runtime_timeout" -lt "$MIN_GEN_TIMEOUT_SECONDS" ]; then refuse_timeout; fi
 # Run "$@" as a background job that a watchdog stops once the bound passes,
 # since macOS ships no timeout(1). The watchdog holds none of the caller's

@@ -261,9 +261,12 @@ hook_git_vars=(GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
   # for violations left after fixing: CI's markdownlint step (c) would fail the
   # push on it, and a commit that hid it twice let an MD028 reach `main`
   # (spec 017 task 46). It stops here, inside the scratch copy, so nothing has
-  # reached the real index. Every other outcome is swallowed: the npx fallback,
-  # whose exit 1 can be a failed fetch as well as a violation, and any other
-  # exit of the local install, a run that failed rather than a violation found.
+  # reached the real index. Any other non-zero exit lets the commit go on, with
+  # one line saying the lint reached no verdict, since a lint that did not run
+  # must not look like one that passed (constitution §design-principles): the
+  # npx fallback's, whose exit 1 can be a failed fetch as well as a violation,
+  # and any other exit of the local install, a run that failed rather than a
+  # violation found.
   # The linter is called directly, not through xargs, because xargs reports
   # every exit from 1 to 125 as 123 and so would hide which one it was.
   git add -A > /dev/null
@@ -281,6 +284,8 @@ hook_git_vars=(GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
       echo "  Fix them and re-stage, or commit with --no-verify to bypass this" >&2
       echo "  hook deliberately." >&2
       exit 1
+    elif [ "$mdlint_status" != 0 ]; then
+      echo "pre-commit: markdownlint exited $mdlint_status, which this hook cannot read as a verdict; the commit goes on unlinted, and CI step (c) lints it" >&2
     fi
   fi
   git add -A > /dev/null

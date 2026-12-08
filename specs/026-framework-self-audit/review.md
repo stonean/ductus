@@ -251,11 +251,6 @@ decisions:
     reason: the primitive is the runtime surface 067 owns, its lexical resolution is a stated design choice, and the plan decision scopes the rule to paths a family hands a primitive or receives from one
     decided-at: 2026-11-15T21:14:46Z
     decided-by: rule
-  - key: quality — `scripts/audit/primitive-promotion-candidates.sh` expands `${legacy_files[@]}` under `set -u`, an unbound-variable error on bash 3.2 when `runtime/legacy-prose-commands.txt` lists no file, so an empty allowlist makes Family 9 exit 1 with no finding — `scripts/audit/primitive-promotion-candidates.sh`
-    outcome: waived
-    reason: "An observation about the pipeline's own machinery, waived with its reason (AGENTS.md): it is latent, since the shipped allowlist holds four entries, and an empty one fails loudly with exit 1 rather than passing, so no check reads clean that did not run."
-    decided-at: 2026-11-19T13:36:29Z
-    decided-by: rule
   - key: "other - reuse: three ATX heading scanners (`parse_atx_heading`, `heading_lines`, `atx_headings`) serve this primitive's two halves and disagree on a closing-hash heading — `runtime/src/primitives/tool_loading.rs` — `runtime/src/primitives/tool_loading.rs`"
     outcome: deferred
     target: specs/022-deterministic-runtime/tasks.md

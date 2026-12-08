@@ -10,6 +10,7 @@
 #      after a misplaced start, or between two starts)
 #   F. a runtime-tools.txt whose last line has no trailing newline still puts
 #      that last tool in the block (QUAL-CLAIM-001, from 033's review)
+#   G. a rewrite keeps the configure file's mode (079 task 50)
 #
 # Usage: scripts/tests/test-gen-configure-mcp.sh
 
@@ -95,6 +96,25 @@ elif "$scratch/scripts/gen-configure-mcp.sh" --dry-run >/dev/null 2>&1; then
   pass "F: a tools file with no trailing newline keeps its last tool"
 else
   fail "F: a tools file with no trailing newline drops its last tool from the block"
+fi
+
+# G. a rewrite keeps the file's mode: give the scratch copy a mode mktemp
+# never makes, drift its block so the generator rewrites it, and check the
+# rewritten file still has that mode (a temp file moved over it takes 0600).
+cp "$REPO_ROOT/framework/runtime-tools.txt" "$scratch/framework/"
+target="$scratch/framework/bootstrap/configure/claude.md"
+grep -v 'mcp__ductus__read-spec`$' "$CLAUDE" > "$target"
+chmod 0644 "$target"
+if cmp -s "$target" "$CLAUDE"; then
+  fail "G: the scratch copy did not drift, so the case proves nothing"
+elif ! "$scratch/scripts/gen-configure-mcp.sh" >/dev/null 2>&1; then
+  fail "G: the generator failed on a drifted copy"
+elif ! cmp -s "$target" "$CLAUDE"; then
+  fail "G: the generator did not restore the block"
+elif [ "$(ls -l "$target" | cut -c2-10)" != 'rw-r--r--' ]; then
+  fail "G: the rewrite changed the file's mode to $(ls -l "$target" | cut -c2-10)"
+else
+  pass "G: a rewrite keeps the file's mode"
 fi
 
 if [ "$failures" -gt 0 ]; then

@@ -208,6 +208,23 @@ expect "I: an entry with no procedure_file is reported as missing it" 1 \
 expect "I: that entry's target_paths are still examined" 1 \
   "entry 'no-proc' claims 'framework/there.md' was removed but it still exists"
 
+# 10c holds each entry to its own procedure file, framework/migrations/{id}.md,
+# as 027's AC19 states: one naming another existing file is a finding.
+dir="$(make_repo pf)"
+entry "$dir" other 0.60.0
+printf '[[migrations]]\nid = "alpha"\nintroduced_in = "0.60.0"\nsummary = "s"\ntarget_paths = ["adopter/x"]\nprocedure_file = "framework/migrations/other.md"\n\n' \
+  >> "$dir/framework/migrations.toml"
+commit "$dir"
+run_check "$dir"
+expect "PF: an entry naming another procedure file is reported" 1 \
+  "entry 'alpha' procedure_file is not framework/migrations/alpha.md: framework/migrations/other.md"
+dir="$(make_repo slug)"
+entry "$dir" Bad_Id 0.60.0
+commit "$dir"
+run_check "$dir"
+expect "PF: an entry whose id is not a slug is reported" 1 \
+  "entry 'Bad_Id' has an id that is not a slug"
+
 dir="$(make_repo j)"
 printf '# There\n' > "$dir/framework/there.md"
 printf '# P1\n' > "$dir/framework/migrations/p1.md"

@@ -546,11 +546,6 @@ decisions:
     reason: the realistic regression, reading existence from the repository's root, is killed by M46; skipping only a path present at both roots is contrived, and the binary does not report the project-only spec
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: other — the hook's markdown stage skips silently when only the npx fallback is available or the local linter exits other than 1, so a lint that did not run looks like one that passed (constitution §design-principles); CI step (c) is the gate that catches it — `.githooks/pre-commit:227`
-    outcome: waived
-    reason: the owner's decision of 2026-11-13 (017 task 46) keeps the npx fallback and a non-1 exit swallowed so a failed fetch never blocks a commit, the header comment says so, and framework-checks step (c) runs the pinned linter on every push; an observation about the pipeline's own machinery
-    decided-at: 2026-11-14T03:58:06Z
-    decided-by: rule
   - key: other — staged_names, staged_md and the changed-path loop parse `git diff --name-only` output, which core.quotepath quotes for non-ASCII or control characters, while the raw -z list is unquoted; a staged path so quoted would never match, so its scratch-run change would be dropped rather than carried — `.githooks/pre-commit:139`
     outcome: deferred
     target: specs/017-derive-dont-ask/tasks.md
