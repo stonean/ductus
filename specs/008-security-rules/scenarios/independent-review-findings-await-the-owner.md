@@ -6,7 +6,7 @@ section: "Follow-on scenarios"
 
 ## Context
 
-On 2026-10-19 an independent reviewer re-checked, against fetched sources, the security rules changed after the second rule-file review pass. Every wording, fact, and citation fix was applied (commit 7577068c). Six findings would change what a rule requires, so they were left for the owner and are recorded here as open questions, each with the reviewer's evidence and a recommendation. A seventh and an eighth came from 034's review of the same day, which found `BE-API-013` and `FE-STORAGE-003` disagreeing about which tokens may travel in a URL and where. A ninth came from 008's review of 2026-10-20, which found that the narrowed `BE-AUTHN-022` leaves no compliant way to replace a lost second factor, and a tenth from that review's check of the ninth answer as applied. Ask them one at a time (constitution §recommendations).
+On 2026-10-19 an independent reviewer re-checked, against fetched sources, the security rules changed after the second rule-file review pass. Every wording, fact, and citation fix was applied (commit 7577068c). Six findings would change what a rule requires, so they were left for the owner as open questions, each with the reviewer's evidence and a recommendation. A seventh and an eighth came from 034's review of the same day, which found `BE-API-013` and `FE-STORAGE-003` disagreeing about which tokens may travel in a URL and where. A ninth came from 008's review of 2026-10-20, which found that the narrowed `BE-AUTHN-022` leaves no compliant way to replace a lost second factor, and a tenth from that review's check of the ninth answer as applied. Each is answered under Resolved Questions.
 
 ## Behavior
 
