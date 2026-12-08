@@ -247,6 +247,7 @@ The spec's `cross-spec-impact:` lists what each owes, discharged by a blockquote
 | `022-deterministic-runtime` | `diff-cross-spec`, tool descriptions, the shared schema |
 | `026-framework-self-audit` | Families 1c and 18, which pin the text this amends; neither script's logic changed |
 | `041-task-pruning` | Only a person's waiver keeps a plan section from `/{project}:prune`, since the disposition rule waives every `plan-record` finding |
+| `048-govern-acquired-runtime` | The bootstrap's command lines quote `{tempdir}`, reversing its plan's waiver, and the shipped hooks drop their `PATH` fallback |
 | `050-constitution` | The constitution's four edits, under its size ceiling |
 | `051-branch-scoped-spec-numbering` | What the review after a fold reads, which its AC24 requires |
 | `058-findings-route-at-discovery` | Dispositions; its task 5 waits for this |

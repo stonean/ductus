@@ -68,6 +68,8 @@ The runtime is acquired **once per machine** into a ductus-owned store, and reac
 - **Re-runs are idempotent.** When the store already holds the pinned version, `/ductus` performs no download and leaves the binary byte-unchanged. When the versions differ, the store is overwritten — the upgrade path is a routine `/ductus` run.
 
 > **Signpost:** where the pin is read from, and the per-project source that sharpens the store's cost above, are [061 — Updates track the latest release tag](../061-updates-track-the-latest-release-tag/spec.md)'s: every fetch a run makes back into this repository — the pin, the self-update bootstrap, and the framework archive — names one source resolved per run, and 061 added the installer to the release asset set (see the data model).
+>
+> **Signpost:** [079 — Review and analysis work converges](../079-review-and-analysis-work-converges/spec.md) quoted every `{tempdir}`-derived operand in the bootstrap's command lines, so a `TMPDIR` holding whitespace stays one operand, and took the shipped hooks' `PATH` fallback out, as the Resolved Question below on a `PATH`-installed `ductus` requires. The quoting reversed the operator's 2026-11-12 waiver that this spec's plan recorded (the agent's recommendation, adopted by the operator, 2026-12-07).
 
 ## MCP registration
 
