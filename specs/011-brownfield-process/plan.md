@@ -32,6 +32,10 @@ Three new sections added to `constitution.md`:
 - **Scenario promotion** — under the existing scenarios section. Documents when and how to promote a scenario to its own spec.
 - **Cross-spec impact** — new pipeline boundary. Documents that changes land where they belong with a signpost back to the originating spec.
 
+### A spec edit writes no open question above `draft`
+
+Step 3 of the groom reference's §Groom decision tree, which `/{project}:implement`, `/{project}:review` and `/{project}:analyze` also walk, bars a confirmed spec edit from writing an open question into a spec above `draft`: the edge into `draft` is `/{project}:amend`'s alone (014), and a `done` spec accepts only scenarios and criteria, as amend rejects a question there, since a question is no owed work and reopens nothing (084). An undecided item routes as a scenario and a requirement gap as a criterion; groom's spec route points at the guard rather than restating it. A `done → draft` back-edge was rejected, since it would reverse 084's decision (the agent's recommendation, adopted by the operator, 2026-12-08). `runtime/tests/groom_command.rs` holds the guard, the route's pointer and amend's `done` refusal together, so neither command drops the rule while the other keeps it.
+
 ### Cross-spec signposts
 
 A brief note is added to 006-bug-workflow's spec.md indicating that `triage` was renamed to `inbox` by 011. The note does not change 006's status — it is informational only, not a behavioral change.
@@ -42,7 +46,9 @@ A brief note is added to 007-govern-workflow's spec.md indicating that the ductu
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `framework/commands/groom.md` | Modify | Update heading, references, and content from triage to inbox. |
+| `framework/commands/groom.md` | Modify | Update heading, references, and content from triage to inbox; the spec route points at the spec-edit guard. |
+| `framework/reference/groom.md` | Modify | Step 3 of §Groom decision tree: a spec edit writes no open question above `draft`. |
+| `runtime/tests/groom_command.rs` | Create | Holds the spec-edit guard, groom's pointer to it and amend's `done` refusal together. |
 | `.claude/commands/ductus/groom.md` | Modify | Update heading, references, and content from triage to inbox. |
 | `framework/templates/project/inbox.md` | Modify | Update heading and content from triage to inbox. |
 | `framework/bootstrap/ductus.md` | Modify | Update file manifest, command manifest, post-scaffolding output. |

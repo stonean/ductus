@@ -26,6 +26,7 @@ For each item, walk the steps in order; the first matching step names the route.
 **Step 3: Is the spec ambiguous or incomplete?** (route: `spec`, matched feature)
 
 - If the existing spec does not cover the reported behavior clearly — recommend updating the spec directly. Offer to help update the spec section. When the spec edit is confirmed, **set the session target** to this feature (see **Setting the session target**).
+- **The edit writes no open question into a spec above `draft`**, the one status that tolerates one (§spec-lifecycle): the edge into `draft` is `/ductus:amend`'s alone, and a `done` spec accepts only scenarios and criteria, as `/ductus:amend` rejects a question there. Route an undecided item as a scenario, whose Open Questions hold the decision (the `discard` note below), or a requirement gap as a criterion, which reopens a `done` spec once `check-owed-work` reports it unticked; on a `clarified`, `planned` or `in-progress` spec, `/ductus:amend`'s question route may record it on the spec instead, taking that edge.
 
 **Step 4: Spec is clear — durable requirement, or a chore?** (route: `scenario` or `chore`)
 
