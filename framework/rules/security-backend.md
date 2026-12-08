@@ -120,7 +120,7 @@ Enforceable security rules for server-side code, APIs, data persistence, and int
 
 > The `Domain` attribute of a cookie that carries a session identifier, authentication token, or other privileged credential SHOULD be omitted unless cross-subdomain sharing is explicitly required.
 
-**Verification:** Any spec or plan that issues a session, authentication, or other privileged cookie SHOULD omit the `Domain` attribute, or justify cross-subdomain sharing where it sets one. `/{project}:analyze` emits a warning when a cookie-issuing spec sets `Domain` without justification.
+**Verification:** Any spec or plan that issues a session, authentication, or other privileged cookie SHOULD omit the `Domain` attribute, or justify cross-subdomain sharing where it sets one. `/{project}:analyze` emits a warning when a cookie-issuing spec sets `Domain` without justification. Where `security-frontend.md` is also loaded, its `FE-STORAGE-004` names this rule as the owner of this defect.
 
 **Source:** OWASP Session Management Cheat Sheet
 
@@ -462,7 +462,7 @@ Enforceable security rules for server-side code, APIs, data persistence, and int
 
 ### BE-API-001
 
-> All HTTP responses MUST include a documented set of security headers covering: HSTS, content-type options, frame protection, referrer policy, content security policy (for HTML responses), cache control for sensitive responses, and an explicit content type (with a charset on HTML). A CDN or other shared cache in front of the application MUST NOT be configured to store an authenticated or sensitive-data response, a setting that ignores the origin's `Cache-Control` included.
+> All HTTP responses MUST include a documented set of security headers covering: HSTS, content-type options, referrer policy, a content security policy with frame protection (for HTML responses), cache control for sensitive responses, and an explicit content type (with a charset on HTML). A CDN or other shared cache in front of the application MUST NOT be configured to store an authenticated or sensitive-data response, a setting that ignores the origin's `Cache-Control` included.
 
 **Verification:** Any spec or plan that introduces an HTTP response MUST commit to setting the headers below, and one that introduces an authenticated or sensitive-data response, makes a response authenticated or carry sensitive data, or describes a page whose response carries sensitive data, MUST commit to `Cache-Control: no-store` on it, and one that introduces a landing page the project serves for a URL-delivered single-use token, or such a token landing on one, whoever issued it (a password-reset, sign-in or email-verification link's, or an OAuth client's callback page), MUST commit to `Referrer-Policy: no-referrer` on that page; and one that configures a CDN, another shared cache or the origin's serving for authenticated or sensitive-data responses, those another spec made authenticated included, MUST commit to their not being stored in the shared cache and to the `Cache-Control: no-store` this rule requires of them. `/{project}:analyze` flags a spec introducing a response that omits any of them, a spec introducing an authenticated or sensitive-data response, making a response authenticated or carry sensitive data, or describing a page whose response carries sensitive data, that omits `Cache-Control: no-store`, a spec introducing such a landing page or token that omits `Referrer-Policy: no-referrer` on the page, and a spec configuring a shared cache or the origin's serving that lets a shared cache store an authenticated or sensitive-data response, such as an edge TTL that ignores the origin's `Cache-Control` or a rule that caches every response, or that sets on one a `Cache-Control` without `no-store` (`public`, `s-maxage=600` or `private, max-age=604800`). **Not flagged:** a missing `X-Frame-Options`, which `BE-API-012` owns; and a missing `Permissions-Policy` or `Cross-Origin-Opener-Policy` on an HTML response, which this rule does not cover and `security-frontend.md`'s `FE-CSP-007` and `FE-CSP-009` do; and, where `security-frontend.md` is also loaded, a missing or deficient `Content-Security-Policy` on an HTML response, its `frame-ancestors` included, which its `FE-CSP-001`, `FE-CSP-002` and `FE-CSP-003` own; and, where `security-frontend.md` is also loaded, the `Referrer-Policy` of a page a URL-delivered single-use token lands on, which its `FE-STORAGE-003` owns. The minimum required headers and their values:
 
@@ -590,13 +590,21 @@ Enforceable security rules for server-side code, APIs, data persistence, and int
 
 **Source:** OWASP WebSocket Security Cheat Sheet, RFC 6455 §4.1, §4.2.1, §10.1, §10.2, §10.5 (The WebSocket Protocol), CWE-1385 (Missing Origin Validation in WebSockets), PortSwigger Web Security Academy — Cross-site WebSocket hijacking, MDN Web Docs — `WebSocket()` constructor
 
+### BE-API-016
+
+> An API response a browser may consume SHOULD carry `Content-Security-Policy: frame-ancestors 'none'`, so no site can frame it.
+
+**Verification:** Any spec or plan that introduces an API response SHOULD commit to `Content-Security-Policy: frame-ancestors 'none'` on it. `/{project}:analyze` emits a warning when such a spec omits it. **Not flagged:** an API the spec states only non-browser clients consume, such as server-to-server calls, mobile apps or command-line tools, since the header is a directive for browsers; and an HTML response, whose `frame-ancestors` `BE-API-001` requires.
+
+**Source:** OWASP REST Security Cheat Sheet
+
 ## BE-ERR — Error Handling
 
 ### BE-ERR-001
 
 > Production error responses MUST NOT include stack traces, file paths, database error messages, framework versions, or any internal implementation detail. Verbose errors MUST appear only in non-production environments.
 
-**Verification:** Any spec or plan that describes error handling MUST commit to production error responses carrying no internal detail, whether by formatting that does not vary with the environment or by environment-conditional formatting. `/{project}:analyze` flags an error-handling spec or plan that makes no such commitment, or that emits an internal-detail response in a production path, a verbose mode a production request can turn on included. **Not flagged:** formatting that does not vary with the environment and carries no internal detail in any environment; a sensitive configuration value, alone or in a configuration object, which `configuration-cross.md` `CFG-ENV-006` owns in any error response; the internal detail around it, such as the rest of a connection string or a database driver's message, stays this rule's.
+**Verification:** Any spec or plan that describes error handling MUST commit to production error responses carrying no internal detail, whether by formatting that does not vary with the environment or by environment-conditional formatting. `/{project}:analyze` flags an error-handling spec or plan that makes no such commitment, or that emits an internal-detail response in a production path, a verbose mode a production request can turn on included. **Not flagged:** formatting that does not vary with the environment and carries no internal detail in any environment; an unhandled exception that reaches a production client, its stack trace included, which `BE-ERR-003` owns; a sensitive configuration value, alone or in a configuration object, which `configuration-cross.md` `CFG-ENV-006` owns in any error response; the internal detail around it, such as the rest of a connection string or a database driver's message, stays this rule's.
 
 **Source:** OWASP Error Handling Cheat Sheet
 

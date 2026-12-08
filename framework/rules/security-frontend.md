@@ -148,7 +148,7 @@ Security rules for browser-side code, UI rendering, and client-server interactio
 
 > The `Domain` attribute SHOULD NOT be set on session and authentication cookies unless cross-subdomain sharing is explicitly required.
 
-**Verification:** Any spec or plan that introduces a session or authentication cookie SHOULD leave `Domain` unset, or justify cross-subdomain sharing where it sets one. `/{project}:analyze` emits a warning when a spec sets `Domain` on a session or authentication cookie without justification.
+**Verification:** Any spec or plan that introduces a session or authentication cookie SHOULD leave `Domain` unset, or justify cross-subdomain sharing where it sets one. `/{project}:analyze` emits a warning when a spec sets `Domain` on a session or authentication cookie without justification. **Not flagged:** where `security-backend.md` is also loaded, an unjustified `Domain`, which its `BE-AUTHN-017` owns.
 
 **Source:** OWASP Session Management Cheat Sheet
 

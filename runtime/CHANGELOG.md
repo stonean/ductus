@@ -168,6 +168,25 @@ release carries as a minor bump.
   when it also leaves the path out and otherwise the first it is met under,
   and the configuration a primitive ends at names each unknown key in
   `[host]`, `[pinned]` and `[review]` on stderr.
+- **`BE-API-001` frames HTML responses, and `BE-API-016` asks for
+  `frame-ancestors 'none'` on an API response (spec 008 task 52; the agent's
+  recommendation, adopted by the operator, 2026-12-08).** `BE-API-001`'s
+  Statement required frame protection on every HTTP response while its header
+  table set `frame-ancestors` on HTML responses only; the Statement now scopes
+  it to HTML responses, as the table did, so no finding changes. A new SHOULD
+  rule, `BE-API-016`, asks an API response a browser may consume to carry
+  `Content-Security-Policy: frame-ancestors 'none'`, as the OWASP REST
+  Security Cheat Sheet recommends, and `/analyze` warns on a spec introducing
+  an API response that omits it unless the spec states only non-browser
+  clients consume the API. It adds advisory findings only.
+- **Two overlapping pairs report a defect once (spec 008 task 52; the
+  agent's recommendations, adopted by the operator, 2026-12-08).**
+  `security-frontend.md`'s `FE-STORAGE-004` leaves an unjustified
+  session-cookie `Domain` to `security-backend.md` `BE-AUTHN-017` where that
+  file is also loaded, and `BE-ERR-001` leaves an unhandled exception that
+  reaches a production client, its stack trace included, to `BE-ERR-003`, so
+  `/analyze` and `/review` report each once. Each removes a duplicate finding
+  and adds none.
 
 ### Fixed
 

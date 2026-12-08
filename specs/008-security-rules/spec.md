@@ -329,6 +329,8 @@ None — all resolved during clarification.
 
 25. **The tag check reads every entry above the newest version heading (the agent's recommendations, adopted by the operator, 2026-11-23)** — `scripts/check-release-tag.sh` counts every list item and `###` subsection above `runtime/CHANGELOG.md`'s newest `## [X.Y.Z]` heading, not only those under `## [Unreleased]`. Why: `8ef7d0e5` opened the pending section as `## Unreleased`, which the check read as no section, so an entry left there would have shipped unannounced; a second accepted spelling would leave any third unseen. Scenario `the-tag-check-reads-every-entry-above-the-newest-version`.
 
+26. **Task 52's three rule decisions (the agent's recommendations, adopted by the operator, 2026-12-08)** — `BE-API-001`'s frame protection covers HTML responses, as its table did, and a new SHOULD, `BE-API-016`, asks `frame-ancestors 'none'` of an API response a browser may consume; `BE-AUTHN-017` owns an unjustified session-cookie `Domain`; `BE-ERR-003` owns an unhandled exception that reaches a production client. Why: the OWASP HTTP Headers Cheat Sheet says CSP "might be meaningless" in a REST API's response while the REST Security Cheat Sheet says the directive "should be included" in one, both fetched 2026-12-08, so the API case takes the weaker tier; `BE-AUTHN-014` owns the other cookie attributes, and `BE-AUTHN-017` covers every privileged-credential cookie; the missing or bypassed handler is that exception's cause.
+
 ## References
 
 Declared dependencies for this spec, surfaced here so the `derive-dependencies` runtime primitive sees them in the body.
