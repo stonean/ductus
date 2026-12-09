@@ -1,5 +1,5 @@
 ---
-next-task: 57
+next-task: 58
 ---
 
 # 079 — Review and analysis work converges Tasks
@@ -184,3 +184,10 @@ The operator delegated all 35 to the agent's recommendations, each verified agai
 - [x] `REWRITE_DECISION`, the module doc, the result's schema, `runtime/CHANGELOG.md`, and plan.md's section on rewriting a decision say so; tests for each path and refusal, and mutants in `scripts/mutation/rewrite-decision-079.py`
 
 - **Done when**: a person's real-bug deferral is rewritten as a waiver with `open-findings` as `write-review` would derive it, every other deferral and each unsafe case is refused, each test's mutant is killed, and the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change; task 54's rewrites wait for it
+
+## 57. Dispose of AC1's miss on 011's reopening: a cross-spec edit to a checked task's text re-staled its analysis (AC1)
+
+- [ ] 079's task 54 appended its verdict to 011's checked task 8, and `check-review-gate` read the edit as an analysis-stale change to `specs/011-brownfield-process/tasks.md`, so 011 took a second analysis (37fc274f7) after a clean first (320f0cc6d) in one reopening, which AC1 counts over its bound (the operator's decision, 2026-12-09)
+- [ ] put the choice to the operator: have the analysis record's freshness read an edit to a checked task's text as no change, as the mechanical-sweep rule reads a sweep, or keep such an edit a re-analysis and record a disposition's verdict where no other spec's subject changes; then land it, with a test that fails without it where code changes
+
+- **Done when**: the operator's answer holds in the runtime or the procedure, AC1's measurement reads 011's reopening as this task disposes of it, and a code change has a test that fails without it
