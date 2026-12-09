@@ -1,9 +1,11 @@
 """Mutation list for spec 079's task 57: the analysis record's digest of
 `tasks.md` leaves out each checked task's prose (`without_checked_task_prose` in
 `runtime/src/primitives/analyze_subjects.rs`), keeping its heading, a checked
-marker for each box and the scenario pointers it names, so a note added to a
-checked task leaves the analysis current; a record that digested the file whole
-stays current while the text is the same, and the rename exemption compares an
+marker for each box, the scenario pointers it names, a fixed `Done when` marker
+for each Done-when line and, whole, each line `line_citations::flagged` flags,
+which blocking checks read, so a note with no such citation added to a checked
+task leaves the analysis current; a record that digested the file whole stays
+current while the text is the same, and the rename exemption compares an
 uncommitted edit as the digest does.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/checked-task-prose-079.py
@@ -94,5 +96,26 @@ MUTATIONS = [
         '            .is_some_and(|ext| ext == "md")\n        {',
         '            .is_some_and(|_| true)\n        {',
         'primitives::analyze_subjects::tests::a_line_names_only_its_scenario_pointers',
+    ),
+    (
+        "M12 a checked task's Done-when line is dropped",
+        'src/primitives/analyze_subjects.rs',
+        '                None if pointers.is_empty() && !done_when => continue,',
+        '                None if pointers.is_empty() => continue,',
+        'primitives::analyze_subjects::tests::a_checked_tasks_done_when_clause_is_kept_as_a_marker',
+    ),
+    (
+        "M13 a checked box's Done-when marker is dropped",
+        'src/primitives/analyze_subjects.rs',
+        '            if done_when {\n                out.push_str(" Done when");',
+        '            if done_when && checkbox(line).is_none() {\n                out.push_str(" Done when");',
+        'primitives::analyze_subjects::tests::a_checked_tasks_done_when_clause_is_kept_as_a_marker',
+    ),
+    (
+        "M14 a checked task's line with a line-number citation is dropped",
+        'src/primitives/analyze_subjects.rs',
+        '            if !crate::primitives::line_citations::flagged(bare).is_empty() {',
+        '            if false && !crate::primitives::line_citations::flagged(bare).is_empty() {',
+        'primitives::analyze_subjects::tests::a_line_number_citation_in_a_checked_task_moves_the_tasks_digest',
     ),
 ]

@@ -424,8 +424,9 @@ fn review_owed_block(owed_by: &[String], criteria_owing: &[String], project: &st
             "A review's window moves only at the commit holding its record, so a review that \
              has just finished clears this once that record is committed. A broken contract or \
              a real bug it left open clears when a run finds it fixed, a person waives it, or a \
-             deferral releases it: one to another spec's work still to do, or one naming an \
-             external work item. An uncommitted path counts unless it lies under \
+             deferral releases it: one to another spec's work still to do, or, for a real bug, \
+             a broken contract marked one included, one naming an external work item. An \
+             uncommitted path counts unless it lies under \
              another spec's directory, or another open spec's plan holds it and neither this \
              spec's plan nor its own commits do: commit it, or isolate another session's work \
              with `git worktree`. Run /{project}:analyze after the review, since its record is \

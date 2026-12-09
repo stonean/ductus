@@ -24,23 +24,23 @@ MUTATIONS = [
     ),
     (
         'M2 a blockquote line is read',
-        'src/primitives/check_artifacts.rs',
-        "            if (scanner.skip(line) && scanner.in_fence()) || line.trim_start().starts_with('>') {\n",
-        '            if scanner.skip(line) && scanner.in_fence() {\n',
+        'src/primitives/line_citations.rs',
+        "    if line.trim_start().starts_with('>') {\n",
+        '    if false {\n',
         'primitives::check_artifacts::tests::fenced_quoted_and_port_text_is_no_citation_finding',
     ),
     (
         'M3 a fenced line is read',
         'src/primitives/check_artifacts.rs',
-        "            if (scanner.skip(line) && scanner.in_fence()) || line.trim_start().starts_with('>') {\n",
-        "            if (scanner.skip(line) && false) || line.trim_start().starts_with('>') {\n",
+        '            if scanner.skip(line) && scanner.in_fence() {\n',
+        '            if scanner.skip(line) && false {\n',
         'primitives::check_artifacts::tests::fenced_quoted_and_port_text_is_no_citation_finding',
     ),
     (
         'M4 an HTML comment is skipped too',
         'src/primitives/check_artifacts.rs',
-        "            if (scanner.skip(line) && scanner.in_fence()) || line.trim_start().starts_with('>') {\n",
-        "            if scanner.skip(line) || line.trim_start().starts_with('>') {\n",
+        '            if scanner.skip(line) && scanner.in_fence() {\n',
+        '            if scanner.skip(line) {\n',
         'primitives::check_artifacts::tests::fenced_quoted_and_port_text_is_no_citation_finding',
     ),
     (
@@ -73,9 +73,9 @@ MUTATIONS = [
     ),
     (
         'M9 a line number set apart from its file is not reported',
-        'src/primitives/check_artifacts.rs',
-        '                .chain(line_citations::find_set_apart(line));\n',
-        ';\n',
+        'src/primitives/line_citations.rs',
+        '        .chain(find_set_apart(line))\n',
+        '',
         'primitives::check_artifacts::tests::a_line_number_set_apart_from_its_file_is_reported',
     ),
     (

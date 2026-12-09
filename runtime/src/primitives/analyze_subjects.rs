@@ -154,7 +154,8 @@ pub(crate) struct SubjectDigest {
 /// `analysis.md` is not digested at all: [`is_analyze_subject`] excludes the
 /// whole file, and every other subject is digested whole but `spec.md`, whose
 /// acceptance criteria are digested with their checkboxes normalized
-/// ([`without_criterion_ticks`]). That exclusion is
+/// ([`without_criterion_ticks`]), and `tasks.md`, digested without its checked
+/// tasks' prose ([`without_checked_task_prose`]). That exclusion is
 /// load-bearing rather than tidy: the record is written after the subjects are
 /// read, so a digest covering it could never match on the next comparison and
 /// every run would stale itself. Measured on the sha-diff design the same
@@ -342,18 +343,22 @@ fn digested_text<'a>(rel: &str, text: &'a str) -> std::borrow::Cow<'a, str> {
 }
 
 /// `tasks.md`'s text with each checked task's prose left out: what its analyze
-/// digest covers (spec 079, task 57; the agent's recommendation, adopted by the
-/// operator, 2026-12-09).
+/// digest covers (spec 079, task 57 and its review; the agent's recommendation,
+/// adopted by the operator, 2026-12-09).
 ///
 /// A task is a numbered task heading's block, to the next heading at its level or
 /// above. One holding at least one box, every one checked, keeps its heading line,
-/// one checked marker for each box, and the `scenarios/{slug}.md` pointers any of its
-/// lines names, and drops the rest, so a note added to a checked task, or its prose
-/// reworded, leaves the digest where it was: no analysis judges it, since the rules
-/// read the design subjects and the scenario check reads every revision of
-/// `tasks.md` for a pointer. A task with an unchecked box, every line outside a
-/// task, and a line in a fence or comment are digested as written, and a box's
-/// state is kept, so checking or unchecking one still moves the digest.
+/// one checked marker for each box, the `scenarios/{slug}.md` pointers any of its
+/// lines names, a fixed `Done when` marker for each line `parse_done_when` accepts,
+/// and, whole, each line [`line_citations::flagged`] flags, and drops the rest.
+/// A note added to a checked task, or its prose reworded, leaves the digest where
+/// it was, since no analysis judges it beyond what is kept: the rules read the
+/// design subjects, the scenario check reads every revision of `tasks.md` for a
+/// pointer, `check_task_consistency` blocks a task with no Done-when clause, and
+/// `check_line_number_citations` blocks a cited line number. A task with an
+/// unchecked box, every line outside a task, and a line in a fence or comment are
+/// digested as written, and a box's state is kept, so checking or unchecking one
+/// still moves the digest.
 pub(crate) fn without_checked_task_prose(text: &str) -> String {
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let mut scanner = crate::primitives::SkipScanner::default();
@@ -401,11 +406,20 @@ pub(crate) fn without_checked_task_prose(text: &str) -> String {
                 out.push_str(lines[line]);
                 continue;
             }
+            let bare = lines[line].trim_end_matches(['\r', '\n']);
+            if !crate::primitives::line_citations::flagged(bare).is_empty() {
+                out.push_str(lines[line]);
+                continue;
+            }
             let pointers = scenario_pointers(lines[line]);
+            let done_when = crate::primitives::parse_done_when(bare).is_some();
             match checkbox(line) {
                 Some(_) => out.push_str("- [x]"),
-                None if pointers.is_empty() => continue,
+                None if pointers.is_empty() && !done_when => continue,
                 None => {}
+            }
+            if done_when {
+                out.push_str(" Done when");
             }
             for pointer in pointers {
                 out.push(' ');
@@ -1464,9 +1478,6 @@ mod tests {
         }
     }
 
-    /// What the digest does not see stays outside the check: a criterion ticked,
-    /// uncommitted, over a committed strip leaves the analysis current (066
-    /// scenario `checkbox-state-is-outside-the-analysis-digest`).
     /// A `tasks.md` with a checked task (1), an open one (2) holding a checked box too,
     /// and one with no box (3), its preamble `preamble`,
     /// task 1's box text `done`, its done-when `when`, and task 1's extra lines `extra`.
@@ -1564,6 +1575,76 @@ mod tests {
         );
     }
 
+    /// Spec 079, review of 2026-12-09: a checked task's Done-when line is kept as a
+    /// marker, so deleting the clause moves `tasks.md`'s digest and rewording it does
+    /// not (`check_task_consistency` blocks a task with none).
+    #[test]
+    fn a_checked_tasks_done_when_clause_is_kept_as_a_marker() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path(), "");
+        let analyzed = tasks_digest(
+            tmp.path(),
+            &tasks_with("Preamble.", "did it", "it is done", ""),
+        );
+        let reworded = tasks_with("Preamble.", "did it", "it is done, reworded", "");
+        assert_eq!(tasks_digest(tmp.path(), &reworded), analyzed, "reworded");
+        let deleted = tasks_with("Preamble.", "did it", "it is done", "").replacen(
+            "- **Done when**: it is done\n",
+            "",
+            1,
+        );
+        assert_ne!(tasks_digest(tmp.path(), &deleted), analyzed, "deleted");
+        let as_box = tasks_with("Preamble.", "did it", "it is done", "").replacen(
+            "- **Done when**: it is done",
+            "- [x] Done when: it is done",
+            1,
+        );
+        let as_box_digest = tasks_digest(tmp.path(), &as_box);
+        let unclaused = as_box.replacen("Done when: it is done", "it is done", 1);
+        assert_ne!(
+            tasks_digest(tmp.path(), &unclaused),
+            as_box_digest,
+            "a box clause reworded out of one"
+        );
+    }
+
+    /// Spec 079, review of 2026-12-09: a line-number citation added to a note in a
+    /// checked task, or to a checked box's text, moves `tasks.md`'s digest
+    /// (`check_line_number_citations` blocks it), and a note with none moves nothing
+    /// (`a_checked_tasks_prose_does_not_move_the_tasks_digest` covers the note).
+    #[test]
+    fn a_line_number_citation_in_a_checked_task_moves_the_tasks_digest() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path(), "");
+        let analyzed = tasks_digest(
+            tmp.path(),
+            &tasks_with("Preamble.", "did it", "it is done", "\nA note.\n"),
+        );
+        let plain = tasks_with("Preamble.", "did it", "it is done", "\nA note, reworded.\n");
+        assert_eq!(tasks_digest(tmp.path(), &plain), analyzed, "a plain note");
+        let note = tasks_with(
+            "Preamble.",
+            "did it",
+            "it is done",
+            "\nA note, see `a.rs:12`.\n",
+        );
+        let noted = tasks_digest(tmp.path(), &note);
+        assert_ne!(noted, analyzed, "a cited note");
+        let moved = note.replace("a.rs:12", "a.rs:13");
+        assert_ne!(
+            tasks_digest(tmp.path(), &moved),
+            noted,
+            "a changed citation"
+        );
+        let boxed = tasks_with(
+            "Preamble.",
+            "did it, see `a.rs:12`",
+            "it is done",
+            "\nA note.\n",
+        );
+        assert_ne!(tasks_digest(tmp.path(), &boxed), analyzed, "a cited box");
+    }
+
     /// The scenario pointers a line names: each `scenarios/{slug}.md`, and nothing that
     /// is not one.
     #[test]
@@ -1646,6 +1727,9 @@ mod tests {
         );
     }
 
+    /// What the digest does not see stays outside the check: a criterion ticked,
+    /// uncommitted, over a committed strip leaves the analysis current (066
+    /// scenario `checkbox-state-is-outside-the-analysis-digest`).
     #[test]
     fn a_tick_left_uncommitted_over_a_committed_strip_keeps_the_analysis_current() {
         use crate::primitives::git_fixture;

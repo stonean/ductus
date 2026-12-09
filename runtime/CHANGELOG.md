@@ -125,9 +125,12 @@ release carries as a minor bump.
 - **A note added to a checked task no longer stales an analysis (spec 079,
   task 57).** An analysis record's `analyzed-digest` of `tasks.md` leaves out
   each checked task's prose, keeping its heading, a checked marker for each
-  box and the `scenarios/{slug}.md` pointers it names, so an edit there no
-  longer forces a second analysis; a record that digested the file whole
-  stays current while its text is unchanged. `check-review-gate`,
+  box, a marker for its `Done when` line, each line holding a line-number
+  citation, which `check-artifacts`' blocking `task-consistency` and
+  `line-number-citations` read, and the `scenarios/{slug}.md` pointers it
+  names, so a note with no such citation no longer forces a second analysis;
+  a record that digested the file whole stays current while its text is
+  unchanged. `check-review-gate`,
   `write-review`'s analyze row and `write-analysis` read it alike, and the
   rename exemption compares an uncommitted edit the same way.
 - **BREAKING: a real bug is decided by a person, and an external work item
@@ -219,6 +222,13 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **`check-review-gate`'s review-owed guidance and `rewrite-decision`'s
+  description state the work-item release as task 55 narrowed it (spec 079,
+  AC34).** The guidance said a deferral naming an external work item clears
+  any broken contract a review left open, where it clears only a real bug, a
+  broken contract marked one included; and `REWRITE_DECISION` read as though
+  a deferral to another spec's work still to do held a finding open, where
+  it releases one.
 - **A sequential spec directory whose slug holds a `.` is a feature (spec
   051, task 40).** `042-support-node-1.5` parsed as neither directory form, so
   `dashboard`, `resolve-feature`, both frontmatter generators and every other

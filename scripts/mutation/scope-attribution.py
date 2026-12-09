@@ -2033,8 +2033,8 @@ MUTATIONS = [
     (
         "M369 the review-owed guidance says an uncommitted path counts whoever's it is (084, AC23)",
         'src/primitives/check_review_gate.rs',
-        "external work item. An uncommitted path counts unless it lies under \\\n             another spec's directory, or another open spec's plan holds it and neither this \\\n             spec's plan nor its own commits do: commit it, or isolate another session's work",
-        "external work item. An uncommitted path counts, whoever's it is: \\\n             commit it, or isolate another session's work",
+        "one naming an external work item. An \\\n             uncommitted path counts unless it lies under \\\n             another spec's directory, or another open spec's plan holds it and neither this \\\n             spec's plan nor its own commits do: commit it, or isolate another session's work",
+        "one naming an external work item. An \\\n             uncommitted path counts, whoever's it is: \\\n             commit it, or isolate another session's work",
         'check_review_gate::tests::the_review_owed_guidance_names_the_uncommitted_paths_that_owe_no_review',
     ),
     (

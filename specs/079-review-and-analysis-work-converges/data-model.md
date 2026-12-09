@@ -84,6 +84,7 @@ Each argument and field is as `ductus rewrite-decision --help` states.
 | `after` | the entry written, the same fields; absent for `fixed` |
 | `removed-count` | integer |
 | `open-finding` | string, absent when none |
+| `closed-finding` | string, absent when none: the file a real bug's waiver takes out of `open-findings` |
 
 ## Constants
 

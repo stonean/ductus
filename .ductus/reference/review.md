@@ -358,7 +358,7 @@ Step 12 re-reads the fixes this run made before the record is final (spec 078): 
 
 - **A round is derived, never stated.** A deferral's write is a round's path like any other write. Another session's uncommitted edits cannot be told apart and stay in the round.
 - **The loop ends when a round is `empty`**: after a clean re-read, or a matched check with `open` at zero, nothing has changed since the last base. A NOTE fixed afterwards is a change, so it is a round.
-- **An exempt path is not re-read.** `/ductus:analyze` reads each such edit again before `done`, unless its name is not UTF-8, which the Summary names (083's AC31). A round with no path left is recorded `exempt` and the Summary names it.
+- **An exempt path is not re-read.** `/ductus:analyze` reads each such edit again before `done`, unless the analysis digest leaves it out (`brief-re-read`'s description) or its name is not UTF-8, which the Summary names (083's AC31). A round with no path left is recorded `exempt` and the Summary names it.
 - **The brief is the runtime's.** Hand the independent agent the `brief` path alone, as step 12 says; a result file from the operator's fresh session is read as an agent's.
 - **Only a finished re-read counts.** `read-re-read`'s `incomplete` and `unparseable` never read as clean: brief the round again from the same base and start another agent, or record it `not-re-read`.
 - **A prescribed fix is checked by diff.** Call `check-prescriptions` with the re-read's base before anything else touches the tree, since a formatter's run is a change of its own; step 12 says what each verdict does. A MUST or SHOULD it gave no edit (`open`) still needs a fix, a round of its own.

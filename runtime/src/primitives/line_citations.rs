@@ -3,7 +3,8 @@
 //!
 //! One definition for the readers that must agree on it: `mechanical_sweep`,
 //! which counts a removed citation as a mechanical edit (066 AC6),
-//! and `check-artifacts`' `line-number-citations` family, which reports one (067 AC5). A
+//! `check-artifacts`' `line-number-citations` family, which reports one (067 AC5), and
+//! the analysis digest, which keeps a checked task's flagged lines whole (079). A
 //! copy per reader would let the check flag a citation whose removal the rule calls a
 //! real change.
 //!
@@ -85,6 +86,21 @@ pub(crate) fn find(line: &str) -> Vec<Citation> {
         }
     }
     found
+}
+
+/// Each span the line-number-citation check flags in `line`, a line outside a fence: each
+/// citation's path and suffix, then each set-apart suffix, and none in a blockquote line,
+/// which quotes rather than cites (spec 067, AC5). `check-artifacts`' family and the
+/// analysis digest's checked-task lines read it alike (spec 079).
+pub(crate) fn flagged(line: &str) -> Vec<Range<usize>> {
+    if line.trim_start().starts_with('>') {
+        return Vec::new();
+    }
+    find(line)
+        .into_iter()
+        .map(|citation| citation.path_start..citation.suffix.end)
+        .chain(find_set_apart(line))
+        .collect()
 }
 
 /// Each inline code span in `line` whose whole content is a line-number suffix set apart

@@ -2827,14 +2827,10 @@ fn check_line_number_citations(
         };
         let mut scanner = super::SkipScanner::default();
         for (index, line) in text.lines().enumerate() {
-            if (scanner.skip(line) && scanner.in_fence()) || line.trim_start().starts_with('>') {
+            if scanner.skip(line) && scanner.in_fence() {
                 continue;
             }
-            let cited = line_citations::find(line)
-                .into_iter()
-                .map(|citation| citation.path_start..citation.suffix.end)
-                .chain(line_citations::find_set_apart(line));
-            for span in cited {
+            for span in line_citations::flagged(line) {
                 // Only the set-apart colon form begins with `:`, and it cannot be told
                 // from a port in a span of its own (spec 067 scenario
                 // `a-bare-port-span-names-its-remedy`).

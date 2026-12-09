@@ -7,9 +7,9 @@ tests' `outside` helper in session.rs names the test that kills each.
 
 `DefaultRecord::store` has no guard of its own, and so no mutation: every
 caller has refused the path before it, and a store replaces a link rather than
-following it. M3 was removed with it. M13, the `ductus exec` seed in
-runtime/src/main.rs, is not here: run.py runs `--lib` tests and its test is in
-the binary; it was proved by hand with `cargo test --bin ductus`.
+following it. M3 was removed with it. M13 drops the `ductus exec` seed's guard
+on the shared default in runtime/src/main.rs, whose test is in the binary, so
+its filter starts `--bin ductus`.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/session-file-containment.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -99,6 +99,13 @@ MUTATIONS = [
         '        crate::session::contained(repo, &session_path)?;\n',
         '',
         'host::tests::a_session_file_linked_outside',
+    ),
+    (
+        'M13 the exec seed reads a shared default linked outside the project',
+        'src/main.rs',
+        '    ductus::session::contained(repo, &session_path)?;\n    if let Some(text) = ductus::primitives::read_text_if_present(&session_path)? {',
+        '    if let Some(text) = ductus::primitives::read_text_if_present(&session_path)? {',
+        '--bin ductus tests::an_exec_seed_refuses_a_shared_default_linked_outside_the_project',
     ),
     (
         'M14 migrate-session-file writes through a directory linked outside the project',
