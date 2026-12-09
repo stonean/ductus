@@ -442,9 +442,10 @@ pub struct PassObservation {
     /// which holds `done` until a review clears it (spec 079).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub contract_break: bool,
-    /// The observation shows a real bug in any spec's code (spec 079, AC34), so the
-    /// record lists its `path`, then required, in `open-findings` until a person
-    /// decides it, as a broken contract's, and counts it in no tier.
+    /// The observation shows a real bug, as the constitution's §brownfield-inbox
+    /// defines it (spec 079, AC34), so the record lists its `path`, then required,
+    /// in `open-findings` until a person decides it, as a broken contract's, and
+    /// counts it in no tier.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub real_bug: bool,
 }

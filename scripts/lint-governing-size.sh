@@ -50,18 +50,21 @@ done
 # runtime/src/primitives/check_artifact_size.rs — the read size spec 063
 # applies to spec artifacts — so each command and reference file stays one
 # read. It is the default, not `[artifacts] read-size-bytes`: this repository
-# sets no such key. Each governing document's ceiling is below it, at the size
-# its cut reached rounded up to the next 1,000 (spec 089), so a cut does not
-# regrow to the old limit. scripts/tests/test-lint-governing-size.sh fails when
-# a glob row disagrees with DEFAULT_READ_SIZE_BYTES or a governing ceiling is
-# not below it and a multiple of 1,000.
+# sets no such key. AGENTS.md's ceiling is below it, at the size its cut
+# reached rounded up to the next 1,000 (spec 089), so a cut does not regrow to
+# the old limit. The constitution's is the read size itself: no cut that
+# dropped no required content could pay for spec 079's definition of a real
+# bug (089).
+# scripts/tests/test-lint-governing-size.sh fails when a glob row disagrees
+# with DEFAULT_READ_SIZE_BYTES, AGENTS.md's ceiling is not below it, the
+# constitution's is above it, or either is not a multiple of 1,000.
 #
 # framework/constitution.md stays under Pi's 51,200-byte read too, so it
 # reaches a session in one read (050-constitution, scenario
 # the-constitution-fits-one-read). A rule only one command applies belongs in
 # that command's framework/reference/ file.
 CEILINGS="AGENTS.md|39000|retire, merge, or move an entry to the check that enforces it (spec 072)
-framework/constitution.md|49000|cut it, not the ceiling — move a rule only one command applies to its framework/reference/ file, or tighten one (spec 050)
+framework/constitution.md|50000|cut it, not the ceiling — move a rule only one command applies to its framework/reference/ file, or tighten one (spec 050)
 framework/commands/*.md|50000|retire a copy, move a primitive's rule into its description, or move a rule another command applies into that command's reference (spec 089)
 framework/reference/*.md|50000|retire a copy, move a primitive's rule into its description, or move a rule another command applies into that command's reference (spec 089)"
 

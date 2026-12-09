@@ -1,5 +1,5 @@
 ---
-next-task: 55
+next-task: 56
 ---
 
 # 079 — Review and analysis work converges Tasks
@@ -153,12 +153,12 @@ The operator delegated all 35 to the agent's recommendations, each verified agai
 
 ## 53. Give a real bug one definition, AC34's, in the constitution, and point every other home at it (AC34)
 
-- [ ] `framework/constitution.md` §brownfield-inbox states the definition AC34 gives (its sentence "a real bug in any spec's code (§bug-handling) goes to the operator" points at §bug-handling's broader "unwritten or violated requirements" today), with a cut elsewhere in the file to stay under its 49,000-byte limit (48,991 bytes at the amend)
-- [ ] `framework/commands/review.md` step 10 and `framework/reference/review.md`'s Observations rules under §Write `review.md` drop their inline definitions ("a requirement of a rule, spec or scenario that code in any spec violates or one that is missing") for a pointer to §brownfield-inbox
-- [ ] `framework/commands/analyze.md` step 19 and `framework/reference/analyze.md` §Finding dispositions point at §brownfield-inbox in place of §bug-handling
-- [ ] the served docs point at it: the `real_bug` field's in `runtime/src/schema/primitives.rs` ("or missing one"), `performReview`'s observation in `runtime/src/schema/extensions.rs` and `WRITE_REVIEW` in `runtime/src/schema/descriptions.rs`; grep `docs/` and `framework/` for any other restatement, by meaning
-- [ ] spec.md's Resolved Question on AC31 to AC33 records the narrowing and its attribution (the agent's recommendation, adopted by the operator, 2026-12-09), and plan.md's design record says where the definition lives
-- [ ] a test fails when a home restates the definition or drops the pointer, beside `a_fix_and_route_step_asks_a_person_only_about_a_gating_deferral` in `runtime/tests/review_command.rs`
+- [x] `framework/constitution.md` §brownfield-inbox states the definition AC34 gives (its sentence "a real bug in any spec's code (§bug-handling) goes to the operator" points at §bug-handling's broader "unwritten or violated requirements" today), its ceiling raised from 49,000 bytes to the 50,000-byte read size to hold it, since no cut that dropped nothing paid for it (the operator's decision, 2026-12-09; 48,991 bytes at the amend)
+- [x] `framework/commands/review.md` step 10 and `framework/reference/review.md`'s Observations rules under §Write `review.md` drop their inline definitions ("a requirement of a rule, spec or scenario that code in any spec violates or one that is missing") for a pointer to §brownfield-inbox
+- [x] `framework/commands/analyze.md` step 19 and `framework/reference/analyze.md` §Finding dispositions point at §brownfield-inbox in place of §bug-handling
+- [x] the served docs point at it: the `real_bug` field's in `runtime/src/schema/primitives.rs` ("or missing one"), `performReview`'s observation in `runtime/src/schema/extensions.rs` and `WRITE_REVIEW` in `runtime/src/schema/descriptions.rs`; grep `docs/` and `framework/` for any other restatement, by meaning
+- [x] spec.md's Resolved Question on AC31 to AC33 records the narrowing and its attribution (the agent's recommendation, adopted by the operator, 2026-12-09), and plan.md's design record says where the definition lives
+- [x] a test fails when a home restates the definition or drops the pointer, beside `a_fix_and_route_step_asks_a_person_only_about_a_gating_deferral` in `runtime/tests/review_command.rs`
 
 - **Done when**: the constitution alone defines a real bug as AC34 does, every listed home points at it and none states the definition AC31 held, the test fails without the pointer, `scripts/lint-governing-size.sh` passes, and the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change; this task comes before task 54, whose verdicts read the definition it ships
 
@@ -169,3 +169,10 @@ The operator delegated all 35 to the agent's recommendations, each verified agai
 - [ ] the operator sees the whole impact first: the count kept, the count released, and each spec that would close again
 
 - **Done when**: every one of the 28 has the operator's answer under AC34, written on every record storing it, and each released task is gone from its home, with that spec's status following its owed work (§spec-lifecycle)
+
+## 55. Settle whether an external work item releases a broken contract AC34's impact bar puts outside real bugs (AC34)
+
+- [ ] `runtime/src/primitives/write_review.rs` `open_findings` and `runtime/src/primitives/rewrite_decision.rs` release any broken contract deferred to an external work item, "since both are real bugs", and `defers_to_a_work_item`'s doc in `runtime/src/primitives/decisions.rs` and the `contract_break` field's served doc in `runtime/src/schema/primitives.rs` say a broken contract is a real bug; under AC34 one that the project's normal use does not reach, or whose effect is only cosmetic, still counts as gating but is no real bug, and the constitution's §brownfield-inbox releases a work item's deferral only for a real bug
+- [ ] put the choice to the operator: hold the release to a broken contract also marked `real-bug`, or state in the definition that a broken contract is always a real bug; then land it with tests that fail without it, and correct every home that states the other
+
+- **Done when**: the operator's answer holds in the runtime, its served docs and the constitution, each changed release or hold has a test that fails without it, and the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change

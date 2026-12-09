@@ -2060,8 +2060,8 @@ pub struct ReviewObservation {
     /// external work item releases it, as `real_bug` says.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub contract_break: bool,
-    /// The observation shows a real bug: code in any spec violating a requirement of a
-    /// rule, spec or scenario, or missing one (spec 079, AC34). The rule never waives it.
+    /// The observation shows a real bug, as the constitution's §brownfield-inbox defines
+    /// it (spec 079, AC34). The rule never waives it.
     /// Unless fixed, waived by a person or released, by a deferral to another spec's work
     /// still to do or one naming an external work item, its `path`, then required, joins
     /// the record's `open-findings`, which holds `done` until a review clears it. It counts

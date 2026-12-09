@@ -116,9 +116,9 @@ release carries as a minor bump.
 ### Changed
 
 - **BREAKING: a real bug is decided by a person, and an external work item
-  releases it (spec 079, AC34).** An observation marked `real-bug`, a
-  requirement code in any spec violates or misses, is refused a waiver by the
-  rule, as a broken contract is; one the run did not fix, a person did not
+  releases it (spec 079, AC34).** An observation marked `real-bug`, a real
+  bug as the constitution's §brownfield-inbox defines one, is refused a waiver
+  by the rule, as a broken contract is; one the run did not fix, a person did not
   waive and no deferral releases has its path listed in `open-findings`, so
   `check-review-gate` holds `done` on it until a person decides it, and a
   `ductus exec` pass's real bug is recorded undispositioned and holds the

@@ -43,7 +43,7 @@ Bytes are by `wc -c`, or by a Python split on headings outside fences summing to
 | `framework/reference/review.md` | 65,138 | 49,256 (cut, from 65,740 after 086 task 4) | 50,000 | 50,000 |
 | `framework/reference/implement.md` | 14,055 | 14,055 (unchanged) | 50,000 | 50,000 |
 
-A ceiling is computed from the file's size at the commit that sets it: ⌈size ÷ 1,000⌉ × 1,000. AC2 holds each governing ceiling below 50,000, so each governing document must end at or under 49,000.
+A ceiling is computed from the file's size at the commit that sets it: ⌈size ÷ 1,000⌉ × 1,000. AC2 holds `AGENTS.md`'s ceiling below 50,000, so it must end at or under 49,000, and held the constitution's there too until spec 079's AC34 raised it to the read size (the operator's decision, 2026-12-09).
 
 ### `AGENTS.md` is cut by `/ductus:prune --project`
 
@@ -56,7 +56,7 @@ It is the project's command for reducing a project file (075), so no hand-rolled
 
 An entry true for every adopter that the constitution does not state stays as one line, with prune's drafted upstream report put to the owner. 089 promotes none: promotion is 050's subject, and the constitution's cut cannot pay for it.
 
-### The constitution keeps every rule, and must end at or under 49,000
+### The constitution keeps every rule
 
 It needs at least 1,156 bytes out: 49,911, plus 244 for AC1's bullet, less 49,000. The cut ends at 48,999 (`wc -c`):
 
@@ -82,7 +82,7 @@ Rules for every cut:
 
 - A passage another spec quotes stays verbatim, or its quoting spec is corrected through its own back-edge (050's scenario `the-constitution-fits-one-read`, Edge Cases). Each cut passage is searched for in `specs/*/spec.md` and `specs/*/scenarios/*.md` before it goes.
 - Every anchor stays (050's AC10).
-- If the cut cannot reach 49,000 without dropping required content, the ceiling returns to the owner as an open question through `/ductus:amend`, as it did in that scenario, rather than shipping a ceiling of 50,000 that AC2 does not allow.
+- If a cut cannot fit the ceiling without dropping required content, the ceiling returns to the owner, as it did in that scenario. For spec 079's AC34 the operator raised it to the 50,000-byte read size, which AC2 now allows (2026-12-09).
 
 ### The analyze reference moves the primitives' rules into their descriptions
 

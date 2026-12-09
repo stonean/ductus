@@ -34,8 +34,8 @@ on:
       # check below, which mirrors that sequence (spec 048, task 3).
       - '.github/workflows/runtime-release.yml'
       # src/primitives/resolve_anchor.rs's corpus test takes the constitution as
-      # its markers file, so removing or renaming a cited marker is an edit to
-      # its subject.
+      # its markers file, and tests/review_command.rs reads its definition of a
+      # real bug, so an edit to either is an edit to their subject.
       - 'framework/constitution.md'
       # tests/mcp.rs holds the shipped manifest set-equal to the server's
       # tools, so an edit to the manifest is an edit to its subject.

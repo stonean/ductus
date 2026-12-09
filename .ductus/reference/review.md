@@ -282,13 +282,11 @@ the observation.
 
 **The rule decides, and nobody is asked, except for a broken contract or a real
 bug** (spec 079): step 10 applies it, and §brownfield-inbox's Finding
-dispositions states it. A **real bug** is a requirement of a rule, spec or
-scenario that code in any spec violates, or one that is missing, as
-§bug-handling's decision tree routes it; the rule never waives one. Any other
-observation not fixed mechanically is waived with its reason, and that it
-concerns the pipeline's own machinery is no reason. A person's stored decision
-wins, and the rule does not re-decide it. `/ductus:implement`'s disposition
-task is unchanged.
+dispositions states it and defines a **real bug**, which the rule never
+waives. Any other observation not fixed mechanically is waived with its
+reason, and that it concerns the pipeline's own machinery is no reason. A
+person's stored decision wins, and the rule does not re-decide it.
+`/ductus:implement`'s disposition task is unchanged.
 
 - **Fixed** — a chore: mechanical, and adding no durable requirement
   (§bug-handling's durability test). A chore is never counted fixed while its

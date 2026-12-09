@@ -13,8 +13,9 @@
 #   E. AGENTS.md absent from the index fails rather than passing vacuously
 #   F. B's file brought back under the ceiling passes
 #   G. a file the index holds but whose blob is gone fails as unreadable
-#   H. the glob rows equal the runtime's DEFAULT_READ_SIZE_BYTES, and each
-#      governing ceiling is below it and a multiple of 1,000 (spec 089)
+#   H. the glob rows equal the runtime's DEFAULT_READ_SIZE_BYTES, AGENTS.md's
+#      ceiling is below it, the constitution's at most it, and each a multiple
+#      of 1,000 (spec 089)
 #   I. a ceiling that is not a whole number of bytes fails rather than passing
 #   J. a command file no row names, one byte over, fails: a glob governs it
 #   K. a reference file one byte over fails
@@ -166,20 +167,23 @@ else
   fail "G: failed with the wrong message: $(cat "$WORK/g.out")"
 fi
 
-# H. the glob rows copy a runtime constant, and each governing ceiling sits
-# below it at a whole thousand, as spec 089 sets them.
+# H. the glob rows copy a runtime constant, AGENTS.md's ceiling sits below it
+# and the constitution's at most at it, each at a whole thousand, as spec 089
+# sets them.
 RUNTIME_SRC="$REPO_ROOT/runtime/src/primitives/check_artifact_size.rs"
 runtime_default="$(grep -o 'DEFAULT_READ_SIZE_BYTES: u64 = [0-9_]*' "$RUNTIME_SRC" 2>/dev/null | head -n 1 | sed 's/.*= //; s/_//g' || true)"
 if [ -z "$runtime_default" ]; then
   fail "H: DEFAULT_READ_SIZE_BYTES not found in $RUNTIME_SRC — nothing to compare the ceilings with"
 elif [ "$runtime_default" != "$COMMANDS_CEILING" ] || [ "$runtime_default" != "$REFERENCE_CEILING" ]; then
   fail "H: a glob row's ceiling ($COMMANDS_CEILING, $REFERENCE_CEILING) differs from DEFAULT_READ_SIZE_BYTES ($runtime_default)"
-elif [ "$AGENTS_CEILING" -ge "$runtime_default" ] || [ "$CONSTITUTION_CEILING" -ge "$runtime_default" ]; then
-  fail "H: a governing ceiling ($AGENTS_CEILING, $CONSTITUTION_CEILING) is not below DEFAULT_READ_SIZE_BYTES ($runtime_default)"
+elif [ "$AGENTS_CEILING" -ge "$runtime_default" ]; then
+  fail "H: AGENTS.md's ceiling ($AGENTS_CEILING) is not below DEFAULT_READ_SIZE_BYTES ($runtime_default)"
+elif [ "$CONSTITUTION_CEILING" -gt "$runtime_default" ]; then
+  fail "H: the constitution's ceiling ($CONSTITUTION_CEILING) is above DEFAULT_READ_SIZE_BYTES ($runtime_default)"
 elif [ $((AGENTS_CEILING % 1000)) -ne 0 ] || [ $((CONSTITUTION_CEILING % 1000)) -ne 0 ]; then
   fail "H: a governing ceiling ($AGENTS_CEILING, $CONSTITUTION_CEILING) is not a multiple of 1,000"
 else
-  pass "H: the glob rows equal DEFAULT_READ_SIZE_BYTES ($runtime_default) and both governing ceilings sit below it at a whole thousand"
+  pass "H: the glob rows equal DEFAULT_READ_SIZE_BYTES ($runtime_default), AGENTS.md's ceiling sits below it and the constitution's at most at it, each at a whole thousand"
 fi
 
 # I. a ceiling typed as `50,000` makes `[ -gt ]` error to stderr, which an

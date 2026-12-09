@@ -534,7 +534,7 @@ The cut to one read moved these universal rules' canonical text out of the const
 | `framework/reference/analyze.md` | Modify | The in-progress measurement rule, and §Record fields for the analyze record's field meanings |
 | `framework/reference/groom.md` | Modify | §Inbox upkeep receives the remove-by-text rule |
 | `framework/commands/groom.md` | Modify | Step 9 points at `framework/reference/groom.md` §Inbox upkeep |
-| `scripts/lint-governing-size.sh` | Modify | The constitution's ceiling sits below the 50,000-byte read size, at 49,000 since spec 089 |
+| `scripts/lint-governing-size.sh` | Modify | The constitution's ceiling is the 50,000-byte read size: 49,000 from spec 089, 50,000 since spec 079's AC34 |
 | `scripts/tests/test-lint-governing-size.sh` | Modify | Check H holds both governing ceilings below `DEFAULT_READ_SIZE_BYTES`, as spec 089 sets them |
 | `CLAUDE.md` | Modify | Imports `@framework/constitution.md` above `@AGENTS.md` |
 | `framework/templates/project/claude-md.md` | Modify | Imports `@.ductus/constitution.md` above `@AGENTS.md` |
