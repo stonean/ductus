@@ -8,7 +8,7 @@ section: "Check Families"
 
 `resolve-anchor` classifies each `§` reference as its compiled description states (`ductus resolve-anchor --help`; 067's `anchor-reference-kinds`). `/{project}:analyze` runs it over the targeted spec alone, and its Project-level consistency section asks the host to check the installed command files by hand. Nothing in this repository ran it over the framework files ductus ships.
 
-An adopter ran it by hand over its installed `.claude/commands/ductus.md` against `.ductus/constitution.md`, because a decision the adopter had stored named the check, and got six unresolved anchors it could not fix: the file is framework-managed. At HEAD the same file carried seventeen, one of them (`§Verified`) added by the release two days before the report. Every family in this suite was green throughout. `f8db885a` and `bd14fefe` fixed all of them, and measured across every tracked `framework/**/*.md` — 64 files, 515 `§` references — none is unresolved. This family keeps it there.
+An adopter ran it by hand over its installed `.claude/commands/ductus.md` against `.ductus/constitution.md`, because a decision the adopter had stored named the check, and got six unresolved anchors it could not fix: the file is framework-managed. At HEAD the same file carried seventeen, one of them (`§Verified`) added by the release two days before the report. Every family in this suite was green throughout. `f8db885a` and `bd14fefe` fixed all of them, and measured at `bd14fefe` across every tracked `framework/**/*.md` — 64 files — none was unresolved. This family keeps it there.
 
 ## Behavior
 

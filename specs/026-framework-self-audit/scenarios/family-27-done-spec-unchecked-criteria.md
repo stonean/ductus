@@ -51,7 +51,7 @@ section of a file with known frontmatter, so there is nothing to infer.
   [`QUAL-CLAIM-001`](../../../framework/rules/quality-cross.md) requires and
   the one this repo has paid for repeatedly.
 - **An empty enumeration is a finding**, not a pass. Zero `done` specs in a
-  repo that has 51 of them means the derivation broke, and the fail-closed
+  repo that has any means the derivation broke, and the fail-closed
   direction is the one Families 17, 18, and 23 already take.
 
 ## Edge Cases

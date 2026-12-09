@@ -6,7 +6,7 @@ section: "Follow-on scenarios"
 
 ## Context
 
-[`/audit`](../../../framework/commands/audit.md) ships in v1 soft-launch mode: the PR workflow's step (h) and [`.github/workflows/runtime-release.yml`](../../../.github/workflows/runtime-release.yml)'s `audit` job both run the audit with `continue-on-error: true` so v1 advisories from Families 4, 8, and 9 do not block PRs or releases while the framework drift is being resolved. Spec 026 §Q4 commits to flipping `continue-on-error: false` once the three families exit 0.
+[`/audit`](../../../framework/commands/audit.md) shipped in v1 soft-launch mode: the PR workflow's step (h) and [`.github/workflows/runtime-release.yml`](../../../.github/workflows/runtime-release.yml)'s `audit` job both ran the audit with `continue-on-error: true`, so v1 advisories from Families 4, 8, and 9 did not block PRs or releases while the framework drift was being resolved. Spec 026 §Q4 commits to flipping `continue-on-error: false` once the three families exit 0.
 
 The PR workflow's audit step is `(h) Framework self-audit` in `.github/workflows/framework-checks.yml`.
 
@@ -24,12 +24,12 @@ Gate flip: remove `continue-on-error: true` from the audit step in the PR workfl
 
 **Shipped.** Both flips are in place: `run-all.sh` runs unguarded as `(h) Framework self-audit` in `.github/workflows/framework-checks.yml`, which `runtime-release.yml` also calls on the tagged commit, where a finding aborts the publish and the asset upload. The release's own `audit` job ran it until 048's AC26 made that call, and now runs the tag check alone.
 
-Verification: `bash scripts/audit/run-all.sh` exits 0 on `main` at HEAD (already confirmed); the next PR-check run passes with the audit step blocking-eligible; a deliberately-introduced finding (e.g., test commit adding a `/ductus:` literal to a command source without the ignore marker) would be rejected.
+Verification: `bash scripts/audit/run-all.sh` exited 0 on `main` when `1aca768` landed; a deliberately-introduced finding (e.g., test commit adding a `/ductus:` literal to a command source without the ignore marker) would be rejected.
 
 ## Edge Cases
 
 - **A new advisory finding surfaces between flip and release** (regression). The hard gate catches it; the PR is blocked until the regression is fixed or the finding is annotated as a documented exception (the audit script must support a documented `audit:ignore-*` annotation form already used by Family 9's `audit:ignore-promotion` and Family 4's `audit:ignore-placeholders`).
-- **A new family check ships** before flip. The new family inherits soft-launch (`continue-on-error: true`) by default; flip applies only to families whose v1 framework drift is resolved. Tracked per-family.
+- **A new family check ships** before flip. Before the flip the new family inherited soft-launch (`continue-on-error: true`); since the flip every family is a hard gate.
 - **Flip happens out of order** (one of the three families regresses post-flip). The hard gate becomes a release blocker until repaired; this is intentional — the whole point of the flip is to make drift impossible to merge.
 
 ## Open Questions

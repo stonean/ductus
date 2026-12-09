@@ -1143,7 +1143,7 @@ fn seed_context(
 /// in `repo`, whose target then overrides the shared default's target keys in
 /// the exec seed. The file is contained before it is probed, so a link at it
 /// that leaves the project is refused, as `resolve-session` refuses it, and
-/// never read as no record (`BE-INPUT-004`; 022 task 46). A dangling link
+/// never read as no record (`BE-INPUT-004`; spec 022). A dangling link
 /// inside it is a record, probed by its own metadata, so the seed's read of it
 /// halts naming the file rather than seeding the shared default (062's AC22).
 ///
@@ -1165,7 +1165,7 @@ fn has_own_record(
 
 /// The first of [`exec_candidates`] that exists, or the exec error code and
 /// message to halt with. Each candidate is contained before it is probed, so
-/// a link at an installed copy is never followed (BE-INPUT-004; 022 task 40):
+/// a link at an installed copy is never followed (BE-INPUT-004; spec 022):
 /// one leaving the project halts the lookup there.
 fn locate_exec_command(
     command: &str,
@@ -1631,7 +1631,7 @@ fn main() -> ExitCode {
             // rewrite that could not be written are the blockers. As for
             // `derive-dependencies`, the whole derivation is reported before
             // the result is bounded, so an unwritable spec the bound moves to
-            // a file is still named on stderr (spec 067, task 32).
+            // a file is still named on stderr (spec 067).
             let derived = primitives::derive_references::compute(&args, &repo);
             if let Ok(derived) = &derived {
                 report_unwritable("derive-references", "references", &derived.unwritable);
@@ -2250,7 +2250,7 @@ mod tests {
 
     /// Past the read size the lists are in a file, and an unwritable spec the
     /// bound moved there still blocks: the gate reads the count, which both
-    /// forms carry (spec 067, task 32).
+    /// forms carry (spec 067).
     #[test]
     fn an_unwritable_spec_moved_to_the_lists_file_still_blocks() {
         for wrote in [false, true] {
@@ -2275,7 +2275,7 @@ mod tests {
 
     /// A refused spec fails both derivations on a writing run, and past the
     /// read size, where the list is in the file, the count still blocks
-    /// (`BE-TXN-002`; spec 067, task 36).
+    /// (`BE-TXN-002`; spec 067).
     #[test]
     fn a_refused_spec_blocks_both_derivations_in_either_form() {
         for form in [ListsForm::Inline, ListsForm::File] {
@@ -3095,10 +3095,10 @@ mod tests {
     }
 
     /// Only a candidate leaving the project is `command-file-outside-project`
-    /// (022 task 44, O6): a project root that cannot be resolved is a failure
+    /// (spec 022): a project root that cannot be resolved is a failure
     /// to read the project, not a link, and is not labelled as one.
     ///
-    /// Unix only (022 task 47): Windows reports a path running through a
+    /// Unix only (spec 022): Windows reports a path running through a
     /// regular file as not found, so this root reads as absent there and the
     /// construction reaches no I/O error.
     #[cfg(unix)]

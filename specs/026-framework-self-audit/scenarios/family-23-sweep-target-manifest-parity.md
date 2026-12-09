@@ -27,18 +27,16 @@ mirror and dropped the literal enumeration it had carried: `framework/`,
 `tests/golden/`, `tests/parity/`), `.github/`, `docs/`, `README.md`,
 `AGENTS.md`, and `specs/NNN-*/`.
 
-Three live pointers now dangle:
+Three live pointers dangled:
 
-- The `AGENTS.md` entry still says to grep "the live-artifact paths above" and
-  describes a substitution "applied uniformly across the artifact set above".
-  Nothing above it lists paths.
+- The `AGENTS.md` entry said to grep "the live-artifact paths above" and
+  described a substitution "applied uniformly across the artifact set above".
+  Nothing above it listed paths.
 - The mechanical-sweep rule, then case (a) of §spec-lifecycle and now in
   [§drift-prevention](../../../framework/constitution.md#drift-prevention),
   defined a mechanical edit as a substitution applied uniformly "per the
-  `AGENTS.md` rename rule's scope" — which is now a pointer back to the
-  constitution's categorical list. The mechanical-edit rule's scope is
-  circular.
-- The only surviving copies of the enumeration sit in
+  `AGENTS.md` rename rule's scope" — which had become a pointer back to the constitution's categorical list. The mechanical-edit rule's scope was circular.
+- The only surviving copies of the enumeration sat in
   [023](../../023-govern-refinement/spec.md)'s `living-specs` scenario and
   [043](../../043-workflows-sunset/spec.md)'s plan, both citing "AGENTS.md line
   42" — itself stale.
@@ -85,7 +83,7 @@ The check was measured before being proposed
   defect 049's sweep walked past.
 
 That is the opposite result from the acceptance-criterion-supersession check,
-which was measured at 215 firings with every sample a false positive and
+which scanned 455 unscoped pairs and fired on 215 (`b19f5cb23`), every sample a false positive, and was
 rejected on the strength of it.
 
 ## Edge Cases
@@ -104,9 +102,9 @@ rejected on the strength of it.
   trivially passes, depending on how the comparison is written. Emit the count
   of entries extracted and of paths examined, and treat a zero-entry list as an
   error.
-- **Coverage is prefix-based, not exact.** `specs/rules/security-backend.md` is
-  covered by `specs/NNN-*/`'s sibling entry for `specs/`, and
-  `framework/commands/plan.md` by `framework/`. Requiring an exact row per file
+- **Coverage is prefix-based, not exact.** `framework/rules/security-backend.md` and
+  `framework/reference/review.md` are each covered by the one entry
+  `framework/`. Requiring an exact row per file
   would fire on every manifest row and make the family noise.
 - **The list stays in prose, delimited rather than relocated.** It lives in
   `AGENTS.md` because that is where a contributor reads it; moving it to a

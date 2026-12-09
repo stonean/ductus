@@ -33,7 +33,7 @@ pub struct ReadSpecArgs {
     pub include_body: bool,
 }
 
-/// Frontmatter review block (initial-release fields).
+/// Frontmatter review block.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ReviewBlock {
@@ -180,8 +180,8 @@ pub struct ReviewBlock {
     /// such field is an older one or a `ductus exec` run, which has no loop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fix_rounds_open: Option<bool>,
-    /// How many acceptance criteria the run's criteria step judged (066 task
-    /// 27). `None` on a record whose run judged none, every record from before
+    /// How many acceptance criteria the run's criteria step judged (spec 066).
+    /// `None` on a record whose run judged none, every record from before
     /// the field among them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub criteria_judged: Option<u32>,
@@ -199,7 +199,7 @@ pub struct ReviewBlock {
     pub criteria_verdicts: Option<Vec<CriterionVerdictRecord>>,
 }
 
-/// One criterion a review judged met, as its record keeps it (066 task 27):
+/// One criterion a review judged met, as its record keeps it (spec 066):
 /// the digest of its text, which decides whether the verdict still holds, and
 /// its label for a reader, absent for a criterion with none.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -213,7 +213,7 @@ pub struct CriterionVerdictRecord {
 }
 
 /// One acceptance criterion's verdict from `/{project}:review`'s criteria
-/// step, as `write-review` takes it (066 task 27). Exactly one of `label` and
+/// step, as `write-review` takes it (spec 066). Exactly one of `label` and
 /// `index` addresses the criterion.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -795,7 +795,7 @@ pub struct OtherHeading {
     pub heading: String,
     /// The lines under it up to the next heading, blank lines at either end
     /// dropped; empty when none. analyze judges from it whether the heading
-    /// heads a rule, reading no rule file (spec 080, task 57).
+    /// heads a rule, reading no rule file (spec 080).
     pub body: String,
 }
 
@@ -821,7 +821,7 @@ pub struct DiscoverRuleFilesResult {
     /// disabled-rule-files filter, or every rule file in the directory under
     /// `all`, a disabled one included, since an analysis still reads it.
     /// Absent in the file form, which moves it to the list file, since it
-    /// grows with the rule directory (BE-PAYLOAD-001, 022 task 42).
+    /// grows with the rule directory (BE-PAYLOAD-001, spec 022).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected: Option<Vec<String>>,
     /// Entries in `selected`, in either form.
@@ -844,7 +844,7 @@ pub struct DiscoverRuleFilesResult {
     /// under `all`, `selected` less `disabled`. With `rules`, `all` and
     /// `feature`, a feature whose `analysis.md` carries no readable record adds
     /// its notice after that line. Absent in the file form, since
-    /// a line per unknown key grows with the config (022 task 32).
+    /// a line per unknown key grows with the config (spec 022).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notices: Option<Vec<String>>,
     /// Entries in `notices`, in either form.
@@ -868,7 +868,7 @@ pub struct DiscoverRuleFilesResult {
     pub unreadable_count: usize,
     /// Where the lists are: in this result, or past the read size in the
     /// file `lists-file` names (spec 080, AC7; `notices`, and so every call,
-    /// since 022 task 32).
+    /// since spec 022).
     pub form: ListsForm,
     /// In the file form, the file holding `selected` and `notices`, under
     /// `all` `disabled`, with `rules` its `rule-files` (and `unreadable` when
@@ -1314,7 +1314,7 @@ pub struct ProcessDecisionsResult {
     /// file the run's scope does not hold — neither matched nor expired, so
     /// the writer keeps them and the host does nothing with them. Inline only
     /// when empty: whenever one is retained, they are in the file `lists-file`
-    /// names, in either form (066 task 22).
+    /// names, in either form (spec 066).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retained: Option<Vec<DecisionRef>>,
     /// Stored deferrals whose key fired although the pipeline work they name
@@ -1511,7 +1511,7 @@ pub struct ComputeReviewScopeResult {
     #[serde(default, skip_serializing_if = "is_zero")]
     pub criteria_owing_count: usize,
     /// Each acceptance criterion that keeps a review owed whatever the window
-    /// holds (066 task 27): unticked, or ticked with no verdict in the record
+    /// holds (spec 066): unticked, or ticked with no verdict in the record
     /// for its current text, by label, or `#{index}` for one with none, in body
     /// order. Absent when none, and in the file form.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -2292,7 +2292,7 @@ pub struct WriteReviewArgs {
     #[arg(long)]
     pub loop_open: bool,
     /// The criteria step's verdicts, one per acceptance criterion the run
-    /// judged (066 task 27). The primitive reads the criteria from `spec.md`
+    /// judged (spec 066). The primitive reads the criteria from `spec.md`
     /// and records the counts, each not-met criterion, and the digest of each
     /// met one; a not-met verdict sets `blocking`. `None` records no criteria
     /// fields. A verdict addressing no criterion of the spec, or addressing one
@@ -3228,7 +3228,7 @@ pub struct DeriveDependenciesResult {
     pub unwritable_count: usize,
     /// Specs whose rewrite was derived but not written under `write` because
     /// the file changed after it was read, so another writer's change stands
-    /// (`BE-TXN-002`, spec 067 task 36). Never counted in `updated` and
+    /// (`BE-TXN-002`, spec 067). Never counted in `updated` and
     /// never in sync: the derived `dependencies:` of each is still stale. The CLI
     /// exits non-zero, naming each on stderr, so a hook stops; running again
     /// reads the file as it now is. Absent when empty, and in the file form.
@@ -3367,7 +3367,7 @@ pub struct DeriveReferencesResult {
     pub unwritable_count: usize,
     /// Specs whose rewrite was derived but not written under `write` because
     /// the file changed after it was read, so another writer's change stands
-    /// (`BE-TXN-002`, spec 067 task 36). Never counted in `updated` and
+    /// (`BE-TXN-002`, spec 067). Never counted in `updated` and
     /// never in sync: the derived `references:` of each is still stale. The CLI
     /// exits non-zero, naming each on stderr, so a hook stops; running again
     /// reads the file as it now is. Absent when empty, and in the file form.
@@ -3406,7 +3406,7 @@ pub struct DeriveReferencesResult {
     /// then be mistaken for one that changed the tree.
     pub wrote: bool,
     /// Where the lists are: in this result, or, past the read size, in the
-    /// file `lists-file` names (spec 067, task 32).
+    /// file `lists-file` names (spec 067).
     pub form: ListsForm,
     /// In the file form, the file holding the lists whole, from the
     /// project root.
@@ -3637,7 +3637,7 @@ fn default_anchor_kind() -> String {
 
 /// Result for `resolve-anchor`. Inline up to `[artifacts] read-size-bytes`,
 /// and past it with `references` and `unresolved` in the file `lists-file`
-/// names, their counts inline (spec 067 task 35).
+/// names, their counts inline (spec 067).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ResolveAnchorResult {
@@ -3863,7 +3863,7 @@ pub struct DashboardConfig {
     /// Basenames from `[[review.disabled-rule-files]]`. Empty when the
     /// section is absent or its array is empty. Absent in `dashboard`'s file
     /// form, which moves it to the list file under `config`, as it does
-    /// `unknown-keys` (022 task 42); the pipeline view's model always holds
+    /// `unknown-keys` (spec 022); the pipeline view's model always holds
     /// it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disabled_rule_files: Option<Vec<String>>,
@@ -3874,7 +3874,7 @@ pub struct DashboardConfig {
     /// `[[review.disabled-rule-files]] entry [0] approved-by` — with a key
     /// that needs quoting quoted and escaped (spec 019). Empty when there are
     /// none or the file is absent. Absent in `dashboard`'s file form, which
-    /// moves it to the list file under `config` (022 task 32); the pipeline
+    /// moves it to the list file under `config` (spec 022); the pipeline
     /// view's model always holds it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unknown_keys: Option<Vec<String>>,
@@ -4209,9 +4209,9 @@ pub struct CheckRuleIdsResult {
     ///
     /// A zero here is the honest form of that state and is `QUAL-CLAIM-001`
     /// applied to the primitive that enforces rule citations. Every sibling
-    /// already reported a denominator — `resolve-constitutions`,
+    /// reports a denominator — `resolve-constitutions`,
     /// `derive-dependencies`, `check-corpus-links` and
-    /// `check-orphaned-references` all carry `examined`; this one did not.
+    /// `check-orphaned-references` all carry `examined`, as does this one.
     pub examined: usize,
     /// Where the lists are: in this result, or past the read size in the file
     /// `lists-file` names (`BE-PAYLOAD-001`; spec 067).
@@ -4374,7 +4374,7 @@ pub struct DeprecationLabel {
 
 /// Result for `read-deprecation-labels`. Inline up to `[artifacts]
 /// read-size-bytes`, and past it with `labels` and `unreadable` in the file
-/// `lists-file` names, their counts inline (spec 067 task 35).
+/// `lists-file` names, their counts inline (spec 067).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct ReadDeprecationLabelsResult {
@@ -4726,16 +4726,13 @@ pub struct ApplyManifestResult {
     /// Total placeholder replacements applied across every entry that ran
     /// substitution.
     ///
-    /// Surfaced because the walk was previously silent about it: the count
-    /// was computed and discarded, so a caller who passed a malformed
-    /// substitution map got `{"created":1,"updated":25,"unchanged":11}` — a
-    /// result indistinguishable from a correct run — while every placeholder
-    /// in every copied file survived literally. A malformed *key* is now
-    /// rejected outright, and so is a non-empty map lacking one of the four
-    /// known placeholders that a source uses and its entry does not keep
-    /// literal. A map incomplete in any other way still cannot be, so the
-    /// number a caller can sanity-check against its own expectation belongs in
-    /// the result.
+    /// Without it a malformed substitution map yields a result indistinguishable
+    /// from a correct run, while every placeholder in every copied file survives
+    /// literally. A malformed *key* is rejected outright, and so is a non-empty
+    /// map lacking one of the four known placeholders that a source uses and its
+    /// entry does not keep literal. A map incomplete in any other way cannot be,
+    /// so the number a caller can sanity-check against its own expectation is
+    /// in the result.
     pub substitutions_applied: u32,
     /// How many entries actually ran substitution — the denominator without
     /// which `substitutions-applied` cannot be read.
@@ -4824,9 +4821,10 @@ pub struct EnforceManifestResult {
 
 /// Args for `merge-managed-block`.
 ///
-/// Generalization of the retired `merge-claude-md` shim that handles configurable
-/// marker shapes. `marker-style: "html-comment"` (default) reproduces
-/// `merge-claude-md`'s exact behavior; `marker-style: "line-prefix"`
+/// Merges a framework-managed block into a file in a configurable marker shape.
+/// `marker-style: "html-comment"` (default) wraps the block in a pair of
+/// `<!-- BEGIN` and `<!-- END` comment lines naming the marker;
+/// `marker-style: "line-prefix"`
 /// uses a single `# {marker}` preamble line followed by the block, its
 /// extent on disk found by aligning blank-line-delimited subsections
 /// (so it can span interior blank lines) — matching `.gitignore` and
@@ -4860,11 +4858,10 @@ pub struct MergeManagedBlockArgs {
     pub marker_style: Option<String>,
 }
 
-/// Result for `merge-managed-block`. Extends the retired
-/// `merge-claude-md` shim's result shape (`path` / `action` / `marker`)
-/// with two `line-prefix`-only fields for the cross-boundary dedup pass
-/// (`dedup-removed` count, `dedup-removed-lines` listing). Both fields
-/// are absent for `html-comment` invocations.
+/// Result for `merge-managed-block`: `path`, `action`, `marker` and
+/// `marker-style`, and two `line-prefix`-only fields for the cross-boundary
+/// dedup pass (`dedup-removed` count, `dedup-removed-lines` listing), both
+/// absent for `html-comment` invocations.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct MergeManagedBlockResult {
@@ -4908,7 +4905,7 @@ pub struct MergePermissionsArgs {
     #[arg(long)]
     pub path: String,
     /// Canonical entries to ensure under `permissions.allow`. An entry
-    /// outside Claude's canonical allow set is refused (spec 022 task 11).
+    /// outside Claude's canonical allow set is refused (spec 022).
     #[serde(default)]
     #[arg(long, value_delimiter = ',')]
     pub allow: Vec<String>,
@@ -5181,7 +5178,7 @@ pub struct LabelCriteriaResult {
     /// Labels assigned by this run, in body order. Empty when every
     /// criterion was already labelled. Absent in the file form, which moves
     /// it to the list file, since it grows with a spec's unlabelled
-    /// criteria (BE-PAYLOAD-001, 022 task 42).
+    /// criteria (BE-PAYLOAD-001, spec 022).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assigned: Option<Vec<LabelAssignment>>,
     /// Entries in `assigned`, in either form.
@@ -5233,11 +5230,8 @@ pub struct AppendTaskArgs {
     /// all). When `body` **is** supplied the pointer is still rendered, above
     /// the caller's items — a supplied slug is never silently discarded.
     ///
-    /// It used to be "ignored when `body` is supplied", which quietly broke
-    /// the task-references-its-scenario promise `/ductus:groom` and
-    /// `/ductus:amend` both make; a caller who wanted a bare custom body says
-    /// so by omitting `slug`. Pairs with the slug previously passed to
-    /// `create-scenario` when both primitives are invoked together by the
+    /// A caller who wants a bare custom body omits `slug`. Pairs with the slug
+    /// passed to `create-scenario` when both primitives are invoked together by the
     /// scenario branch of `/ductus:amend`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[arg(long)]
@@ -5492,10 +5486,8 @@ pub struct PruneTasksResult {
 
 /// One feature's line in a `prune-tasks` walk: its summary without the
 /// per-section records. A corpus preview prices each spec by its counts and
-/// sizes, and the records would carry every task section in the corpus —
-/// 842 of them, 161,841 bytes, over this repository's 60 specs when the walk
-/// was built — bulk a corpus preview does not need, and past the MCP output
-/// cap.
+/// sizes, and the records would carry every task section in the corpus, bulk a corpus
+/// preview does not need and past the MCP output cap.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct PruneTasksLine {
@@ -6572,7 +6564,7 @@ pub struct MigrateSessionFileArgs {
     /// `.claude/acme-session.json`).
     /// Validated as relative-and-no-`..`, and refused unless it is
     /// `<config-dir>/<name>-session.json`, since the primitive deletes it
-    /// (spec 022 task 11).
+    /// (spec 022).
     #[arg(long)]
     pub legacy_path: String,
 }
@@ -8267,7 +8259,7 @@ pub enum ReviewGateBlock {
     UncheckedTask,
     /// `spec.md` holds an unticked acceptance criterion: only a review ticks a
     /// criterion, judging it against the code, so the gate judges none and holds
-    /// `done` while one stands (066 task 27).
+    /// `done` while one stands (spec 066).
     UntickedCriterion,
     /// The spec declares `cross-spec-impact` entries that are not yet
     /// discharged — the affected spec does not link back to this one — or
@@ -8288,9 +8280,7 @@ pub enum ReviewGateBlock {
     /// The spec has no completed review: `review.md` is absent, or its
     /// `last-run` is missing or null.
     ///
-    /// The absent **file** is the never-reviewed state (spec 057). It was a
-    /// missing `review:` block in `spec.md` frontmatter before the record
-    /// moved to the artifact its own command writes.
+    /// The absent **file** is the never-reviewed state (spec 057).
     NotReviewed,
     /// The record artifact exists but its frontmatter could not be read or
     /// parsed, so whether a review ran is **undeterminable**.
@@ -8388,7 +8378,7 @@ pub enum ReviewGateBlock {
     FixRoundLoopOpen,
     /// `compute-review-scope` reads `review-owed`: the spec's code changed since
     /// the last review, its record holds what only a review clears, or a
-    /// criterion no review judged met stands (specs 079 and 081; 066 task 27).
+    /// criterion no review judged met stands (specs 066, 079 and 081).
     /// A changed scenario or data model owes an analysis, not a review. Ordered
     /// after every other review check and ahead of the analyze checks, since
     /// `review.md` is one of an analysis's subjects, so an analysis run before an
@@ -8807,7 +8797,7 @@ pub struct AppendInboxResult {
 /// Args for `remove-inbox-item`. Removes the first bullet from
 /// `{specs-root}/inbox.md` whose text matches `item`. The complement of
 /// `append-inbox`; the deterministic surface behind `/ductus:groom`'s per-item
-/// inbox removal (step 8), which previously edited the file by hand.
+/// inbox removal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema, clap::Args)]
 #[serde(rename_all = "kebab-case")]
 pub struct RemoveInboxItemArgs {
