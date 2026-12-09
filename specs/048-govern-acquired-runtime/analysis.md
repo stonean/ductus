@@ -1,15 +1,15 @@
 ---
 spec: 048-govern-acquired-runtime
-last-run: 2026-12-02T17:07:43Z
-analyzed-against: 35b639920abc23beff664d8b130926607db02fe6
+last-run: 2026-12-09T16:28:12Z
+analyzed-against: b39ebdf66e0e7452b3084a0c61cd08bee856b8e8
 hard-fail: 0
 blocking-findings: 0
-advisory: 1
+advisory: 2
 unexamined: 11
 analyzed-digest:
   data-model.md: a444b33d436753905280c35f45402343224c3cb39f3d31c6fd3f60b5c2cb338b
-  plan.md: c86e9e972b5725358e2a671e99c76a55705ac71012839dd5c2259314c2c983d6
-  review.md: 0a4c3e638da2f93c1e9cf1bdfd87cfe26d689d09f90cdcd1ab05a7c210e870a0
+  plan.md: 44e539aa78679bace0b367ee5dc10b1d6e1d6a8f383c1c85994be46e6a64e721
+  review.md: aa766f90868a995042d5be5ba936fa1c7b3860bea396c687aa914541120f0573
   scenarios/fetch-archive-reads-its-proxy-once.md: 5f41bb63ddb854ca6f845fa7b7aa9b04f4c227b3c3834cc57ee127c1569c2e6d
   scenarios/pin-is-readable-when-acquisition-needs-it.md: 9ce0b58dd2e36d5b925f8f88c8ceb7b6a516d959d2887f2d612ebd9261e61879
   scenarios/pointer-follows-the-store.md: 7912073c505a3b5ddde56abf91cdb56c4d2103cd103ad3921d23bcc29c00b565
@@ -17,8 +17,8 @@ analyzed-digest:
   scenarios/retired-namespace-tools-are-off-limits.md: 5ef3496d8bdb180f65970682d1070cd217acd391127cfbf05fa8ffd7032be637
   scenarios/state-a-version-checks-the-pin.md: af9f474c87d09ad7ddb9f1433e04fc42574fe5f4900375268e2db3aaadeff389
   scenarios/state-b-continues-in-session.md: eaf650d5444e8d060e46a97668779bfcf648b086b77bb6ba881afca0759f947a
-  spec.md: ed210ff105e139694c3d6168bb44901970f1e33529d9dad50e78a8f5196395f3
-  tasks.md: 70318200cfa5a2bb9026367c700602a14201e38351ff2e0eb6a111489fea2728
+  spec.md: ccd285650da7500ab20d423c93ff54ba3c8588138be93eda06ca160420df465e
+  tasks.md: af51a973bfec3098bcd2a34be3efa6e1d8f4ef9ad7994788bf99bf6adfa7f87e
 unexamined-by-reason:
   not-a-live-claim: 1
   root-absent: 10
@@ -28,13 +28,13 @@ rule-digest:
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
   observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
-  performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
+  performance-backend.md: c3ef56bf285d3a2c368cf67f855951ab889dc9ee381bc5b9b10556beb55fa585
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
-  quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
+  quality-cross.md: d43c791c0365f61ced787e152b9e4c68117040db196818846fa74041ecb220e2
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: c5e47af7136d57ef11eb97eae2e0cdb64d1ca30751f542b4d399afb33df730f8
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
-  security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
+  security-frontend.md: 688d1d86ece05da4ee067447d00f4f0e595e0111394ac77f9eefde8aa2402e46
 section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#048 — Ductus-Acquired Runtime Data Model": 2986995e14ed5575
@@ -46,7 +46,7 @@ section-digest:
   "data-model.md#The `version` file": 8920800682d8a096
   "plan.md": e3b0c44298fc1c14
   "plan.md#048 — Ductus-Acquired Runtime Plan": 2a7c58f6b21407eb
-  "plan.md#Acquisition is host shell work, and that is not a workaround": 81c8383672ce3a3b
+  "plan.md#Acquisition is host shell work, and that is not a workaround": 4cd4a7e1c33495d3
   "plan.md#Affected Files": 1094ea4dd844d1eb
   "plan.md#Detection states collapse from three to two": b5245acedb6b626b
   "plan.md#Overview": 8c1a50153c07a451
@@ -111,7 +111,7 @@ section-digest:
   "spec.md": 4bfbaae86da21281
   "spec.md#048 — Ductus-Acquired Runtime": 5885131f8a176fcc
   "spec.md#Acceptance Criteria": 65d9b07f6b108d1e
-  "spec.md#Acquisition": 24f66cc17eae4f78
+  "spec.md#Acquisition": 4e9d30b1b2635352
   "spec.md#Adopter migration": 940bc19f05415b7d
   "spec.md#Detection states": 8013132fd851c9c9
   "spec.md#Edge Cases": 727e7eed04f4241f
@@ -120,21 +120,20 @@ section-digest:
   "spec.md#Motivation": 679d3e9eaf806869
   "spec.md#Open Questions": 20edda8881516e4e
   "spec.md#Reference migration": fd5e900b34aec303
-  "spec.md#Resolved Questions": c7ce5c81b7a777ac
+  "spec.md#Resolved Questions": 8064544998489cc2
   "spec.md#Runtime requirement": d55c67e3e584dedf
   "spec.md#Version currency, and what the store gives up": 4f7307853d330ba7
 rule-verdicts:
-  BE-COORD-002: {verdict: addressed, cite: "spec.md#Acquisition"}
   BE-DATA-001: {verdict: addressed, cite: "spec.md#Acquisition"}
   BE-DATA-003: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
   BE-DATA-011: {verdict: addressed, cite: "spec.md#Acquisition"}
-  BE-DEPS-001: {verdict: addressed, cite: "plan.md#Affected Files"}
+  BE-DEPS-001: {verdict: addressed, cite: "spec.md#Resolved Questions"}
   BE-DEPS-002: {verdict: addressed, cite: "plan.md#Affected Files"}
   BE-DEPS-003: {verdict: addressed, cite: "data-model.md#Release assets"}
   BE-DEPS-004: {verdict: addressed, cite: "plan.md#Affected Files"}
   BE-DEPS-005: {verdict: addressed, cite: "plan.md#Affected Files"}
   BE-DEPS-007: {verdict: addressed, cite: "plan.md#Affected Files"}
-  BE-ERR-005: {verdict: addressed, cite: "scenarios/pointer-follows-the-store.md#Edge Cases"}
+  BE-ERR-005: {verdict: addressed, cite: "spec.md#Acquisition"}
   BE-INPUT-001: {verdict: addressed, cite: "plan.md#Acquisition is host shell work, and that is not a workaround"}
   BE-INPUT-002: {verdict: addressed, cite: "plan.md#Acquisition is host shell work, and that is not a workaround"}
   BE-INPUT-003: {verdict: addressed, cite: "plan.md#Acquisition is host shell work, and that is not a workaround"}
@@ -148,28 +147,35 @@ rule-verdicts:
   BE-RACE-001: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
   BE-RACE-002: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
   BE-RACE-003: {verdict: addressed, cite: "spec.md#Edge Cases"}
-  BE-TIMEOUT-001: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
+  BE-TIMEOUT-001: {verdict: addressed, cite: "spec.md#Acquisition"}
+  CFG-CONST-001: {verdict: addressed, cite: "spec.md#Acquisition"}
   CFG-CONST-002: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
   CFG-CONST-003: {verdict: addressed, cite: "spec.md#Acquisition"}
-  CFG-ENV-001: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
-  CFG-ENV-002: {verdict: addressed, cite: "plan.md#Affected Files"}
+  CFG-ENV-001: {verdict: addressed, cite: "data-model.md#The `[runtime]` config section"}
+  CFG-ENV-002: {verdict: addressed, cite: "data-model.md#The `[runtime]` config section"}
   CFG-ENV-006: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
   CFG-ENV-008: {verdict: addressed, cite: "plan.md#`fetch-archive`'s HTTP configuration is read once"}
+  CFG-ENV-009: {verdict: addressed, cite: "plan.md#Acquisition is host shell work, and that is not a workaround"}
   CFG-ENV-012: {verdict: addressed, cite: "data-model.md#The `[runtime]` config section"}
   SEC-DEPS-001: {verdict: addressed, cite: "plan.md#Affected Files"}
-rules-judged: 306
+rules-judged: 307
 rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 4
+  fixed: 0
   deferred: 0
-  waived: 1
+  waived: 2
   undispositioned: 0
 decisions:
-  - key: artifact-size — `specs/048-govern-acquired-runtime/spec.md` is 51886 bytes, 2 read pages at the 50000-byte read size
+  - key: artifact-size — `specs/048-govern-acquired-runtime/spec.md` is 53478 bytes, 2 read pages at the 50000-byte read size
     outcome: waived
-    reason: Bringing the spec under the read size means cutting required content by judgment, since its Resolved Questions alone hold about 17 KB of recorded decisions, and no slice of 048 reaches done on its own to split off; an agent reads it in two calls, the read-size rule's stated fallback.
-    decided-at: 2026-11-19T14:20:03Z
+    reason: Bringing the spec under the read size means cutting required content by judgment, since its Resolved Questions alone hold 20,311 bytes of recorded decisions (the `## Resolved Questions` section up to the next `##` heading, `wc -c`, 2026-12-09), and no slice of 048 reaches done on its own to split off; an agent reads it in two calls, the read-size rule's stated fallback.
+    decided-at: 2026-12-09T16:28:12Z
+    decided-by: rule
+  - key: "grounding — Resolved Questions, 'Which version does /ductus resolve?', rejected alternative 'The GitHub \"latest release\" API': states as fact that it is an unauthenticated, rate-limited call, with no citation to GitHub's documentation or a measurement (the parenthetical cites 061 only for the unmetered redirect)."
+    outcome: waived
+    reason: "the claim is grounded: its parenthetical cites 061's Resolved Questions, whose 'What resolves the latest release?' entry records the REST API's limit of 60 unauthenticated calls an hour (`x-ratelimit-limit: 60`, probed 2026-09-28)"
+    decided-at: 2026-12-09T16:28:12Z
     decided-by: rule
 ---
 
@@ -177,7 +183,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 1 advisory; not blocking. 11 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 1 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 2 advisory; not blocking. 11 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 2 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -189,7 +195,8 @@ decisions:
 
 ## Advisory findings
 
-- artifact-size — `specs/048-govern-acquired-runtime/spec.md` is 52549 bytes, 2 read pages at the 50000-byte read size — `specs/048-govern-acquired-runtime/spec.md` — **waived**: Bringing the spec under the read size means cutting required content by judgment, since its Resolved Questions alone hold about 17 KB of recorded decisions, and no slice of 048 reaches done on its own to split off; an agent reads it in two calls, the read-size rule's stated fallback. (decided by the rule)
+- artifact-size — `specs/048-govern-acquired-runtime/spec.md` is 53478 bytes, 2 read pages at the 50000-byte read size — `specs/048-govern-acquired-runtime/spec.md` — **waived**: Bringing the spec under the read size means cutting required content by judgment, since its Resolved Questions alone hold 20,311 bytes of recorded decisions (the `## Resolved Questions` section up to the next `##` heading, `wc -c`, 2026-12-09), and no slice of 048 reaches done on its own to split off; an agent reads it in two calls, the read-size rule's stated fallback. (decided by the rule)
+- grounding — Resolved Questions, 'Which version does /ductus resolve?', rejected alternative 'The GitHub "latest release" API': states as fact that it is an unauthenticated, rate-limited call, with no citation to GitHub's documentation or a measurement (the parenthetical cites 061 only for the unmetered redirect). — `specs/048-govern-acquired-runtime/spec.md` — **waived**: the claim is grounded: its parenthetical cites 061's Resolved Questions, whose 'What resolves the latest release?' entry records the REST API's limit of 60 unauthenticated calls an hour (`x-ratelimit-limit: 60`, probed 2026-09-28) (decided by the rule)
 
 ## Deferred to other specs
 
@@ -206,7 +213,4 @@ decisions:
 
 ## Fixed in this run
 
-- grounding — Technical Decision 'The crates.io publish needs the push CI on the tagged commit' states as fact that none of framework-checks.yml, generators.yml and runtime.yml 'reads the ref, the event or the push's before', with no file-and-step citation or assumption marker (Grounding, advisory). — `specs/048-govern-acquired-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Same decision states 'A called workflow runs on the caller's event' as fact about GitHub Actions behavior, with no documentation link or run citation (Grounding, advisory). — `specs/048-govern-acquired-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Resolved Question 'Which platforms are guaranteed?' states that runtime-release.yml's matrix built x86_64-pc-windows-msvc natively on windows-latest with cross: false and that README's claim was wrong, citing no commit or file revision for that past state (Grounding, advisory). — `specs/048-govern-acquired-runtime/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Question 'Which version does /ductus resolve?' states the release workflow creates the release only once its asset set is complete, with no workflow-and-job citation (AC20 is nearby but is not cited for the claim) (Grounding, advisory). — `specs/048-govern-acquired-runtime/spec.md` — **fixed** (decided by the rule)
+*None.*
