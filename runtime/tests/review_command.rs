@@ -100,7 +100,7 @@ fn step_prose(command: &str, step: &str) -> String {
 /// Spec 079, AC32: in each command's fix-and-route step, each sentence that
 /// reaches `gate-confirm` is about a gating finding's deferral: review's a
 /// broken contract, or on a `done` spec a MUST or SHOULD violation (spec 084),
-/// or about a real bug's, which AC31 gives the operator, and one in each does.
+/// or about a real bug's, which AC34 gives the operator, and one in each does.
 /// The step is prose the host walks, so its text is what there is to hold. It
 /// stays prose, which `ductus exec` no-ops, so an exec run writes no
 /// disposition.
@@ -130,7 +130,7 @@ fn a_fix_and_route_step_asks_a_person_only_about_a_gating_deferral() {
                 "{command}: {sentence}"
             );
         }
-        // A real bug the run cannot fix mechanically reaches a person (AC31).
+        // A real bug the run cannot fix mechanically reaches a person (AC34).
         assert!(
             confirming
                 .iter()

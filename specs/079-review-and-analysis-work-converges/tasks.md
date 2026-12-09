@@ -1,16 +1,16 @@
 ---
-next-task: 53
+next-task: 55
 ---
 
 # 079 — Review and analysis work converges Tasks
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 44. AC31 and AC32 hold in every home of the disposition rule
+## 44. AC34 and AC32 hold in every home of the disposition rule
 
 083's re-plan sweeps this spec's `spec.md` for attribution claims (AC6, its two signposts, and Edge Cases *A fold* and *Unusual commits*), passages this task does not edit. Pull before editing `spec.md`, and tell the session working 083 first; whichever change lands second rebases onto the other (agreed between the two sessions, 2026-12-04).
 
-Until this task lands, a review or analysis applies AC31 and AC32 over the shipped commands' older rule, by the operator's decision of 2026-12-04, as 063's review of that day did: a real bug goes to the operator, and the rule waives only an observation showing no bug.
+Until this task lands, a review or analysis applies AC34 and AC32 over the shipped commands' older rule, by the operator's decision of 2026-12-04, as 063's review of that day did: a real bug goes to the operator, and the rule waives only an observation showing no bug.
 
 The exec case is settled: under `ductus exec`, a real bug a review cannot fix mechanically is recorded undispositioned and holds `done` until a person decides it in an interactive run, as a broken contract does (the agent's recommendation, adopted by the operator, 2026-12-04). Rejected: a new extension point asking the host per bug (breaking under `BE-COMPAT-001`, and the runtime cannot tell a person's answer from the host's), halting the walk (loses the run's other findings), and today's behavior (nothing forces an interactive run). An exec analysis itemizes no finding, so its real bugs reach a person only interactively. 079's plan §Dispositions ("Under `ductus exec` nothing changes") changes with this task.
 
@@ -24,9 +24,9 @@ The exec case is settled: under `ductus exec`, a real bug a review cannot fix me
 - [x] 079's opening sentence, its Behavior bullet *A run creates work only where it is owed*, its Edge Cases *A broken contract* and *A rule-decided disposition*, and its Resolved Question on how a run's findings are dispositioned; 058's spec where it states the machinery rule
 - [x] A Resolved Question on 079 records AC31 to AC33's decisions, each attributed as the criteria are
 
-- **Done when**: every listed home states AC31 and AC32's rule and none states the one AC2 and AC17 held, the release is tested, and `scripts/lint-governing-size.sh` passes
+- **Done when**: every listed home states AC34 and AC32's rule and none states the one AC2 and AC17 held, the release is tested, and `scripts/lint-governing-size.sh` passes
 
-## 45. After task 44, re-judge every stored waiver against AC31 (AC33)
+## 45. After task 44, re-judge every stored waiver against AC34 (AC33)
 
 Its writes go through task 46's primitive, so its judging waits on task 46 (the agent's recommendation, adopted by the operator, 2026-12-07; spec.md's Resolved Question on AC31 to AC33).
 
@@ -109,7 +109,7 @@ Land the items as one runtime change, by `.ductus/docs/agents/developing-ductus.
 
 - **Done when**: each is fixed with a test that fails without it, or, proving not mechanical, is put to the operator under task 52; the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change, the whole `cargo test` included where a served schema's doc changes, and a mutation list holds each new test; and each stored rule waiver of it is rewritten `fixed` through `rewrite-decision`
 
-## 52. Put each real bug task 45 found that has no mechanical fix to the operator, one at a time (AC31, AC33)
+## 52. Put each real bug task 45 found that has no mechanical fix to the operator, one at a time (AC34, AC33)
 
 The operator delegated all 35 to the agent's recommendations, each verified against the artifacts it rests on (2026-12-07). Each deferral went to the spec whose requirement governs the code, by the groom decision tree, after that spec was reopened, and is recorded through `rewrite-decision` with `real-bug: true`; the 17 reopened specs are 002, 008, 011, 015, 017, 018, 022, 026, 041, 048, 059, 060, 061, 066, 067, 080 and 089.
 
@@ -150,3 +150,22 @@ The operator delegated all 35 to the agent's recommendations, each verified agai
 - [x] 087 and 089: the four code conventions moved to `.ductus/docs/agents/developing-ductus.md`, which `framework/reference/review.md` §Load rules does not load as normative — deferred to 089 task 10
 
 - **Done when**: each has the operator's answer, given one at a time with the reopen, review and analysis each option starts, and written through `rewrite-decision` on every record storing it, a deferral's task appended first and a `done` target reopened only where `check-owed-work` reports owed work; a removed entry's answer lands where it puts the work
+
+## 53. Give a real bug one definition, AC34's, in the constitution, and point every other home at it (AC34)
+
+- [ ] `framework/constitution.md` §brownfield-inbox states the definition AC34 gives (its sentence "a real bug in any spec's code (§bug-handling) goes to the operator" points at §bug-handling's broader "unwritten or violated requirements" today), with a cut elsewhere in the file to stay under its 49,000-byte limit (48,991 bytes at the amend)
+- [ ] `framework/commands/review.md` step 10 and `framework/reference/review.md`'s Observations rules under §Write `review.md` drop their inline definitions ("a requirement of a rule, spec or scenario that code in any spec violates or one that is missing") for a pointer to §brownfield-inbox
+- [ ] `framework/commands/analyze.md` step 19 and `framework/reference/analyze.md` §Finding dispositions point at §brownfield-inbox in place of §bug-handling
+- [ ] the served docs point at it: the `real_bug` field's in `runtime/src/schema/primitives.rs` ("or missing one"), `performReview`'s observation in `runtime/src/schema/extensions.rs` and `WRITE_REVIEW` in `runtime/src/schema/descriptions.rs`; grep `docs/` and `framework/` for any other restatement, by meaning
+- [ ] spec.md's Resolved Question on AC31 to AC33 records the narrowing and its attribution (the agent's recommendation, adopted by the operator, 2026-12-09), and plan.md's design record says where the definition lives
+- [ ] a test fails when a home restates the definition or drops the pointer, beside `a_fix_and_route_step_asks_a_person_only_about_a_gating_deferral` in `runtime/tests/review_command.rs`
+
+- **Done when**: the constitution alone defines a real bug as AC34 does, every listed home points at it and none states the definition AC31 held, the test fails without the pointer, `scripts/lint-governing-size.sh` passes, and the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change; this task comes before task 54, whose verdicts read the definition it ships
+
+## 54. Re-judge each deferred real bug against AC34 and put each verdict to the operator (AC33, AC34)
+
+- [ ] each of the 26 deferrals task 52 lists (its body names each with its home), and the two later ones of the same kind, 011's task 8 deferred to 014 task 10 and 011's review deferring `/specify`'s brownfield capture to 023 task 27, is judged against AC34's impact bar, its stored decision read where `rewrite-decision` wrote it (`real-bug: true`, decided-by the operator)
+- [ ] each verdict goes to the operator one at a time, since a person's stored decision wins over the rule: one still a real bug keeps its deferral; one no longer a real bug takes the operator's answer, a waiver with its reason written through `rewrite-decision` on every record storing it, or another disposition, and its task leaves the home it was appended to, which returns to `done` through `/{project}:implement`'s completion gate when it then owes nothing
+- [ ] the operator sees the whole impact first: the count kept, the count released, and each spec that would close again
+
+- **Done when**: every one of the 28 has the operator's answer under AC34, written on every record storing it, and each released task is gone from its home, with that spec's status following its owed work (§spec-lifecycle)

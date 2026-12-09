@@ -264,7 +264,7 @@ the inbox that fed it, are retired.
 An observation about the pipeline's own machinery, rather than the code under
 review, is the case most likely to feed a loop of reopens: deferring it to a
 `done` spec's work reopens that spec while the work is owed, and that spec's
-next review produces the next observation. Since 079's AC31 its being about the
+next review produces the next observation. Since 079's AC34 its being about the
 machinery is no reason to waive it: one showing no bug is waived with its
 reason, and a real bug goes to the operator, who may record it as an external
 work item, which releases `done` without a reopen.

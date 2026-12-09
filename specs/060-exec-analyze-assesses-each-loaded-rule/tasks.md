@@ -6,7 +6,7 @@ next-task: 17
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 16. Fix the real bugs 079's re-judging of stored waivers deferred here (AC31)
+## 16. Fix the real bugs 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] The scenario `rule-judging-runs-from-repo-scripts` says settling disagreeing cells is the host's, while `scripts/analyze/combine.py` settles an addressed answer beside a not-fired cell itself, printing `cells differ`, as `.ductus/docs/agents/developing-ductus.md` §Sizing an analysis's judges states: decide which governs and align the other
 - [ ] `scripts/analyze/split.py --rules-json FILE`, older than a rule-file edit, takes the rule text from FILE but records `rule-file-digest` from the files as they stand, so `check_rule_files_current` cannot see the stale shares: refuse such a file, digest the text it used, or restrict the flag to tests, with a test

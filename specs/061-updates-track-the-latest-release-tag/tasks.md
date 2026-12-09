@@ -6,7 +6,7 @@ next-task: 27
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 26. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+## 26. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] `.github/workflows/runtime-release.yml`'s verify-installer reads `Retry-After` as digits only, ignoring the HTTP-date form `BE-RETRY-003` names, and keeps every redirect hop's headers: support the HTTP-date form under the existing cap, or record the departure with its reason
 

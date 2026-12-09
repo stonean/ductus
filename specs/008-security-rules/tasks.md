@@ -13,7 +13,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 - **Done when**: the scenario's described behavior is correctly implemented and tested.
 
-## 52. Fix the real bugs 079's re-judging of stored waivers deferred here (079's AC31)
+## 52. Fix the real bugs 079's re-judging of stored waivers deferred here (079's AC34)
 
 - [x] `BE-API-001`'s Statement requires frame protection on every HTTP response while its Verification table sets `frame-ancestors` on HTML responses only, and the two OWASP sources it cites disagree on a non-HTML response: decide the scope against fetched copies of both, and align the Statement and the table
 - [x] `BE-AUTHN-017` and `security-frontend.md` `FE-STORAGE-004` warn on the same session-cookie `Domain` defect and neither names the other, as the data model's rule format (item 5) requires: name the owner and give the other its yield

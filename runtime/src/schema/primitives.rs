@@ -323,7 +323,7 @@ pub struct Dispositions {
     pub waived: u32,
     /// Live findings with no disposition. Recorded and reported; the gate
     /// does not read it, since only a gating finding holds `done`, and a review's
-    /// open real bug does so through `open-findings` (spec 079, AC31).
+    /// open real bug does so through `open-findings` (spec 079, AC34).
     pub undispositioned: u32,
 }
 
@@ -371,7 +371,7 @@ pub struct Disposition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     /// The disposition rule decided this, no person: a mechanical fix, or a
-    /// waiver of what the rule does not fix (spec 079, AC31 and AC32). Allowed
+    /// waiver of what the rule does not fix (spec 079, AC34 and AC32). Allowed
     /// only with `fixed` or `waived`, and a waiver records `decided-by: rule`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_rule: bool,
@@ -2061,7 +2061,7 @@ pub struct ReviewObservation {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub contract_break: bool,
     /// The observation shows a real bug: code in any spec violating a requirement of a
-    /// rule, spec or scenario, or missing one (spec 079, AC31). The rule never waives it.
+    /// rule, spec or scenario, or missing one (spec 079, AC34). The rule never waives it.
     /// Unless fixed, waived by a person or released, by a deferral to another spec's work
     /// still to do or one naming an external work item, its `path`, then required, joins
     /// the record's `open-findings`, which holds `done` until a review clears it. It counts
@@ -6018,7 +6018,7 @@ pub struct RewriteDecisionArgs {
     #[serde(skip)]
     #[arg(long, value_name = "PATH")]
     pub disposition_json: Option<String>,
-    /// Mark the entry `real-bug: true` (spec 079, AC31). A stored mark is kept
+    /// Mark the entry `real-bug: true` (spec 079, AC34). A stored mark is kept
     /// either way.
     #[serde(default)]
     #[arg(long)]
@@ -12791,7 +12791,7 @@ mod tests {
         assert_eq!(round_trip(&ruled), ruled);
     }
 
-    /// Spec 079, AC31: `real-bug` is absent when false and round-trips when true.
+    /// Spec 079, AC34: `real-bug` is absent when false and round-trips when true.
     #[test]
     fn a_real_bug_observation_round_trips_with_its_wire_name() {
         use super::ReviewObservation;

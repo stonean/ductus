@@ -75,7 +75,7 @@ pub(crate) struct RawDecision {
     #[serde(default, rename = "contract-break")]
     pub(crate) contract_break: Option<bool>,
     /// `true` on a decision about an observation showing a real bug, so a later run
-    /// that matches it keeps the hold or the release a real bug takes (spec 079, AC31).
+    /// that matches it keeps the hold or the release a real bug takes (spec 079, AC34).
     #[serde(default, rename = "real-bug")]
     pub(crate) real_bug: Option<bool>,
     #[serde(default, rename = "decided-at")]
@@ -384,7 +384,7 @@ pub(crate) fn releases(
 /// later: a deferral naming a work item, with or without a target. That releases a
 /// real bug, a broken contract included, from every spec's gate, and no other
 /// finding, which [`releases`] judges: the operator records the bug to prioritize
-/// later, and the spec can still reach `done` (spec 079, AC31).
+/// later, and the spec can still reach `done` (spec 079, AC34).
 pub(crate) fn defers_to_a_work_item(disposition: &Disposition) -> bool {
     disposition.outcome == DispositionOutcome::Deferred
         && nonblank(disposition.work_item.as_deref()).is_some()
@@ -537,7 +537,7 @@ pub(crate) fn mark_breaks(merged: &mut [RawDecision], breaks: &[String]) {
 }
 
 /// Mark each stored entry a real bug's decision: one this run judged so, or an earlier
-/// run did, since a decision outlives the run that made it (spec 079, AC31).
+/// run did, since a decision outlives the run that made it (spec 079, AC34).
 pub(crate) fn mark_real_bugs(merged: &mut [RawDecision], real_bugs: &[String]) {
     for entry in merged.iter_mut() {
         let key = entry.key.as_deref().unwrap_or_default();
@@ -1953,7 +1953,7 @@ mod tests {
         );
     }
 
-    // -- spec 079, AC31 and AC32 ---------------------------------------------
+    // -- spec 079, AC34 and AC32 ---------------------------------------------
 
     fn by_rule(key: &str, reason: &str) -> DecisionRef {
         DecisionRef {

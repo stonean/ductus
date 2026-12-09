@@ -27,7 +27,7 @@ Once every box here is ticked, 066 owes `/ductus:review`, which judges AC7, with
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
 
-## 35. Fix the real bugs 079's re-judging of stored waivers deferred here (AC31)
+## 35. Fix the real bugs 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] On the `ductus exec` path, `mark_each_verdict` (`runtime/src/interpreter/mod.rs`) returns the first `mark-criterion` error, a changed-since-read refusal included, so the walk halts with earlier verdicts ticked, while the scenario `criteria-are-verified-in-review` says a refused tick leaves the criterion as it was and is reported beside its verdict: report each refusal in `criteria-marked` beside its verdict and go on, with a test
 - [ ] `runtime/src/primitives/line_citations.rs` `find` skips any token after `:` or `@`, meant for a URL's host and `user@host:22`, so a citation in a URL's path (`https://github.com/o/r/blob/main/a.rs:12`) or after a bare colon (`see:src/a.rs:12`) goes unreported, against 067's AC5 (no citation is exempt): narrow the exclusion to a URL's authority, or record the wider one in 067's AC5, with a test

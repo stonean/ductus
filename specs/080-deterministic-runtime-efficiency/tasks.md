@@ -6,7 +6,7 @@ next-task: 67
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 66. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+## 66. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] The Claude copy of `framework/commands/review.md`'s `select:` line omits `check-unreviewed-code`, which its project-review paragraph calls first for `--project` and `--all`, since `tool_loading::step_tools` reads numbered steps only, against AC29 (the line loads the tools its file invokes): widen the derivation to the Instructions' non-step paragraphs, name the call in a step, or amend AC29, with a test (three stored keys)
 

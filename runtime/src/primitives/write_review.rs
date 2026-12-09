@@ -1382,7 +1382,7 @@ fn count_dispositions(observations: &[ReviewObservation]) -> Dispositions {
 
 /// The observations showing the spec's own code breaks its contract that the
 /// run did not fix: what such a run leaves behind, which the measurement reads
-/// as a gating finding (spec 079, AC31).
+/// as a gating finding (spec 079, AC34).
 fn contract_breaks(observations: &[ReviewObservation]) -> usize {
     observations
         .iter()
@@ -1397,7 +1397,7 @@ fn contract_breaks(observations: &[ReviewObservation]) -> usize {
 /// contract break's or real bug's that the run did not fix, a person did not waive and no
 /// deferral releases, which is what holds `done` until a review clears it (spec 079). A
 /// deferral to another spec's work still to do releases one, and so does one naming an
-/// external work item, since both are real bugs (AC31).
+/// external work item, since both are real bugs (AC34).
 fn open_findings<'a>(
     violations: impl Iterator<Item = &'a str>,
     observations: &'a [ReviewObservation],
@@ -6706,7 +6706,7 @@ mod tests {
         let mut first = base_args("001-x");
         first.decided_by = Some("dev@example.com".into());
         // Deferred to the spec's own work, which holds it, since one naming a work item
-        // would release it (AC31).
+        // would release it (AC34).
         let deferred = broken(
             "src/a.rs",
             DispositionOutcome::Deferred,
@@ -6761,7 +6761,7 @@ mod tests {
         let mut first = base_args("001-x");
         first.decided_by = Some("dev@example.com".into());
         // Deferred to the spec's own work, which holds it, since one naming a work item
-        // would release it (AC31).
+        // would release it (AC34).
         let deferred = broken(
             "src/a.rs",
             DispositionOutcome::Deferred,
@@ -7064,7 +7064,7 @@ mod tests {
 
     /// The rule's stored waiver, then the same observation judged a broken contract.
     /// Carrying that waiver is refused, since nobody decided it, and only a person's
-    /// waiver with the rule's in `expired-decisions` closes it (spec 079, AC31).
+    /// waiver with the rule's in `expired-decisions` closes it (spec 079, AC34).
     #[test]
     fn a_rules_stored_waiver_does_not_dispose_of_a_broken_contract() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
@@ -7365,7 +7365,7 @@ mod tests {
         );
     }
 
-    /// A real bug with its file, in the disposition given (spec 079, AC31).
+    /// A real bug with its file, in the disposition given (spec 079, AC34).
     fn real_bug(
         path: &str,
         outcome: DispositionOutcome,
@@ -7379,7 +7379,7 @@ mod tests {
 
     /// A real bug holds `done` through `open-findings` until a run finds it fixed, a
     /// person waives it or a deferral releases it, and counts in no tier: neither a
-    /// violation count nor `contract-breaks` moves, and the report marks it (AC31).
+    /// violation count nor `contract-breaks` moves, and the report marks it (AC34).
     #[test]
     fn a_real_bug_left_open_holds_done_until_a_person_decides_it() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
@@ -7414,7 +7414,7 @@ mod tests {
 
     /// The operator recording a real bug as an external work item releases it, a broken
     /// contract included, while a MUST violation deferred to the same work item alone
-    /// still holds `done`, as spec 076 says for every other finding (AC31).
+    /// still holds `done`, as spec 076 says for every other finding (AC34).
     #[test]
     fn a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
@@ -7479,7 +7479,7 @@ mod tests {
     }
 
     /// A stored decision remembers it is a real bug's, so a run that matches it keeps the
-    /// hold without a host marking it again; expired, its mark goes with it (AC31).
+    /// hold without a host marking it again; expired, its mark goes with it (AC34).
     #[test]
     fn a_stored_real_bug_stays_one_when_a_later_run_matches_it() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
@@ -7530,7 +7530,7 @@ mod tests {
     }
 
     /// The rule's stored waiver, then the same observation judged a real bug: carrying
-    /// that waiver is refused, since nobody decided it (AC31).
+    /// that waiver is refused, since nobody decided it (AC34).
     #[test]
     fn a_rules_stored_waiver_does_not_dispose_of_a_real_bug() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");

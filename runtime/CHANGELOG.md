@@ -21,7 +21,7 @@ a `fold-into` holding a path separator, whitespace or a control character,
 or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
 where 0.67.1 accepted one holding no `.` (spec 051); and
 `write-review` leaves out of `open-findings` a broken contract deferred to
-an external work item alone, which it listed (spec 079, AC31); and a dangling
+an external work item alone, which it listed (spec 079, AC34); and a dangling
 link at a config or session tier, or a config path that is a directory, is an
 error naming it where an older tier or the defaults answered,
 `compute-review-scope` reads a spec whose last run stopped early as awaiting
@@ -116,7 +116,7 @@ release carries as a minor bump.
 ### Changed
 
 - **BREAKING: a real bug is decided by a person, and an external work item
-  releases it (spec 079, AC31).** An observation marked `real-bug`, a
+  releases it (spec 079, AC34).** An observation marked `real-bug`, a
   requirement code in any spec violates or misses, is refused a waiver by the
   rule, as a broken contract is; one the run did not fix, a person did not
   waive and no deferral releases has its path listed in `open-findings`, so

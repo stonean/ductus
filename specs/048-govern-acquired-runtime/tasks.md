@@ -23,7 +23,7 @@ Handoff state, 2026-10-30. The review record is written (`0af1f01a`: three re-re
 
 - **Done when**: `actionlint` passes on the four workflows, the lint passes on `runtime-release.yml` and its test passes with every new case failing without the fifth property, and every artifact the sweep found states that the publish needs the push CI
 
-### 37. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+### 37. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] `framework/bootstrap/hooks/ductus-pre-commit` halts with "It has no <primitive> subcommand" when its probe's `mktemp` fails or its watchdog ends a hung probe, naming the wrong cause: name each cause in the halt, with a case in `scripts/audit/adopter-shell-behavior.sh`
 

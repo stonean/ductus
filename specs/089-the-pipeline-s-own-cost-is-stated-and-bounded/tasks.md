@@ -24,7 +24,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
      once every box here is ticked, and refuse to record before then, so
      what a spec owes them is prose on its pending task. -->
 
-## 10. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+## 10. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] Task 1 moved four code-convention Gotchas (the `set -e` trap, `check-artifacts`' `skipped` array, the `ductus-vX.Y.Z` literal, the CLI boolean flag) from `AGENTS.md` into `.ductus/docs/agents/developing-ductus.md`, which `framework/reference/review.md` §Load rules does not load, so `/review` no longer applies them: route each where a review reads it (a comment or test at its site, by the constitution's §drift-prevention routing), or have `/review` load the part
 

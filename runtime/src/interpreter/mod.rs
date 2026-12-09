@@ -2919,7 +2919,7 @@ mod tests {
         assert!(review.contains("undispositioned: 2\n"), "{review}");
     }
 
-    /// Spec 079, AC31 under `ductus exec`: a pass's real bug reaches the record
+    /// Spec 079, AC34 under `ductus exec`: a pass's real bug reaches the record
     /// undispositioned and holds `done` through `open-findings` until a person decides it
     /// in an interactive run, and counts in no tier.
     #[test]

@@ -7,7 +7,7 @@ next-task: 9
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 6. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+## 6. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [x] `framework/commands/groom.md`'s spec route writes an open question into a `done` spec's body with no guard, leaving it `done` with an open question, where `framework/commands/amend.md` rejects that case: make the route reject it as amend does and send the item to a scenario or criterion, or give it the back-edge §spec-lifecycle names, with the command's test
 

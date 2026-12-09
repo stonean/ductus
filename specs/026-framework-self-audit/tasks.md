@@ -44,7 +44,7 @@ Blocked on task 1: the store tests run against the migrated schema.
 
 -->
 
-## 9. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+## 9. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] `scripts/audit/lib.sh` `specs_root` reads only `.ductus/config.toml` and takes its first double-quoted `specs-root` line in any table, while the runtime's `Paths::load` parses `[paths] specs-root` as TOML from the newest config tier, so a single-quoted value or a key in another table makes Families 7, 8, 27 and 37 compare another tree: read it the runtime's way, with a case in `scripts/tests/test-audit-path-containment.sh`
 

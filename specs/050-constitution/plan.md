@@ -336,7 +336,7 @@ Four rows have since left this table: *`unexamined` cannot be measured while the
 | clap expands `{n}` in a doc comment as a newline, so a `#[derive(clap::Args)]` field's docs cannot contain one | Runtime source detail |
 | `grep` here is ugrep, and a bounded-context pattern exceeds its complexity limit — erroring once per file, which reads exactly like a scan that found nothing | This machine's tooling, not the framework's |
 
-Rows for 4 entries since retired from `AGENTS.md` by `072-governing-documents-stay-within-one-read` — moved to the check that reports them, or deleted as obsolete — were removed from this table; 072's plan (`specs/072-governing-documents-stay-within-one-read/plan.md`) §Entry dispositions records where each went. The row for the entry waiving an observation about the pipeline's own machinery was removed when `079-review-and-analysis-work-converges`'s AC31 replaced it with a rule every project follows, which the entry now cites.
+Rows for 4 entries since retired from `AGENTS.md` by `072-governing-documents-stay-within-one-read` — moved to the check that reports them, or deleted as obsolete — were removed from this table; 072's plan (`specs/072-governing-documents-stay-within-one-read/plan.md`) §Entry dispositions records where each went. The row for the entry waiving an observation about the pipeline's own machinery was removed when `079-review-and-analysis-work-converges`'s AC34 replaced it with a rule every project follows, which the entry now cites.
 
 Rows for 5 entries since moved out of `AGENTS.md` by `089-the-pipeline-s-own-cost-is-stated-and-bounded`, to `.ductus/docs/agents/developing-ductus.md`, were removed from this table.
 

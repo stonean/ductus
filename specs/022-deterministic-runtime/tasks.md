@@ -133,7 +133,7 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 - **Done when**: no caller of `list_scenario_files` reads a `scenarios/` directory it cannot list as one holding no scenario, each names it unread or halts, and a test per caller proves it fails with the behaviour removed
 
-## 82. Fix the real bugs 079's re-judging of stored waivers deferred here (AC31)
+## 82. Fix the real bugs 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] `BE-ERR-002`'s Verification reaches a request-response protocol a process serves over stdio, while `AGENTS.md`'s gotcha says its correlation ID never fires against the runtime and its stable code on `ductus exec`'s `Error.code` still does, and no departure is recorded: record what departs, with its reason, or amend the rule through 008
 - [ ] The `writeCode` secret guard's `.gitignore` layer (`runtime/src/interpreter/payload.rs` `is_gitignored`) answers not ignored on a libgit2 error and is skipped with no work tree, without a word, though the scenario `writecode-payload-bundling` item 6 says the guard respects `.gitignore`: decide fail-closed or naming the skipped layer, state it in the scenario, and test it

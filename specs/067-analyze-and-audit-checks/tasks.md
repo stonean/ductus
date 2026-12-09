@@ -6,7 +6,7 @@ next-task: 47
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## 46. Fix the real bug 079's re-judging of stored waivers deferred here (AC31)
+## 46. Fix the real bug 079's re-judging of stored waivers deferred here (AC34)
 
 - [ ] `runtime/src/primitives/derive_routing_candidates.rs` `claim_rank` trims `/` from both sides, so a directory named without its slash (`src/api`) matches a plan's `src/api/` entry as an exact claim and ranks ahead of a glob, where `compute-review-scope` would not match the pair and 022's scenario reads it as a directory: decide which, state it in `DERIVE_ROUTING_CANDIDATES` and the scenario, and test it
 
