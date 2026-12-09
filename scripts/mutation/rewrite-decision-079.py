@@ -1,8 +1,10 @@
 """Mutation list for spec 079's `rewrite-decision`
-(`runtime/src/primitives/rewrite_decision.rs`, task 46): it replaces one stored
-waiver in a review record, named by its key, flattened, and by the
+(`runtime/src/primitives/rewrite_decision.rs`, tasks 46 and 56): it replaces one
+stored waiver in a review record, named by its key, flattened, and by the
 `decided-at` its judgment read, with a person's deferral or waiver, or removes
-it for a fixed finding, keeping the entry's `covers`, `contract-break`,
+it for a fixed finding, and a person's deferral of a real bug with a person's
+waiver, taking its file out of `open-findings` only when nothing else in the
+record may hold it, keeping the entry's `covers`, `contract-break`,
 `real-bug` mark and open-schema fields; it lists a real bug or a broken
 contract its deferral leaves open in `open-findings` where it sorts, refuses
 what would move a count, the rule's waiver and a record with an open fix-round
@@ -31,7 +33,7 @@ MUTATIONS = [
     (
         'M2 a deferral is rewritten',
         'src/primitives/rewrite_decision.rs',
-        '    if applied.outcome != DecisionOutcome::Waived {',
+        '    if applied.outcome != DecisionOutcome::Waived && !a_real_bugs_deferral {',
         '    if false {',
         'primitives::rewrite_decision::tests::the_key_names_a_waiver_as_it_was_judged',
     ),
@@ -328,5 +330,138 @@ MUTATIONS = [
         '                .position(|line| content(line).starts_with(AFTER_OPEN_FINDINGS))',
         '                .position(|_| true)',
         'primitives::rewrite_decision::tests::an_open_finding_with_nowhere_to_go_is_refused_unwritten',
+    ),
+    (
+        'M45 any deferral of a real bug is rewritten, an unmarked one included',
+        'src/primitives/rewrite_decision.rs',
+        '        && entry.real_bug == Some(true)\n        && entry.contract_break != Some(true)',
+        '        && entry.contract_break != Some(true)',
+        'primitives::rewrite_decision::tests::the_key_names_a_waiver_as_it_was_judged',
+    ),
+    (
+        "M46 a broken contract's deferral is rewritten",
+        'src/primitives/rewrite_decision.rs',
+        '        && entry.contract_break != Some(true)\n        && !violation;',
+        '        && !violation;',
+        'primitives::rewrite_decision::tests::only_a_real_bugs_deferral_becomes_only_a_waiver',
+    ),
+    (
+        "M47 a violation's deferral is rewritten",
+        'src/primitives/rewrite_decision.rs',
+        '        && !violation;',
+        '        ;',
+        'primitives::rewrite_decision::tests::only_a_real_bugs_deferral_becomes_only_a_waiver',
+    ),
+    (
+        "M48 a real bug's deferral becomes any decision",
+        'src/primitives/rewrite_decision.rs',
+        '    if a_real_bugs_deferral && args.disposition.outcome != DispositionOutcome::Waived {',
+        '    if false {',
+        'primitives::rewrite_decision::tests::only_a_real_bugs_deferral_becomes_only_a_waiver',
+    ),
+    (
+        "M49 a real bug's waiver closes no file",
+        'src/primitives/rewrite_decision.rs',
+        '    let closed_finding = if a_real_bugs_deferral {',
+        '    let closed_finding = if false {',
+        'primitives::rewrite_decision::tests::a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings',
+    ),
+    (
+        'M50 every deferral holds its file open',
+        'src/primitives/rewrite_decision.rs',
+        '        let released = decisions::releases(repo, root, feature, &disposition)\n            || decisions::defers_to_a_work_item(&disposition);',
+        '        let released = false;',
+        'primitives::rewrite_decision::tests::a_real_bugs_deferral_becomes_a_persons_waiver',
+    ),
+    (
+        "M51 a work item's deferral holds its file open",
+        'src/primitives/rewrite_decision.rs',
+        '            || decisions::defers_to_a_work_item(&disposition);',
+        '            ;',
+        'primitives::rewrite_decision::tests::a_real_bugs_deferral_becomes_a_persons_waiver',
+    ),
+    (
+        'M52 a file the list does not hold is closed',
+        'src/primitives/rewrite_decision.rs',
+        '    if !block.open_findings.contains(&file) {\n        return Ok(None);\n    }',
+        '',
+        'primitives::rewrite_decision::tests::a_real_bugs_deferral_becomes_a_persons_waiver',
+    ),
+    (
+        'M53 a counted MUST violation holds no file',
+        'src/primitives/rewrite_decision.rs',
+        '    let held_elsewhere = block.must_violations > 0\n        || block.should_violations > 0',
+        '    let held_elsewhere = block.should_violations > 0',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        'M54 a counted SHOULD violation holds no file',
+        'src/primitives/rewrite_decision.rs',
+        '        || block.should_violations > 0\n',
+        '',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        'M55 an undispositioned finding holds no file',
+        'src/primitives/rewrite_decision.rs',
+        '        || undispositioned != Some(0)\n',
+        '',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        'M56 a record with no dispositions map reads as nothing undispositioned',
+        'src/primitives/rewrite_decision.rs',
+        '        .map(|counts| counts.undispositioned);',
+        '        .map_or(Some(0), |counts| Some(counts.undispositioned));',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        'M57 another stored decision holds no file',
+        'src/primitives/rewrite_decision.rs',
+        '                && leaves_open(entry).as_deref() == Some(file.as_str())',
+        '                && false',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        "M58 a broken contract's deferral holds no file open",
+        'src/primitives/rewrite_decision.rs',
+        '        let marked = entry.real_bug == Some(true) || entry.contract_break == Some(true);',
+        '        let marked = entry.real_bug == Some(true);',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        'M59 the deferral itself holds its file elsewhere',
+        'src/primitives/rewrite_decision.rs',
+        '                .is_ok_and(|decision| !decisions::same_key(&decision.key, &key))',
+        '                .is_ok()',
+        'primitives::rewrite_decision::tests::a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings',
+    ),
+    (
+        'M60 a file another finding may hold is taken out',
+        'src/primitives/rewrite_decision.rs',
+        '    if held_elsewhere {',
+        '    if false {',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
+    ),
+    (
+        'M61 the closed file stays in the list the read-back expects',
+        'src/primitives/rewrite_decision.rs',
+        '        open.remove(at);',
+        '        let _ = at;',
+        'primitives::rewrite_decision::tests::a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings',
+    ),
+    (
+        'M62 an emptied open-findings keeps its key',
+        'src/primitives/rewrite_decision.rs',
+        '        if edit.listed_before == 1 {\n            dropped.extend(open.key..open.end);',
+        '        if false {\n            dropped.extend(open.key..open.end);',
+        'primitives::rewrite_decision::tests::a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings',
+    ),
+    (
+        "M63 the closed file's line is kept",
+        'src/primitives/rewrite_decision.rs',
+        '            dropped.extend(open.item(at));',
+        '            let _ = open.item(at);',
+        'primitives::rewrite_decision::tests::a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings',
     ),
 ]

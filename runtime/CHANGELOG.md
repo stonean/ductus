@@ -57,12 +57,18 @@ release carries as a minor bump.
   `rewrite-decision` replaces one stored waiver, named by its key and the
   `decided-at` its judgment read, with a person's waiver or deferral, or
   removes it when the finding was fixed, in a feature's `review.md` or the
-  project record, and changes no other entry or field. The one exception is
-  `open-findings`: a real bug or broken contract left open by a deferral that
-  releases nothing gets its file listed there, as `write-review` lists one.
-  It refuses to rewrite a stored deferral or to record a waiver as the rule's
-  (`by-rule`, or `decided-by: rule`), and refuses a violation's deferral that
-  releases nothing and a record with an open fix-round loop. The edit is
+  project record, and changes no other entry or field. It also replaces a
+  person's deferral of a real bug that is no broken contract with a person's
+  waiver, and nothing else, since a real bug counts in no tier (task 56). The
+  one exception is `open-findings`: a real bug or broken contract left open by
+  a deferral that releases nothing gets its file listed there, as
+  `write-review` lists one, and a real bug's waiver takes out the file its
+  deferral held there, named in the result's `closed-finding`, refusing the
+  call while a counted violation, an undispositioned finding or another stored
+  decision may hold that file. It refuses to rewrite any other stored
+  deferral or to record a waiver as the rule's (`by-rule`, or `decided-by:
+  rule`), and refuses a violation's deferral that releases nothing and a
+  record with an open fix-round loop. The edit is
   spliced line by line and read back (`UnsplicableRecord`), and the write is
   guarded (`BE-TXN-002`). `prune-review` shares its list reader.
 - **What `/ductus` overwrites is no code while unpinned (spec 081, AC15).**

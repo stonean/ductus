@@ -1,5 +1,5 @@
 ---
-next-task: 56
+next-task: 57
 ---
 
 # 079 — Review and analysis work converges Tasks
@@ -176,3 +176,11 @@ The operator delegated all 35 to the agent's recommendations, each verified agai
 - [ ] put the choice to the operator: hold the release to a broken contract also marked `real-bug`, or state in the definition that a broken contract is always a real bug; then land it with tests that fail without it, and correct every home that states the other
 
 - **Done when**: the operator's answer holds in the runtime, its served docs and the constitution, each changed release or hold has a test that fails without it, and the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change
+
+## 56. Let `rewrite-decision` turn a person's deferral of a real bug into a person's waiver (AC33, AC34)
+
+- [x] `runtime/src/primitives/rewrite_decision.rs` rewrites a stored deferral marked `real-bug: true`, on an observation's key and not `contract-break: true`, into a person's waiver and nothing else, since a real bug counts in no tier; every other deferral stays refused (the agent's recommendation, adopted by the operator, 2026-12-09)
+- [x] where the deferral left the key's file in `open-findings`, the waiver takes the file out when the record counts no MUST or SHOULD violation and no undispositioned finding and no other stored decision leaves that file open, and refuses the call otherwise, since only a review re-derives the list; the result names the file it took out
+- [x] `REWRITE_DECISION`, the module doc, the result's schema, `runtime/CHANGELOG.md`, and plan.md's section on rewriting a decision say so; tests for each path and refusal, and mutants in `scripts/mutation/rewrite-decision-079.py`
+
+- **Done when**: a person's real-bug deferral is rewritten as a waiver with `open-findings` as `write-review` would derive it, every other deferral and each unsafe case is refused, each test's mutant is killed, and the landing follows `.ductus/docs/agents/developing-ductus.md` §Landing a runtime change; task 54's rewrites wait for it

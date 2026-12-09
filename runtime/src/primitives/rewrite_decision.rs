@@ -1,15 +1,19 @@
-//! `rewrite-decision` — replace one stored waiver in a review record with the decision a
-//! person re-judged for it (spec 079, AC33), leaving every other entry and field as the run
-//! wrote it.
+//! `rewrite-decision` — replace one stored waiver, or a person's deferral of a real bug, in a
+//! review record with the decision a person re-judged for it (spec 079, AC33), leaving every
+//! other entry and field as the run wrote it.
 //!
 //! A review run per record would re-judge nothing it was asked to: it keeps a decision on a
 //! file its scope does not hold and expires one its passes do not observe again (AC24). So
 //! the re-judged decision is written here, by its key, over the entry `process-decisions`
-//! applies for it. Only a waiver is rewritten: it holds nothing, so replacing it moves no
-//! count, while a deferral can hold `done` through a count or `open-findings`, which only the
-//! review that re-judges it re-derives. Of what the new decision holds, the record gains only
-//! what `write-review` would list for it: a real bug or a broken contract deferred to work
-//! that neither releases it nor names a work item puts the key's file in `open-findings`.
+//! applies for it. A waiver is rewritten, since it holds nothing, so replacing it moves no
+//! count; and so is a person's deferral of a real bug that is no broken contract, into a
+//! person's waiver alone, since a real bug counts in no tier (spec 079, task 56). Any other
+//! deferral can hold `done` through a count or `open-findings`, which only the review that
+//! re-judges it re-derives. Of what the new decision holds, the record gains only what
+//! `write-review` would list for it: a real bug or a broken contract deferred to work that
+//! neither releases it nor names a work item puts the key's file in `open-findings`, and a
+//! real bug's waiver takes out the file its deferral held there, refused when anything else
+//! may hold it.
 //!
 //! The edit is `prune-review`'s line splice over its list reader ([`ListSpan`]): the entry's
 //! lines become [`decisions::render`]'s rendering of it, a list emptied loses its key, and
@@ -29,8 +33,8 @@ use crate::primitives::{
 };
 use crate::schema::paths;
 use crate::schema::primitives::{
-    DecisionOutcome, DecisionRef, DispositionOutcome, ReviewBlock, RewriteDecisionArgs,
-    RewriteDecisionResult, StoredDecisionEntry,
+    DecisionOutcome, DecisionRef, Disposition, DispositionOutcome, ReviewBlock,
+    RewriteDecisionArgs, RewriteDecisionResult, StoredDecisionEntry,
 };
 
 const PRIMITIVE: &str = "rewrite-decision";
@@ -51,8 +55,11 @@ const AFTER_OPEN_FINDINGS: &str = "skipped-passes:";
 ///   `key` or `from-decided-at` is blank, or a deferral or waiver names no `decided-by`.
 /// - [`PrimitiveError::InvalidArgument`] naming `project` when both are given; the record's
 ///   argument when it is absent or holds `fix-rounds-open: true`; `key` when no well-formed
-///   entry carries it, when that entry is a deferral, or when a real bug or broken contract
-///   left open names no file; `from-decided-at` when the entry holds another `decided-at`;
+///   entry carries it, when that entry is a deferral but a person's of a real bug that is no
+///   broken contract, when a real bug or broken contract left open names no file, or when
+///   the file a real bug's deferral holds open may be held by another finding;
+///   `disposition.outcome` when such a deferral would become anything but a waiver;
+///   `from-decided-at` when the entry holds another `decided-at`;
 ///   `decided-by` when it is `rule` or spans lines; `real-bug` on a violation's key; and the
 ///   `disposition` field at fault for an undispositioned outcome, the rule's waiver, a
 ///   companion `require_companion` refuses or one spanning lines, work that does not exist,
@@ -97,7 +104,14 @@ fn rewrite(args: &RewriteDecisionArgs, repo: &Path, now: &str) -> Result<Rewrite
         ));
     }
     let stored: Vec<RawDecision> = recorded_list_in(fm, path, DECISIONS_KEY)?;
-    let judged = judge(args, repo, (&root, subject.feature()), &stored, &rel)?;
+    let judged = judge(
+        args,
+        repo,
+        (&root, subject.feature()),
+        &block,
+        &stored,
+        &rel,
+    )?;
     let entry = &stored[judged.first];
     let written = written_entry(args, entry, &judged, now, author);
     // A deferral or waiver takes the first entry's place; every other entry under the key
@@ -109,6 +123,13 @@ fn rewrite(args: &RewriteDecisionArgs, repo: &Path, now: &str) -> Result<Rewrite
         .filter(|index| written.is_none() || *index != judged.first)
         .collect();
     let mut open = block.open_findings.clone();
+    let unlisted = judged
+        .closed_finding
+        .as_deref()
+        .and_then(|file| open.iter().position(|path| path == file));
+    if let Some(at) = unlisted {
+        open.remove(at);
+    }
     let listed = judged
         .open_finding
         .as_deref()
@@ -129,6 +150,7 @@ fn rewrite(args: &RewriteDecisionArgs, repo: &Path, now: &str) -> Result<Rewrite
         removed: &removed,
         written: written.as_ref(),
         listed: listed.zip(insert_at),
+        unlisted,
         listed_before: block.open_findings.len(),
     };
     let new_fm = splice_frontmatter(fm, &edit, line_ending_of(text)).map_err(unsplicable)?;
@@ -141,6 +163,7 @@ fn rewrite(args: &RewriteDecisionArgs, repo: &Path, now: &str) -> Result<Rewrite
         after: written.as_ref().map(stored_entry),
         removed_count: removed.len(),
         open_finding: judged.open_finding,
+        closed_finding: judged.closed_finding,
     })
 }
 
@@ -158,15 +181,21 @@ struct Judged {
     contract_break: bool,
     /// The file the decision leaves open, which `open-findings` lists.
     open_finding: Option<String>,
+    /// The file a real bug's deferral held open, which its waiver takes out of
+    /// `open-findings`.
+    closed_finding: Option<String>,
 }
 
-/// Find the waiver the call names in `stored`, the record at `rel`, and judge what its new
-/// decision holds, refusing what would move a count or hold `done` unlisted: `root` is the
-/// spec root, and `feature` the record's, none for the project's.
+/// Find the waiver, or the real bug's deferral, the call names in `stored`, the record at
+/// `rel` whose frontmatter is `block`, and judge what its new decision holds, refusing what
+/// would move a count, hold `done` unlisted or take out of `open-findings` a file another
+/// finding may hold: `root` is the spec root, and `feature` the record's, none for the
+/// project's.
 fn judge(
     args: &RewriteDecisionArgs,
     repo: &Path,
     (root, feature): (&str, Option<&str>),
+    block: &ReviewBlock,
     stored: &[RawDecision],
     rel: &str,
 ) -> Result<Judged> {
@@ -183,11 +212,23 @@ fn judge(
         ));
     };
     let entry = &stored[*first];
-    if applied.outcome != DecisionOutcome::Waived {
+    let violation = decisions::is_violation_key(&applied.key);
+    let a_real_bugs_deferral = applied.outcome == DecisionOutcome::Deferred
+        && entry.real_bug == Some(true)
+        && entry.contract_break != Some(true)
+        && !violation;
+    if applied.outcome != DecisionOutcome::Waived && !a_real_bugs_deferral {
         return Err(invalid(
             "key",
             "its decision is a deferral, which can hold `done` and is re-decided by the review \
-             that re-judges it; only a waiver is rewritten",
+             that re-judges it; only a waiver, or a person's deferral of a real bug that is no \
+             broken contract, is rewritten",
+        ));
+    }
+    if a_real_bugs_deferral && args.disposition.outcome != DispositionOutcome::Waived {
+        return Err(invalid(
+            "disposition.outcome",
+            "a real bug's deferral is rewritten only as a person's waiver, which moves no count",
         ));
     }
     let decided_at = entry.decided_at.as_deref().map(str::trim);
@@ -200,7 +241,6 @@ fn judge(
             ),
         ));
     }
-    let violation = decisions::is_violation_key(&applied.key);
     if violation && args.real_bug {
         return Err(invalid(
             "real-bug",
@@ -245,6 +285,11 @@ fn judge(
     } else {
         None
     };
+    let closed_finding = if a_real_bugs_deferral {
+        closed_by_the_waiver(repo, (root, feature), block, stored, *first, rel)?
+    } else {
+        None
+    };
     Ok(Judged {
         under_key: under_key.iter().map(|(index, _)| *index).collect(),
         first: *first,
@@ -252,7 +297,77 @@ fn judge(
         real_bug,
         contract_break,
         open_finding,
+        closed_finding,
     })
+}
+
+/// The file `open-findings` lists for a real bug's deferral at `first` in `stored`, which
+/// its waiver takes out: none when the deferral releases the bug, names a work item, or
+/// the list does not hold its file. Refused when anything else in the record at `rel` may
+/// hold that file — a counted violation, an undispositioned finding, a dispositions map
+/// the record lacks, or another stored decision leaving the file open — since only the
+/// review that re-derives the list can tell which holds it.
+fn closed_by_the_waiver(
+    repo: &Path,
+    (root, feature): (&str, Option<&str>),
+    block: &ReviewBlock,
+    stored: &[RawDecision],
+    first: usize,
+    rel: &str,
+) -> Result<Option<String>> {
+    let leaves_open = |entry: &RawDecision| -> Option<String> {
+        let decision = entry.to_ref().ok()?;
+        let marked = entry.real_bug == Some(true) || entry.contract_break == Some(true);
+        if decision.outcome != DecisionOutcome::Deferred || !marked {
+            return None;
+        }
+        let disposition = Disposition {
+            outcome: DispositionOutcome::Deferred,
+            target: decision.target.clone(),
+            task: decision.task.clone(),
+            work_item: decision.work_item.clone(),
+            ..Disposition::default()
+        };
+        let released = decisions::releases(repo, root, feature, &disposition)
+            || decisions::defers_to_a_work_item(&disposition);
+        (!released)
+            .then(|| decisions::key_anchor(&decision.key).map(str::to_string))
+            .flatten()
+    };
+    let Some(file) = leaves_open(&stored[first]) else {
+        return Ok(None);
+    };
+    if !block.open_findings.contains(&file) {
+        return Ok(None);
+    }
+    let key = stored[first]
+        .to_ref()
+        .map(|decision| decision.key)
+        .unwrap_or_default();
+    let undispositioned = block
+        .dispositions
+        .as_ref()
+        .map(|counts| counts.undispositioned);
+    let held_elsewhere = block.must_violations > 0
+        || block.should_violations > 0
+        || undispositioned != Some(0)
+        || stored.iter().any(|entry| {
+            entry
+                .to_ref()
+                .is_ok_and(|decision| !decisions::same_key(&decision.key, &key))
+                && leaves_open(entry).as_deref() == Some(file.as_str())
+        });
+    if held_elsewhere {
+        return Err(invalid(
+            "key",
+            format!(
+                "its deferral leaves `{file}` in {rel}'s `{OPEN_FINDINGS}`, where a counted \
+                 violation, an undispositioned finding or another stored decision may hold it \
+                 too, so only the review that re-derives the list can take it out"
+            ),
+        ));
+    }
+    Ok(Some(file))
 }
 
 /// The entry the call's decision writes in place of `entry`, none for `fixed`: the decision
@@ -380,15 +495,18 @@ struct Edit<'a> {
     written: Option<&'a RawDecision>,
     /// The file added to `open-findings`, and the index it takes there.
     listed: Option<(&'a str, usize)>,
+    /// The index in `open-findings` of the file taken out of it.
+    unlisted: Option<usize>,
     /// How many paths `open-findings` held.
     listed_before: usize,
 }
 
 /// `fm` with [`Edit`] made line by line: the first entry's lines replaced by the written
-/// entry's, every removed entry's dropped, a list emptied dropped with its key, and the
-/// listed file inserted where it sorts in `open-findings`, which a record without one gains
-/// before its `skipped-passes:` line, as `write-review` orders them. Each line written ends
-/// as the record's lines do. `Err` names what would not split into one item per entry.
+/// entry's, every removed entry's dropped, a list emptied dropped with its key, the listed
+/// file inserted where it sorts in `open-findings`, which a record without one gains before
+/// its `skipped-passes:` line, as `write-review` orders them, and the unlisted file's line
+/// dropped, the list's key with it when it was the only one. Each line written ends as the
+/// record's lines do. `Err` names what would not split into one item per entry.
 fn splice_frontmatter(
     fm: &str,
     edit: &Edit<'_>,
@@ -450,6 +568,14 @@ fn splice_frontmatter(
             let open = span(OPEN_FINDINGS, edit.listed_before)?;
             let before = open.items.get(at).copied().unwrap_or(open.end);
             inserted.entry(before).or_default().push_str(&line);
+        }
+    }
+    if let Some(at) = edit.unlisted {
+        let open = span(OPEN_FINDINGS, edit.listed_before)?;
+        if edit.listed_before == 1 {
+            dropped.extend(open.key..open.end);
+        } else {
+            dropped.extend(open.item(at));
         }
     }
     let mut spliced = String::with_capacity(fm.len());
@@ -840,6 +966,203 @@ mod tests {
         assert_eq!(result.open_finding, None);
     }
 
+    /// A person's deferral of a real bug, re-judged against AC34.
+    const F: &str = "bug: f — `src/f.rs`";
+
+    /// A person's deferral of `key`, marked a real bug, to `task` of `target`'s tasks.md.
+    fn real_bug_deferral(key: &str, target: &str, task: &str, extra: &str) -> String {
+        format!(
+            "  - key: \"{key}\"\n    outcome: deferred\n    target: specs/{target}/tasks.md\n    \
+             task: \"{task}\"\n{extra}    real-bug: true\n    decided-at: {T0}\n    \
+             decided-by: dev@example.com\n"
+        )
+    }
+
+    /// The waiver a person's re-judgment writes in a real bug's deferral's place.
+    fn written_waiver(key: &str) -> String {
+        format!(
+            "  - key: \"{key}\"\n    outcome: waived\n    reason: no real bug\n    \
+             real-bug: true\n    decided-at: {NOW}\n    decided-by: dev@example.com\n"
+        )
+    }
+
+    /// Task 56: a person's deferral of a real bug to another spec's work still to do, which
+    /// released it, becomes a person's waiver in its place, marked still, and the record is
+    /// otherwise as the run wrote it, `open-findings` included.
+    #[test]
+    fn a_real_bugs_deferral_becomes_a_persons_waiver() {
+        let mut list = entries();
+        list.push(real_bug_deferral(F, "002-y", "3", ""));
+        let before = record_with(HEAD, &list);
+        let tmp = project(&before);
+        let result = call(&args(F, waived("no real bug")), tmp.path()).unwrap();
+        assert_eq!(
+            read(tmp.path()),
+            before.replacen(
+                &real_bug_deferral(F, "002-y", "3", ""),
+                &written_waiver(F),
+                1
+            )
+        );
+        assert_eq!(result.before.outcome, "deferred");
+        let after = result.after.unwrap();
+        assert_eq!(after.outcome, "waived");
+        assert!(after.real_bug);
+        assert_eq!(result.open_finding, None);
+        assert_eq!(result.closed_finding, None);
+
+        // A deferral that held no file open (to work already complete, or released while
+        // something else holds its file) leaves `open-findings` as it was.
+        let held = HEAD
+            .replace(
+                "skipped-passes",
+                "open-findings:\n  - src/f.rs\nskipped-passes",
+            )
+            .replace("undispositioned: 0", "undispositioned: 1");
+        for (head, deferral) in [
+            (HEAD.to_string(), real_bug_deferral(F, "003-z", "1", "")),
+            (held.clone(), real_bug_deferral(F, "002-y", "3", "")),
+            (
+                held,
+                real_bug_deferral(F, "001-x", "1", "    work-item: PROJ-1\n"),
+            ),
+        ] {
+            let before = record_with(&head, std::slice::from_ref(&deferral));
+            let tmp = project(&before);
+            let result = call(&args(F, waived("no real bug")), tmp.path()).unwrap();
+            assert_eq!(result.closed_finding, None, "{deferral}");
+            assert_eq!(
+                read(tmp.path()),
+                before.replacen(&deferral, &written_waiver(F), 1)
+            );
+        }
+    }
+
+    /// Task 56: a real bug deferred to its own spec's task held its file in
+    /// `open-findings`, and a person's waiver takes the file out, the list's key with it
+    /// when the file was all it held.
+    #[test]
+    fn a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings() {
+        let deferral = real_bug_deferral(F, "001-x", "1", "");
+        for (listed, left) in [
+            (
+                "open-findings:\n  - src/0.rs\n  - src/f.rs\nskipped-passes",
+                "open-findings:\n  - src/0.rs\nskipped-passes",
+            ),
+            (
+                "open-findings:\n  - src/f.rs\nskipped-passes",
+                "skipped-passes",
+            ),
+        ] {
+            let head = HEAD.replace("skipped-passes", listed);
+            let mut list = entries();
+            list.push(deferral.clone());
+            let tmp = project(&record_with(&head, &list));
+            let result = call(&args(F, waived("no real bug")), tmp.path()).unwrap();
+            assert_eq!(result.closed_finding.as_deref(), Some("src/f.rs"));
+            let expected = record_with(&HEAD.replace("skipped-passes", left), &list).replacen(
+                &deferral,
+                &written_waiver(F),
+                1,
+            );
+            assert_eq!(read(tmp.path()), expected);
+        }
+
+        // A later duplicate under the key goes with the rewrite, so it holds nothing.
+        let head = HEAD.replace(
+            "skipped-passes",
+            "open-findings:\n  - src/f.rs\nskipped-passes",
+        );
+        let tmp = project(&record_with(&head, &[deferral.clone(), deferral.clone()]));
+        let result = call(&args(F, waived("no real bug")), tmp.path()).unwrap();
+        assert_eq!(result.closed_finding.as_deref(), Some("src/f.rs"));
+        assert_eq!(result.removed_count, 1);
+        assert_eq!(read(tmp.path()), record_with(HEAD, &[written_waiver(F)]));
+    }
+
+    /// Task 56: only a person's deferral of a real bug that is no broken contract is
+    /// rewritten, and only into a waiver; the record is left as it was.
+    #[test]
+    fn only_a_real_bugs_deferral_becomes_only_a_waiver() {
+        let broken = real_bug_deferral(F, "002-y", "3", "    contract-break: true\n");
+        let violation = real_bug_deferral(C, "002-y", "3", "");
+        for (key, entry) in [(F, broken), (C, violation)] {
+            let tmp = project(&record_with(HEAD, std::slice::from_ref(&entry)));
+            assert_eq!(
+                refused(call(&args(key, waived("no real bug")), tmp.path())),
+                "key"
+            );
+            assert_eq!(read(tmp.path()), record_with(HEAD, &[entry]));
+        }
+
+        let deferral = real_bug_deferral(F, "002-y", "3", "");
+        for disposition in [deferred("specs/002-y/tasks.md", Some("3")), fixed()] {
+            let tmp = project(&record_with(HEAD, std::slice::from_ref(&deferral)));
+            assert_eq!(
+                refused(call(&args(F, disposition), tmp.path())),
+                "disposition.outcome"
+            );
+            assert_eq!(
+                read(tmp.path()),
+                record_with(HEAD, std::slice::from_ref(&deferral))
+            );
+        }
+    }
+
+    /// Task 56: a file a counted violation, an undispositioned finding or another stored
+    /// decision may hold too stays in `open-findings`, and the call is refused, writing
+    /// nothing, as it is for a record with no `dispositions:` map to read that from.
+    #[test]
+    fn a_file_another_finding_may_hold_is_not_taken_out() {
+        let listed = HEAD.replace(
+            "skipped-passes",
+            "open-findings:\n  - src/f.rs\nskipped-passes",
+        );
+        let deferral = real_bug_deferral(F, "001-x", "1", "");
+        let sibling = real_bug_deferral("bug: g — `src/f.rs`", "001-x", "1", "");
+        let broken = format!(
+            "  - key: \"bug: h — `src/f.rs`\"\n    outcome: deferred\n    target: \
+             specs/001-x/tasks.md\n    task: \"1\"\n    contract-break: true\n    \
+             decided-at: {T0}\n    decided-by: dev@example.com\n"
+        );
+        let cases = [
+            (
+                listed.replace("must-violations: 0", "must-violations: 1"),
+                vec![deferral.clone()],
+            ),
+            (
+                listed.replace(
+                    "must-violations: 0",
+                    "must-violations: 0\nshould-violations: 1",
+                ),
+                vec![deferral.clone()],
+            ),
+            (
+                listed.replace("undispositioned: 0", "undispositioned: 1"),
+                vec![deferral.clone()],
+            ),
+            (
+                listed.replace(
+                    "dispositions:\n  fixed: 0\n  deferred: 1\n  waived: 4\n  undispositioned: 0\n",
+                    "",
+                ),
+                vec![deferral.clone()],
+            ),
+            (listed.clone(), vec![deferral.clone(), sibling]),
+            (listed.clone(), vec![deferral.clone(), broken]),
+        ];
+        for (head, list) in cases {
+            let before = record_with(&head, &list);
+            let tmp = project(&before);
+            assert_eq!(
+                refused(call(&args(F, waived("no real bug")), tmp.path())),
+                "key",
+                "{head}"
+            );
+            assert_eq!(read(tmp.path()), before);
+        }
+    }
+
     /// A broken contract's stored mark holds it open as a real bug's does, and the mark,
     /// a violation's `covers` and an open-schema field all stay on the entry.
     #[test]
@@ -948,8 +1271,8 @@ mod tests {
         }
     }
 
-    /// The key must name a stored waiver as it was judged: not missing, not a deferral, and
-    /// still holding the `decided-at` the judgment read.
+    /// The key must name a stored waiver as it was judged: not missing, not a deferral that
+    /// is no real bug's, and still holding the `decided-at` the judgment read.
     #[test]
     fn the_key_names_a_waiver_as_it_was_judged() {
         let tmp = project(&full_record());
@@ -1109,6 +1432,7 @@ mod tests {
             removed: &none,
             written: None,
             listed: None,
+            unlisted: None,
             listed_before: 0,
         };
         let fenced = |fm: &str| format!("---\n{fm}\n---\n");

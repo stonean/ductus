@@ -5983,8 +5983,9 @@ pub struct PruneReviewResult {
 
 // -- rewrite-decision --------------------------------------------------------
 
-/// Args for `rewrite-decision`: replace one stored waiver in a review record with
-/// the decision a person re-judged for it (spec 079, AC33). See
+/// Args for `rewrite-decision`: replace one stored waiver, or a person's deferral of
+/// a real bug, in a review record with the decision a person re-judged for it (spec
+/// 079, AC33). See
 /// `specs/079-review-and-analysis-work-converges/data-model.md`
 /// §`rewrite-decision`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema, clap::Args)]
@@ -6085,6 +6086,10 @@ pub struct RewriteDecisionResult {
     /// broken contract open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open_finding: Option<String>,
+    /// The file taken out of `open-findings`, when a real bug's waiver replaces the
+    /// deferral that held it open (spec 079, task 56).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closed_finding: Option<String>,
 }
 
 // -- prune-project -----------------------------------------------------------
