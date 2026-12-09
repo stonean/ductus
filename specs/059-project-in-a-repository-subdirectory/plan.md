@@ -8,15 +8,15 @@ Every git reader in the runtime opens its repository through one new helper, `Pr
 
 Outside the runtime, the adopter hook finds its project root from its own location rather than from `git rev-parse --show-toplevel`. `/ductus` wires `core.hooksPath` to the hooks directory named from the work tree. The CI template names the working directory a subdirectory project sets. Spec 018, whose body states the old wiring, is corrected with a back-link here, which discharges `cross-spec-impact:`.
 
-The runtime changes ship in a patch release, `0.54.1`. The hook, procedure, and template changes reach adopters from `main`.
+The runtime changes shipped in the patch release `0.54.1`. The hook, procedure, and template changes reach adopters from `main`.
 
 ## Technical Decisions
 
 ### One helper opens a project's repository, and every reader uses it
 
-The runtime has twelve production call sites that open a repository. Measured by `grep -rn "Repository::discover\|Repository::open"` over `runtime/src`, excluding test modules, they are in `interpreter/payload.rs`, `mod.rs` (three), and `check_stuck`, `check_artifacts`, `diff_cross_spec`, `derive_boundary`, `analyze_subjects`, `check_corpus_links`, `compute_review_scope`, and `inbox_standing`. No reader shells out to `git`. Ten of the twelve are this spec's. `compute_review_scope` and `inbox_standing` are 058's fixes.
+Before this spec the runtime had twelve production call sites that opened a repository. Measured at `aff72fb9a` by `grep -rn "Repository::discover\|Repository::open"` over `runtime/src`, excluding test modules, they were in `interpreter/payload.rs`, `mod.rs` (three), and `check_stuck`, `check_artifacts`, `diff_cross_spec`, `derive_boundary`, `analyze_subjects`, `check_corpus_links`, `compute_review_scope`, and `inbox_standing`. No reader shelled out to `git`. Ten of the twelve were this spec's. `compute_review_scope` and `inbox_standing` were 058's fixes.
 
-Each reader today repeats one of two mistakes. The `discover` sites join a project-relative path into a lookup that git keys from the work tree. The `open` sites (`list_tracked_specs`, `list_untracked_specs` and `list_staged_specs` in `mod.rs`, `collect_tracked_markdown` in `check_corpus_links.rs`) do not search upward at all (git2 0.21 documents `open` as "at `path`" and `discover` as "at or above `path`"). The fix is one type in `runtime/src/primitives/mod.rs`, beside `workdir_prefix` (`mod.rs`):
+Each reader repeated one of two mistakes. The `discover` sites joined a project-relative path into a lookup that git keys from the work tree. The `open` sites (`list_tracked_specs`, `list_untracked_specs` and `list_staged_specs` in `mod.rs`, `collect_tracked_markdown` in `check_corpus_links.rs`) did not search upward at all (git2 0.21 documents `open` as "at `path`" and `discover` as "at or above `path`"). The fix is one type in `runtime/src/primitives/mod.rs`, beside `workdir_prefix` (`mod.rs`):
 
 ```rust
 /// A repository opened for a project, with the project's path from its work tree.
@@ -37,13 +37,13 @@ impl ProjectRepository {
 }
 ```
 
-The prefix is built exactly as `compute_review_scope`'s private `history_prefix` builds it (`compute_review_scope.rs`), component by component with `/`, so it is right on every platform. `history_prefix` is deleted and `compute_review_scope` uses the helper.
+The prefix is built component by component with `/`, as `compute_review_scope`'s private `history_prefix` built it before this spec deleted it, so it is right on every platform; `compute_review_scope` uses the helper.
 
 ### An unresolvable project path is the no-repository case, not the root
 
-`workdir_prefix` returns `None` when the repository has no work tree, the project cannot be canonicalized, or the project lies outside the work tree (`mod.rs`). After a successful discovery that happens only for a bare repository or under a `core.worktree` override; discovery does not read `GIT_DIR` or `GIT_WORK_TREE`, which libgit2 consults only when a repository is opened from the environment (`repository.c`, the `use_env` branch). `history_prefix` reads it as an empty prefix ("reads history from the root as before", `compute_review_scope.rs`), which silently finds no history. The spec's edge case chooses the no-repository path instead. `discover` returns an error in that case, so each reader takes the branch it already takes with no repository. Every one of those branches is already distinguishable from a clean result:
+`workdir_prefix` returns `None` when the repository has no work tree, the project cannot be canonicalized, or the project lies outside the work tree (`mod.rs`). After a successful discovery that happens only for a bare repository or under a `core.worktree` override; discovery does not read `GIT_DIR` or `GIT_WORK_TREE`, which libgit2 consults only when a repository is opened from the environment (`repository.c`, the `use_env` branch). `history_prefix` read it as an empty prefix ("reads history from the root as before", `compute_review_scope.rs` at `aff72fb9a`), which silently found no history. The spec's edge case chooses the no-repository path instead. `discover` returns an error in that case, so each reader takes the branch it already takes with no repository. Every one of those branches is already distinguishable from a clean result:
 
-| Reader | No-repository branch today |
+| Reader | No-repository branch |
 | --- | --- |
 | `check-stuck`, `diff-cross-spec`, `derive-boundary`, `compute-review-scope` | `PrimitiveError::Git` through `?` |
 | `check-artifacts` scenario-to-task walk | `None`, which suppresses every finding by design (`check_artifacts.rs`'s `ever_tasked_slugs`) |
@@ -53,7 +53,7 @@ The prefix is built exactly as `compute_review_scope`'s private `history_prefix`
 | `list_untracked_specs`, `list_staged_specs` | empty |
 | `check-corpus-links --scope repository` | `guidance`, never a clean verdict (`check_corpus_links.rs`) |
 
-`compute_review_scope` changes behavior in that one case, from reading history at the root to an error. This is deliberate. The two callers would otherwise disagree about the same condition, and the old answer was the silent one.
+`compute_review_scope` changed behavior in that one case, from reading history at the root to an error. This is deliberate. The two callers would otherwise disagree about the same condition, and the old answer was the silent one.
 
 ### Each reader converts where it touches git
 
@@ -74,7 +74,7 @@ A pathspec carrying the project's path from the work tree is matched literally (
 
 `find_in_progress_commit` and `first_commit_for_prefix` are unchanged. They already take a git path, and `compute_review_scope` already hands the first one a prefixed path (`spec_rel` in `compute_review_scope.rs`). `derive-boundary`'s spec glob and guidance stay project-relative, because the boundary is enforced against project paths.
 
-A plan path that escapes the project (`../x`) is refused by the containment check, `classify_contained`, as `out-of-repo`, inside a git repository and outside one alike. That check runs before the gitignore query, and the order matters: libgit2 answers "ignored" for any path containing `..` (a probe at the work tree's root returned `should_ignore("../outside.txt") = Ok(true)`), so with the gitignore query first, as the layers stood before this spec, an escape inside a git repository was refused under the `.gitignore` label instead. The refusal held; only the label misled, and it contradicted 022's `writecode-payload-canonicalize-paths`, whose relative escape is rejected with `out-of-repo`. Task 16 moved containment ahead of the gitignore query: a missing path is skipped before git is asked, an outside one is refused as `out-of-repo`, and only a path inside the project is asked about gitignore before it is read. The secret-pattern check still runs first.
+A plan path that escapes the project (`../x`) is refused by the containment check, `classify_contained`, as `out-of-repo`, inside a git repository and outside one alike. That check runs before the gitignore query, and the order matters: libgit2 answers "ignored" for any path containing `..` (a probe at the work tree's root returned `should_ignore("../outside.txt") = Ok(true)`), so with the gitignore query first, as the layers stood before this spec, an escape inside a git repository was refused under the `.gitignore` label instead. The refusal held; only the label misled, and it contradicted 022's `writecode-payload-canonicalize-paths`, whose relative escape is rejected with `out-of-repo`. This spec moved containment ahead of the gitignore query: a missing path is skipped before git is asked, an outside one is refused as `out-of-repo`, and only a path inside the project is asked about gitignore before it is read. The secret-pattern check still runs first.
 
 ### `check-corpus-links` names the reason it could not run
 
@@ -113,21 +113,19 @@ The manual integration snippet names the inner hook by its path from the work-tr
 
 ### Family 22 drives the hook from the work-tree root
 
-`scripts/audit/adopter-shell-behavior.sh` builds its fixtures with the project at the repository root and runs the hook from there (`scaffold`, and `build_and_run`'s `hook_out` line). A new fixture puts the project at `proj/`, stages a spec, and runs the outer stub and the inner hook the way git does, from the work-tree root. It asserts three things: the stub runtime was invoked, the staged spec was labelled and re-staged, and the hook exited 0. It is shown to fail against the current hook first. Family 22's existing fixtures are the root regression.
+`scripts/audit/adopter-shell-behavior.sh` builds its root fixtures with the project at the repository root and runs the hook from there (`scaffold`, and `build_and_run`'s `hook_out` line). Its subdirectory fixture, `check_subdirectory_project`, puts the project at `proj/`, stages a spec, and runs the outer stub and the inner hook the way git does, from the work-tree root. It asserts three things: the stub runtime was invoked, the staged spec was labelled and re-staged, and the hook exited 0. It fails against the pre-059 hook: run in a clone holding the hook as `aff72fb9a` had it, it exits 1. Family 22's root fixtures are the root regression.
 
 ### The CI template names the working directory a subdirectory project sets
 
-`framework/templates/ci/adopter-generators.yml` gains a commented job-level `defaults.run.working-directory`, with a comment explaining it is set to the project's path when the project is not at the repository root. Every step that calls `.ductus/bin/ductus` or reads `.ductus/` and the spec root is a `run` step. `git status --porcelain` reports the whole work tree from any directory, with every path named from the repository root (git-status(1), OUTPUT and porcelain v1). The checkout step is a `uses` step and is unaffected by the default.
+`framework/templates/ci/adopter-generators.yml` gains a commented job-level `defaults.run.working-directory`, with a comment explaining it is set to the project's path when the project is not at the repository root. Every step that calls `ductus` or reads `.ductus/` and the spec root is a `run` step. `git status --porcelain` reports the whole work tree from any directory, with every path named from the repository root (git-status(1), OUTPUT and porcelain v1). The checkout step is a `uses` step and is unaffected by the default.
 
 ### Spec 018 is corrected, which discharges the declared impact
 
-018's body embeds a copy of the outer stub, including the toplevel `cd` and the root-relative invocation (`specs/018-adopter-owned-pre-commit/spec.md` §Outer file (initial content)). It also restates the ladder against `.githooks` and points at `framework/bootstrap/ductus.md` Hook Installation section, which has since moved to `ductus-procedure.md` (018's `spec.md` §Hook Installation logic), and it restates the snippet (018's `spec.md` §Manual integration snippet). The correction replaces the copy with a pointer to `framework/bootstrap/hooks/pre-commit`. The ladder and the snippet become pointers to `framework/bootstrap/ductus-procedure.md` §Hook Installation (§drift-prevention: a reference is a pointer, never a copy), and a signpost links back to 059. Under the rule then, this was a meaningful edit, so 018 reopened `done → in-progress` through the status primitive, and returned to `done` through its own review, analysis, and gate. 018's ticked criteria are read against the new behavior in the same pass, since a criterion stating the root-only wiring may need an annotation.
+018's body embedded a copy of the outer stub, including the toplevel `cd` and the root-relative invocation (`specs/018-adopter-owned-pre-commit/spec.md` §Outer file (initial content)). It also restated the ladder against `.githooks` and pointed at `framework/bootstrap/ductus.md` Hook Installation section, which had since moved to `ductus-procedure.md` (018's `spec.md` §Hook Installation logic), and it restated the snippet (018's `spec.md` §Manual integration snippet). The correction replaced the copy with a pointer to `framework/bootstrap/hooks/pre-commit`. The ladder and the snippet became pointers to `framework/bootstrap/ductus-procedure.md` §Hook Installation (§drift-prevention: a reference is a pointer, never a copy), and a signpost links back to 059. Under the rule then, this was a meaningful edit, so 018 reopened `done → in-progress` through the status primitive, and returned to `done` through its own review, analysis, and gate. 018's ticked criteria are read against the new behavior in the same pass, since a criterion stating the root-only wiring may need an annotation.
 
 ### Release
 
-The bump is `0.54.0` → `0.54.1`, a patch. The runtime changes are bug fixes; no primitive's arguments or result schema change, and `check-corpus-links` changes only its guidance text. The version goes in `version`, `runtime/Cargo.toml`, and a `runtime/CHANGELOG.md` section, and `runtime/Cargo.lock` is refreshed by one build without `--locked`. Audit Family 20 checks that they agree. The tag `ductus-v0.54.1` is cut after 059 and 018 are `done`, following the `AGENTS.md` release entry. No primitive is added, so `framework/runtime-tools.txt` and the configure permission lists are unchanged.
-
-The MCP tools answer with the binary the session started on, so no review or analysis of 059 runs against the MCP server until it is running a binary built after the runtime tasks.
+The bump is `0.54.0` → `0.54.1`, a patch. The runtime changes are bug fixes; no primitive's arguments or result schema change, and `check-corpus-links` changes only its guidance text. The version goes in `version`, `runtime/Cargo.toml`, and a `runtime/CHANGELOG.md` section, and `runtime/Cargo.lock` is refreshed by one build without `--locked`. Audit Family 20 checks that they agree. The tag `ductus-v0.54.1` carries it. No primitive is added, so `framework/runtime-tools.txt` and the configure permission lists are unchanged.
 
 ## Affected Files
 
@@ -155,7 +153,7 @@ The MCP tools answer with the binary the session started on, so no review or ana
 ## Trade-offs
 
 - **A conversion at each call site, without a helper, rejected.** It is the shape 058 left in `compute_review_scope`, and ten more copies of it is how the two mistakes above spread in the first place.
-- **Reading an unresolvable prefix as empty, rejected.** It keeps `history_prefix`'s behavior, but its answer is "no history," which is the silent wrong answer this spec removes.
+- **Reading an unresolvable prefix as empty, rejected.** It would have kept `history_prefix`'s behavior, but its answer is "no history," which is the silent wrong answer this spec removes.
 - **Finding the hook's project by searching upward for `.ductus/`, rejected.** The file's own location is exact and needs no search. Searching could stop at a nested project's `.ductus/`.
 - **Wiring a pre-059 outer stub anyway, rejected.** Every commit would then fail on a path that does not exist until the adopter edits the file. Skipping follows the ladder's existing precedent for conflicts. The cost is that the hook stays unwired until the adopter replaces the line and re-runs `/ductus`, and the warning is the only signal of that.
 - **`inbox_standing`'s `workdir_relative` stays as it is.** It canonicalizes the inbox file's parent so a symlinked inbox is blamed under its own name (`inbox_standing.rs`), which is a different subject from the project root, and its `None` is already the undeterminable state.
@@ -163,13 +161,13 @@ The MCP tools answer with the binary the session started on, so no review or ana
 - **Limitation: a hook reached through a symlink placed elsewhere resolves the link's directory.** The snippet invokes the inner hook by its real path, so the supported paths do not go through a link.
 - **Not swept: spec 017's install ladder** (`specs/017-derive-dont-ask/spec.md`, the Resolved Questions entry "`/ductus` manages the adopter hook on every install/update run"). It describes the pre-018 ladder, stale since 018 replaced it, and 059 makes nothing in it newly false at the root.
 
-### Prose-claim sweep (task 13)
+### Prose-claim sweep
 
 Measured by `git grep` for `core.hooksPath`, `show-toplevel`, and `./.githooks/ductus-pre-commit` over the live-artifact set named in `AGENTS.md`, then by meaning for claims that a project sits at its repository's root across `README.md`, `docs/`, `framework/bootstrap/`, and `framework/commands/`. Every hit falls into one of these classes:
 
-- **Corrected by 059.** The two hooks, `ductus-procedure.md` §Hook Installation (ladder, both-files description, spec-017 migration recovery, snippet, status line), the CI template, and 018's body (task 14).
+- **Corrected by 059.** The two hooks, `ductus-procedure.md` §Hook Installation (ladder, both-files description, spec-017 migration recovery, snippet, status line), the CI template, and 018's body.
 - **True as written.** The configure permission entries (`git config core.hooksPath *` covered `{P}.githooks` until 022 task 18 retired it on 2026-11-12; a subdirectory project's first `/ductus` now prompts once for that write). `ductus.md` (the bullet "Steps with no backticked primitive run as shown in every state") and 029's `state-a-deterministic-path-forcing` scenario name the command generically. This repository's own `scripts/install-hooks.sh` and `.githooks/pre-commit` wire this repository, which is its own root. Every "repo root" and "repo-relative" in `README.md`, `docs/`, `framework/bootstrap/`, and `framework/commands/` means the directory ductus runs in, which is the project root and still where those files belong; none is a claim about git's work tree.
 - **True at the root, not swept.** 067's `adopter-generator-promotion` scenario says `/ductus` activates the hook with `git config core.hooksPath .githooks`. That is still the exact command at the repository root, and the point it supports, that the value is local config a clone never carries, is unchanged. Editing it then would have reopened 022, which held the scenario until `d852b627` moved it to 067, for a full re-review to add an example.
 - **Historical.** `runtime/CHANGELOG.md`, `framework/migrations/ductus-rename.md`, and 017's and 018's plans, reviews, and tasks.
-- **Predates 059, recorded as disposition task 17.** Three live pointers still name `framework/bootstrap/ductus.md` Hook Installation section, which 056 moved to `ductus-procedure.md`.
-- **Same defect, found by this sweep.** Two command-source instructions parse paths out of git output that names them from the work tree's root. `implement.md`'s markdown-only cross-spec check runs `git diff --stat` (step 13's note and the completion gate's step 4), and `amend.md`'s reconcile pass parses `git status --porcelain`, which always names paths from the repository root (git-status(1), porcelain v1). In a subdirectory project each reads the feature's own files as `proj/specs/…`. The other git instructions in `framework/commands/` and `framework/bootstrap/` test only emptiness, an exit code, or a commit count, and read their pathspecs from the working directory, so they are unaffected.
+- **Predates 059, since corrected.** Three live pointers named `framework/bootstrap/ductus.md`'s Hook Installation section, which 056 moved to `ductus-procedure.md`. On 2026-12-09 no hit of `git grep -n 'ductus.md.*Hook Installation'` outside this plan is such a pointer: each names the section in `ductus-procedure.md`, lists it among the sections a stale bootstrap skips or `ductus.md` §Instructions places, or summarizes a review.
+- **Same defect, found by this sweep.** Two command-source instructions parsed paths out of git output that names them from the work tree's root. `implement.md`'s markdown-only cross-spec check ran `git diff --stat` (step 13's note and the completion gate's step 4), and `amend.md`'s reconcile pass parsed `git status --porcelain`, which always names paths from the repository root (git-status(1), porcelain v1). In a subdirectory project each read the feature's own files as `proj/specs/…`. The other git instructions in `framework/commands/` and `framework/bootstrap/` test only emptiness, an exit code, or a commit count, and read their pathspecs from the working directory, so they are unaffected.
