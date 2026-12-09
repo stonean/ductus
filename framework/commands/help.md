@@ -50,8 +50,8 @@ Each feature lives in `specs/NNN-feature-name/` and progresses through these sta
 | `/{project}:clarify` | draft → clarified | Resolve open questions and advance a spec from draft to clarified. |
 | `/{project}:plan` | clarified → planned | Create a technical plan and task breakdown for a clarified spec. |
 | `/{project}:implement` | planned → in-progress → done | Execute implementation tasks for the targeted feature. |
-| `/{project}:review` | blocks `done` (MUST violations) | Audit code against rules — security, reuse, quality, efficiency, simplicity. Writes review.md; blocks done on MUST violations. |
-| `/{project}:analyze` | — | Audit artifacts against each other — spec, plan, tasks, scenarios, frontmatter, dependencies, rule IDs. Detection never modifies an artifact it audits; each live finding is then fixed, deferred, or waived, with only a gating finding's deferral or design edit reaching the operator, the run is recorded, and --fix reverts a done spec drifted by review state. |
+| `/{project}:review` | its record gates `done` | Audit code against rules — security, reuse, quality, efficiency, simplicity. Writes review.md; blocks done on MUST violations. |
+| `/{project}:analyze` | its record gates `done` | Audit artifacts against each other — spec, plan, tasks, scenarios, frontmatter, dependencies, rule IDs. Detection never modifies an artifact it audits; each live finding is then fixed, deferred, or waived, with only a gating finding's deferral or design edit reaching the operator, the run is recorded, and --fix reverts a done spec drifted by review state. |
 
 <!-- generated:commands-pipeline:end -->
 

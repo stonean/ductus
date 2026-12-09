@@ -4,7 +4,10 @@ never left out of every count: double quotes closed on the line, single
 quotes, and a double quote the line leaves open
 (`runtime/src/primitives/resolve_anchor.rs`, `quoted_regex` and
 `quoted_references`; the double-quote form closed on the line is covered by
-`a_quoted_heading_is_reported_as_a_form_not_read`).
+`a_quoted_heading_is_reported_as_a_form_not_read`), and keeps a path leaving
+the project unjudged, by a climb past its root or from the filesystem root,
+even beside a registered `[services]` checkout holding the document it names
+(`Documents::resolve_uncached` and `normalize_rel`).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/quoted-heading-forms-067.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -52,5 +55,26 @@ MUTATIONS = [
         "\"§(?:[\\\"\\u{201C}]",
         "\"§[^ ]*(?:[\\\"\\u{201C}]",
         "primitives::resolve_anchor::tests::a_single_quoted_heading",
+    ),
+    (
+        "M6 a document token is joined to its base unnormalized: a path leaving the project is tried, not unjudged",
+        "src/primitives/resolve_anchor.rs",
+        ".filter_map(|base| normalize_rel(base, token))",
+        ".map(|base| base.join(token))",
+        "primitives::resolve_anchor::tests::a_path_leaving_the_project_is_unjudged_inside_a_services_checkout",
+    ),
+    (
+        "M7 a climb past the project root is clamped there: a path leaving the project is read as one inside it",
+        "src/primitives/resolve_anchor.rs",
+        "            Component::ParentDir => {\n                parts.pop()?;\n            }\n            Component::Normal(part) => parts.push(part.to_os_string()),\n            Component::RootDir | Component::Prefix(_) => return None,",
+        "            Component::ParentDir => {\n                parts.pop();\n            }\n            Component::Normal(part) => parts.push(part.to_os_string()),\n            Component::RootDir | Component::Prefix(_) => return None,",
+        "primitives::resolve_anchor::tests::a_path_leaving_the_project_is_unjudged_inside_a_services_checkout",
+    ),
+    (
+        "M8 a root-absolute path drops its root: a path leaving the project is read as one inside it",
+        "src/primitives/resolve_anchor.rs",
+        "            Component::ParentDir => {\n                parts.pop()?;\n            }\n            Component::Normal(part) => parts.push(part.to_os_string()),\n            Component::RootDir | Component::Prefix(_) => return None,",
+        "            Component::ParentDir => {\n                parts.pop()?;\n            }\n            Component::Normal(part) => parts.push(part.to_os_string()),\n            Component::RootDir | Component::Prefix(_) => {}",
+        "primitives::resolve_anchor::tests::a_path_leaving_the_project_is_unjudged_inside_a_services_checkout",
     ),
 ]

@@ -27,7 +27,7 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     -h|--help)
-      sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
       echo
       echo "Usage: $(basename "$0") [--dry-run]"
       echo "  --dry-run  Report what would change; exit 1 if help.md needs updating."
@@ -68,7 +68,9 @@ build_two_col_table() {
     local label="$1"; shift
     local source="$1"; shift
     local desc
-    desc="$(read_description "$source")"
+    # A builder runs inside `$(…)`, where bash turns errexit off, so a missing
+    # source would otherwise write a blank row and exit 0.
+    desc="$(read_description "$source")" || exit 4
     printf '| `%s` | %s |\n' "$label" "$desc"
   done
 }
@@ -82,7 +84,9 @@ build_pipeline_table() {
     local gate="$1"; shift
     local source="$1"; shift
     local desc
-    desc="$(read_description "$source")"
+    # A builder runs inside `$(…)`, where bash turns errexit off, so a missing
+    # source would otherwise write a blank row and exit 0.
+    desc="$(read_description "$source")" || exit 4
     printf '| `%s` | %s | %s |\n' "$label" "$gate" "$desc"
   done
 }
@@ -99,8 +103,8 @@ pipeline_entries=(
   '/{project}:clarify'   'draft → clarified'                  "$CMD_DIR/clarify.md"
   '/{project}:plan'      'clarified → planned'                "$CMD_DIR/plan.md"
   '/{project}:implement' 'planned → in-progress → done'       "$CMD_DIR/implement.md"
-  '/{project}:review'    'blocks `done` (MUST violations)'    "$CMD_DIR/review.md"
-  '/{project}:analyze'   '—'                                  "$CMD_DIR/analyze.md"
+  '/{project}:review'    'its record gates `done`'            "$CMD_DIR/review.md"
+  '/{project}:analyze'   'its record gates `done`'            "$CMD_DIR/analyze.md"
 )
 
 refine_entries=(

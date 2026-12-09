@@ -73,8 +73,8 @@
 //! loader, outside the tree where their paths lead — the config-sourced path
 //! boundary on [`super::validate_no_traversal`].
 //!
-//! A heading is an ATX heading line outside a ` ``` ` fenced block and outside
-//! an HTML comment: a `## Summary` inside a fenced example record is content,
+//! A heading is an ATX heading line outside a fenced code block (a run of
+//! three or more backticks or tildes) and outside an HTML comment: a `## Summary` inside a fenced example record is content,
 //! not a section a pointer can name. Outside a pair, a reference names a
 //! heading its text begins with, ending where a word ends.
 //!
@@ -146,9 +146,8 @@ pub struct Anchors {
 
 /// `scan` as the primitive's result: inline while it fits `[artifacts]
 /// read-size-bytes`, and past it with `references` and `unresolved` in the
-/// file it names and only their counts inline (`bounded_lists::place`; spec
-/// 067 task 35, `BE-PAYLOAD-001`). The file sits under the scanned path's
-/// file stem.
+/// file it names and only their counts inline (`bounded_lists::place`;
+/// `BE-PAYLOAD-001`). The file sits under the scanned path's file stem.
 ///
 /// # Errors
 ///
@@ -922,7 +921,7 @@ impl<'a> Shipped<'a> {
 fn shipped_sources(repo: &Path) -> HashMap<String, String> {
     // A fixed name, but a project file all the same: an installer that is, or
     // runs through, a link out of the project is left unread, as an absent one
-    // is, never followed (`BE-INPUT-004`; 022 task 46).
+    // is, never followed (`BE-INPUT-004`).
     let Ok(path) = contained_path(repo, BOOTSTRAP) else {
         return HashMap::new();
     };
@@ -1830,7 +1829,7 @@ mod tests {
 
     /// The installer is a project file under a fixed name: one that is a link
     /// out of the project is not read, so nothing is judged across documents,
-    /// as when it is absent (`BE-INPUT-004`; 022 task 46).
+    /// as when it is absent (`BE-INPUT-004`).
     #[cfg(unix)]
     #[test]
     fn an_installer_that_is_a_link_out_of_the_project_judges_nothing() {
@@ -2205,7 +2204,7 @@ mod tests {
         assert!(result.is_err(), "{result:?}");
     }
 
-    /// Decision (10a): a file that is not markdown holds no section, so a
+    /// A file that is not markdown holds no section, so a
     /// reference beside one that matches no marker or heading is unexamined,
     /// excluded by construction, never the false alarm it was.
     #[test]
@@ -2560,5 +2559,69 @@ mod tests {
         );
         assert_eq!(r.wrapped, 1);
         assert_eq!(r.unresolved, ["Cache".to_string(), "Nope".to_string()]);
+    }
+
+    /// A path leaving the project, by a climb past its root or from the
+    /// filesystem root, is unjudged and never read, even when a registered
+    /// `[services]` checkout holds the document it names and the heading it
+    /// cites: 030's services are read for a linked spec's
+    /// `status:` alone (067 AC9). The parent's `spec.md` beside it is judged,
+    /// resolved and unresolved.
+    #[test]
+    fn a_path_leaving_the_project_is_unjudged_inside_a_services_checkout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("project");
+        let checkout = tmp.path().join("api");
+        std::fs::create_dir_all(checkout.join("specs/001-y")).unwrap();
+        std::fs::write(checkout.join("specs/001-y/spec.md"), "# Y\n\n## Surface\n").unwrap();
+        std::fs::create_dir_all(root.join(".ductus")).unwrap();
+        std::fs::write(
+            root.join(".ductus/config.toml"),
+            "[services.api]\nrepo = \"https://example.test/acme/api\"\npath = \"../api\"\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("specs/001-x/scenarios")).unwrap();
+        std::fs::write(
+            root.join("specs/001-x/spec.md"),
+            "# X\n\n## Surface\n\n## Cache invalidation\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("markers.md"), "<!-- §known -->\n").unwrap();
+        // A decoy where an outward path would land if its climb past the root
+        // were clamped there, or its root dropped, rather than refused.
+        std::fs::create_dir_all(root.join("api/specs/001-y")).unwrap();
+        std::fs::write(
+            root.join("api/specs/001-y/spec.md"),
+            "# Decoy\n\n## Surface\n\n## Nope\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join(SCENARIO),
+            "# S\n\nSee `../../../../api/specs/001-y/spec.md` §Surface.\nSee [y](../../../../api/specs/001-y/spec.md) §Nope.\nSee `/api/specs/001-y/spec.md` §Surface.\nSee `../spec.md` §Surface.\nSee `../spec.md` §Nope.\n",
+        )
+        .unwrap();
+        let r = compute(
+            &ResolveAnchorArgs {
+                path: SCENARIO.into(),
+                markers_path: Some("markers.md".into()),
+            },
+            &root,
+        )
+        .unwrap();
+        assert_eq!(
+            verdicts(&r),
+            [
+                ("Surface", true, Some(UNJUDGEABLE)),
+                ("Nope", true, Some(UNJUDGEABLE)),
+                ("Surface", true, Some(UNJUDGEABLE)),
+                ("Surface", true, None),
+                ("Nope", false, None),
+            ]
+        );
+        assert_eq!(
+            (r.anchor_target_unjudgeable, r.anchor_target_unreadable),
+            (3, 0)
+        );
+        assert_eq!(r.unresolved, ["Nope".to_string()]);
     }
 }

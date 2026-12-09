@@ -2,7 +2,8 @@
 primitive draws from committed text is contained before it is probed, listed
 or opened (`BE-INPUT-004`), and five results are bounded (`BE-PAYLOAD-001`).
 Each containment mutation drops one guard and is killed by the test that
-builds the outward link beyond it; each bound mutation keeps a list inline,
+builds the outward link beyond it, but for M26, whose guard `discover-rule-files`'
+listing already covers (EXPECTED_SURVIVORS); each bound mutation keeps a list inline,
 leaves one out of the list file, or never moves to the file, and is killed by
 that primitive's `the_lists_move_to_a_file_past_the_read_size` test. M32 to
 M36 hold the review's test findings: a key named and not only counted, an
@@ -18,7 +19,9 @@ in the same change; `run.py --check` names every anchor that no longer
 matches exactly once.
 """
 
-EXPECTED_SURVIVORS = {}
+EXPECTED_SURVIVORS = {
+    "M26": "redundant guard: discover-rule-files refuses a rules directory that is a link out of the project and never loads a rule file that is a symlink, so a listed file reaches this read contained, and the guard closes only the window between that listing and the read, which no deterministic test can open (067's review, 2026-12-09)",
+}
 
 MUTATIONS = [
     (

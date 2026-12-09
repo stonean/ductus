@@ -6,7 +6,7 @@ section: "Audit checks"
 
 ## Context
 
-026's Family 40 (`scripts/audit/deprecation-removal.sh`, scenario `family-40-deprecated-rules-are-removed-on-time`) holds each deprecated rule to the release its `**DEPRECATED in {version}:**` label names. It finds labels with its own parse, a copy of `check-rule-ids`' `section_is_deprecated` (`runtime/src/primitives/check_rule_ids.rs`), and reads each label's `removed in X.Y.Z` with a grammar only it applies, the form 008's `data-model.md` states (Deprecated field). Constitution §runtime-boundary makes a deterministic capability a primitive, which audits call instead of reparsing markdown, since each copy of a tested parse drifts from it. The two copies already had to be brought into line once: before its first re-read (077 task 8; `62814405`), Family 40 missed a blockquoted or indented label the runtime counted.
+026's Family 40 (`scripts/audit/deprecation-removal.sh`, scenario `family-40-deprecated-rules-are-removed-on-time`) holds each deprecated rule to the release its `**DEPRECATED in {version}:**` label names. It finds labels with its own parse, a copy of `check-rule-ids`' `section_is_deprecated` (`runtime/src/primitives/check_rule_ids.rs`), and reads each label's `removed in X.Y.Z` with a grammar only it applies, the form 008's `data-model.md` states (Deprecated field). Constitution §runtime-boundary makes a deterministic capability a primitive, which audits call instead of reparsing markdown, since each copy of a tested parse drifts from it. The two copies already had to be brought into line once: before its first re-read (`62814405`), Family 40 missed a blockquoted or indented label the runtime counted.
 
 ## Behavior
 

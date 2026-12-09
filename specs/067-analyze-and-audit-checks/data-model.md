@@ -24,6 +24,7 @@ Result:
       "path": "specs/022-deterministic-runtime/plan.md"
     }
   ],
+  "findings-count": 1,
   "clean": false,
   "skipped": [
     {
@@ -32,7 +33,9 @@ Result:
       "path": "specs/022-deterministic-runtime/scenarios/renamed.md"
     }
   ],
-  "path": "specs/022-deterministic-runtime/spec.md"
+  "skipped-count": 1,
+  "path": "specs/022-deterministic-runtime/spec.md",
+  "form": "inline"
 }
 ```
 
@@ -164,7 +167,7 @@ Result:
 
 Two forms are reported beside the four kinds (AC9). A `§` followed directly by a quote, double or single or a double quote its line leaves open for the next (`§"Cache invalidation"`), is a reference of kind `quoted-heading`, decided before the four kinds: `anchor` is the quoted text, `resolved` is `true`, `unjudged` is `anchor-target-unjudgeable`, and the result counts it in `quoted-heading` and again in `anchor-target-unjudgeable`, a form the check does not read. An unresolved reference whose text from the `§`, a space and the next line resolves as it would on one line carries `"wrapped": true` (omitted otherwise) and is counted in `wrapped`; it stays in `unresolved`. In a scenario file, a file in a directory named `scenarios`, a bare `spec.md` names the `spec.md` of the spec that directory sits in; `../spec.md` is a path as before. A path leaving the project is never read, a registered `[services]` checkout included, and stays unjudged: 030's services are read for a linked spec's `status:` alone.
 
-The result is bounded (`BE-PAYLOAD-001`, 067 task 35): `references` and `unresolved` are inline while the result fits `[artifacts] read-size-bytes`, and past it `form` is `file`, both are absent, `references-count` and `unresolved-count` stay inline in both forms, and `lists-file` names the JSON file under `.ductus/results/resolve-anchor/{path's file stem}/` holding the two lists whole. Every caller reads them from `lists-file` in the file form: `/{project}:audit` Family 39, `/{project}:analyze` step 4 and the `ductus exec` walker (`restore_lists`).
+The result is bounded (`BE-PAYLOAD-001`): `references` and `unresolved` are inline while the result fits `[artifacts] read-size-bytes`, and past it `form` is `file`, both are absent, `references-count` and `unresolved-count` stay inline in both forms, and `lists-file` names the JSON file under `.ductus/results/resolve-anchor/{path's file stem}/` holding the two lists whole. Every caller reads them from `lists-file` in the file form: `/{project}:audit` Family 39, `/{project}:analyze` step 4 and the `ductus exec` walker (`restore_lists`).
 
 An exec `/{project}:analyze` step 4 scans the spec's `spec.md` and each `.md` directly under its `scenarios/` in one dispatch (AC8), merged before the result is bounded. Each scenario reference carries `"path"`, the scenario file from the project root (absent on `spec.md`'s own), a scenario's unresolved anchor is listed as `<path>: <anchor>`, its counts add to the spec's, and `"scenarios-examined"` counts the scenario files scanned, 0 for a spec with none. A scenario that cannot be read, and a `scenarios/` that exists and cannot be listed or leaves the project, is counted in `anchor-target-unreadable` and examines nothing. A direct call carries neither `path` nor `scenarios-examined`.
 
@@ -172,7 +175,7 @@ An exec `/{project}:analyze` step 4 scans the spec's `spec.md` and each `.md` di
 
 ## `read-deprecation-labels` — the deprecation labels of rule files
 
-Args: `rule-files`, the rule files to read, as `/{project}:audit` Family 40 passes every tracked `framework/rules/*.md`. The result's `labels` holds one entry per line outside a fenced block containing `**DEPRECATED`, `unreadable` the rule files that could not be read, and `examined` the files read (scenario [`deprecation-labels-are-read-by-the-runtime`](scenarios/deprecation-labels-are-read-by-the-runtime.md); `ductus read-deprecation-labels --help` is canonical for how a label is read and graded). The result is bounded (`BE-PAYLOAD-001`, 067 task 35): `labels` and `unreadable` are inline while the result fits `[artifacts] read-size-bytes`, and past it `form` is `file`, both are absent, `labels-count` and `unreadable-count` stay inline in both forms, and `lists-file` names the JSON file under `.ductus/results/read-deprecation-labels/paths/` holding the two lists whole. Family 40 reads them from `lists-file` in the file form.
+Args: `rule-files`, the rule files to read, as `/{project}:audit` Family 40 passes every tracked `framework/rules/*.md`. The result's `labels` holds one entry per line outside a fenced block containing `**DEPRECATED`, `unreadable` the rule files that could not be read, and `examined` the files read (scenario [`deprecation-labels-are-read-by-the-runtime`](scenarios/deprecation-labels-are-read-by-the-runtime.md); `ductus read-deprecation-labels --help` is canonical for how a label is read and graded). The result is bounded (`BE-PAYLOAD-001`): `labels` and `unreadable` are inline while the result fits `[artifacts] read-size-bytes`, and past it `form` is `file`, both are absent, `labels-count` and `unreadable-count` stay inline in both forms, and `lists-file` names the JSON file under `.ductus/results/read-deprecation-labels/paths/` holding the two lists whole. Family 40 reads them from `lists-file` in the file form.
 
 ## `check-rule-ids` — verify cited rule IDs exist and aren't deprecated
 
@@ -233,10 +236,10 @@ The two derived frontmatter indexes (scenario [`adopter-generator-promotion`](sc
 }
 ```
 
-- Each result field is as the compiled descriptions state: `unwritten` (scenario [`derive-references-unstaged-drift-is-reported`](scenarios/derive-references-unstaged-drift-is-reported.md): a `references:` entry derives from the body *and* the `[services]` registry, so a service rename drifts specs nobody staged), `absent`, `untracked-skipped`, `cycles`, `registered-services`, `unparseable` (scenario [`derive-unparseable-frontmatter-is-reported`](scenarios/derive-unparseable-frontmatter-is-reported.md)) and `unwritable`, the last with the shipped hook's `--staged` stop and the CLI's exit (tasks 14 and 25; owner, 2026-11-10 and 2026-11-11).
-- Both results are bounded (`BE-PAYLOAD-001`). Past `[artifacts] read-size-bytes` each moves its lists to the file `lists-file` names, each count staying inline and `unwritable-count` absent at zero, and the CLI gates and reports on the whole derivation, so an unwritable spec moved to the file still fails the run and is still named on stderr. `derive-dependencies` takes the bound from 080 (`specs/080-deterministic-runtime-efficiency/data-model.md` §Bounded results), `derive-references` from task 32 (scenario [`derive-references-results-are-bounded`](scenarios/derive-references-results-are-bounded.md)).
+- Each result field is as the compiled descriptions state: `unwritten` (scenario [`derive-references-unstaged-drift-is-reported`](scenarios/derive-references-unstaged-drift-is-reported.md): a `references:` entry derives from the body *and* the `[services]` registry, so a service rename drifts specs nobody staged), `absent`, `untracked-skipped`, `cycles`, `registered-services`, `unparseable` (scenario [`derive-unparseable-frontmatter-is-reported`](scenarios/derive-unparseable-frontmatter-is-reported.md)) and `unwritable`, the last with the shipped hook's `--staged` stop and the CLI's exit (owner, 2026-11-10 and 2026-11-11).
+- Both results are bounded (`BE-PAYLOAD-001`). Past `[artifacts] read-size-bytes` each moves its lists to the file `lists-file` names, each count staying inline and `unwritable-count` absent at zero, and the CLI gates and reports on the whole derivation, so an unwritable spec moved to the file still fails the run and is still named on stderr. `derive-dependencies` takes the bound from 080 (`specs/080-deterministic-runtime-efficiency/data-model.md` §Bounded results), `derive-references` from scenario [`derive-references-results-are-bounded`](scenarios/derive-references-results-are-bounded.md).
 
-- **A spec another writer changed between its read and its write is `refused`, not written** (`BE-TXN-002`; task 36; owner, 2026-11-16). Under `write`, each primitive reads a spec through `ReadSnapshot` and writes its rewrite through `write_if_unchanged`: the file is read again under the project-wide lock just before the rename, and a spec that differs is left as the other writer made it. It is named in `refused` (`refused-count` beside it, both absent at zero; absent from the inline result in the file form, in the lists file whole), is never in `updated`, `unwritten`, examined-and-clean or in sync, and its derived index is still stale. The walk goes on, so the other drifted specs are written. The CLI exits non-zero on `refused-count`, report-only never reaching it, and names each refused spec on stderr from the whole derivation; the pre-commit hooks run these under `set -e`, so the commit stops and the next run reads the spec as it now is (`BE-TXN-004`). The lock, its order and bounds, and the residual for a writer that does not go through the guard are `specs/022-deterministic-runtime/plan.md` §Compare before persist.
+- **A spec another writer changed between its read and its write is `refused`, not written** (`BE-TXN-002`; owner, 2026-11-16). Under `write`, each primitive reads a spec through `ReadSnapshot` and writes its rewrite through `write_if_unchanged`: the file is read again under the project-wide lock just before the rename, and a spec that differs is left as the other writer made it. It is named in `refused` (`refused-count` beside it, both absent at zero; absent from the inline result in the file form, in the lists file whole), is never in `updated`, `unwritten`, examined-and-clean or in sync, and its derived index is still stale. The walk goes on, so the other drifted specs are written. The CLI exits non-zero on `refused-count`, report-only never reaching it, and names each refused spec on stderr from the whole derivation; the pre-commit hooks run these under `set -e`, so the commit stops and the next run reads the spec as it now is (`BE-TXN-004`). The lock, its order and bounds, and the residual for a writer that does not go through the guard are `specs/022-deterministic-runtime/plan.md` §Compare before persist.
 - A tracked spec is a path the index names, so it is contained before it is read or rewritten (the *Paths drawn from committed text* bullet of 022's plan §Path arguments): one that is or runs through a link leaving the project is never opened, and `--write` never replaces it with a regular file holding the outside content. Each primitive names it in `unparseable`, so it does not read as examined or in sync. A registered service's checkout, which `derive-references` reads for its `specs-root`, lies outside the project by contract (specs 030 and 040), so its path is the config-sourced boundary of `validate_no_traversal` and is not contained; only the fixed name `.ductus/config.toml` is read from it.
 - A spec that links siblings and carries no `dependencies:` key is `unwritable` in `derive-dependencies`: the splice leaves where the key belongs to the author, so the index cannot be written here, and the spec does not read as in sync (`QUAL-CLAIM-001`).
 
@@ -258,12 +261,16 @@ Result:
     { "path": "specs/042-widget/scenarios/retry.md", "line": 12, "target": "../041-cache/spec.md",
       "guidance": "the target resolves one directory up — write `../../041-cache/spec.md`" }
   ],
+  "broken-count": 1,
   "examined": ["specs/042-widget/spec.md", "specs/042-widget/scenarios/retry.md"],
+  "examined-count": 2,
   "skipped": [],
+  "skipped-count": 0,
   "excluded-by-construction": 3,
   "shapes-skipped": 1,
   "specs-root": "specs",
-  "scope": "spec-corpus"
+  "scope": "spec-corpus",
+  "form": "inline"
 }
 ```
 
@@ -311,7 +318,7 @@ The runtime half of [027](../027-bootstrap-migration-registry/spec.md)'s `migrat
 - **Referrers** are the adopter-owned files `check-orphaned-references`' compiled description names, enumerated in code because the **Shared Files** manifest is not installed in an adopter checkout. `system.md` is examined but never repaired (scenario [`orphan-check-adopter-authored-references`](scenarios/orphan-check-adopter-authored-references.md)).
 - **Managed roots** are `.ductus/`, `.githooks/`, the configured spec root, and the **historical** roots `.govern/`, `scripts/gen-` and `scripts/lib/`, since the orphan a migration leaves carries the root before the move (scenario [`orphaned-reference-historical-roots`](scenarios/orphaned-reference-historical-roots.md)). `matched-prefixes` bounds a clean result by scope, as `examined` bounds it by subject.
 - **`attribution`** and `last-applied` are as `ductus check-orphaned-references --help` states: `registry` or `watermark`, and what an empty `migration` means under each.
-- **What counts as a reference** is `ductus check-orphaned-references --help`'s: the token-start rule, the `@` import form, the prefixes that name the project root and the ones that do not, and the patterns, parent-directory paths, git object names, shipped paths, paths the repository's ignore rules ignore (local state a fresh clone lacks, scenario [`orphan-check-skips-ignored-local-state`](scenarios/orphan-check-skips-ignored-local-state.md)) and a project file's parts directory named itself (087's AC22) that are never reported (scenarios [`a-revision-qualified-path-is-not-a-working-tree-reference`](scenarios/a-revision-qualified-path-is-not-a-working-tree-reference.md) and [`an-at-path-import-is-a-reference`](scenarios/an-at-path-import-is-a-reference.md)). A leading `/` is read from the project root even in a project below its repository's root (spec 059), as `check-corpus-links` reads a root-absolute link. The span still starts at the managed root, so `rewrite-spec-links` keeps the prefix as written (`051-branch-scoped-spec-numbering` task 30).
+- **What counts as a reference** is `ductus check-orphaned-references --help`'s: the token-start rule, the `@` import form, the prefixes that name the project root and the ones that do not, and the patterns, parent-directory paths, git object names, shipped paths, paths the repository's ignore rules ignore (local state a fresh clone lacks, scenario [`orphan-check-skips-ignored-local-state`](scenarios/orphan-check-skips-ignored-local-state.md)) and a project file's parts directory named itself (087's AC22) that are never reported (scenarios [`a-revision-qualified-path-is-not-a-working-tree-reference`](scenarios/a-revision-qualified-path-is-not-a-working-tree-reference.md) and [`an-at-path-import-is-a-reference`](scenarios/an-at-path-import-is-a-reference.md)). A leading `/` is read from the project root even in a project below its repository's root (spec 059), as `check-corpus-links` reads a root-absolute link. The span still starts at the managed root, so `rewrite-spec-links` keeps the prefix as written (spec 051, 2026-10-28).
 - `skipped` is as `ductus check-orphaned-references --help` states: a zero `findings-count` is clean only when `skipped-count` is zero. It also names a referrer, or a managed path a referrer names, that is or runs through a link leaving the project, which is never read or probed (the *Paths drawn from committed text* bullet of 022's plan §Path arguments).
 - The three lists are bounded (`BE-PAYLOAD-001`): past `[artifacts] read-size-bytes` `form` is `file`, `findings`, `examined` and `skipped` are absent, each with its `-count` inline, and `lists-file` names the file holding them whole.
 

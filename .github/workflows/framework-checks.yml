@@ -442,6 +442,15 @@ jobs:
       - name: (ah) Audit families flag the cases they claim
         run: bash scripts/tests/test-audit-family-cases.sh
 
+      # (ai) The help generator writes framework/commands/help.md from each
+      # command's `description:`. Its test shows that a command source the
+      # tables name and the tree lacks stops it with exit 4 and leaves
+      # help.md as it was: the description is read inside a command
+      # substitution, where bash turns errexit off, so the missing file once
+      # wrote a blank row and exited 0.
+      - name: (ai) Help generator refuses a missing command source
+        run: bash scripts/tests/test-gen-help-tables.sh
+
       # (j) The shell surface is the framework's own machinery — the audit
       # families that form the release gate, the generators, the lints, the
       # installer and the hooks. The Rust half has been gated at
