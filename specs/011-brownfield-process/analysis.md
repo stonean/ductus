@@ -1,16 +1,16 @@
 ---
 spec: 011-brownfield-process
-last-run: 2026-12-08T23:40:12Z
-analyzed-against: d6de9339e3a72b4544f4a6421589c59c52b6cd4a
+last-run: 2026-12-09T03:14:47Z
+analyzed-against: 54729f3dd7e88f0cb0e2e42723afed5f598b2896
 hard-fail: 0
 blocking-findings: 0
-advisory: 0
+advisory: 2
 unexamined: 3
 analyzed-digest:
   plan.md: fabb8dba7426e9c3389122c0ebf79509c92e0b13860463458032a606fef756ed
   review.md: 2b54e084f1bc77f419f814c03a4b4351595631efd08b0fadbb83752b665f5a68
   spec.md: eca03ab183b92affa96b1770042af1cf8344b6e782611de7878e3202519239b3
-  tasks.md: 0bb22c4effa6347ced19ff98a83af4ce235405366586285608a3251596b72990
+  tasks.md: 49efaa5c2da9009943e759ebabcfec11513daeb5aedee64baaa456fdd9717f0f
 unexamined-by-reason:
   not-a-live-claim: 1
   root-absent: 2
@@ -56,21 +56,32 @@ section-digest:
   "spec.md#Rename from triage": a87036636180656e
   "spec.md#Resolved Questions": 559b589a7b088ab6
   "spec.md#Scenario Promotion": 8bae21d87577e323
-rules-judged: 307
-rules-carried: 0
+rules-judged: 0
+rules-carried: 307
 blocking: false
 dispositions:
-  fixed: 7
+  fixed: 0
   deferred: 0
-  waived: 0
+  waived: 2
   undispositioned: 0
+decisions:
+  - key: grounding — §Problem states as fact that before this spec the framework assumed specs are written before code, with no citation or assumption marker (descriptive claim about the prior system; historical, low confidence).
+    outcome: waived
+    reason: 011's spec.md is unchanged since its analysis of 2026-12-08 (320f0cc6d), whose step-15 reading raised no grounding finding on it; this run re-analyzes 011 for one checked task's text, which 079's task 54 edited. The claim states the motivation of 011's Problem, how the framework treated brownfield work before this spec, a history git keeps rather than a claim about the system as it stands, so grounding it is no mechanical edit and changes no requirement.
+    decided-at: 2026-12-09T03:14:47Z
+    decided-by: rule
+  - key: grounding — §Problem states as fact that before this spec `/specify` assumed a new feature was being defined, with no citation or assumption marker (descriptive claim about the prior system; historical, low confidence).
+    outcome: waived
+    reason: 011's spec.md is unchanged since its analysis of 2026-12-08 (320f0cc6d), whose step-15 reading raised no grounding finding on it; this run re-analyzes 011 for one checked task's text, which 079's task 54 edited. The claim states the motivation of 011's Problem, how the framework treated brownfield work before this spec, a history git keeps rather than a claim about the system as it stands, so grounding it is no mechanical edit and changes no requirement.
+    decided-at: 2026-12-09T03:14:47Z
+    decided-by: rule
 ---
 
 # Analysis — 011-brownfield-process
 
 ## Summary
 
-0 hard-fail, 0 blocking, 0 advisory; not blocking. 3 unexamined target(s). Dispositions: 7 fixed, 0 deferred, 0 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 2 advisory; not blocking. 3 unexamined target(s). Dispositions: 0 fixed, 0 deferred, 2 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -82,7 +93,8 @@ dispositions:
 
 ## Advisory findings
 
-*None.*
+- grounding — §Problem states as fact that before this spec the framework assumed specs are written before code, with no citation or assumption marker (descriptive claim about the prior system; historical, low confidence). — `specs/011-brownfield-process/spec.md` — **waived**: 011's spec.md is unchanged since its analysis of 2026-12-08 (320f0cc6d), whose step-15 reading raised no grounding finding on it; this run re-analyzes 011 for one checked task's text, which 079's task 54 edited. The claim states the motivation of 011's Problem, how the framework treated brownfield work before this spec, a history git keeps rather than a claim about the system as it stands, so grounding it is no mechanical edit and changes no requirement. (decided by the rule)
+- grounding — §Problem states as fact that before this spec `/specify` assumed a new feature was being defined, with no citation or assumption marker (descriptive claim about the prior system; historical, low confidence). — `specs/011-brownfield-process/spec.md` — **waived**: 011's spec.md is unchanged since its analysis of 2026-12-08 (320f0cc6d), whose step-15 reading raised no grounding finding on it; this run re-analyzes 011 for one checked task's text, which 079's task 54 edited. The claim states the motivation of 011's Problem, how the framework treated brownfield work before this spec, a history git keeps rather than a claim about the system as it stands, so grounding it is no mechanical edit and changes no requirement. (decided by the rule)
 
 ## Deferred to other specs
 
@@ -99,10 +111,4 @@ dispositions:
 
 ## Fixed in this run
 
-- grounding — Problem: 'The current `/specify` command assumes a new feature is being defined' is a descriptive claim about existing command behavior with no citation (e.g. framework/commands/specify.md) and no assumption marker. — `specs/011-brownfield-process/spec.md` — **fixed** (decided by the rule)
-- grounding — Inbox rename strategy: 'The rename touches 16 files' is an uncited count of the existing system (no command or list; the Affected Files table lists 12 rows). — `specs/011-brownfield-process/plan.md` — **fixed** (decided by the rule)
-- grounding — Ductus file manifest updates: '`framework/bootstrap/ductus.md` references `triage` in three places' is an uncited descriptive claim about existing file content. — `specs/011-brownfield-process/plan.md` — **fixed** (decided by the rule)
-- plan-consistency — Technical Decision 'Constitution additions' states what sections are added and where but no rationale for why. — `specs/011-brownfield-process/plan.md` — **fixed**
-- grounding — Resolved Questions, 'Validate relaxation for brownfield': 'Validate already scales checks to the spec's current status' is an uncited present-tense claim about existing validation behavior. — `specs/011-brownfield-process/spec.md` — **fixed** (decided by the rule)
-- grounding — Resolved Questions, 'Automatic advancement to clarified': 'This is an existing pipeline boundary' is uncited (no constitution section named). — `specs/011-brownfield-process/spec.md` — **fixed** (decided by the rule)
-- grounding — Constitution additions: 'every command already reads it there, so no command restates them' is an uncited descriptive claim about the existing commands. — `specs/011-brownfield-process/plan.md` — **fixed** (decided by the rule)
+*None.*
