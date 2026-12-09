@@ -1,13 +1,13 @@
 ---
 spec: project
-last-run: 2026-12-07T15:08:03Z
-reviewed-against: 38aa754626d1d5a38837446a0974262d7cdcf6ef
-diff-base: dd2ce65d01363f3520d33626780561394cdf99de
+last-run: 2026-12-09T00:25:42Z
+reviewed-against: 98cad7c09385e1db051cf8f4b905ade9233779a5
+diff-base: 0d375569fada2b421226639a34aa68fede40bd9a
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 3
-scope: 3
+examined: 1
+scope: 1
 unread: []
 excluded: 0
 contract-breaks: 0
@@ -50,11 +50,11 @@ decisions:
 
 ## Summary
 
-Reviewed the code no spec claims after the project record's window start `dd2ce65d`: three commits, each a chore naming no spec (`chore: serde_json 1.0.157, for RUSTSEC-2026-0649 and RUSTSEC-2026-0650`, `chore: the lockfile takes cargo update's 10 changes — rustls 0.23.48, cc 1.13.0, r-efi 7.2.0` and `chore: taiki-e/install-action v2.90.16`), and their three paths, `runtime/Cargo.lock` (64,208 bytes), `.github/workflows/runtime.yml` (14,780) and `.github/workflows/runtime-currency.yml` (2,858), each read whole and unfiltered (examined 3 of 3, unread empty) by one passes part that ran all five passes over the five loaded rule files, read whole (232,248 bytes); `[rules] surfaces` is unset, and the seven rule files whose headers give them to analysis alone are not loaded. No finding and no observation. The changes' claims hold against their sources: `ba5e746c` is the `v2.90.16` tag of `taiki-e/install-action` (`git ls-remote`) and its latest release, and no `v2.90.12` pin remains under `.github/`, `framework/`, `scripts/` or `docs/`; the lockfile changes 11 registry packages, serde_json in the first commit and the 10 the second's subject counts, each keeping the crates.io registry source and a checksum; RUSTSEC-2026-0649 and RUSTSEC-2026-0650 name serde_json, patched at 1.0.157, and `cargo audit --deny warnings` reports nothing over 264 crates; no changed package declares a `rust-version` above 1.85, under the MSRV 1.89; `actionlint` passes on both workflows. The reuse pass applied no rule file and needed no part `specs/system.md` points at. The four stored decisions name files outside the window and are retained.
+0 MUST, 0 SHOULD, no observation at 98cad7c0, over the one path no spec claims, runtime/Cargo.lock, changed by one commit (the chore replacing the yanked serde 1.0.229 with 1.0.230 and updating six other crates). The passes read the lockfile whole (64,149 bytes) against configuration-cross, quality-cross, security-backend, security-cross and security-frontend, each read whole with every line past 2,000 characters read in full; BE-DEPS-002 and BE-DEPS-005's integrity hashes hold (every package pinned, every registry package checksummed, the lock agreeing with Cargo.toml), and cargo audit --deny warnings is clean over 264 crates. The efficiency pass had no loaded performance file, and reuse and simplicity found no logic in a generated lockfile.
 
 0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-4 of 102 commits in the window left a path to no spec.
+1 of 53 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
