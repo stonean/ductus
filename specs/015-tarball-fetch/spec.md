@@ -30,7 +30,7 @@ A single archive fetch removes that overhead while keeping every other guarantee
 
 ### Source
 
-`/ductus` issues exactly one `curl` for the framework against GitHub's archive host — the direct `codeload.github.com` endpoint, at the ref the run resolved:
+`/ductus` issues exactly one request for the framework against GitHub's archive host — the direct `codeload.github.com` endpoint, at the ref the run resolved. The `fetch-archive` primitive makes it, and the one `curl` in `framework/bootstrap/ductus.md`'s Archive fetch and extract specifies what it does:
 
 ```text
 https://codeload.github.com/stonean/ductus/tar.gz/{archive-ref}
@@ -46,10 +46,10 @@ External fetches that are **not** part of the `ductus` repo are unchanged: per-l
 
 The archive lands in a **new** temp directory created on every run: `mktemp -d -t ductus-XXXXXX`, which the Pre-flight Phase runs before anything is fetched into it (`framework/bootstrap/ductus.md`, Pre-flight Phase). On macOS/Linux this lands under `$TMPDIR` or `/tmp`. Never reuse a directory from a prior run, even if one is still on disk — a fresh fetch is the only way `/ductus` picks up upstream changes, so the archive must be re-downloaded each invocation. After fetching the archive:
 
-1. Extract the archive into the temp directory: `tar -xzf {archive} -C {tempdir}`.
+1. Extract the archive into the temp directory with the `extract-archive` primitive, which skips symlinks and refuses an entry with an unsafe path, one that would write through a link, and an archive past its entry or byte cap. The `tar -xzf {archive} -C {tempdir}` in `framework/bootstrap/ductus.md` specifies it and has none of those screens, so it never runs in the primitive's place.
 2. Derive the framework root, `{framework-root}`: the single top-level directory the extraction produced. Treat it for the rest of the run as the local copy of the files a run reads from the `ductus` repo, which the archive carries and nothing else (AC14).
 
-If the fetch or extraction fails — non-zero exit, an extraction that produced zero or several top-level directories, or any required manifest entry absent from the extract — abort the run with a clear error:
+If the fetch or extraction fails — non-zero exit, a refused entry, an extraction that produced zero or several top-level directories, or any required manifest entry absent from the extract — abort the run with a clear error:
 
 > Failed to fetch or extract the `ductus` archive ({reason}). Anything it fetched is left in `{tempdir}` for inspection. Re-run after checking network connectivity, or report this if it persists.
 
@@ -138,7 +138,7 @@ The self-update notice (shown when the installed `ductus.md` differs from the fe
 
 - **`.ductus/config.toml` ref pinning** — defer. `.ductus/config.toml` already supports additive sections (currently `[pinned]`), so a `[source] ref = "..."` option can be added in a later spec without migration cost. No adopter has asked for ref pinning, and `main` parity with the current per-file flow keeps this spec's scope to the transport change. v0.1.0 is tagged, but until there is concrete demand, every adopter would still pin to `main` — adding the surface now means documenting and maintaining a feature nobody is using. **Adopted 2026-09-28 by 061**, which adds `[source] ref` and a `--ref` flag and makes the latest release the default. The trigger was not an adopter asking to pin but an update landing on an unfinished series on `main`; 061's Motivation records it.
 - **Fallback to per-file fetch on archive failure** — no fallback. `codeload.github.com` and `raw.githubusercontent.com` are both GitHub-fronted CDNs with correlated availability, so partial outages affecting only one are rare. Maintaining two transport code paths is a permanent tax for a transient failure mode; `/ductus` is idempotent and a re-run after the outage clears is the same recovery path used for any transient `curl` failure today. The clean abort already tells the user what happened.
-- **`rm` permission scope** — drop the `rm` permission entirely; let the OS sweep the temp directory. macOS (`/var/folders/.../T/`) and Linux (`/tmp` via systemd-tmpfiles) both auto-purge their temp roots, so a few hundred KB of extracted files waiting for the next sweep is acceptable. Granting `rm -rf` — even scoped — is a sharper allow than the rest of ductus's bootstrap permissions (`curl`, `ls`, `tar`, `mktemp` are all read-or-create) and adopters with custom `$TMPDIR` would have to edit settings to keep cleanup working. Skipping `rm` removes that friction.
+- **`rm` permission scope** — drop the `rm` permission entirely; let the OS sweep the temp directory. macOS (`/var/folders/.../T/`) and Linux (`/tmp` via systemd-tmpfiles) both auto-purge their temp roots, so a few hundred KB of extracted files waiting for the next sweep is acceptable. Granting `rm -rf` — even scoped — is a sharper allow than the archive flow's other bootstrap permissions (`ls` and the exact `mktemp -d -t ductus-XXXXXX`, which only read or create) and adopters with custom `$TMPDIR` would have to edit settings to keep cleanup working. Skipping `rm` removes that friction.
 
 ## References
 

@@ -8,7 +8,7 @@ Implements [015 — Tarball Fetch](spec.md).
 
 ## Overview
 
-The installer change is localized to one source file: `framework/bootstrap/ductus.md`. Three sections need edits — the **Agent Registry** table (the Claude `settings_template` value), the **File Fetching** section (replaced wholesale), and the **Post-Write Integrity Check** plus one **Edge Cases** bullet (wording reconciled with the new transport). No template, scaffolding-manifest or `configure.md` changes. Task 7's trim (AC14) adds the `.gitattributes` export-ignore lines and audit Family 42 with its fixture test, as **The archive carries only what a run reads** and **Affected Files** say.
+The installer change is localized to one source file: `framework/bootstrap/ductus.md`. Three sections need edits — the **Agent Registry** table (the Claude `settings_template` value), the **File Fetching** section (replaced wholesale), and the **Post-Write Integrity Check** plus one **Edge Cases** bullet (wording reconciled with the new transport). No template, scaffolding-manifest or `configure.md` changes. The archive trim (AC14) adds the `.gitattributes` export-ignore lines and audit Family 42 with its fixture test, as **The archive carries only what a run reads** and **Affected Files** say.
 
 The generator (`scripts/gen-claude-commands.sh`) does not regenerate `ductus.md`, a hand-maintained `framework/` source (`AGENTS.md`, Project Structure: "everything that ships to adopted projects via `/ductus`"). Edits land directly in the source.
 
@@ -50,7 +50,7 @@ The **.gitignore** subsection of **Shared Files with conflict handling** fetches
 
 The `settings_template` value in the registry table is inline JSON. Edit:
 
-- **Claude:** `{ "permissions": { "allow": ["Bash(curl *)", "Bash(ls *)", "Bash(tar *)", "Bash(mktemp *)"], "deny": [] } }` — append two array entries after `Bash(ls *)`. 022's task 18 has since narrowed `Bash(mktemp *)` to the exact command, `Bash(mktemp -d -t ductus-XXXXXX)`.
+- **Claude:** add `Bash(mktemp -d -t ductus-XXXXXX)`, the exact command the Pre-flight Phase runs, after `Bash(ls *)`, and the three `Read(//…/ductus-*/**)` globs the spec's **Permission bootstrap** names. Add no `tar` entry, since `tar` runs any command, and no `curl` entry, since `curl` writes anywhere with `-o` (022's task 18, question 2).
 
 Order matters for readability but not behavior — the bootstrap merge (ductus.md **Permission Setup** step 2) preserves order.
 
@@ -75,14 +75,14 @@ Current text: "If it does not, the write was corrupted — report the error and 
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `framework/bootstrap/ductus.md` | Modify | Update **Agent Registry** `settings_template` values (Claude); replace **File Fetching** section with archive-fetch + extract + per-file resolution; update **Post-Write Integrity Check** wording; rewrite the **Edge Cases** bullet for fetch failures; name `{tempdir}` in the archive abort message (task 6). |
-| `framework/bootstrap/govern.md` | Modify | Byte-identical copy of `ductus.md` |
-| `framework/bootstrap/ductus-procedure.md` | Modify | Post-Scaffolding Output names the temp directory (task 6) |
-| `.gitattributes` | Modify | `export-ignore` every path no run reads (task 7) |
-| `scripts/audit/archive-contents.sh` | Create | Family 42: the archive's files equal the read set (task 7) |
-| `scripts/audit/run-all.sh`, `scripts/audit/README.md`, `framework/reference/audit.md` | Modify | Register Family 42 (task 7) |
-| `scripts/tests/test-archive-contents.sh` | Create | Fails Family 42 on an omitted read file and on an extra archived file (task 7) |
-| `.github/workflows/framework-checks.yml` | Modify | Step (ac) runs the test (task 7) |
+| `framework/bootstrap/ductus.md` | Modify | Update **Agent Registry** `settings_template` values (Claude); replace **File Fetching** section with archive-fetch + extract + per-file resolution; update **Post-Write Integrity Check** wording; rewrite the **Edge Cases** bullet for fetch failures; name `{tempdir}` in the archive abort message (AC6). |
+| `framework/bootstrap/govern.md` | Modify | Byte-identical copy of `ductus.md` when 015 shipped; since 049's AC14 the path holds a stub naming the installer |
+| `framework/bootstrap/ductus-procedure.md` | Modify | Post-Scaffolding Output names the temp directory (AC6) |
+| `.gitattributes` | Modify | `export-ignore` every path no run reads (AC14) |
+| `scripts/audit/archive-contents.sh` | Create | Family 42: the archive's files equal the read set (AC14) |
+| `scripts/audit/run-all.sh`, `scripts/audit/README.md`, `framework/reference/audit.md` | Modify | Register Family 42 (AC14) |
+| `scripts/tests/test-archive-contents.sh` | Create | Fails Family 42 on an omitted read file and on an extra archived file (AC14) |
+| `.github/workflows/framework-checks.yml` | Modify | Step (ac) runs the test (AC14) |
 
 The generator (`scripts/gen-claude-commands.sh`) does not need to run because ductus.md is not in its input set.
 
@@ -98,4 +98,4 @@ The open questions were resolved during `/ductus:clarify`. See the spec's **Reso
 
 - **Disk vs. memory for the archive** — the download-then-extract approach uses about 1.7 MB of temp disk (measured under **Fetch and extract sequencing**). Piping `curl | tar` would skip the disk write but obscure which side failed (needed for the abort message) and force a second `curl` for the integrity-check re-read. The disk cost is negligible; the diagnostic clarity and re-read efficiency are not.
 - **Archive ref hardcoded to `main`** — same as the current per-file flow; ref pinning is deferred to a later spec (see Resolved Questions in the spec). Adopted since by 061, which resolves the ref per run and defaults it to the latest release.
-- **One-time bootstrap cost** — existing adopters get the new `tar`/`mktemp` allow entries on their next routine `/ductus` re-run. The merge logic is additive and idempotent, so no migration step is needed.
+- **One-time bootstrap cost** — existing adopters get the new `mktemp` allow entry and `Read` globs on their next routine `/ductus` re-run. The merge logic is additive and idempotent, so no migration step is needed.
