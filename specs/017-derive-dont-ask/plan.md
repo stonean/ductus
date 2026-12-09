@@ -58,7 +58,7 @@ Per spec Q7 expansion: `framework/bootstrap/hooks/pre-commit`, an adopter-owned 
 | `core.hooksPath` unset or already the project's hooks directory, and no third-party hook system detected | Place the hook files (outer `create`, inner `update`), wire `core.hooksPath`, report installed |
 | `core.hooksPath` points elsewhere, OR husky/lefthook/`.pre-commit-config.yaml` detected, OR no non-comment line of `.githooks/pre-commit` names `ductus-pre-commit` | Skip wiring; report a warning with a manual integration snippet; continue |
 
-The sentinel is the `# managed-by: ductus` line 2 of the shipped inner hook, which tells a reader the file is ductus-owned and rewritten on every run. No `/ductus` step reads it: the Shared Files manifest's row decides each hook file's strategy, and an existing `.githooks/pre-commit` is told apart by whether a non-comment line of it names `ductus-pre-commit`.
+The sentinel is the `# managed-by: ductus` line 2 of the shipped inner hook, which tells a reader the file is ductus-owned and rewritten on every run. No `/ductus` step reads it (`grep -rn 'managed-by: ductus' framework/bootstrap/ framework/migrations/` finds it only in the hooks themselves and in `framework/bootstrap/ductus-procedure.md` §Hook Installation's description of the inner hook, 2026-12-09): the Shared Files manifest's row decides each hook file's strategy, and an existing `.githooks/pre-commit` is told apart by whether a non-comment line of it names `ductus-pre-commit`.
 
 ### Generated artifacts use marker comments
 
