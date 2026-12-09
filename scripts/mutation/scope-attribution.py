@@ -2425,16 +2425,16 @@ MUTATIONS = [
     (
         'M425 a work item releases no real bug (AC34)',
         'src/primitives/write_review.rs',
-        '                && !decisions::defers_to_a_work_item(&observation.disposition)\n',
+        '                && !(observation.real_bug\n                    && decisions::defers_to_a_work_item(&observation.disposition))\n',
         '',
-        'write_review::tests::a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else',
+        'write_review::tests::a_work_item_releases_a_real_bug_and_nothing_else',
     ),
     (
         'M426 a work item releases a violation too (AC34)',
         'src/primitives/write_review.rs',
         '            && decisions::releases(repo, root, subject.feature(), &finding.disposition)\n',
         '            && (decisions::releases(repo, root, subject.feature(), &finding.disposition)\n                || decisions::defers_to_a_work_item(&finding.disposition))\n',
-        'write_review::tests::a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else',
+        'write_review::tests::a_work_item_releases_a_real_bug_and_nothing_else',
     ),
     (
         'M427 a real bug left open may name no file (AC34)',
@@ -2498,5 +2498,12 @@ MUTATIONS = [
         '    #[serde(default, skip_serializing_if = "std::ops::Not::not")]\n    pub real_bug: bool,\n}\n\n// -- askClarifyQuestion',
         '    #[serde(skip)]\n    pub real_bug: bool,\n}\n\n// -- askClarifyQuestion',
         'interpreter::tests::perform_review_carries_a_real_bug_to_the_record',
+    ),
+    (
+        'M436 a work item releases a broken contract no real bug (task 55)',
+        'src/primitives/write_review.rs',
+        '                && !(observation.real_bug\n                    && decisions::defers_to_a_work_item(&observation.disposition))\n',
+        '                && !decisions::defers_to_a_work_item(&observation.disposition)\n',
+        'write_review::tests::a_work_item_releases_a_real_bug_and_nothing_else',
     ),
 ]

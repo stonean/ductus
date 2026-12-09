@@ -382,9 +382,10 @@ pub(crate) fn releases(
 
 /// Whether `disposition` records a finding as an external work item to prioritize
 /// later: a deferral naming a work item, with or without a target. That releases a
-/// real bug, a broken contract included, from every spec's gate, and no other
-/// finding, which [`releases`] judges: the operator records the bug to prioritize
-/// later, and the spec can still reach `done` (spec 079, AC34).
+/// real bug, a broken contract marked one included, from every spec's gate, and no
+/// other finding, which [`releases`] judges: the operator records the bug to
+/// prioritize later, and the spec can still reach `done` (spec 079, AC34). A broken
+/// contract no real bug is gating, which a work item does not release (task 55).
 pub(crate) fn defers_to_a_work_item(disposition: &Disposition) -> bool {
     disposition.outcome == DispositionOutcome::Deferred
         && nonblank(disposition.work_item.as_deref()).is_some()

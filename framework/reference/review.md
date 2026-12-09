@@ -294,8 +294,9 @@ person's stored decision wins, and the rule does not re-decide it.
 - **Deferred** — a broken contract or real bug, with the operator's confirmation,
   to the owning spec's work by the **§Groom decision tree** in `.ductus/reference/groom.md`,
   or to an external work item to prioritize later (spec 076), alone or beside that home.
-  A deferral to another spec's work still to do, or naming an external work item,
-  releases it; any other holds `done` until a run finds it fixed. A declined spec
+  A deferral to another spec's work still to do releases it, and one naming an
+  external work item releases a real bug, a broken contract marked one included;
+  any other holds `done` until a run finds it fixed. A declined spec
   creation leaves the observation waived or undispositioned, never deferred to a
   spec that does not exist.
 - **Waived** — with the reason it is not addressed, stored with `decided-by:

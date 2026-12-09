@@ -1396,8 +1396,9 @@ fn contract_breaks(observations: &[ReviewObservation]) -> usize {
 /// Each file the record leaves open, sorted once: every counted violation's, and each
 /// contract break's or real bug's that the run did not fix, a person did not waive and no
 /// deferral releases, which is what holds `done` until a review clears it (spec 079). A
-/// deferral to another spec's work still to do releases one, and so does one naming an
-/// external work item, since both are real bugs (AC34).
+/// deferral to another spec's work still to do releases one, and one naming an external
+/// work item releases a real bug, a broken contract marked one included, and no other
+/// (AC34; task 55).
 fn open_findings<'a>(
     violations: impl Iterator<Item = &'a str>,
     observations: &'a [ReviewObservation],
@@ -1412,7 +1413,8 @@ fn open_findings<'a>(
                     DispositionOutcome::Fixed | DispositionOutcome::Waived
                 )
                 && !decisions::releases(repo, root, subject.feature(), &observation.disposition)
-                && !decisions::defers_to_a_work_item(&observation.disposition)
+                && !(observation.real_bug
+                    && decisions::defers_to_a_work_item(&observation.disposition))
         })
         .map(|observation| super::path_without_lines(&observation.path));
     violations
@@ -7413,10 +7415,11 @@ mod tests {
     }
 
     /// The operator recording a real bug as an external work item releases it, a broken
-    /// contract included, while a MUST violation deferred to the same work item alone
-    /// still holds `done`, as spec 076 says for every other finding (AC34).
+    /// contract marked one included, while a broken contract no real bug and a MUST
+    /// violation deferred to the same work item alone still hold `done`, as spec 076 says
+    /// for every other finding (AC34; task 55).
     #[test]
-    fn a_work_item_releases_a_real_bug_and_a_broken_contract_and_nothing_else() {
+    fn a_work_item_releases_a_real_bug_and_nothing_else() {
         let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
         let mut args = base_args("001-x");
         args.decided_by = Some("dev@example.com".into());
@@ -7425,8 +7428,11 @@ mod tests {
             observation.disposition.work_item = Some("JIRA-7".into());
             observation
         };
+        let mut marked = broken("src/marked.rs", DispositionOutcome::Deferred, None);
+        marked.real_bug = true;
         args.observations = vec![
             to_a_work_item(real_bug("src/real.rs", DispositionOutcome::Deferred, None)),
+            to_a_work_item(marked),
             to_a_work_item(broken("src/break.rs", DispositionOutcome::Deferred, None)),
         ];
         let mut violation = must_at("SEC-1", "src/must.rs");
@@ -7437,10 +7443,13 @@ mod tests {
         };
         args.findings = vec![violation];
         run_in_scope(&args, &tmp).unwrap();
-        assert_eq!(listed_open(&tmp, "001-x"), ["src/must.rs"]);
+        // A broken contract marked a real bug is released as one; a broken contract the
+        // impact bar leaves no real bug is gating, which a work item does not release
+        // (spec 079, task 55).
+        assert_eq!(listed_open(&tmp, "001-x"), ["src/break.rs", "src/must.rs"]);
         let report = review_md(&tmp, "001-x");
         assert!(report.contains("\nmust-violations: 1\n"), "{report}");
-        assert!(report.contains("\ncontract-breaks: 1\n"), "{report}");
+        assert!(report.contains("\ncontract-breaks: 2\n"), "{report}");
         assert!(report.contains("real-bug: true"), "{report}");
     }
 

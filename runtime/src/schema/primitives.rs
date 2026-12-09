@@ -2056,8 +2056,9 @@ pub struct ReviewObservation {
     /// the spec's own task with the operator's confirmation, and never waived by
     /// the rule. Unless fixed, it counts in the record's `contract-breaks`, and
     /// unless also waived or released its `path`, then required, joins the record's
-    /// `open-findings` (spec 079). It is a real bug, so a deferral naming an
-    /// external work item releases it, as `real_bug` says.
+    /// `open-findings` (spec 079). A deferral naming an external work item
+    /// releases it only when it is also marked `real_bug`, as AC34 releases a real
+    /// bug and no other gating finding (spec 079, task 55).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub contract_break: bool,
     /// The observation shows a real bug, as the constitution's §brownfield-inbox defines

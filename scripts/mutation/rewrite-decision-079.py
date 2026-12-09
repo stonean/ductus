@@ -68,7 +68,7 @@ MUTATIONS = [
     (
         'M7 a work item releases no real bug',
         'src/primitives/rewrite_decision.rs',
-        '        && !decisions::defers_to_a_work_item(disposition);',
+        '        && !(real_bug && decisions::defers_to_a_work_item(disposition));',
         '        ;',
         'primitives::rewrite_decision::tests::a_real_bug_released_is_not_listed_open',
     ),
@@ -369,14 +369,14 @@ MUTATIONS = [
     (
         'M50 every deferral holds its file open',
         'src/primitives/rewrite_decision.rs',
-        '        let released = decisions::releases(repo, root, feature, &disposition)\n            || decisions::defers_to_a_work_item(&disposition);',
+        '        let released = decisions::releases(repo, root, feature, &disposition)\n            || (entry.real_bug == Some(true) && decisions::defers_to_a_work_item(&disposition));',
         '        let released = false;',
         'primitives::rewrite_decision::tests::a_real_bugs_deferral_becomes_a_persons_waiver',
     ),
     (
         "M51 a work item's deferral holds its file open",
         'src/primitives/rewrite_decision.rs',
-        '            || decisions::defers_to_a_work_item(&disposition);',
+        '            || (entry.real_bug == Some(true) && decisions::defers_to_a_work_item(&disposition));',
         '            ;',
         'primitives::rewrite_decision::tests::a_real_bugs_deferral_becomes_a_persons_waiver',
     ),
@@ -463,5 +463,19 @@ MUTATIONS = [
         '            dropped.extend(open.item(at));',
         '            let _ = open.item(at);',
         'primitives::rewrite_decision::tests::a_real_bugs_own_deferral_waived_takes_its_file_out_of_open_findings',
+    ),
+    (
+        'M64 a work item releases a broken contract no real bug',
+        'src/primitives/rewrite_decision.rs',
+        '        && !(real_bug && decisions::defers_to_a_work_item(disposition));',
+        '        && !decisions::defers_to_a_work_item(disposition);',
+        'primitives::rewrite_decision::tests::a_work_item_releases_a_broken_contract_only_marked_a_real_bug',
+    ),
+    (
+        "M65 a stored broken contract's work item releases its file",
+        'src/primitives/rewrite_decision.rs',
+        '            || (entry.real_bug == Some(true) && decisions::defers_to_a_work_item(&disposition));',
+        '            || decisions::defers_to_a_work_item(&disposition);',
+        'primitives::rewrite_decision::tests::a_file_another_finding_may_hold_is_not_taken_out',
     ),
 ]

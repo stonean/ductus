@@ -11,9 +11,10 @@
 //! deferral can hold `done` through a count or `open-findings`, which only the review that
 //! re-judges it re-derives. Of what the new decision holds, the record gains only what
 //! `write-review` would list for it: a real bug or a broken contract deferred to work that
-//! neither releases it nor names a work item puts the key's file in `open-findings`, and a
-//! real bug's waiver takes out the file its deferral held there, refused when anything else
-//! may hold it.
+//! does not release it puts the key's file in `open-findings`, unless the deferral names a
+//! work item and the finding is a real bug, a broken contract marked one included (task 55),
+//! and a real bug's waiver takes out the file its deferral held there, refused when anything
+//! else may hold it.
 //!
 //! The edit is `prune-review`'s line splice over its list reader ([`ListSpan`]): the entry's
 //! lines become [`decisions::render`]'s rendering of it, a list emptied loses its key, and
@@ -272,7 +273,7 @@ fn judge(
     let left_open = deferred
         && !released
         && (real_bug || contract_break)
-        && !decisions::defers_to_a_work_item(disposition);
+        && !(real_bug && decisions::defers_to_a_work_item(disposition));
     let open_finding = if left_open {
         let file = decisions::key_anchor(&applied.key).ok_or_else(|| {
             invalid(
@@ -329,7 +330,7 @@ fn closed_by_the_waiver(
             ..Disposition::default()
         };
         let released = decisions::releases(repo, root, feature, &disposition)
-            || decisions::defers_to_a_work_item(&disposition);
+            || (entry.real_bug == Some(true) && decisions::defers_to_a_work_item(&disposition));
         (!released)
             .then(|| decisions::key_anchor(&decision.key).map(str::to_string))
             .flatten()
@@ -966,6 +967,25 @@ mod tests {
         assert_eq!(result.open_finding, None);
     }
 
+    /// Task 55: a work item releases a real bug, a broken contract marked one included,
+    /// and no other, so a broken contract the impact bar leaves no real bug, deferred to a
+    /// work item alone, is left open, its file listed.
+    #[test]
+    fn a_work_item_releases_a_broken_contract_only_marked_a_real_bug() {
+        let mut work_item = deferred("specs/001-x/tasks.md", Some("1"));
+        work_item.work_item = Some("PROJ-1".into());
+        let tmp = project(&full_record());
+        let result = call(&args(E, work_item.clone()), tmp.path()).unwrap();
+        assert_eq!(result.open_finding.as_deref(), Some("src/e.rs"));
+
+        let tmp = project(&full_record());
+        let mut marked = args(E, work_item);
+        marked.real_bug = true;
+        let result = call(&marked, tmp.path()).unwrap();
+        assert_eq!(result.open_finding, None);
+        assert!(!read(tmp.path()).contains("open-findings"));
+    }
+
     /// A person's deferral of a real bug, re-judged against AC34.
     const F: &str = "bug: f — `src/f.rs`";
 
@@ -1068,6 +1088,25 @@ mod tests {
             assert_eq!(read(tmp.path()), expected);
         }
 
+        // A broken contract marked a real bug and deferred to a work item is released, so
+        // it holds the file no more than the deferral's own key does (task 55).
+        let released = format!(
+            "  - key: \"bug: h — `src/f.rs`\"\n    outcome: deferred\n    work-item: PROJ-1\n    \
+             contract-break: true\n    real-bug: true\n    decided-at: {T0}\n    \
+             decided-by: dev@example.com\n"
+        );
+        let head = HEAD.replace(
+            "skipped-passes",
+            "open-findings:\n  - src/f.rs\nskipped-passes",
+        );
+        let tmp = project(&record_with(&head, &[deferral.clone(), released.clone()]));
+        let result = call(&args(F, waived("no real bug")), tmp.path()).unwrap();
+        assert_eq!(result.closed_finding.as_deref(), Some("src/f.rs"));
+        assert_eq!(
+            read(tmp.path()),
+            record_with(HEAD, &[written_waiver(F), released])
+        );
+
         // A later duplicate under the key goes with the rewrite, so it holds nothing.
         let head = HEAD.replace(
             "skipped-passes",
@@ -1149,7 +1188,17 @@ mod tests {
                 vec![deferral.clone()],
             ),
             (listed.clone(), vec![deferral.clone(), sibling]),
-            (listed.clone(), vec![deferral.clone(), broken]),
+            (listed.clone(), vec![deferral.clone(), broken.clone()]),
+            (
+                listed.clone(),
+                vec![
+                    deferral.clone(),
+                    broken.replace(
+                        "    contract-break:",
+                        "    work-item: PROJ-1\n    contract-break:",
+                    ),
+                ],
+            ),
         ];
         for (head, list) in cases {
             let before = record_with(&head, &list);

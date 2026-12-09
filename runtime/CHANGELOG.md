@@ -20,8 +20,9 @@ fold` halts with a new error, `scenarios-unlistable`, on a source
 a `fold-into` holding a path separator, whitespace or a control character,
 or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
 where 0.67.1 accepted one holding no `.` (spec 051); and
-`write-review` leaves out of `open-findings` a broken contract deferred to
-an external work item alone, which it listed (spec 079, AC34); and a dangling
+`write-review` leaves out of `open-findings` a broken contract marked a
+real bug and deferred to an external work item alone, which it listed (spec
+079, AC34; task 55); and a dangling
 link at a config or session tier, or a config path that is a directory, is an
 error naming it where an older tier or the defaults answered,
 `compute-review-scope` reads a spec whose last run stopped early as awaiting
@@ -128,9 +129,10 @@ release carries as a minor bump.
   waive and no deferral releases has its path listed in `open-findings`, so
   `check-review-gate` holds `done` on it until a person decides it, and a
   `ductus exec` pass's real bug is recorded undispositioned and holds the
-  same. A deferral naming an external work item now releases a real bug or a
-  broken contract from that list, where 0.67.1 held a broken contract; a
-  MUST or SHOULD violation it still does not release. Its stored decision is
+  same. A deferral naming an external work item now releases a real bug, a
+  broken contract marked one included, from that list, where 0.67.1 held a
+  broken contract; a broken contract no real bug, and a MUST or SHOULD
+  violation, it still does not release (task 55). Its stored decision is
   marked `real-bug: true`, so a later run matching it keeps the mark.
 - **BREAKING: a commit's tree attributes it first, its tag breaks only the
   ties the tree leaves, and a `done` spec a commit only swept keeps its
