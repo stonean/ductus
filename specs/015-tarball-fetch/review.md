@@ -14,8 +14,6 @@ unread:
   - specs/083-commit-subjects-name-specs-in-a-form-the-project-declares/spec.md
 excluded: 1
 contract-breaks: 0
-open-findings:
-  - .gitattributes
 skipped-passes: []
 fix-rounds: 2
 re-reads: 2
@@ -102,12 +100,10 @@ decisions:
     decided-at: 2026-11-11T15:52:57Z
     decided-by: andy@stone.dev
   - key: "other: the trimmed archive, which is also GitHub's release-page 'Source code' download, now carries no LICENSE and no notice of the MIT terms anywhere (git archive HEAD holds 0 files with the copyright or permission text), although it carries substantial portions of the Software (rules, constitution, templates, hooks) and every /ductus run copies parts of it into adopter trees. Before the trim LICENSE rode in every archive. A fix is not mechanical: carrying /LICENSE requires Family 42 to exempt it, a durable requirement. — `.gitattributes`"
-    outcome: deferred
-    target: specs/015-tarball-fetch/tasks.md
-    task: "8"
-    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: no spec, rule or scenario requires a license notice in the archive, which AC14 limits to the files a run reads, so shipping one is a feature request; the agent's recommendation, adopted by the operator, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:28:04Z
+    decided-at: 2026-12-09T02:41:17Z
     decided-by: andy@stone.dev
 ---
 

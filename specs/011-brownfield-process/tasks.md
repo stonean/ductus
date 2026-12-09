@@ -21,6 +21,6 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 8. Disposition out-of-spec finding: amend's offer to edit an ambiguous spec can write an open question into a spec above `draft`
 
-- [x] `framework/commands/amend.md` — the scenario route's tree walk (Refine the input (scenario route), step 1) offers to help edit an ambiguous or incomplete spec with no guard against writing an `## Open Questions` entry: on a `done` spec it stays `done` holding a question the question route refuses there, and on a `clarified`, `planned` or `in-progress` spec it skips the `→ draft` edge `append-question` takes — deferred to 014 task 10, reopening 014 (the agent's recommendation, adopted by the operator, 2026-12-08)
+- [x] `framework/commands/amend.md` — the scenario route's tree walk (Refine the input (scenario route), step 1) offers to help edit an ambiguous or incomplete spec with no guard against writing an `## Open Questions` entry: on a `done` spec it stays `done` holding a question the question route refuses there, and on a `clarified`, `planned` or `in-progress` spec it skips the `→ draft` edge `append-question` takes — deferred to 014 task 10, reopening 014 (the agent's recommendation, adopted by the operator, 2026-12-08), then waived by 079's task 54: no real bug under AC34, since the step never directs writing an open question (the agent's recommendation, adopted by the operator, 2026-12-09)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

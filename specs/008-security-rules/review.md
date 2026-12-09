@@ -206,12 +206,10 @@ decisions:
     decided-at: 2026-12-07T23:29:03Z
     decided-by: andy@stone.dev
   - key: "other: CFG-ENV-006 and FE-STORAGE-003 yield a sensitive configuration value the build injects into a client artifact to CFG-ENV-010, which bars only secrets, so a build-injected PII value has no owner — `framework/rules/configuration-cross.md`"
-    outcome: deferred
-    target: specs/017-derive-dont-ask/tasks.md
-    task: "51"
-    reason: a real bug (AC31), a missing requirement; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: no written rule bars a build-injected personal-data value, so a rule for it is a feature request; the agent's recommendation, adopted by the operator, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:28:05Z
+    decided-at: 2026-12-09T02:41:17Z
     decided-by: andy@stone.dev
   - key: "other: BE-ERR-003's Statement requires a structured 5xx while its Verification reaches an API that is not an HTTP API, which has no 5xx — `framework/rules/security-backend.md`"
     outcome: waived

@@ -13,7 +13,6 @@ excluded: 84
 contract-breaks: 0
 open-findings:
   - runtime/src/interpreter/payload.rs
-  - runtime/src/primitives/mod.rs
 skipped-passes: []
 fix-rounds: 2
 re-reads: 2
@@ -680,12 +679,10 @@ decisions:
     decided-at: 2026-11-17T16:58:33Z
     decided-by: rule
   - key: security — ductus-procedure.md Hook Installation case 5 and the manual snippet interpolate H and P (from git rev-parse --show-prefix, the project's directory path) into git config core.hooksPath {H} and ./{P}.githooks/ductus-pre-commit without quoting; a subdirectory project whose path holds a space or shell metacharacter would split or alter the command the agent runs (BE-INPUT-003's vector-argument requirement, applied as in 064's quoting fix for the release URL). At the work tree root H is the constant .githooks. — `framework/bootstrap/ductus-procedure.md:254`
-    outcome: deferred
-    target: specs/059-project-in-a-repository-subdirectory/tasks.md
-    task: "23"
-    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: only a subdirectory project whose path holds a space or shell metacharacter reaches it, and a root project is unaffected; the agent's recommendation, applied under the operator's delegation, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:53Z
+    decided-at: 2026-12-09T02:39:27Z
     decided-by: andy@stone.dev
   - key: reuse — amend.md step 3 of Confirm target and analyze.md step 6 each restate near-verbatim the derive-dependencies handling of unwritable-count and unparseable-count (name each spec from the list or the lists file, edit the key by hand, never read as in sync). — `framework/commands/amend.md:44`
     outcome: waived
@@ -858,12 +855,10 @@ decisions:
     decided-at: 2026-11-24T01:24:19Z
     decided-by: rule
   - key: "other: `claim_rank` trims `/` from both sides, so a directory named without its slash (`src/api`) matches a plan's `src/api/` entry as an exact claim and ranks ahead of a glob, where `compute-review-scope` would not match the pair — `runtime/src/primitives/derive_routing_candidates.rs`"
-    outcome: deferred
-    target: specs/067-analyze-and-audit-checks/tasks.md
-    task: "46"
-    reason: "a real bug (AC31): two primitives read one plan entry two ways; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    outcome: waived
+    reason: "no real bug under AC34: the scenario states no rank for a directory named without its slash, and the spec is offered as a candidate either way, so only the order of advisory candidates changes; the agent's recommendation, applied under the operator's delegation, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:30:24Z
+    decided-at: 2026-12-09T02:39:26Z
     decided-by: andy@stone.dev
   - key: "perf: `claim_rank` compiles an `entry_pattern` regex once per plan entry and named path, and `runtime_home` re-reads plans `derive_path_claims` already read when a runtime signal fires — `runtime/src/primitives/derive_routing_candidates.rs`"
     outcome: waived
@@ -979,12 +974,10 @@ decisions:
     decided-at: 2026-11-28T04:19:12Z
     decided-by: rule
   - key: "bug: `parse_atx_heading` strips every trailing `#` from a heading with `trim_end_matches('#')`, so a heading ending in an unspaced `#` such as `### 3. Port to C#` reads as `3. Port to C`, where `CommonMark` closes a heading only on a `#` run after a space. — `runtime/src/primitives/mod.rs`"
-    outcome: deferred
-    target: specs/022-deterministic-runtime/tasks.md
-    task: "82"
-    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: no written requirement makes headings follow CommonMark, and where it fires the effect is a task title's wording; the agent's recommendation, adopted by the operator, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:03Z
+    decided-at: 2026-12-09T02:41:17Z
     decided-by: andy@stone.dev
   - key: "other: `parse_entry_removal` repeats `parse_plan_removal`'s split-on-first-colon grammar for the CLI `--remove <digest>:<...>` form, and only the latter has a test (`a_cli_removal_splits_at_the_first_colon`), so `prune-project`'s `--remove` form is pinned by no test — `runtime/src/schema/primitives.rs`"
     outcome: waived

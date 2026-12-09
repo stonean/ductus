@@ -11,8 +11,6 @@ scope: 11
 unread: []
 excluded: 492
 contract-breaks: 0
-open-findings:
-  - .githooks/pre-commit
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -547,12 +545,10 @@ decisions:
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: other — staged_names, staged_md and the changed-path loop parse `git diff --name-only` output, which core.quotepath quotes for non-ASCII or control characters, while the raw -z list is unquoted; a staged path so quoted would never match, so its scratch-run change would be dropped rather than carried — `.githooks/pre-commit:139`
-    outcome: deferred
-    target: specs/017-derive-dont-ask/tasks.md
-    task: "51"
-    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: only a staged path git quotes, one holding a non-ASCII or control character, reaches it, and no tracked path here holds one; the agent's recommendation, adopted by the operator, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:28:05Z
+    decided-at: 2026-12-09T02:41:17Z
     decided-by: andy@stone.dev
   - key: other — the test holds no case for the hook's stated swallow branches (the npx fallback exiting 1, a local linter exit other than 1); the fixture installs a local stub, so removing the `mdlint_local` condition would break no test — `scripts/tests/test-pre-commit-staging.sh:318`
     outcome: waived

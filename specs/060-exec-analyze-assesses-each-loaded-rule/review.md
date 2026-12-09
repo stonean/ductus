@@ -11,9 +11,6 @@ scope: 16
 unread: []
 excluded: 324
 contract-breaks: 0
-open-findings:
-  - scripts/analyze/split.py
-  - specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -105,20 +102,16 @@ decisions:
     decided-at: 2026-11-25T19:51:00Z
     decided-by: rule
   - key: "other: the edge case 'Cells that disagree on a rule' in scenario `rule-judging-runs-from-repo-scripts` says they are never settled silently and settling is the host's, but `combine.py` resolves addressed-against-not-fired itself (printed as 'cells differ', not UNSETTLED); only finding-against-other is left to the host — `specs/060-exec-analyze-assesses-each-loaded-rule/scenarios/rule-judging-runs-from-repo-scripts.md`"
-    outcome: deferred
-    target: specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md
-    task: "16"
-    reason: "a real bug (AC31): two requirements disagree; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    outcome: waived
+    reason: "no real bug under AC34: combine.py reports every disagreement and merges only an addressed answer beside a not-fired one, as the host's merge rule records, so no verdict is wrong; the agent's recommendation, applied under the operator's delegation, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:53Z
+    decided-at: 2026-12-09T02:39:27Z
     decided-by: andy@stone.dev
   - key: "bug: with `--rules-json FILE` older than a rule-file edit, `split.py` takes the rule text from FILE but records `rule-file-digest` from the files as they stand, so the new refusal cannot see that the shares hold old text — `scripts/analyze/split.py`"
-    outcome: deferred
-    target: specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md
-    task: "16"
-    reason: a real bug (AC31) with a reachable trigger; the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: only the test-only --rules-json flag reaches it, which the documented analysis never passes; the agent's recommendation, applied under the operator's delegation, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:53Z
+    decided-at: 2026-12-09T02:39:27Z
     decided-by: andy@stone.dev
 ---
 

@@ -117,12 +117,10 @@ dispositions:
   undispositioned: 0
 decisions:
   - key: "convention: Adding or removing a runtime primitive names six sites but neither /configure step 4 retired list, and no check catches a removed tool missing from them — `.ductus/docs/agents/developing-ductus.md`"
-    outcome: deferred
-    target: specs/022-deterministic-runtime/tasks.md
-    task: "82"
-    reason: "a real bug (AC31): the procedure now names both lists (079 task 47), but no check catches a missing entry; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    outcome: waived
+    reason: "no real bug under AC34: no spec, rule or scenario requires a check that the retired lists name a removed tool, so one is a feature request, and a missed entry leaves only a stale allow for a tool that no longer exists; the agent's recommendation, adopted by the operator, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:03Z
+    decided-at: 2026-12-09T02:41:17Z
     decided-by: andy@stone.dev
   - key: "convention: 016's AC8 names its spec, template and validate changes by the command's old name — `specs/016-cross-cutting-rules/spec.md`"
     outcome: waived

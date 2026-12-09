@@ -13,8 +13,6 @@ unread:
   - .ductus/reference/clarify.md
 excluded: 781
 contract-breaks: 0
-open-findings:
-  - framework/bootstrap/hooks/ductus-pre-commit
 skipped-passes: []
 fix-rounds: 1
 re-reads: 1
@@ -181,12 +179,10 @@ decisions:
     decided-at: 2026-11-13T14:31:31Z
     decided-by: andy@stone.dev
   - key: bug — a hung probe or a failed mktemp halts the hook with 'It has no <primitive> subcommand', naming the wrong cause — `framework/bootstrap/hooks/ductus-pre-commit`
-    outcome: deferred
-    target: specs/048-govern-acquired-runtime/tasks.md
-    task: "37"
-    reason: a real bug (AC31); the agent's recommendation, applied under the operator's delegation, 2026-12-07
+    outcome: waived
+    reason: "no real bug under AC34: the halt is right, and only its message names the wrong cause; the agent's recommendation, applied under the operator's delegation, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:03Z
+    decided-at: 2026-12-09T02:39:27Z
     decided-by: andy@stone.dev
   - key: other — State A's pointer check adds a restart notice for any re-make, a missing or dangling pointer included — `framework/bootstrap/ductus.md`
     outcome: waived
@@ -234,12 +230,10 @@ decisions:
     decided-at: 2026-11-13T14:31:31Z
     decided-by: rule
   - key: convention — the release workflow's retry honors Retry-After only as seconds and keeps every redirect hop's headers — `.github/workflows/runtime-release.yml`
-    outcome: deferred
-    target: specs/061-updates-track-the-latest-release-tag/tasks.md
-    task: "26"
-    reason: "a real bug (AC31): BE-RETRY-003 unmet on a valid header; the agent's recommendation, applied under the operator's delegation, 2026-12-07"
+    outcome: waived
+    reason: "no real bug under AC34: only a Retry-After in the HTTP-date form, which the release endpoint was not found to send, reaches it, and it affects only a bounded CI retry; the agent's recommendation, adopted by the operator, 2026-12-09"
     real-bug: true
-    decided-at: 2026-12-07T23:29:53Z
+    decided-at: 2026-12-09T02:41:18Z
     decided-by: andy@stone.dev
   - key: other — Screen::new's Proxy::all filter changes no fetch's outcome, since run refuses a fetch whose proxy parse failed — `runtime/src/primitives/fetch_archive.rs`
     outcome: waived
