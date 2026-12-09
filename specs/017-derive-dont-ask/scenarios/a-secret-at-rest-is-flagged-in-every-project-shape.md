@@ -19,7 +19,7 @@ section: "Promote to rule file (the framework's own enforceable-rule mechanism)"
 
 - **A full-stack adopter's finding changes ID.** A committed or image-embedded secret reported under `BE-DATA-003` or `BE-DATA-008` is now `CFG-ENV-013`'s; a review waiver is anchored on its rule ID and file, so one recorded against the old ID expires and the finding blocks until it is waived again.
 - **A frontend-only or cross-only adopter gains blocking findings** for those cases, which no installed rule flagged before.
-- **Which `/{project}:review` pass checks code against `CFG-ENV-013` is 020's open question**, as for every rule in this file: `BE-DATA-003`'s check was the security pass's, and `framework/reference/review.md` §Security pass walks "the loaded security rules" (owner, 2026-10-29, recorded on [020's every-loaded-rule-file-has-a-pass](../../020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md)).
+- **The quality pass checks code against `CFG-ENV-013`**, as for every rule in this file: `framework/reference/review.md` §Load rules gives `configuration-cross.md` to the quality pass, while `BE-DATA-003`'s check is the security pass's (owner, 2026-11-12, recorded on [020's every-loaded-rule-file-has-a-pass](../../020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md)).
 - **An adopter that excludes `configuration-cross.md` from review** (`[[review.disabled-rule-files]]`) no longer has review check code for a committed or hardcoded secret, which `BE-DATA-003` did before, and since 025's AC10 `/{project}:analyze` judges no spec against the file either: the entry's reason records that decision, as 025's AC8 has it for every rule file.
 
 ## Open Questions

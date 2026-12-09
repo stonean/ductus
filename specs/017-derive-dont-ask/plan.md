@@ -4,9 +4,9 @@ Implements [017 — Derive, Don't Ask](spec.md).
 
 ## Overview
 
-Discipline-cleanup pass across templates, commands, constitution, validate, and the bootstrap installer. Adds a help-table generator (`gen-help-tables.sh`), frontmatter `dependencies` derived from body links (today the runtime's `derive-dependencies` primitive), one new pre-commit hook (`.githooks/pre-commit`), one new install script (`scripts/install-hooks.sh`), one new rule file (`framework/rules/configuration-cross.md`), and one new adopter hook surface under `framework/bootstrap/hooks/`. Migrates existing dogfood specs only insofar as adding inline links to spec bodies for any frontmatter dependency not already linked, so the derivation does not strip them. Frontmatter field deletions are not retroactively migrated; the open-schema rule ignores the stale fields. Collapses the twin constitutions to a single canonical file at `framework/constitution.md` and deletes root `constitution.md`.
+Discipline-cleanup pass across templates, commands, constitution, `/analyze`, and the bootstrap installer. Adds a help-table generator (`gen-help-tables.sh`), frontmatter `dependencies` derived from body links (today the runtime's `derive-dependencies` primitive), one new pre-commit hook (`.githooks/pre-commit`), one new install script (`scripts/install-hooks.sh`), one new rule file (`framework/rules/configuration-cross.md`), and one new adopter hook surface under `framework/bootstrap/hooks/`. Migrates existing dogfood specs only insofar as adding inline links to spec bodies for any frontmatter dependency not already linked, so the derivation does not strip them. Frontmatter field deletions are not retroactively migrated; the open-schema rule ignores the stale fields. Collapses the twin constitutions to a single canonical file at `framework/constitution.md` and deletes root `constitution.md`.
 
-The work is intentionally additive in mechanism (add generators and hooks) and subtractive in surface (remove fields, sections, and `--fix` mode). No new agent-facing concepts are introduced.
+The work is intentionally additive in mechanism (add generators and hooks) and subtractive in surface (remove fields, sections, and `--fix`'s checkbox and title fixes). No new agent-facing concepts are introduced.
 
 ## Technical Decisions
 
@@ -16,9 +16,9 @@ Per spec Q2: collapse the twin constitutions. Root `constitution.md` is deleted.
 
 Alternative considered: generator with section markers — rejected because the historical divergence between the two files was zero at decision time — they coexist from `7de12166`, neither changes between it and Q2's commit `7e390d3c` (`git log 7de12166..7e390d3c -- constitution.md framework/constitution.md` is empty), and they compare equal there (spec Q2) — so the discipline trap was guarding nothing. Pre-emptive scaffolding for hypothetical divergence violates the "don't design for hypothetical future requirements" guidance in the system prompt.
 
-### `--fix` mode removed entirely from `/validate`
+### `/analyze --fix` changes no checkbox
 
-Per spec Q1: checkboxes are flipped only by `/implement` (which marks parents and sub-items together at verification, `framework/commands/implement.md`, "including nested sub-item checkboxes" and "Walk through each acceptance criterion from the spec", at `7e390d3c`) and by `/clarify` (which moves resolved questions section-to-section). Hand-implementation that bypasses `/implement` is treated as out-of-framework — no fix-up tool ships for it. Combined with the title-field removal, `--fix` mode has nothing to do, so the entire flag is deleted from `/validate`.
+Per spec Q1: checkboxes are flipped only by `/implement` (which marks parents and sub-items together at verification, `framework/commands/implement.md`, "including nested sub-item checkboxes" and "Walk through each acceptance criterion from the spec", at `7e390d3c`) and by `/clarify` (which moves resolved questions section-to-section). Hand-implementation that bypasses `/implement` is treated as out-of-framework — no fix-up tool ships for it. Combined with the title-field removal, `--fix` has no checkbox or title fix to make: `/analyze --fix` only reverts a `done` spec drifted by review state and never edits content (`framework/commands/analyze.md`, Context).
 
 ### Body inline links are authoritative for `dependencies`
 
@@ -74,9 +74,9 @@ The generated content blocks — `framework/commands/help.md`'s command tables �
 
 The generator finds the markers, splices the regenerated content between them, and leaves everything outside the markers untouched. This lets `help.md` retain hand-authored prose around the generated tables.
 
-For `framework/commands/help.md`, each of the five command tables (Pipeline, Elaborate, Brownfield, Orient, Bootstrap) gets its own marker pair. The generator emits one block per table from the appropriate command-source frontmatter.
+For `framework/commands/help.md`, each of the five command tables (Pipeline, Refine, Brownfield, Orient, Bootstrap) gets its own marker pair. The generator emits one block per table from the appropriate command-source frontmatter.
 
-### `/validate` schema and check changes
+### `/analyze` schema and check changes
 
 The frontmatter schema in `framework/constitution.md` §text-first-artifacts is updated to:
 
@@ -84,13 +84,13 @@ The frontmatter schema in `framework/constitution.md` §text-first-artifacts is 
 - **Scenario files** (`scenarios/{slug}.md`): required = `section`. Replaced from `spec-ref`. Removed = `tags`.
 - **Other artifacts** (`plan.md`, `tasks.md`, `data-model.md`, `research.md`): no required frontmatter. The `title` field is deleted from all templates.
 
-Validate check changes:
+`/analyze` check changes:
 
 - PKM `title` advisory check: **removed**.
 - `tags` advisory check: **removed**.
 - `spec-ref` hard fail check: **renamed** to `section`.
-- `--fix` mode: **removed entirely** (Fix Mode section deleted).
-- Help-equivalence check: **changed from per-row description match to dry-run-of-generator check** — `/validate` runs `gen-help-tables.sh --dry-run` and reports if it would produce a diff.
+- `--fix`'s checkbox and title fixes: **removed** (Fix Mode section deleted); `--fix` keeps only the revert of a drifted `done` spec.
+- Help-equivalence check: **changed from per-row description match to dry-run-of-generator check** — `/analyze` runs `gen-help-tables.sh --dry-run` and reports if it would produce a diff.
 - New advisory: when a body inline link to a sibling spec is found that is not yet in the generator-managed `dependencies` list, surface as `Body link to {slug} not in dependencies; the next commit will add it.` (Generator runs at commit, so this is informational — a hint that the frontmatter is currently stale.)
 
 ### Configuration rule file
@@ -103,7 +103,7 @@ Adopter shipping: added to `framework/bootstrap/ductus.md`'s Shared Files manife
 
 ### Migration of existing dogfood specs
 
-Done specs were not migrated for the deleted fields — stale `title:`, `tags:`, `spec-ref:`, and `track:` fields remain. `/validate` stops checking them, so they cause no findings.
+Done specs were not migrated for the deleted fields — stale `title:`, `tags:`, `spec-ref:`, and `track:` fields remain. `/analyze` does not check them, so they cause no findings.
 
 The one exception that needs active migration: **inline links for dependencies**. Each existing spec's frontmatter `dependencies` list must be reflected in the spec body via inline markdown links — otherwise the first derivation strips them. Migration task: for each existing spec, scan the body for inline links to declared deps; add a "References" list at the bottom of the spec body for any declared dep not already inline-linked.
 
@@ -122,7 +122,7 @@ Both workflows reference their actions by full commit SHA with the release tag i
 | File | Action | Purpose |
 | --- | --- | --- |
 | `framework/templates/spec/spec.md` | Modify | Remove `title:` from frontmatter |
-| `framework/templates/spec/plan.md` | Modify | Remove `title:` from frontmatter; remove "Open Questions Resolved" section |
+| `framework/templates/spec/plan.md` | Modify | Remove `title:` from frontmatter; keep "Open Questions Resolved" only as an optional design-record section (AC7) |
 | `framework/templates/spec/tasks.md` | Modify | Remove `title:` from frontmatter; remove `[simple]` marker documentation |
 | `framework/templates/spec/data-model.md` | Modify | Remove `title:` from frontmatter |
 | `framework/templates/spec/research.md` | Modify | Remove `title:` from frontmatter |
@@ -183,8 +183,8 @@ Both workflows reference their actions by full commit SHA with the release tag i
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `framework/bootstrap/ductus.md` | Modify | Add Hook Installation section; add `framework/rules/configuration-cross.md` to Shared Files (update strategy); add `framework/bootstrap/hooks/pre-commit` to Shared Files (create strategy) |
-| `framework/bootstrap/configure/claude.md` | Modify | Add Bash permissions for hook install/run paths (`Bash(git config *)`, `Bash(.githooks/*)`, `Bash(scripts/gen-*)`) |
+| `framework/bootstrap/ductus.md` | Modify | Point at §Hook Installation in `framework/bootstrap/ductus-procedure.md`, which holds it; add `framework/rules/configuration-cross.md` to Shared Files (update strategy); add `framework/bootstrap/hooks/pre-commit` to Shared Files (create strategy) |
+| `framework/bootstrap/configure/claude.md` | Modify | Allow `Bash(git config --get core.hooksPath)`, the hook check a step runs; 022's tasks 18 and 43 dropped the hook-install and hook-run entries from the canonical set |
 
 ### CI
 
@@ -223,4 +223,4 @@ See `data-model.md` for the configuration rule file structure, ID format, catego
 - **Existing dogfood specs not migrated for deleted fields.** Stale `title:`, `tags:`, `spec-ref:`, `track:` fields remain in done specs; the open-schema rule ignores them. The result kept is visual noise in specs 000 to 016; the result given up is a stripped corpus, which would edit each spec numbered 000 to 016 for fields the open-schema rule already ignores and change no behavior.
 - **CI templates ship but aren't auto-installed for adopters.** Auto-installing requires CI-platform detection (GHA vs. GitLab vs. Buildkite) that's out of scope. Adopters with CI enforcement opt in by copying the template.
 - **The pre-commit hook runs all generators unconditionally** rather than gating on which files changed. Trades sub-second hook execution time (measured in `spec.md`) for a hook script that can't have wrong gate logic.
-- **`--fix` mode deletion is irreversible.** A user who relied on `/validate --fix` for hand-implementation flows loses that workflow. The framework's position becomes "use `/implement`," and the trade-off is documented in the spec's Q1 resolution. Rolling back requires another spec.
+- **Removing the checkbox `--fix` is irreversible.** A user who relied on `--fix` to flip checkboxes after hand-implementation loses that workflow. The framework's position becomes "use `/implement`," and the trade-off is documented in the spec's Q1 resolution. Rolling back requires another spec.
