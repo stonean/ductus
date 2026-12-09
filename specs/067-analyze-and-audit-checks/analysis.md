@@ -1,14 +1,14 @@
 ---
 spec: 067-analyze-and-audit-checks
-last-run: 2026-12-09T19:40:22Z
-analyzed-against: 5e86268b96e171f52fbf3f246a0df3606db20daf
+last-run: 2026-12-09T19:46:42Z
+analyzed-against: 3bc5e0889d8d241fc8a8e698a9cac199b43a3383
 hard-fail: 0
 blocking-findings: 0
 advisory: 7
 unexamined: 62
 analyzed-digest:
   data-model.md: f55dec28d1d75988cef30f1f8b22ded21cd6ca01ef766010e75400e03761f8be
-  plan.md: f3bcfe9fb49d887ec9c0ff3cb10700c2573e97730b0a4c0222af5f5a064e3833
+  plan.md: 93d703bb534a61a8411a7cfcfa3c0dbed2c76e44fadbd519ae764fe0d482d3b2
   review.md: 68e45c9f950cabcacf6f011e72f7a3691c814da037ef361dfaac31c450f2325b
   scenarios/a-bare-port-span-names-its-remedy.md: 063077e093ba121795cc3ebeca465d1865c2062bc04c46e16092ab96abbf3493
   scenarios/a-none-list-item-is-no-open-question.md: e7d545f6a198511d37c510bee96140f1a4025ccfd8b72cff186ab6562a74476c
@@ -107,7 +107,7 @@ section-digest:
   "plan.md#The integrity checks split between a primitive and step 15": c54f034ee8d6877a
   "plan.md#The routing gate keeps offering 022": b9502ca4eabdd7fc
   "plan.md#Trade-offs": 171826fc38ada24c
-  "plan.md#`check-artifacts` walks the feature directory and skips an outward link": 63696ff89cec8090
+  "plan.md#`check-artifacts` walks the feature directory and skips an outward link": cd8078e4fe4d3945
   "plan.md#`check-promotion-coverage` refuses an empty `sections`, a breaking change": 06cf7766e1d2c83b
   "plan.md#`line-number-citations` reports every citation, blocking (AC5)": 05c377557c22d495
   "plan.md#`resolve-anchor` judges a scenario's references, and names the forms it does not read (AC8, AC9)": 54a6f94a76df8088
@@ -430,7 +430,7 @@ rule-verdicts:
   BE-ERR-004: {verdict: addressed, cite: "data-model.md#067 — Analyze and Audit Checks Data Model"}
   BE-INPUT-001: {verdict: addressed, cite: "data-model.md#`validate-frontmatter` — full frontmatter schema check"}
   BE-INPUT-002: {verdict: addressed, cite: "scenarios/sibling-link-grammar-is-the-shared-one.md#Behavior"}
-  BE-INPUT-004: {verdict: addressed, cite: "plan.md#A path that leaves the project is `outside-project`, not `root-absent`"}
+  BE-INPUT-004: {verdict: addressed, cite: "plan.md#`check-artifacts` walks the feature directory and skips an outward link"}
   BE-LOCK-001: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
   BE-LOCK-002: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
   BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature"}
@@ -440,7 +440,7 @@ rule-verdicts:
   BE-TXN-004: {verdict: addressed, cite: "data-model.md#`derive-dependencies` / `derive-references` — the frontmatter index derivations"}
   CFG-CONST-001: {verdict: addressed, cite: "scenarios/every-agents-generated-copies-are-excluded.md#Behavior"}
   CFG-CONST-002: {verdict: addressed, cite: "scenarios/criterion-negated-creation-phrasing.md#Behavior"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "data-model.md#`check-artifacts` — deterministic artifact-check families for one feature"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "plan.md#`check-artifacts` walks the feature directory and skips an outward link"}
   QUAL-DELEG-001: {verdict: addressed, cite: "scenarios/sibling-link-grammar-is-the-shared-one.md#Behavior"}
   QUAL-GROUND-001: {verdict: addressed, cite: "scenarios/every-agents-generated-copies-are-excluded.md#Behavior"}
   QUAL-TEST-001: {verdict: addressed, cite: "plan.md#An analysis fixes its own design finding in the run, and `write-analysis` refuses the deferral that skips it (AC6)"}
@@ -511,8 +511,8 @@ decisions:
 - body-path-existence — names `../spec.md`, which existed in this repository and no longer resolves: "Two forms are reported beside the four kinds (AC9). A `§` followed directly by a quote, double or single or a double quote its line leaves open for the next (`§"Cache invalidation"`), is a reference of kind `quoted-heading`, decided before the four kinds: `anchor` is the quoted text, `resolved` is `true`, `unjudged` is `anchor-target-unjudgeable`, and the result counts it in `quoted-heading` and again in `anchor-target-unjudgeable`, a form the check does not read. An unresolved reference whose text from the `§`, a space and the next line resolves as it would on one line carries `"wrapped": true` (omitted otherwise) and is counted in `wrapped`; it stays in `unresolved`. In a scenario file, a file in a directory named `scenarios`, a bare `spec.md` names the `spec.md` of the spec that directory sits in; `../spec.md` is a path as before. A path leaving the project is never read, a registered `[services]` checkout included, and stays unjudged: 030's services are read for a linked spec's `status:` alone." — `specs/067-analyze-and-audit-checks/data-model.md` — **waived**: advisory and no chore: `../spec.md` is the scenario-relative citation form the text discusses and rejects, not a path this file claims exists; body-path-existence resolves it from the feature directory, where no such file can be (decided by the rule)
 - body-path-existence — names `scripts/lib/`, which existed in this repository and no longer resolves: "- **Managed roots** are `.ductus/`, `.githooks/`, the configured spec root, and the **historical** roots `.govern/`, `scripts/gen-` and `scripts/lib/`, since the orphan a migration leaves carries the root before the move (scenario [`orphaned-reference-historical-roots`](scenarios/orphaned-reference-historical-roots.md)). `matched-prefixes` bounds a clean result by scope, as `examined` bounds it by subject." — `specs/067-analyze-and-audit-checks/data-model.md` — **waived**: Correct by design: `scripts/lib/` is named as a historical prefix root the orphaned-reference check matches on purpose, not as a file that should exist. Operator-approved discard (2026-10-16).
 - body-path-existence — names `scripts/lib/`, which existed in this repository and no longer resolves: "**The pre-042 entries are prefixes, not a directory.** `scripts/gen-` and `scripts/lib/` rather than `scripts/`, because the framework owned those and never the whole directory. A `scripts/` root would make every unresolved adopter script a finding — noise this check must not produce, and the reason the current-roots list was scoped in the first place." — `specs/067-analyze-and-audit-checks/scenarios/orphaned-reference-historical-roots.md` — **waived**: Correct by design: the scenario explains why the historical roots are the prefixes `scripts/gen-` and `scripts/lib/`; naming a retired root is its subject. Operator-approved discard (2026-10-16).
-- grounding — Resolved Questions, 'What does a scenario's spec.md name?': 'An adopter counted 64 citations written so in two repositories, each read as unjudged' is stated as fact about an external system with no query, command or artifact cited. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
-- grounding — Resolved Questions, 'Does an analysis defer a gating finding on its own design to a task?': 'An adopter's analysis on 0.60.0 deferred two gating fixes whole to tasks. One fix triggered BE-RETRY-001 ... which the next review recorded as a broken contract' is an account of an external run with no cited source. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
+- grounding — Resolved Questions, 'What does a scenario's spec.md name?': 'An adopter counted 64 citations written so in two repositories, each read as unjudged' is stated as fact with no source cited. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
+- grounding — Resolved Questions, 'Does an analysis defer a gating finding on its own design to a task?': the account of an adopter's analysis on 0.60.0 (two fixes deferred, BE-RETRY-001 triggered, a broken contract recorded) carries no cited source. — `specs/067-analyze-and-audit-checks/spec.md` — **waived**: advisory and no chore: the figure comes from an adopter's report, recorded where the decision it motivated was made; this repository names no adopter and cannot open its tree (AGENTS.md), so no reachable artifact can be cited, and no behavior rests on it (decided by the rule)
 
 ## Deferred to other specs
 
