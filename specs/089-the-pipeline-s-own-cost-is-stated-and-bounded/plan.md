@@ -15,10 +15,10 @@ Implements [089 — The pipeline's own cost is stated and bounded](spec.md).
 
 ## Overview
 
-- **AC1.** A §design-principles bullet states the cost rule. It lands in the commit that cuts the constitution, since the constitution sat 89 bytes under its 50,000-byte ceiling.
-- **AC3.** Four files are cut to fit, in this order: `AGENTS.md`, whose entries can route into a part; the constitution, whose rules can move into a reference; then `framework/reference/analyze.md` and `framework/reference/review.md`.
-- **AC2.** `scripts/lint-governing-size.sh` then gains its lowered ceilings and two glob rows, all in the commit where every governed file already fits.
-- **AC4.** 085, 086, 087 and 088 each state their cost, which task 8 confirms.
+- **AC1.** A §design-principles bullet states the cost rule. It landed in the commit that cut the constitution, since the constitution sat 89 bytes under its 50,000-byte ceiling.
+- **AC3.** Four files were cut to fit, in this order: `AGENTS.md`, whose entries can route into a part; the constitution, whose rules can move into a reference; then `framework/reference/analyze.md` and `framework/reference/review.md`.
+- **AC2.** `scripts/lint-governing-size.sh` then gained its lowered ceilings and two glob rows, in the commit where every governed file already fit.
+- **AC4.** 085, 086, 087 and 088 each state their cost.
 
 ## Technical Decisions
 
@@ -26,21 +26,21 @@ Implements [089 — The pipeline's own cost is stated and bounded](spec.md).
 
 - **Placement.** Beside *Use what a task needs*, so the section's preamble makes it a hard filter (spec, Resolved Questions). It reads, in substance: a spec that adds a check, an audit-record field or a primitive states what a run of it costs, in a unit it can measure (model turns, bytes loaded, commits or wall time), and which check, field or primitive it retires, or why none.
 - **Who it binds.** It binds every spec not `done` when it lands (spec, Resolved Questions). When it landed those were 060, 066, 086 and 089 (`status:` of every `specs/*/spec.md` at `24ca810b`):
-  - **086** is AC4's, and is its task 8.
+  - **086** is AC4's.
   - **089** adds ceilings on 30 files to a check, so it states its own cost.
-  - **060**'s task 15 adds a judgment to `scripts/analyze/`, so it is bound once this lands, which its task 15's own ordering puts before it.
-  - **066**'s open task 32 changes when an existing primitive counts a criterion as owing a review. It adds no check, field or primitive, so it is not bound.
+  - **060** adds a judgment to `scripts/analyze/`, so it is bound, and states its cost in its `## Cost` section.
+  - **066**'s work then open changed when an existing primitive counts a criterion as owing a review. It added no check, field or primitive, so it was not bound.
 
 ### The byte ledger, cut in feeding order (AC3)
 
 Bytes are by `wc -c`, or by a Python split on headings outside fences summing to `wc -c`, at `d963a791`. A reference's figures come from an inventory that read each file whole: 386 of 386 lines and 838 of 838. Each section's bytes were classed by route against the compiled descriptions in `runtime/src/schema/descriptions.rs` and the command files. `AGENTS.md`'s and the constitution's ends are their cuts' sizes, at `4a4ab858` and `24ca810b`.
 
-| File | Now | End | Must end at or under | Ceiling |
+| File | At `d963a791` | End | Must end at or under | Ceiling |
 | --- | --- | --- | --- | --- |
 | `AGENTS.md` | 49,820 | 38,673 (cut) | 49,000 | 39,000, the cut's size rounded up to the next 1,000 |
-| `framework/constitution.md` | 49,911 | 48,999 (cut) | 49,000 | 49,000, the cut's size rounded up to the next 1,000 |
+| `framework/constitution.md` | 49,911 | 48,999 (cut) | 49,000 | 50,000, the read size (49,000, the cut's size rounded up, until spec 079's AC34) |
 | `framework/reference/analyze.md` | 69,387 | 49,748 (cut) | 50,000 | 50,000 |
-| `framework/reference/review.md` | 65,138 | 49,256 (cut, from 65,740 after 086 task 4) | 50,000 | 50,000 |
+| `framework/reference/review.md` | 65,138 | 49,256 (cut, from 65,740 after 086's addition to *Window and coverage*) | 50,000 | 50,000 |
 | `framework/reference/implement.md` | 14,055 | 14,055 (unchanged) | 50,000 | 50,000 |
 
 A ceiling is computed from the file's size at the commit that sets it: ⌈size ÷ 1,000⌉ × 1,000. AC2 holds `AGENTS.md`'s ceiling below 50,000, so it must end at or under 49,000, and held the constitution's there too until spec 079's AC34 raised it to the read size (the operator's decision, 2026-12-09).
@@ -50,7 +50,7 @@ A ceiling is computed from the file's size at the commit that sets it: ⌈size �
 It is the project's command for reducing a project file (075), so no hand-rolled walk stands in for it. The operator confirms each move. Homes follow its routing:
 
 - A constitution rule's entry stays a one-line pointer.
-- A procedure goes to `.ductus/docs/agents/developing-ductus.md` (30,826 bytes), or to a sibling part once that part would pass 50,000 (087).
+- A procedure goes to `.ductus/docs/agents/developing-ductus.md`, or to a sibling part once that part would pass 50,000 (087).
 - A lesson a check reports leaves, with the fix added to the check's message (072).
 - A lesson's history goes to its commit.
 
@@ -58,12 +58,12 @@ An entry true for every adopter that the constitution does not state stays as on
 
 ### The constitution keeps every rule
 
-It needs at least 1,156 bytes out: 49,911, plus 244 for AC1's bullet, less 49,000. The cut ends at 48,999 (`wc -c`):
+It needed at least 1,156 bytes out: 49,911, plus 244 for AC1's bullet, less 49,000. The cut ended at 48,999 (`wc -c`, `24ca810b`):
 
-- **Pointed at `framework/reference/implement.md`.** §brownfield-inbox's two `/implement` bullets, *In `/{project}:implement`, scope decides the destination* (315 bytes) and *Record, do not derail* (107), become one pointer to the reference's *Walk through tasks* step 5. That step already states both, so the reference does not change. 050's AC15 says §brownfield-inbox states the tiers, so AC15 is edited to state the tiers' home as the reference's step, which owes 050 one review (the agent's recommendation, adopted by the operator, 2026-11-27). 050's scenario `findings-route-by-scope` signpost and `AGENTS.md`'s entry on a finding made during implementation are re-pointed, and 050's plan gains that entry's row under *Relocated to a command reference*.
+- **Pointed at `framework/reference/implement.md`.** §brownfield-inbox's two `/implement` bullets, *In `/{project}:implement`, scope decides the destination* (315 bytes) and *Record, do not derail* (107), became one pointer to the reference's *Walk through tasks* step 5. That step already stated both, so the reference did not change. 050's AC15 says §brownfield-inbox states the tiers, so AC15 was edited to state the tiers' home as the reference's step, which owed 050 one review (the agent's recommendation, adopted by the operator, 2026-11-27). 050's scenario `findings-route-by-scope` signpost and `AGENTS.md`'s entry on a finding made during implementation were re-pointed, and 050's plan gained that entry's row under *Relocated to a command reference*.
 - **Copies of a primitive's rules cut to a pointer.**
   - *An anchor reference resolves by line*, to `resolve-anchor`.
-  - *Detect, decide, re-check, record*, to the analyze reference's *Finding dispositions*, whose order bullet task 3 keeps.
+  - *Detect, decide, re-check, record*, to the analyze reference's *Finding dispositions*, whose order bullet the analyze cut kept.
   - The last sentence of *Of a run record's findings, only a gating one or an open real bug holds `done`* (so led since 079's AC34), which `check-review-gate`'s description states (the dispositions-map block). The rest of that bullet stays, since 076's plan describes its tiers.
 - **Tightened** under §text-first-artifacts' as-short-as rule:
   - §runtime-host-integration's host paragraph;
@@ -86,23 +86,23 @@ Rules for every cut:
 
 ### The analyze reference moves the primitives' rules into their descriptions
 
-The agent's recommendation, adopted by the owner, 2026-11-27. Cutting copies and duplicates alone leaves it at about 51,100. The constitution makes the binary the source of a primitive's rules (§runtime-host-integration), and these spans are the primitives' detection rules.
+The agent's recommendation, adopted by the owner, 2026-11-27. Cutting copies and duplicates alone would have left it at about 51,100. The constitution makes the binary the source of a primitive's rules (§runtime-host-integration), and these spans are the primitives' detection rules.
 
-- **Copies and duplicates out.** The reference goes from 69,387 to 49,748 bytes. The inventory's spans cut are:
+- **Copies and duplicates out.** The reference went from 69,387 to 49,748 bytes. The inventory's spans cut are:
   - rules a description already states, such as `validate-frontmatter`'s row selection, `check-artifacts`' family conditions, `discover-rule-files`' judge and rejudge sets, and `write-analysis`' refusals;
   - restatements of a `framework/commands/analyze.md` step;
   - one rule another command applies (*Spec integrity*'s clarify and amend paths).
-- **Moved into descriptions** (3,018 bytes). Before it lands in a description, each moved sentence is checked against the code that enforces it.
-  - `CHECK_ARTIFACTS` gains 2,369 bytes:
+- **Moved into descriptions** (3,018 bytes). Before it landed in a description, each moved sentence was checked against the code that enforces it.
+  - `CHECK_ARTIFACTS` gained 2,369 bytes:
     - the placeholder tokens;
     - the plan-title link rule;
     - *Acceptance-criterion path existence*'s scope, candidate grammar and `root-absent`, `ships-to-adopter` and `gitignored` rules, plus the unbackticked-path note;
     - *Body path existence*'s path reading and history rule;
     - *Line-number citations*' scope;
     - *Link-adjacent decision drift*'s coverage, exemptions and message shape.
-  - `CHECK_ARTIFACT_SIZE` gains 248: bytes as a proxy, and that a zero or non-numeric value is refused, so none switches the check off.
-  - `WRITE_ANALYSIS` gains 401: `constitution-unresolved` and `constitution-registry-unreadable`, the two reasons it adds itself.
-  - The reference keeps one pointer line per section it moves text out of.
+  - `CHECK_ARTIFACT_SIZE` gained 248: bytes as a proxy, and that a zero or non-numeric value is refused, so none switches the check off.
+  - `WRITE_ANALYSIS` gained 401: `constitution-unresolved` and `constitution-registry-unreadable`, the two reasons it adds itself.
+  - The reference keeps one pointer line per section the cut moved text out of.
 - **Kept verbatim.**
   - Family 18's phrase, negator and verb lists, which `scripts/audit/marker-list-parity.sh` reads from this file (071's AC10).
   - *Record fields*, which the constitution's audit-records subsection names as field semantics' home.
@@ -117,33 +117,33 @@ The agent's recommendation, adopted by the owner, 2026-11-27. Cutting copies and
 
 ### The review reference cuts copies only
 
-- **Out**: the reference goes from 65,740 to 49,256 bytes. Everything cut is text that a description, the constitution or `framework/commands/review.md` already states, and no description grows. Kept, against the inventory: the finding-shape block and the `fix-rounds` entry shapes, which only argument-schema doc comments state; the exempt-path sentence, which 058's scenario `findings-cost-in-proportion-to-risk` places in *Fix-round loop*; and the two bold pointers that are the only step references reaching *Run review passes* and *Record the run in `review.md`*.
+- **Out**: the reference went from 65,740 to 49,256 bytes. Everything cut is text that a description, the constitution or `framework/commands/review.md` already states, and no description grew. Kept, against the inventory: the finding-shape block and the `fix-rounds` entry shapes, which only argument-schema doc comments state; the exempt-path sentence, which 058's scenario `findings-cost-in-proportion-to-risk` places in *Fix-round loop*; and the two bold pointers that are the only step references reaching *Run review passes* and *Record the run in `review.md`*.
 - **Blocking semantics** keeps its heading and a one-line pointer to §spec-lifecycle's gate, evaluated by `check-review-gate`. So `framework/commands/review.md`'s pointer at that section, `check_step_references`' exempt list and 071's scenario `reference-sections-are-reached-by-a-step` stay true.
 - **Kept verbatim.**
   - Text the ticked criteria of 020 (AC16, AC18), 024 (AC8), 071 (AC13), 073 (AC14), 076 (AC6, AC16), 081 (AC4, AC11) and 087 (AC3) name.
   - The `## Load rules` lines `review_reference_names_the_rule_file_mapping` (`runtime/src/interpreter/payload.rs`) reads.
   - Every heading a command, `framework/constitution.md`, `AGENTS.md`, `framework/reference/implement.md`, `framework/reference/analyze.md` or `framework/bootstrap/ductus.md` points at.
-- **If it ends over 50,000 for any reason**, 086 task 4's addition to *Window and coverage* included: its four spans whose rule no description states yet (about 2,200 bytes) move into `discover-rule-files`' and `process-waivers`' descriptions, the route the owner chose for analyze.
+- **If it ends over 50,000 for any reason**, 086's addition to *Window and coverage* included: its four spans whose rule no description states yet (about 2,200 bytes) move into `discover-rule-files`' and `process-waivers`' descriptions, the route the owner chose for analyze.
 - ***Window and coverage*'s cut** (2,585 bytes, the largest) rests on `compute-review-scope`'s description, read whole, which states the window's start, its base sources and the attribution rule. One line stating attribution and the artifact set stays (081's AC11).
 
 ### The lint governs four rows, two of them globs (AC2)
 
 - **Rows.** `CEILINGS` holds:
-  - `AGENTS.md` and `framework/constitution.md` at their computed ceilings, each with the fix it names now;
+  - `AGENTS.md` at its computed ceiling and `framework/constitution.md` at the read size since spec 079's AC34, each with the fix it names;
   - `framework/commands/*.md` and `framework/reference/*.md` at 50,000, whose fix names the routes: retire a copy, move a primitive's rule into its description, or move a rule another command applies into that command's reference (spec 089).
 - **Globs.** A row whose path holds `*` is enumerated from the index with `git ls-files -- ':(glob)PATTERN'`, so `*` stops at `/`, and each match is measured as staged (`git cat-file -s :PATH`), as a single path is. A new command or reference file is governed from its first commit with no row added, and a glob matching no indexed file fails with a message of its own, never passing (§design-principles).
-- **Comments and messages.** These name 089 beside 072 and state that only the glob rows are `DEFAULT_READ_SIZE_BYTES` (`runtime/src/primitives/check_artifact_size.rs`): the script's header and table comments, `.githooks/pre-commit`'s, and `framework-checks.yml` step (o)'s.
+- **Comments and messages.** These name 089 beside 072: the script's header and table comments, `.githooks/pre-commit`'s, and `framework-checks.yml` step (o)'s. The script's and step (o)'s state which ceilings are the read size, `DEFAULT_READ_SIZE_BYTES` (`runtime/src/primitives/check_artifact_size.rs`): the glob rows' and, since spec 079's AC34, the constitution's.
 - **The test** (`scripts/tests/test-lint-governing-size.sh`).
   - Every case's tree is seeded with one small command and one small reference file, so no case meets the empty-glob failure by accident. Case A copies every indexed command and reference file.
   - For each of the four rows, a file one byte over fails naming its file, size, ceiling and fix, and a file exactly at the ceiling passes.
-  - Two cases are new: a command file the table never names is governed from its first commit, and a glob matching no indexed file fails.
-  - Case H now asserts that the glob rows equal `DEFAULT_READ_SIZE_BYTES` and that each governing ceiling is below it and a multiple of 1,000.
+  - Two cases cover the globs: a command file the table never names is governed from its first commit, and a glob matching no indexed file fails.
+  - Case H asserts that the glob rows equal `DEFAULT_READ_SIZE_BYTES`, that `AGENTS.md`'s ceiling is below it and the constitution's at most it, and that each is a multiple of 1,000.
   - Each case is shown to fail with its row removed (`QUAL-TEST-001`).
 - **Where it runs.** `.githooks/pre-commit` runs the lint, last, on every commit, and `framework-checks.yml` step (o) runs the lint and its test on every push, under that workflow's *No `paths:` filter* comment.
 
 ### 089 states its own cost
 
-It is bound by AC1, so its spec gains a `## Cost` section as 085, 087 and 088 have:
+It is bound by AC1, so its spec has a `## Cost` section, as 085 to 088 do:
 
 - the lint's added git processes per commit and their wall time, measured at the commit;
 - the 3,000-odd bytes each `/analyze` run reads from the grown descriptions;
@@ -157,7 +157,7 @@ It is bound by AC1, so its spec gains a `## Cost` section as 085, 087 and 088 ha
 | `framework/reference/analyze.md` | Modify | Cut to 50,000 or under |
 | `framework/reference/review.md` | Modify | Cut to 50,000 or under |
 | `runtime/src/schema/descriptions.rs` | Modify | `CHECK_ARTIFACTS`, `CHECK_ARTIFACT_SIZE`, `WRITE_ANALYSIS` take the moved rules |
-| `runtime/CHANGELOG.md` | Modify | `[Unreleased]`: the description changes |
+| `runtime/CHANGELOG.md` | Modify | The description changes, released in 0.65.0 |
 | `AGENTS.md`, `.ductus/docs/agents/*.md` | Modify | `/ductus:prune --project`'s confirmed moves |
 | `scripts/lint-governing-size.sh` | Modify | Lowered ceilings, glob rows, empty-glob failure |
 | `scripts/tests/test-lint-governing-size.sh` | Modify | Per-row over and at cases, new-file and empty-glob cases, H re-aimed |
@@ -165,14 +165,14 @@ It is bound by AC1, so its spec gains a `## Cost` section as 085, 087 and 088 ha
 | `.ductus/reference/*.md`, `.claude/commands/ductus/*.md`, `.pi/prompts/*.md` | Regenerate | Generator outputs of the reference and command edits |
 | `specs/089-the-pipeline-s-own-cost-is-stated-and-bounded/spec.md` | Modify | `## Cost`; `cross-spec-impact:` gains 063, 066, 067 and 079 |
 | `specs/{050,063,066,067,072,075,079}-*/spec.md` | Modify | Blockquoted signposts to 089; 050's AC15 edit; 079's AC18 edit |
-| `specs/050-constitution/plan.md` | Modify | §Classification follows task 1's moves and task 2's re-pointed entry (Family 38) |
+| `specs/050-constitution/plan.md` | Modify | §Classification follows the `AGENTS.md` cut's moves and the entry the constitution's cut re-pointed (Family 38) |
 | `specs/050-constitution/scenarios/findings-route-by-scope.md` | Modify | Its signpost names the implement reference as the moved bullet's home |
-| `specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md` | Modify | Task 15 states its cost (AC1) |
+| `specs/060-exec-analyze-assesses-each-loaded-rule/tasks.md` | Modify | A checkbox on the task that states its cost (AC1) |
 
 ## Trade-offs
 
 - **Splitting the analyze reference, or giving it its own ceiling.** Each keeps every `/analyze` run's load unchanged but needs an amend back-edge. A split also changes 071's one-reference-per-command contract and re-points each section pointer to a moved section; its own ceiling leaves one reference over the read size. Rejected by the owner, 2026-11-27.
-- **Moving the review reference's four conditional spans now.** This would add about 2,200 bytes to two descriptions that every `/review` run loads, which the cut does not need unless 086 task 4 pushes the file over.
+- **Moving the review reference's four conditional spans now.** This would add about 2,200 bytes to two descriptions that every `/review` run loads, which the cut does not need while the file stays at or under 50,000.
 - **Removing *Blocking semantics*' heading.** It would save about 100 bytes more, at the cost of an edit to `check_step_references`' test, to `framework/commands/review.md` and to 071's scenario.
 - **Moving Family 18's lists and *Record fields*.** These are 1,970 bytes the cut does not need. The move would re-aim `marker-list-parity.sh` at a Rust string, reword 071's ticked AC10, and amend the constitution's audit-records subsection, "Field semantics: each command's reference".
 - **A ratchet test holding each governing ceiling to its file's rounded size.** AC2 sets the ceiling at the cut, and a ratchet would fail an unrelated commit that shrank a file by 1,000 bytes.
@@ -181,13 +181,12 @@ It is bound by AC1, so its spec gains a `## Cost` section as 085, 087 and 088 ha
 
 Each discharge is a blockquoted signpost back-linking 089, a blockquote so it adds no `dependencies:` edge and closes no cycle (089 links 050 and 072).
 
-- **050** owns the constitution's content: the cost bullet, the lowered ceiling, and the two `/implement` bullets now a pointer to the implement reference. AC15's edit leaves 050 `done`, owing nothing, as 084's rule has it for an edit that does not reopen (owner, 2026-11-23): `compute-review-scope` reads it `review-owed`, so 050's next reopening's review judges AC15's text.
-- **072** owns the lint: the lowered ceilings and the two glob rows. Its AC1 and AC10 still hold, since a lower ceiling still keeps each file at most 50,000 bytes and no higher than its size when the check was added.
+- **050** owns the constitution's content: the cost bullet, its ceiling, and the two `/implement` bullets now a pointer to the implement reference. AC15's edit left 050 `done`, owing nothing, as 084's rule has it for an edit that does not reopen (owner, 2026-11-23), until a later review of 050 judged AC15's text.
+- **072** owns the lint: `AGENTS.md`'s lowered ceiling, the constitution's, and the two glob rows. Its AC1 and AC10 still hold, since each ceiling keeps its file at most 50,000 bytes and no higher than its size when the check was added.
 - **075**: `AGENTS.md`'s ceiling is below the read size and its cut ran through `/prune --project`. Its question on each file's limit says 50,000 bytes was this repository's `AGENTS.md` figure until 089 set 39,000.
 - **079** (added to `cross-spec-impact:`): 089 holds each reference to the read size, which 079's Resolved Question on AC18 rejected (2026-11-16) before the copies were measured.
-  - That question gets a signpost, and so does *Can a reference stop stating a primitive's rules?*, whose dropped-not-moved route the analyze cut reversed.
+  - That question has a signpost, and so does *Can a reference stop stating a primitive's rules?*, whose dropped-not-moved route the analyze cut reversed.
   - AC18 states the reference ceiling as `scripts/lint-governing-size.sh` holds it and no longer says later specs' requirements may grow the references past it.
-  - The edit leaves 079 `done`, owing nothing, as 084's rule has it for an edit that does not reopen (owner, 2026-11-23). `compute-review-scope` reads it `review-owed`, so 079's next reopening's review judges it.
+  - The edit left 079 `done`, owing nothing, as 084's rule has it for an edit that does not reopen (owner, 2026-11-23), until 079's next review judged it.
 - **063, 066, 067** (added to `cross-spec-impact:`): own `check-artifact-size`, `write-analysis` and `check-artifacts`, whose descriptions take the moved rules. No behavior changes.
-- **The other lane.** 066 is its spec, and 086 task 7 edits 079's spec. So the other lane is told, through `SendMessage`, before this lane edits either and once the edit lands.
-- **060** gets a checkbox on its task 15 rather than a declaration. The cost statement is 060's own work, so a declaration would hold 089's `done` on another spec's task.
+- **060** got a checkbox on its cost task rather than a declaration, since the cost statement is 060's own work and a declaration would hold 089's `done` on another spec's task.

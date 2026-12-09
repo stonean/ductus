@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0
 
       # Node is the runner image's own, not a download (owner decision,
-      # 2026-10-20, 022 task 3). setup-node fetched it with no checksum check,
+      # 2026-10-20, spec 022). setup-node fetched it with no checksum check,
       # from a version manifest read off a branch, which SEC-DEPS-001 does not
       # allow; the image's Node, like its shellcheck and jq, moves when GitHub
       # updates the image.
@@ -85,11 +85,11 @@ jobs:
       # is updated, replaced, or has a documented exception. check-npm-audit.py
       # fails this step on any high or critical advisory in the installed tree
       # that scripts/npm-audit-allowed.json does not list, so a new one fails a
-      # run instead of waiting for someone to read a log (022 task 13, the
-      # owner's answer (c), 2026-11-12). The list is the documented exception,
+      # run instead of waiting for someone to read a log (spec 022, the
+      # owner's answer, 2026-11-12). The list is the documented exception,
       # for an advisory no release fixes: an entry fails the step again once
       # npm reports a non-breaking fix, its range changes, or it is no longer
-      # reported (022 task 51, 2026-11-17). Its test runs here too.
+      # reported (spec 022, 2026-11-17). Its test runs here too.
       # package.json's overrides entry moves markdownlint-cli2 0.24.0's
       # markdownlint from 0.42.0 to 0.42.1, whose re2js 2.9.1 fixes
       # GHSA-gg6h-894w-4m9c; 022's plan, Provenance, says when it goes.
@@ -206,7 +206,7 @@ jobs:
         run: bash scripts/tests/test-install.sh
 
       # (m) The weekly currency run is the update process for the CI pins
-      # (SEC-DEPS-001, 022 task 3), and it runs on a schedule, not on push, so a
+      # (SEC-DEPS-001, spec 022), and it runs on a schedule, not on push, so a
       # comparison that stopped comparing would read as current for weeks.
       # The test drives the pins check against stubbed lookups and shows it
       # fails on each case it claims to catch.
@@ -221,9 +221,9 @@ jobs:
       - name: (n) Configure generator
         run: bash scripts/tests/test-gen-configure-mcp.sh
 
-      # (o) AGENTS.md and the constitution have size ceilings below the
-      # read size, and each framework/commands/*.md and framework/reference/*.md
-      # file is held to it (specs 072 and 089), so a lesson added past one
+      # (o) AGENTS.md has a size ceiling below the read size, and the
+      # constitution and each framework/commands/*.md and framework/reference/*.md
+      # file are held to it (specs 072 and 089), so a lesson added past one
       # retires another instead of growing the rulebook. The hook runs the lint
       # on staged blobs; this catches a --no-verify commit. Its test shows the
       # lint fails over each row's ceiling, on a missing or unreadable file and
@@ -262,7 +262,7 @@ jobs:
         run: bash scripts/tests/test-pre-commit-staging.sh
 
       # (s) Family 10's check 10d holds the migration registry's sort order
-      # against the order entries were added (spec 027 task 15). Step (h) runs
+      # against the order entries were added (spec 027). Step (h) runs
       # it over this repository's history, where it passes until an entry
       # sorts earlier than one added before it, so a check that stopped
       # comparing would pass there. The test builds fixture repositories with
@@ -285,7 +285,7 @@ jobs:
       # (u) Every mutation list's anchors still match the code (QUAL-TEST-001).
       # A mutation whose anchor no longer occurs exactly once cannot run, so
       # the proof it stood for stops silently: 21 anchors in six lists went
-      # stale that way, found only by hand (spec 073 task 15). `run.py
+      # stale that way, found only by hand (spec 073). `run.py
       # --check` validates anchors without running cargo. The step checks
       # every list before it fails, naming each list that failed, so a second
       # stale list is not hidden behind the first until the next run (022 task
@@ -315,15 +315,15 @@ jobs:
             exit 1
           fi
 
-      # (v) The local command that runs these workflows' steps (spec 079,
-      # task 38) reports each step from its own exit status, never a skipped
+      # (v) The local command that runs these workflows' steps (spec 079)
+      # reports each step from its own exit status, never a skipped
       # or unparsed step as a pass. Its test runs here, beside the other
       # script tests, and fails on each case it claims to catch.
       - name: (v) Workflow-step runner reports each step's own status
         run: bash scripts/tests/test-run-workflow-steps.sh
 
       # (w) Family 41 holds the dogfooded feature-directory grammar to the
-      # shipped hook's (spec 067, task 34). Step (h) runs it over the tree,
+      # shipped hook's (spec 067). Step (h) runs it over the tree,
       # where the three copies agree, so a family that compared nothing
       # would pass there. The test builds fixture trees and shows the family
       # fails on a diverged copy of each and on a parse that finds no grammar.
@@ -332,7 +332,7 @@ jobs:
 
       # (x) Families 35 and 36 canonicalize each path they turn from committed
       # text and contain it by whole path components before copying, probing
-      # or reading it (spec 026 task 5, BE-INPUT-004). Step (h) runs both over
+      # or reading it (spec 026, BE-INPUT-004). Step (h) runs both over
       # this repository, which holds no link resolving outside it, so a family
       # that stopped containing would pass there. The test builds fixture
       # trees, given the runtime built above for 35a, and shows each family
@@ -341,8 +341,8 @@ jobs:
         run: bash scripts/tests/test-audit-path-containment.sh
 
       # (y) Family 34 reads check-step-references' lists from the file its
-      # `lists-file` names past `[artifacts] read-size-bytes` (spec 026 task
-      # 6, BE-PAYLOAD-001). Step (h) runs the family over this repository,
+      # `lists-file` names past `[artifacts] read-size-bytes` (spec 026,
+      # BE-PAYLOAD-001). Step (h) runs the family over this repository,
       # whose result fits inline, so a family that lost the file-form read
       # would pass there. The test builds fixture trees, given the runtime
       # built above, forces the file form with a small read size, and shows
@@ -353,7 +353,7 @@ jobs:
 
       # (z) Families 39 and 40 read resolve-anchor's and
       # read-deprecation-labels' lists from the file `lists-file` names past
-      # `[artifacts] read-size-bytes` (spec 067 task 35, BE-PAYLOAD-001).
+      # `[artifacts] read-size-bytes` (spec 067, BE-PAYLOAD-001).
       # Step (h) runs both over this repository, whose results fit inline, so
       # a family that lost the file-form read would pass there. The test
       # builds fixture trees, given the runtime built above, forces the file
