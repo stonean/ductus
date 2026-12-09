@@ -122,6 +122,14 @@ release carries as a minor bump.
 
 ### Changed
 
+- **A note added to a checked task no longer stales an analysis (spec 079,
+  task 57).** An analysis record's `analyzed-digest` of `tasks.md` leaves out
+  each checked task's prose, keeping its heading, a checked marker for each
+  box and the `scenarios/{slug}.md` pointers it names, so an edit there no
+  longer forces a second analysis; a record that digested the file whole
+  stays current while its text is unchanged. `check-review-gate`,
+  `write-review`'s analyze row and `write-analysis` read it alike, and the
+  rename exemption compares an uncommitted edit the same way.
 - **BREAKING: a real bug is decided by a person, and an external work item
   releases it (spec 079, AC34).** An observation marked `real-bug`, a real
   bug as the constitution's §brownfield-inbox defines one, is refused a waiver

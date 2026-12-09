@@ -197,14 +197,10 @@ pub(crate) fn subject_digest_with(
         // `is_analyze_subject`). `spec.md` is digested in full too,
         // with the block gone there is nothing in it to excise; only
         // its criteria's ticks are normalized, which no analysis
-        // judges (`without_criterion_ticks`).
-        let mut hasher = Sha256::new();
-        if rel == "spec.md" {
-            hasher.update(without_criterion_ticks(text).as_bytes());
-        } else {
-            hasher.update(text.as_bytes());
-        }
-        digests.insert(rel, hex(&hasher.finalize()));
+        // judges (`without_criterion_ticks`), and `tasks.md`'s checked
+        // tasks' prose (`without_checked_task_prose`).
+        let digest = Sha256::digest(digested_text(&rel, text).as_bytes());
+        digests.insert(rel, hex(&digest));
     });
     unreadable.sort();
     SubjectDigest {
@@ -335,6 +331,127 @@ pub(crate) fn file_sections(rel: &str, text: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// The text a subject's digest covers: `spec.md` without its criteria's ticks,
+/// `tasks.md` without its checked tasks' prose, and any other subject as written.
+fn digested_text<'a>(rel: &str, text: &'a str) -> std::borrow::Cow<'a, str> {
+    match rel {
+        "spec.md" => without_criterion_ticks(text).into(),
+        "tasks.md" => without_checked_task_prose(text).into(),
+        _ => text.into(),
+    }
+}
+
+/// `tasks.md`'s text with each checked task's prose left out: what its analyze
+/// digest covers (spec 079, task 57; the agent's recommendation, adopted by the
+/// operator, 2026-12-09).
+///
+/// A task is a numbered task heading's block, to the next heading at its level or
+/// above. One holding at least one box, every one checked, keeps its heading line,
+/// one checked marker for each box, and the `scenarios/{slug}.md` pointers any of its
+/// lines names, and drops the rest, so a note added to a checked task, or its prose
+/// reworded, leaves the digest where it was: no analysis judges it, since the rules
+/// read the design subjects and the scenario check reads every revision of
+/// `tasks.md` for a pointer. A task with an unchecked box, every line outside a
+/// task, and a line in a fence or comment are digested as written, and a box's
+/// state is kept, so checking or unchecking one still moves the digest.
+pub(crate) fn without_checked_task_prose(text: &str) -> String {
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let mut scanner = crate::primitives::SkipScanner::default();
+    let skipped: Vec<bool> = lines
+        .iter()
+        .map(|line| scanner.skip(line.trim_end_matches(['\r', '\n'])))
+        .collect();
+    let heading = |at: usize| {
+        (!skipped[at])
+            .then(|| crate::primitives::parse_atx_heading(lines[at].trim_end_matches(['\r', '\n'])))
+            .flatten()
+            .map(|(level, text)| {
+                (
+                    level,
+                    crate::primitives::split_numbered_heading(&text).is_some(),
+                )
+            })
+    };
+    let checkbox = |at: usize| {
+        (!skipped[at])
+            .then(|| crate::primitives::checkbox::find_checkbox_line(lines[at]))
+            .flatten()
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    while at < lines.len() {
+        let Some((level, true)) = heading(at) else {
+            out.push_str(lines[at]);
+            at += 1;
+            continue;
+        };
+        let end = (at + 1..lines.len())
+            .find(|&next| heading(next).is_some_and(|(next_level, _)| next_level <= level))
+            .unwrap_or(lines.len());
+        let boxes: Vec<(usize, usize)> = (at + 1..end)
+            .filter_map(|line| checkbox(line).map(|(_, marker)| (line, marker)))
+            .collect();
+        let checked = !boxes.is_empty()
+            && boxes
+                .iter()
+                .all(|&(line, marker)| lines[line].as_bytes()[marker] != b' ');
+        out.push_str(lines[at]);
+        for line in at + 1..end {
+            if !checked || skipped[line] {
+                out.push_str(lines[line]);
+                continue;
+            }
+            let pointers = scenario_pointers(lines[line]);
+            match checkbox(line) {
+                Some(_) => out.push_str("- [x]"),
+                None if pointers.is_empty() => continue,
+                None => {}
+            }
+            for pointer in pointers {
+                out.push(' ');
+                out.push_str(pointer);
+            }
+            out.push('\n');
+        }
+        at = end;
+    }
+    out
+}
+
+/// Each `scenarios/{slug}.md` pointer `line` names, in order: `scenarios/`, then a
+/// run of letters, digits, `.`, `_` or `-` whose extension is `md`, so `scenarios/.md`,
+/// a name with no extension, is none.
+fn scenario_pointers(line: &str) -> Vec<&str> {
+    const PREFIX: &str = "scenarios/";
+    let mut pointers = Vec::new();
+    let mut from = 0;
+    while let Some(found) = line[from..].find(PREFIX) {
+        let start = from + found;
+        let slug_end = line[start + PREFIX.len()..]
+            .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')))
+            .map_or(line.len(), |len| start + PREFIX.len() + len);
+        let pointer = &line[start..slug_end];
+        if Path::new(pointer)
+            .extension()
+            .is_some_and(|ext| ext == "md")
+        {
+            pointers.push(pointer);
+        }
+        from = slug_end.max(start + PREFIX.len());
+    }
+    pointers
+}
+
+/// Whether `recorded`, a record's digest of the subject `rel` in `dir`, is the whole
+/// file's as it stands: every record written before task 57 digested `tasks.md` whole,
+/// and one whose run read the same text is current (spec 079, task 57).
+fn whole_file_matches(dir: &Path, rel: &str, recorded: Option<&String>) -> bool {
+    recorded.is_some_and(|recorded| {
+        read_text(&dir.join(rel))
+            .is_ok_and(|text| hex(&Sha256::digest(text.as_bytes())) == *recorded)
+    })
+}
+
 /// `spec.md`'s text with every acceptance criterion's checkbox marker set to
 /// a space: what its analyze digest covers (066 scenario
 /// `checkbox-state-is-outside-the-analysis-digest`).
@@ -400,10 +517,12 @@ pub(crate) fn freshness_of(
         };
     };
 
-    let current = subject_digest(&repo.join(rel_dir), is_subject);
+    let dir = repo.join(rel_dir);
+    let current = subject_digest(&dir, is_subject);
     let mut changed: BTreeSet<String> = BTreeSet::new();
     for (path, digest) in &current.digests {
-        if recorded.get(path) != Some(digest) {
+        if recorded.get(path) != Some(digest) && !whole_file_matches(&dir, path, recorded.get(path))
+        {
             changed.insert(format!("{rel_dir}/{path}"));
         }
     }
@@ -487,34 +606,30 @@ fn exempt_renames(
     };
     let index =
         crate::primitives::mechanical_sweep::SweepIndex::build(repository, &base_tree, &head_tree);
-    let spec = format!("{rel_dir}/spec.md");
+    let prefix = format!("{rel_dir}/");
     candidates
         .into_iter()
         .filter(|path| {
             let git_path = project.to_git(path);
-            let is_spec = *path == spec;
-            uncommitted_change_digested(
-                repository,
-                &head_tree,
-                &git_path,
-                &repo.join(path),
-                is_spec,
-            ) || index.changed_beyond_spelling(&git_path)
+            let rel = path.strip_prefix(&prefix).unwrap_or(path);
+            uncommitted_change_digested(repository, &head_tree, &git_path, &repo.join(path), rel)
+                || index.changed_beyond_spelling(&git_path)
         })
         .collect()
 }
 
-/// Whether the file at `on_disk` differs from its blob at `HEAD` in what a subject
-/// digest covers: line endings are compared alike, as a checkout that converts them
-/// leaves them, and `spec.md`'s criterion ticks normalized, as [`subject_digest`]
-/// normalizes them, so a tick left uncommitted over a committed sweep keeps the
-/// exemption. A file `HEAD` does not hold as text, or that cannot be read, differs.
+/// Whether the file at `on_disk`, the subject `rel` within its feature, differs from
+/// its blob at `HEAD` in what a subject digest covers: line endings are compared alike,
+/// as a checkout that converts them leaves them, and the text normalized as
+/// [`subject_digest`] normalizes it ([`digested_text`]), so a tick or a checked task's
+/// prose left uncommitted over a committed sweep keeps the exemption. A file `HEAD`
+/// does not hold as text, or that cannot be read, differs.
 fn uncommitted_change_digested(
     repository: &git2::Repository,
     head_tree: &git2::Tree<'_>,
     git_path: &str,
     on_disk: &Path,
-    is_spec: bool,
+    rel: &str,
 ) -> bool {
     let at_head = head_tree
         .get_path(Path::new(git_path))
@@ -525,14 +640,7 @@ fn uncommitted_change_digested(
     let (Some(at_head), Ok(now)) = (at_head, read_text(on_disk)) else {
         return true;
     };
-    let digested = |text: &str| {
-        let text = text.replace("\r\n", "\n");
-        if is_spec {
-            without_criterion_ticks(&text)
-        } else {
-            text
-        }
-    };
+    let digested = |text: &str| digested_text(rel, &text.replace("\r\n", "\n")).into_owned();
     digested(&at_head) != digested(&now)
 }
 
@@ -1359,6 +1467,185 @@ mod tests {
     /// What the digest does not see stays outside the check: a criterion ticked,
     /// uncommitted, over a committed strip leaves the analysis current (066
     /// scenario `checkbox-state-is-outside-the-analysis-digest`).
+    /// A `tasks.md` with a checked task (1), an open one (2) holding a checked box too,
+    /// and one with no box (3), its preamble `preamble`,
+    /// task 1's box text `done`, its done-when `when`, and task 1's extra lines `extra`.
+    fn tasks_with(preamble: &str, done: &str, when: &str, extra: &str) -> String {
+        format!(
+            "---\nnext-task: 4\n---\n\n# Tasks\n\n{preamble}\n\n## 1. Done work\n\n\
+             - [x] {done}\n{extra}\n- **Done when**: {when}\n\n## 2. Open work\n\n\
+             - [x] started\n- [ ] do it\n\n- **Done when**: it is done\n\n\
+             ## 3. Unboxed\n\nProse.\n"
+        )
+    }
+
+    fn tasks_digest(dir: &Path, tasks: &str) -> String {
+        fs::write(dir.join("tasks.md"), tasks).unwrap();
+        subject_digest(dir, is_analyze_subject).digests["tasks.md"].clone()
+    }
+
+    /// Spec 079, task 57: a checked task's prose, its box text and done-when and a line
+    /// added to it, leaves `tasks.md`'s digest where it was; its heading, its boxes' state,
+    /// the scenario pointers it names, a fenced line in it, an open task's text and every
+    /// line outside a task still move it.
+    #[test]
+    fn a_checked_tasks_prose_does_not_move_the_tasks_digest() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path(), "");
+        let base = |done: &str| tasks_with("Preamble.", done, "it is done", "");
+        let analyzed = tasks_digest(tmp.path(), &base("did it, see `scenarios/a.md`"));
+        for same in [
+            base("did it, then noted, see `scenarios/a.md`"),
+            tasks_with(
+                "Preamble.",
+                "did it, see `scenarios/a.md`",
+                "it is done, noted",
+                "",
+            ),
+            tasks_with(
+                "Preamble.",
+                "did it, see `scenarios/a.md`",
+                "it is done",
+                "\nA note added later.\n",
+            ),
+        ] {
+            assert_eq!(tasks_digest(tmp.path(), &same), analyzed, "{same}");
+        }
+        let fenced = |inside: &str| {
+            tasks_with(
+                "Preamble.",
+                "did it, see `scenarios/a.md`",
+                "it is done",
+                &format!("\n```text\n{inside}\n```\n"),
+            )
+        };
+        let fenced_digest = tasks_digest(tmp.path(), &fenced("one"));
+        for (what, moved) in [
+            ("a pointer", base("did it, see `scenarios/b.md`")),
+            (
+                "a box",
+                base("did it, see `scenarios/a.md`").replacen("- [x]", "- [ ]", 1),
+            ),
+            (
+                "a heading",
+                base("did it, see `scenarios/a.md`").replace("## 1. Done work", "## 1. Work"),
+            ),
+            (
+                "an open task",
+                base("did it, see `scenarios/a.md`").replace("- [ ] do it", "- [ ] do that"),
+            ),
+            (
+                "a task with no box",
+                base("did it, see `scenarios/a.md`").replace("Prose.", "Prose, reworded."),
+            ),
+            (
+                "a checked box added",
+                base("did it, see `scenarios/a.md`").replace(
+                    "- **Done when**: it is done\n\n## 2.",
+                    "- [x] more\n- **Done when**: it is done\n\n## 2.",
+                ),
+            ),
+            (
+                "the preamble",
+                tasks_with(
+                    "Preamble, reworded.",
+                    "did it, see `scenarios/a.md`",
+                    "it is done",
+                    "",
+                ),
+            ),
+        ] {
+            assert_ne!(tasks_digest(tmp.path(), &moved), analyzed, "{what}");
+        }
+        assert_ne!(
+            tasks_digest(tmp.path(), &fenced("two")),
+            fenced_digest,
+            "a fenced line"
+        );
+    }
+
+    /// The scenario pointers a line names: each `scenarios/{slug}.md`, and nothing that
+    /// is not one.
+    #[test]
+    fn a_line_names_only_its_scenario_pointers() {
+        assert_eq!(
+            scenario_pointers(
+                "see `scenarios/a.md` and scenarios/b-c_1.md, not scenarios/ nor scenarios/d-longer-name \
+                 nor scenarios/.md nor scenarios/e.txt"
+            ),
+            ["scenarios/a.md", "scenarios/b-c_1.md"]
+        );
+    }
+
+    /// Spec 079, task 57: a record that digested `tasks.md` whole, before task 57, stays
+    /// current while the file is as it read it; one taken since stays current over a
+    /// note added to a checked task, as 011's re-analysis did not.
+    #[test]
+    fn a_checked_tasks_note_leaves_the_analysis_current() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path(), "");
+        let tasks = tasks_with("Preamble.", "did it", "it is done", "");
+        fs::write(tmp.path().join("tasks.md"), &tasks).unwrap();
+        let mut digests = subject_digest(tmp.path(), is_analyze_subject).digests;
+        let record = |digests: BTreeMap<String, String>| AnalyzeBlock {
+            last_run: Some("2026-12-09T00:00:00Z".into()),
+            analyzed_digest: digests,
+            ..AnalyzeBlock::default()
+        };
+        let current = |block: &AnalyzeBlock| {
+            matches!(
+                analyze_freshness(tmp.path(), "", Some(block)),
+                RecordFreshness::Current { .. }
+            )
+        };
+        let taken = record(digests.clone());
+        digests.insert("tasks.md".into(), hex(&Sha256::digest(tasks.as_bytes())));
+        let whole = record(digests);
+        assert!(current(&taken));
+        assert!(current(&whole), "a whole-file digest of the same text");
+        fs::write(
+            tmp.path().join("tasks.md"),
+            tasks_with("Preamble.", "did it, then noted", "it is done", ""),
+        )
+        .unwrap();
+        assert!(current(&taken), "a note on a checked task");
+        assert!(!current(&whole), "a whole-file digest of other text");
+    }
+
+    /// Spec 079, task 57: a checked task's note left uncommitted over a committed
+    /// citation strip in `tasks.md` keeps the strip's exemption, as a tick does.
+    #[test]
+    fn a_checked_tasks_note_left_uncommitted_keeps_the_strip_exempt() {
+        use crate::primitives::git_fixture;
+        let tmp = tempdir().unwrap();
+        let (repository, project) = git_fixture::subdirectory_project(tmp.path());
+        let dir = project.join("specs/001-x");
+        seed(&dir, "");
+        let tasks_path = dir.join("tasks.md");
+        let tasks = tasks_with("Preamble.", "did it", "it is done", "")
+            .replace("- [ ] do it", "- [ ] do it, as `a.rs:12` shows");
+        git_fixture::write(&tasks_path, &tasks);
+        let base = git_fixture::commit_all(&repository, "base").to_string();
+        let analyze = AnalyzeBlock {
+            last_run: Some("2026-12-09T00:00:00Z".into()),
+            analyzed_against: Some(base),
+            analyzed_digest: subject_digest(&dir, is_analyze_subject).digests,
+            ..AnalyzeBlock::default()
+        };
+        let stripped = tasks.replace("a.rs:12", "a.rs");
+        git_fixture::write(&tasks_path, &stripped);
+        git_fixture::commit_all(&repository, "strip");
+        git_fixture::write(
+            &tasks_path,
+            &stripped.replace("- [x] did it", "- [x] did it, noted"),
+        );
+        let result = analyze_freshness(&project, "specs/001-x", Some(&analyze));
+        assert!(
+            matches!(result, RecordFreshness::Current { .. }),
+            "{result:?}"
+        );
+    }
+
     #[test]
     fn a_tick_left_uncommitted_over_a_committed_strip_keeps_the_analysis_current() {
         use crate::primitives::git_fixture;

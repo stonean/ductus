@@ -97,22 +97,22 @@ MUTATIONS = [
     (
         'M16 an edit left uncommitted over a committed strip is exempted with it',
         'src/primitives/analyze_subjects.rs',
-        '            uncommitted_change_digested(\n                repository,\n                &head_tree,\n                &git_path,\n                &repo.join(path),\n                is_spec,\n            ) || index.changed_beyond_spelling(&git_path)\n',
+        '            uncommitted_change_digested(repository, &head_tree, &git_path, &repo.join(path), rel)\n                || index.changed_beyond_spelling(&git_path)\n',
         '            index.changed_beyond_spelling(&git_path)\n',
         'primitives::analyze_subjects::tests::an_uncommitted_edit_over_a_committed_strip_still_stales',
     ),
     (
         'M17 a criterion tick left uncommitted over a committed strip is an uncommitted change',
         'src/primitives/analyze_subjects.rs',
-        '        if is_spec {\n            without_criterion_ticks(&text)\n        } else {\n            text\n        }\n',
-        '        let _ = is_spec;\n        text\n',
+        '    let digested = |text: &str| digested_text(rel, &text.replace("\\r\\n", "\\n")).into_owned();',
+        '    let digested = |text: &str| text.replace("\\r\\n", "\\n");',
         'primitives::analyze_subjects::tests::a_tick_left_uncommitted_over_a_committed_strip_keeps_the_analysis_current',
     ),
     (
         'M18 line endings a checkout converted are an uncommitted change',
         'src/primitives/analyze_subjects.rs',
-        '        let text = text.replace("\\r\\n", "\\n");\n',
-        '        let text = text.to_string();\n',
+        '    let digested = |text: &str| digested_text(rel, &text.replace("\\r\\n", "\\n")).into_owned();',
+        '    let digested = |text: &str| digested_text(rel, text).into_owned();',
         'primitives::analyze_subjects::tests::converted_line_endings_over_a_committed_strip_keep_the_exemption',
     ),
     (
