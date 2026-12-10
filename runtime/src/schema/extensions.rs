@@ -29,10 +29,11 @@ use crate::schema::severity::RuleSeverity;
 /// A request whose serialized form fits `[artifacts] read-size-bytes` carries
 /// each body inline and no `content-form` field. Past it the request carries
 /// no body: `content-form` is `path`, every body field is absent, and each
-/// file the request names by a path (`spec-path`, `target-path`, each
-/// `scope-files` entry's `path`, each `rule-files` entry's `path`) is one the
-/// host reads itself. A body field absent beside `content-form: path` is a
-/// body left to read, never an empty file; an empty file is `""` inline.
+/// file the request names by a path (`spec-path`, `target-path`,
+/// `template-path`, `existing-path`, and each `scope-files`, `rule-files` or
+/// `plan-relevant-files` entry's `path`) is one the host reads itself. A body
+/// field absent beside `content-form: path` is a body left to read, never an
+/// empty file; an empty file is `""` inline.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum ContentForm {
