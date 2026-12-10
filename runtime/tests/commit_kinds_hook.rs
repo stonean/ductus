@@ -23,9 +23,9 @@ mod common;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Output;
+use std::process::{Command, Output};
 
-use common::git_command;
+use common::{git_command, without_git_hook_variables};
 
 const SPEC: &str = "specs/002-beta/spec.md";
 const PART: &str = ".ductus/docs/system/storage.md";
@@ -274,4 +274,42 @@ fn every_kind_of_commit_refuses_growth_past_the_read_size() {
 #[test]
 fn every_kind_of_commit_refuses_growth_in_a_subdirectory_project() {
     refuses_growth("proj");
+}
+
+/// A hook handed a path-list commit's temporary index with no shared
+/// `index.lock` beside it says so and writes none: an `index.lock` it created
+/// would stop every later git command in the repository until removed.
+#[test]
+fn a_path_list_index_with_no_shared_lock_is_reported_and_none_is_written() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    let project = adopter(repo, "", None);
+    let path = project.join(SPEC);
+    let mut body = fs::read_to_string(&path).unwrap();
+    body.push_str("\n- [ ] a new criterion\n");
+    fs::write(&path, body).unwrap();
+    git_ok(repo, &["add", "--", SPEC]);
+    let temporary = repo.join(".git/next-index-1.lock");
+    fs::copy(repo.join(".git/index"), &temporary).unwrap();
+
+    let output =
+        without_git_hook_variables(Command::new(project.join(".githooks/ductus-pre-commit")))
+            .current_dir(repo)
+            .env("GIT_INDEX_FILE", &temporary)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env_remove("DUCTUS_SESSION")
+            .env_remove("CLAUDE_CODE_SESSION_ID")
+            .output()
+            .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "the hook must pass: {stderr}");
+    assert!(
+        stderr.contains("index.lock is missing"),
+        "the missing shared index is not reported: {stderr}"
+    );
+    assert!(
+        !repo.join(".git/index.lock").exists(),
+        "the hook wrote a shared index.lock git never held"
+    );
 }

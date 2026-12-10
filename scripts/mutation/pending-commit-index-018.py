@@ -12,7 +12,9 @@ description.
 
 The shipped hook's copy of a path-list commit's re-staged specs into the
 shared `index.lock` lies outside `runtime/`, where `run.py` mutates nothing:
-`runtime/tests/commit_kinds_hook.rs`'s path-list cases fail with it removed.
+`runtime/tests/commit_kinds_hook.rs`'s path-list cases fail with the copy
+removed or its project prefix dropped, and its missing-lock case fails with
+the guard against writing an `index.lock` git never held removed.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/pending-commit-index-018.py
 [ID ...]`; see run.py for the format. This file is data, read with

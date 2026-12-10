@@ -49,6 +49,8 @@ A **part** is a markdown file directly under a project file's parts directory, a
 - **The constitution** names the index and its parts in §spec-phase's tree, in §drift-prevention's routing and in its canonical-sources table. [050](../050-constitution/spec.md) owns that text, and this spec declares the impact.
 - **Every agent in the registry** gets the same behavior: the change lands in command sources and the runtime, which each layout's generated copies carry.
 
+> **Signpost:** [018](../018-adopter-owned-pre-commit/spec.md) made a staged part's copy the one the commit records under every kind of commit: under `git commit -a` and a path-list commit (`git commit -- <paths>`), `check-artifact-size --staged` read `.git/index`, which still holds what was staged before, and it now reads the index git names in `GIT_INDEX_FILE` (018's AC15).
+
 ## Edge Cases
 
 - **A project file with no parts** behaves as it did before this spec.

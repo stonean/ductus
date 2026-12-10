@@ -1,7 +1,7 @@
 ---
 status: in-progress
 dependencies: [017-derive-dont-ask]
-cross-spec-impact: [022-deterministic-runtime]
+cross-spec-impact: [022-deterministic-runtime, 075-agents-md-holds-what-every-session-needs, 087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file]
 next-criterion: 16
 ---
 
@@ -57,7 +57,7 @@ The inner file's body is what `framework/bootstrap/hooks/pre-commit` shipped bef
 
 ### What a commit carries
 
-Git runs the hook against the index the commit records and names it in `GIT_INDEX_FILE`: `.git/index` for a plain commit, the `index.lock` git holds for `git commit -a`, and a temporary `next-index-*.lock` for a path-list commit (`git commit -- <paths>`), while `.git/index` still holds what was staged before. The runtime's `--staged` readers read that index (`ProjectRepository::staged_index` in `runtime/src/primitives/mod.rs`, a surface spec 022 owns), so the inner hook derives, labels and size-checks what each kind of commit carries. Only a file directly in the repository's own git directory is read, the directory git writes a hook's index to, and a relative value is resolved from the work tree's root, as git resolves it, since the inner hook runs in the project root. A path-list commit's shared index is held as `index.lock` and renamed over `index` after the commit, holding each named path as it was before the hook ran, so the inner hook writes each spec it re-stages there too; git holds that lock until the commit is made, so nothing else stages there in between.
+Git runs the hook against the index the commit records and names it in `GIT_INDEX_FILE`: `.git/index` for a plain commit, the `index.lock` git holds for `git commit -a`, and a temporary `next-index-*.lock` for a path-list commit (`git commit -- <paths>`), while `.git/index` still holds what was staged before. The runtime's `--staged` readers read that index (`ProjectRepository::staged_index` in `runtime/src/primitives/mod.rs`, a surface spec 022 owns), so the inner hook derives, labels and size-checks what each kind of commit carries. The size check's staged readers are surfaces spec 075 owns for a project file and spec 087 for a part. Only a file directly in the repository's own git directory is read, the directory git writes a hook's index to, and a relative value is resolved from the work tree's root, as git resolves it, since the inner hook runs in the project root. A path-list commit's shared index is held as `index.lock` and renamed over `index` after the commit, holding each named path as it was before the hook ran, so the inner hook writes each spec it re-stages there too; git holds that lock until the commit is made, so nothing else stages there in between.
 
 ### Hook Installation logic
 
