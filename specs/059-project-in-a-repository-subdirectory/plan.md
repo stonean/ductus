@@ -64,7 +64,7 @@ The prefix is built component by component with `/`, as `compute_review_scope`'s
 | `diff_cross_spec.rs` | `spec_prefix` for `first_commit_for_prefix`, and the diff pathspec, matched literally | every diff path, before it is matched against the project-relative spec root, feature directory and inbox; a path outside the project is dropped |
 | `derive_boundary.rs` | `spec_prefix` for `first_commit_for_prefix` and the own-directory skip | every changed path before `zone_glob`; a path outside the project is dropped |
 | `exempt_renames` in `analyze_subjects.rs` | each candidate before `changed_beyond_spelling` | — (candidates stay project-relative in the result) |
-| `payload.rs` (the `is_gitignored` call) | the canonical path of each Affected Files entry, named from the project root, before `status_should_ignore` — the file read, not the plan's spelling of it | — |
+| `payload.rs` (the `status_should_ignore` call) | the canonical path of each Affected Files entry, named from the project root, before `status_should_ignore` — the file read, not the plan's spelling of it | — |
 | `list_tracked_specs` (`mod.rs`) | — | each index entry before `is_spec_path` |
 | `list_untracked_specs` (`mod.rs`) | the status pathspec, matched literally | each status entry before `is_spec_path` |
 | `list_staged_specs` (`mod.rs`) | the delta pathspec, matched literally | each delta path before `is_spec_path` |

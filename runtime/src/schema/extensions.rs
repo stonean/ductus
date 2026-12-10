@@ -165,8 +165,9 @@ pub struct PlanRelevantFile {
 /// Field order is the **cache-anchor contract** documented in spec 022's
 /// `LLM extension points` section: the stable prefix, `constitution-excerpts`,
 /// then `constitution-excerpts-unexaminable` when it is present (it is absent
-/// from the wire when empty), then `plan-relevant-files` and `write-boundary`,
-/// is contiguous and front so a host can place a prompt-cache breakpoint
+/// from the wire when empty), then `plan-relevant-files`,
+/// `gitignore-unchecked` when it is present (absent when empty), and
+/// `write-boundary`, is contiguous and front so a host can place a prompt-cache breakpoint
 /// immediately before `task`. The per-task variable suffix starts at `task`,
 /// and only the optional `task-unexaminable` and `content-form`, each absent
 /// from the wire when unset, follow it. Reordering the fields here changes
@@ -195,6 +196,23 @@ pub struct WriteCodeRequest {
     pub constitution_excerpts_unexaminable: Vec<String>,
     /// Files the plan named as relevant for this task.
     pub plan_relevant_files: Vec<PlanRelevantFile>,
+    /// What the `.gitignore` layer of the secret guard could not check for
+    /// the files `plan-relevant-files` sends, one entry per cause:
+    /// `no-work-tree` when the project lies in no work tree the runtime could
+    /// open (no repository, a bare one, a work tree `core.worktree` moved, a
+    /// configuration that does not parse), so no file was asked about;
+    /// `gitignore-unreadable: {name}` for each `.gitignore` git reads for a
+    /// sent file that exists and cannot be read, which libgit2 reads as
+    /// holding no rule, `name` being its path from the work tree's root; and
+    /// `query-failed: {path}` for a sent file whose ignore query errored,
+    /// `path` as the plan spells it. The secret patterns ran on every file,
+    /// so each is still sent. Empty when the layer checked every sent file,
+    /// and omitted from the wire then, so such a request is byte-identical to
+    /// one built before this field existed (`QUAL-CLAIM-001`; 022 task 82).
+    /// Part of the stable cache prefix, since it does not vary between tasks
+    /// in one walk.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gitignore_unchecked: Vec<String>,
     /// Runtime write boundary (glob patterns and concrete paths).
     pub write_boundary: Vec<String>,
     /// Task being implemented.
@@ -1194,6 +1212,7 @@ mod tests {
                 path: "runtime/src/primitives/read_spec.rs".into(),
                 content: Some(String::new()),
             }],
+            gitignore_unchecked: vec![],
             write_boundary: vec![
                 "runtime/**".into(),
                 "specs/022-deterministic-runtime/**".into(),
@@ -1520,6 +1539,7 @@ mod tests {
                 path: "p".into(),
                 content: Some("c".into()),
             }],
+            gitignore_unchecked: vec![],
             write_boundary: vec!["runtime/**".into()],
             task: WriteCodeTask {
                 number: "1".into(),
@@ -1542,6 +1562,30 @@ mod tests {
             vec![
                 "constitution-excerpts",
                 "plan-relevant-files",
+                "write-boundary",
+                "task",
+            ]
+        );
+
+        // `gitignore-unchecked`, when present, sits in the stable prefix
+        // between `plan-relevant-files` and `write-boundary` (022 task 82).
+        let flagged = WriteCodeRequest {
+            gitignore_unchecked: vec!["no-work-tree".into()],
+            ..request
+        };
+        let value = serde_json::to_value(&flagged).unwrap();
+        let keys: Vec<&str> = value
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            vec![
+                "constitution-excerpts",
+                "plan-relevant-files",
+                "gitignore-unchecked",
                 "write-boundary",
                 "task",
             ]

@@ -445,22 +445,22 @@ MUTATIONS = [
     (
         'M61 writeCode moves no constitution excerpts',
         'src/interpreter/payload.rs',
-        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "write-boundary",\n        ],',
-        '        &[\n            "plan-relevant-files",\n            "write-boundary",\n        ],',
+        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "gitignore-unchecked",\n            "write-boundary",\n        ],',
+        '        &[\n            "plan-relevant-files",\n            "gitignore-unchecked",\n            "write-boundary",\n        ],',
         'interpreter::payload::tests::write_code_past_the_bound',
     ),
     (
         'M62 writeCode moves no plan files',
         'src/interpreter/payload.rs',
-        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "write-boundary",\n        ],',
-        '        &[\n            "constitution-excerpts",\n            "write-boundary",\n        ],',
+        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "gitignore-unchecked",\n            "write-boundary",\n        ],',
+        '        &[\n            "constitution-excerpts",\n            "gitignore-unchecked",\n            "write-boundary",\n        ],',
         'interpreter::payload::tests::write_code_past_the_bound',
     ),
     (
         'M63 writeCode moves no write boundary',
         'src/interpreter/payload.rs',
-        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "write-boundary",\n        ],',
-        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n        ],',
+        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "gitignore-unchecked",\n            "write-boundary",\n        ],',
+        '        &[\n            "constitution-excerpts",\n            "plan-relevant-files",\n            "gitignore-unchecked",\n        ],',
         'interpreter::payload::tests::write_code_past_the_bound',
     ),
     (

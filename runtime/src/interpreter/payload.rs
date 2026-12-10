@@ -826,7 +826,7 @@ fn build_write_code_request(
         .unwrap_or_default()
         .to_string();
 
-    let plan_relevant_files = load_plan_relevant_files(&feature, repo)?;
+    let plan = load_plan_relevant_files(&feature, repo)?;
     let excerpts = load_constitution_excerpts(command_name, repo)?;
     let write_boundary = string_array(context, "write-boundary");
     let (task, task_unexaminable) = load_current_task(&feature, context, repo);
@@ -834,7 +834,8 @@ fn build_write_code_request(
     let mut typed = WriteCodeRequest {
         constitution_excerpts: excerpts.excerpts,
         constitution_excerpts_unexaminable: excerpts.unexaminable,
-        plan_relevant_files,
+        plan_relevant_files: plan.files,
+        gitignore_unchecked: plan.gitignore_unchecked,
         write_boundary,
         task,
         task_unexaminable,
@@ -862,6 +863,7 @@ fn build_write_code_request(
         &[
             "constitution-excerpts",
             "plan-relevant-files",
+            "gitignore-unchecked",
             "write-boundary",
         ],
         Some(typed_keys(&typed)),
@@ -2022,18 +2024,23 @@ fn load_current_task(
     }
 }
 
-fn load_plan_relevant_files(
-    feature: &str,
-    repo: &Path,
-) -> Result<Vec<PlanRelevantFile>, PayloadError> {
+/// The files [`load_plan_relevant_files`] sends, and what the `.gitignore`
+/// layer of its secret guard could not check for them (`gitignore-unchecked`).
+#[derive(Debug, Default)]
+struct PlanRelevantScan {
+    files: Vec<PlanRelevantFile>,
+    gitignore_unchecked: Vec<String>,
+}
+
+fn load_plan_relevant_files(feature: &str, repo: &Path) -> Result<PlanRelevantScan, PayloadError> {
     if feature.is_empty() {
-        return Ok(Vec::new());
+        return Ok(PlanRelevantScan::default());
     }
     // Canonicalize repo once so the containment check below operates on the
     // resolved form (e.g., macOS `/var/folders/...` → `/private/var/...`).
     // A non-canonicalizable repo path mirrors the "no plan, no files" posture.
     let Ok(canon_repo) = repo.canonicalize() else {
-        return Ok(Vec::new());
+        return Ok(PlanRelevantScan::default());
     };
     // `feature` arrives in the walker context: the plan is read only from a
     // feature directory that stays in the project, link-free beneath it, as
@@ -2045,21 +2052,26 @@ fn load_plan_relevant_files(
     )?;
     let plan_path = canon_repo.join(&specs_root).join(feature).join("plan.md");
     let Ok(plan_content) = std::fs::read_to_string(&plan_path) else {
-        return Ok(Vec::new());
+        return Ok(PlanRelevantScan::default());
     };
     let paths = crate::primitives::parse_affected_files(&plan_content);
     // Discover the git repo once, above the loop (BE-QUERY-001): the prior
     // per-path `Repository::discover` re-walked the filesystem for every
-    // Affected Files entry. A project no work tree contains (discover fails:
-    // no repository, a bare one, or a work tree `core.worktree` moved) yields
-    // no repository, and every path is treated as not-ignored — the same
-    // degradation the per-path form gave. Git reads ignore rules by the path
-    // from the work tree, which is not the project root when the project sits
-    // in a subdirectory of its repository: asked by the project-relative path,
-    // the project's own `.gitignore` never applied, and a root pattern could
-    // refuse a path it does not name (spec 059).
+    // Affected Files entry. A project no work tree the runtime can open
+    // contains (no repository, a bare one, a work tree `core.worktree` moved,
+    // a configuration that does not parse) yields none, so no file is asked
+    // about, and the request says so with `no-work-tree` (022 task 82). Git
+    // reads ignore rules by the path from the work tree, which is not the
+    // project root when the project sits in a subdirectory of its repository:
+    // asked by the project-relative path, the project's own `.gitignore`
+    // never applied, and a root pattern could refuse a path it does not name
+    // (spec 059).
     let git_repo = crate::primitives::ProjectRepository::discover(&canon_repo).ok();
+    let mut ignore_files = git_repo
+        .as_ref()
+        .map(|project| IgnoreFiles::new(project.work_tree_root(&canon_repo)));
     let mut out = Vec::new();
+    let mut gitignore_unchecked = Vec::new();
     for rel in paths {
         if let Some(pattern) = secret_pattern(&rel) {
             return Err(PayloadError::SecretExfiltration {
@@ -2108,23 +2120,118 @@ fn load_plan_relevant_files(
                 pattern: pattern.into(),
             });
         }
-        if let Some(project) = git_repo.as_ref()
-            && is_gitignored(&project.repository, &project.to_git(&target))
-        {
-            return Err(PayloadError::SecretExfiltration {
-                path: rel,
-                pattern: ".gitignore".into(),
-            });
+        // What the layer could not check for this file, kept only once the
+        // file is read and sent.
+        let mut notes = Vec::new();
+        if let (Some(project), Some(ignore_files)) = (git_repo.as_ref(), ignore_files.as_mut()) {
+            let git_path = project.to_git(&target);
+            ignore_files.note_unreadable(&git_path, &mut notes);
+            let answer = project
+                .repository
+                .status_should_ignore(Path::new(&git_path));
+            if gitignore_verdict(answer, &rel, &mut notes) {
+                return Err(PayloadError::SecretExfiltration {
+                    path: rel,
+                    pattern: ".gitignore".into(),
+                });
+            }
         }
         let Ok(content) = std::fs::read_to_string(&canon_abs) else {
             continue;
         };
+        for note in notes {
+            if !gitignore_unchecked.contains(&note) {
+                gitignore_unchecked.push(note);
+            }
+        }
         out.push(PlanRelevantFile {
             path: rel,
             content: Some(content),
         });
     }
-    Ok(out)
+    if git_repo.is_none() && !out.is_empty() {
+        gitignore_unchecked.push("no-work-tree".into());
+    }
+    Ok(PlanRelevantScan {
+        files: out,
+        gitignore_unchecked,
+    })
+}
+
+/// The `.gitignore` layer's verdict on one file from libgit2's answer:
+/// whether the file is ignored. An error is no rule's answer, so the file is
+/// not ignored and is named in `notes` as `query-failed: {rel}`, never
+/// passed in silence: the secret patterns, which ran on it, stay the floor
+/// (022 task 82). The error's text is not carried, since it can name an
+/// absolute path.
+fn gitignore_verdict(
+    answer: Result<bool, git2::Error>,
+    rel: &str,
+    notes: &mut Vec<String>,
+) -> bool {
+    answer.unwrap_or_else(|_| {
+        notes.push(format!("query-failed: {rel}"));
+        false
+    })
+}
+
+/// The `.gitignore` files git reads for a path, each checked once for
+/// whether it can be read. libgit2 reads a `.gitignore` that exists and
+/// cannot be read (a mode that bars reading it, a dangling or looping link,
+/// a directory by that name) as holding no rule, and answers "not ignored"
+/// without a word, so the layer names each such file rather than pass a file
+/// a rule it could not read might ignore (022 task 82). A link is followed,
+/// as libgit2 follows it.
+struct IgnoreFiles {
+    work_tree: PathBuf,
+    readable: std::collections::HashMap<String, bool>,
+}
+
+impl IgnoreFiles {
+    fn new(work_tree: PathBuf) -> Self {
+        Self {
+            work_tree,
+            readable: std::collections::HashMap::new(),
+        }
+    }
+
+    /// Name in `notes`, as `gitignore-unreadable: {name}`, each `.gitignore`
+    /// in the directories from the work tree's root to `git_path`'s own that
+    /// exists and cannot be read, `name` being its path from the work tree's
+    /// root, as git names it.
+    fn note_unreadable(&mut self, git_path: &str, notes: &mut Vec<String>) {
+        let parent = git_path.rsplit_once('/').map_or("", |(parent, _)| parent);
+        let mut names = vec![".gitignore".to_string()];
+        let mut dir = String::new();
+        for part in parent.split('/').filter(|part| !part.is_empty()) {
+            dir.push_str(part);
+            dir.push('/');
+            names.push(format!("{dir}.gitignore"));
+        }
+        for name in names {
+            let work_tree = &self.work_tree;
+            let readable = *self
+                .readable
+                .entry(name.clone())
+                .or_insert_with(|| ignore_file_readable(&work_tree.join(&name)));
+            if !readable {
+                notes.push(format!("gitignore-unreadable: {name}"));
+            }
+        }
+    }
+}
+
+/// Whether the `.gitignore` at `path` can be read: absent, or a file that
+/// opens. A directory opens and is no file; anything else that exists and
+/// does not open, an unreadable mode or a link to nothing included, cannot
+/// be read.
+fn ignore_file_readable(path: &Path) -> bool {
+    match std::fs::symlink_metadata(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+        _ => std::fs::File::open(path)
+            .and_then(|file| file.metadata())
+            .is_ok_and(|metadata| metadata.is_file()),
+    }
 }
 
 /// `abs`, a path inside `canon_repo`, named from the project root with `/`
@@ -2488,20 +2595,6 @@ fn secret_pattern(path: &str) -> Option<&'static str> {
     None
 }
 
-/// Ask libgit2 whether `path`, named from the work tree, is gitignored from
-/// `repository`'s perspective. Returns `false` when libgit2 errors — the
-/// secret-pattern check above is the floor; gitignore is an opt-in second
-/// layer. The caller hoists `ProjectRepository::discover` above the Affected
-/// Files loop (BE-QUERY-001) and only calls this when discovery succeeded,
-/// so a project no work tree contains — no repository, a bare one, or a work
-/// tree `core.worktree` moved elsewhere — skips the query entirely and every
-/// path stays not-ignored.
-fn is_gitignored(repository: &git2::Repository, path: &str) -> bool {
-    repository
-        .status_should_ignore(Path::new(path))
-        .unwrap_or(false)
-}
-
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -2716,6 +2809,7 @@ mod tests {
             constitution_excerpts: vec!["body".to_string()],
             constitution_excerpts_unexaminable: vec![],
             plan_relevant_files: vec![],
+            gitignore_unchecked: vec![],
             write_boundary: vec!["runtime/**".to_string()],
             task: WriteCodeTask {
                 number: "1".to_string(),
@@ -2758,7 +2852,9 @@ mod tests {
         .unwrap();
         fs::write(tmp.path().join("existing.txt"), "hello").unwrap();
 
-        let files = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        let files = load_plan_relevant_files("123-foo", tmp.path())
+            .unwrap()
+            .files;
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].path, "existing.txt");
         assert_eq!(files[0].content.as_deref(), Some("hello"));
@@ -2897,7 +2993,7 @@ mod tests {
         fs::create_dir_all(project.join("config")).unwrap();
         fs::write(project.join("config/app.toml"), "name=app").unwrap();
 
-        let files = load_plan_relevant_files("123-foo", &project).unwrap();
+        let files = load_plan_relevant_files("123-foo", &project).unwrap().files;
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].path, "config/app.toml");
     }
@@ -3013,7 +3109,7 @@ mod tests {
         fs::write(project.join("app.toml"), "name=app").unwrap();
 
         assert_eq!(refusal_pattern(&project), None);
-        let files = load_plan_relevant_files("123-foo", &project).unwrap();
+        let files = load_plan_relevant_files("123-foo", &project).unwrap().files;
         assert_eq!(files.len(), 1);
     }
 
@@ -3092,6 +3188,133 @@ mod tests {
                 panic!("expected SecretExfiltration, got {other:?}")
             }
         }
+    }
+
+    /// A plan in `root`'s feature `123-foo` naming each of `entries`.
+    fn plan_naming(root: &Path, entries: &[&str]) {
+        let feature_dir = root.join("specs/123-foo");
+        fs::create_dir_all(&feature_dir).unwrap();
+        let mut rows = String::new();
+        for entry in entries {
+            rows.push_str("| `");
+            rows.push_str(entry);
+            rows.push_str("` | Edit |\n");
+        }
+        fs::write(
+            feature_dir.join("plan.md"),
+            format!("## Affected Files\n\n| File | Action |\n| --- | --- |\n{rows}"),
+        )
+        .unwrap();
+    }
+
+    /// A project no work tree contains is asked about no file, so the
+    /// `.gitignore` layer did not run on the file it sends, and the request
+    /// says so rather than read as a layer that passed it (022 task 82).
+    #[test]
+    fn a_project_in_no_work_tree_names_the_gitignore_layer_it_skipped() {
+        let tmp = tempdir().unwrap();
+        plan_naming(tmp.path(), &["notes.txt"]);
+        fs::write(tmp.path().join("notes.txt"), "text").unwrap();
+
+        let scan = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        assert_eq!(scan.files.len(), 1);
+        assert_eq!(scan.gitignore_unchecked, vec!["no-work-tree".to_string()]);
+
+        let mut ctx = Map::new();
+        ctx.insert("feature".into(), Value::String("123-foo".into()));
+        let request = build_write_code_request(&ctx, tmp.path(), "implement").unwrap();
+        assert_eq!(
+            request["gitignore-unchecked"],
+            serde_json::json!(["no-work-tree"])
+        );
+    }
+
+    /// Only a file the request sends is named: a plan whose one file cannot
+    /// be read sends nothing, so nothing went past an unchecked layer.
+    #[test]
+    fn a_skipped_layer_is_named_only_for_a_file_the_request_sends() {
+        let tmp = tempdir().unwrap();
+        plan_naming(tmp.path(), &["data.bin"]);
+        fs::write(tmp.path().join("data.bin"), [0xff, 0xfe, 0x00]).unwrap();
+
+        let scan = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        assert_eq!(scan.files, Vec::<PlanRelevantFile>::new());
+        assert_eq!(scan.gitignore_unchecked, Vec::<String>::new());
+
+        // In a work tree, an unreadable `.gitignore` the unsent file sits
+        // under is not named either.
+        git2::Repository::init(tmp.path()).unwrap();
+        fs::create_dir_all(tmp.path().join(".gitignore")).unwrap();
+        let scan = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        assert_eq!(scan.files, Vec::<PlanRelevantFile>::new());
+        assert_eq!(scan.gitignore_unchecked, Vec::<String>::new());
+    }
+
+    /// libgit2 reads a `.gitignore` it cannot open as holding no rule, so a
+    /// directory by that name, or a link to nothing, is named, once, from
+    /// the work tree's root, and the file still goes out; a readable one is
+    /// not named.
+    #[cfg(unix)]
+    #[test]
+    fn an_unreadable_gitignore_is_named_once_and_its_files_still_sent() {
+        let tmp = tempdir().unwrap();
+        git2::Repository::init(tmp.path()).unwrap();
+        plan_naming(tmp.path(), &["src/a.txt", "src/b.txt", "docs/c.txt"]);
+        fs::create_dir_all(tmp.path().join(".gitignore")).unwrap();
+        fs::create_dir_all(tmp.path().join("src")).unwrap();
+        std::os::unix::fs::symlink("nowhere", tmp.path().join("src/.gitignore")).unwrap();
+        fs::create_dir_all(tmp.path().join("docs")).unwrap();
+        fs::write(tmp.path().join("docs/.gitignore"), "other.txt\n").unwrap();
+        for file in ["src/a.txt", "src/b.txt", "docs/c.txt"] {
+            fs::write(tmp.path().join(file), "text").unwrap();
+        }
+
+        let scan = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        assert_eq!(scan.files.len(), 3);
+        assert_eq!(
+            scan.gitignore_unchecked,
+            vec![
+                "gitignore-unreadable: .gitignore".to_string(),
+                "gitignore-unreadable: src/.gitignore".to_string(),
+            ]
+        );
+    }
+
+    /// In a project in a subdirectory of its repository, the `.gitignore`
+    /// files git reads are named from the work tree's root, as git names
+    /// them.
+    #[test]
+    fn an_unreadable_gitignore_in_a_subdirectory_project_is_named_as_git_names_it() {
+        let tmp = tempdir().unwrap();
+        let project = subdirectory_plan(tmp.path(), "notes.txt");
+        fs::create_dir_all(project.join(".gitignore")).unwrap();
+        fs::write(project.join("notes.txt"), "text").unwrap();
+
+        let scan = load_plan_relevant_files("123-foo", &project).unwrap();
+        assert_eq!(scan.files.len(), 1);
+        assert_eq!(
+            scan.gitignore_unchecked,
+            vec!["gitignore-unreadable: proj/.gitignore".to_string()]
+        );
+    }
+
+    /// No input found reaches a libgit2 error from the ignore query (022
+    /// task 82 probed git2 0.21.0 with 17), so the verdict is tested on the
+    /// answer itself: an error leaves the file not ignored and names it.
+    #[test]
+    fn an_ignore_query_error_names_the_file_and_ignores_nothing() {
+        let mut notes = Vec::new();
+        assert!(!gitignore_verdict(
+            Err(git2::Error::from_str("unreadable")),
+            "src/a.txt",
+            &mut notes
+        ));
+        assert_eq!(notes, vec!["query-failed: src/a.txt".to_string()]);
+
+        let mut quiet = Vec::new();
+        assert!(gitignore_verdict(Ok(true), "src/a.txt", &mut quiet));
+        assert!(!gitignore_verdict(Ok(false), "src/a.txt", &mut quiet));
+        assert_eq!(quiet, Vec::<String>::new());
     }
 
     #[test]
@@ -3210,7 +3433,9 @@ mod tests {
         )
         .unwrap();
 
-        let files = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        let files = load_plan_relevant_files("123-foo", tmp.path())
+            .unwrap()
+            .files;
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].path, "src/lib.rs");
         assert_eq!(files[0].content.as_deref(), Some("fn main() {}"));
@@ -5569,6 +5794,10 @@ mod tests {
         assert_eq!(value["plan-relevant-files-count"], 2);
         assert_eq!(value["constitution-excerpts-count"], 1);
         assert_eq!(value["write-boundary-count"], 1);
+        // The fixture is in no work tree, so the request names the skipped
+        // `.gitignore` layer, and that list moves too (022 task 82).
+        assert!(value.get("gitignore-unchecked").is_none(), "{value}");
+        assert_eq!(value["gitignore-unchecked-count"], 1);
         assert!(value.get("notices").is_none(), "the tail moved whole");
         assert_eq!(value["legacy-context-count"], 2, "feature and notices");
         let moved = request_lists(tmp.path(), &value);
@@ -5580,6 +5809,7 @@ mod tests {
                 .contains("Body of alpha.")
         );
         assert_eq!(moved["write-boundary"][0], "src/**");
+        assert_eq!(moved["gitignore-unchecked"][0], "no-work-tree");
         assert_eq!(
             moved["legacy-context"]["notices"].as_array().unwrap().len(),
             3
@@ -6189,7 +6419,9 @@ mod tests {
         fs::write(tmp.path().join("specs/real/plan.md"), plan).unwrap();
         fs::write(tmp.path().join("existing.txt"), "x").unwrap();
         std::os::unix::fs::symlink("real", tmp.path().join("specs/123-foo")).unwrap();
-        let files = load_plan_relevant_files("123-foo", tmp.path()).unwrap();
+        let files = load_plan_relevant_files("123-foo", tmp.path())
+            .unwrap()
+            .files;
         assert_eq!(files.len(), 1);
     }
 

@@ -652,7 +652,7 @@ The marker names are `content-form` and `request-lists-file`, never `form` or `l
 
 | Extension point | Bodies | Lists moved past the bound |
 | --- | --- | --- |
-| `writeCode` | `plan-relevant-files[].content` | `constitution-excerpts`, `plan-relevant-files`, `write-boundary`, the tail |
+| `writeCode` | `plan-relevant-files[].content` | `constitution-excerpts`, `plan-relevant-files`, `gitignore-unchecked`, `write-boundary`, the tail |
 | `writeSpecBody` | `template-content`, `existing-content` (`existing-path` names the file the section is read from), and a fold's `target-content` (`target-path`) | the tail |
 | `performReview` | `scope-files[].content`, `rule-files[].content` (each `rule-files` entry names its `path` in this form) | `scope-files`, `rule-files`, `loaded-rule-files`, `passes-run`, `unexaminable`, the tail |
 | `assessSpecQuality` | `spec-content` | `loaded-rule-files` |
@@ -726,6 +726,7 @@ Request payload:
     { "path": "runtime/src/primitives/read_spec.rs", "content": "..." },
     { "path": "runtime/src/schema/spec.rs", "content": "..." }
   ],
+  "gitignore-unchecked": ["gitignore-unreadable: runtime/.gitignore"],
   "write-boundary": [
     "runtime/**",
     "specs/022-deterministic-runtime/**"
@@ -739,6 +740,8 @@ Request payload:
 ```
 
 `constitution-excerpts-unexaminable` carries one entry per cause the excerpt load could not examine — `command-file-missing: {name}`, `command-file-unreadable: {path}`, `command-file-outside-project: {path}` for a candidate leaving the project, which is never read (task 40), `constitution-unreadable: {path}`, `constitution-outside-project: {path}` for a constitution that is, or runs through, a link leaving the project, which is never read (task 41), or `anchor-unresolved: §{anchor}` for an anchor the command's `Reference:` line declares that the constitution does not define. The constitution resolves as `.ductus/constitution.md`, then `framework/constitution.md`, and `constitution-unreadable` names both when neither exists. It is **omitted from the wire when empty** (`skip_serializing_if`), so a payload whose anchors all resolved is byte-identical to one built before the field existed, and it sits inside the stable cache prefix (it does not vary between tasks in one walk). Without it, a host could not tell "no constitutional context applies" from "the context could not be loaded" (`QUAL-CLAIM-001`).
+
+`gitignore-unchecked` names what the `.gitignore` layer of the secret guard could not check for the files `plan-relevant-files` sends (task 82): `no-work-tree` when the project lies in no work tree the runtime can open (no repository, a bare one, a work tree `core.worktree` moved, a configuration that does not parse), so no file was asked about; `gitignore-unreadable: {name}` for each `.gitignore` git reads for a sent file, in the directories from the work tree's root to the file's own, that exists and cannot be read, `name` being its path from the work tree's root, since libgit2 reads such a file (an unreadable mode, a dangling or looping link, a directory by that name) as holding no rule and answers "not ignored" without a word; and `query-failed: {path}` for a sent file whose ignore query errored, `path` as the plan spells it. Each file it names is still sent, since the secret patterns ran on it. It names only a file the request sends, sits in the stable prefix between `plan-relevant-files` and `write-boundary`, is **omitted from the wire when empty**, and carries no error text, which can name an absolute path.
 
 `task-unexaminable` sits beside `task` and is **omitted from the wire when the task was found**: `no-feature: …` when the walk names no feature, `tasks-unreadable: {feature}` when `tasks.md` could not be read, and `task-not-found: {number} in {feature}` when `tasks.md` holds none by that number, and, when the walk seeds no number, `task-not-found: {feature} holds no task` when `tasks.md` holds none or `task-not-found: {feature} holds no incomplete task` when every task is complete (never the first task, which is not the one to implement). The `task` then carries the seeded `number` and an empty `heading` and `subtasks`, which without the field read as a task that genuinely has none (`QUAL-CLAIM-001`). The reason carries no error text, which can name an absolute path.
 

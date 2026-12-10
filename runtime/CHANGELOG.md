@@ -51,7 +51,8 @@ of two primitives, two on each of `prune-project`'s searches, `unreadable`
 and its count on seven of the primitives whose result commit attribution
 decides (spec 083), two on `dashboard`, one on
 `resolve-feature`, three optional fields on
-`writeSpecBody`'s request and one on `routeInboxItem`'s, two
+`writeSpecBody`'s request and one each on `routeInboxItem`'s and
+`writeCode`'s, two
 configuration keys, and two errors that only a project writing one of those
 keys can meet. Narrowing what is code is a behavior change, which a pre-1.0
 release carries as a minor bump.
@@ -123,6 +124,19 @@ release carries as a minor bump.
   `unreadable-count`, none of them counted in `files-searched`; past the read
   size the list moves to `lists-file`, under `unreadable`, or
   `move-unreadable` for a move's search, its count inline.
+
+- **`writeCode`'s request names what its secret guard's `.gitignore`
+  layer could not check (spec 022, task 82).** The layer answered "not
+  ignored" on a libgit2 error, was skipped for a project in no work tree the
+  runtime can open, and read a `.gitignore` that exists and cannot be read (a
+  mode that bars reading it, a dangling or looping link, a directory by that
+  name) as holding no rule, each without a word, so a file it never checked
+  read as one it passed (`QUAL-CLAIM-001`). The request gains
+  `gitignore-unchecked`, absent when the layer checked every file it sends:
+  `no-work-tree`, `gitignore-unreadable: {name}` for each such `.gitignore`
+  named from the work tree's root, and `query-failed: {path}`. A file it
+  names is still sent, the secret patterns having run on it, and past the
+  read size the list moves to the request's lists file.
 
 ### Changed
 

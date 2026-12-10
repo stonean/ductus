@@ -393,7 +393,7 @@ A walk of the real `framework/commands/fold.md` halted at step 7's `create-scena
 
 **`BE-COMPAT-001`:** additive: no message, field, error code or argument changes; a fold walk that exited `1` at step 7 now completes having written nothing, and one on the scenario route skips step 6 with a `progress` envelope where it asked `writeSpecBody`.
 
-### Contract changes of tasks 77 to 81 and 022's review of 2026-12-05
+### Contract changes of tasks 77 to 82 and 022's review of 2026-12-05
 
 These change no message type or argument of the `ductus exec` protocol. They change what some results and requests carry, and two refusals. `runtime/CHANGELOG.md`'s `[Unreleased]` entries list each with its spec.
 
@@ -408,6 +408,7 @@ Additive:
 
 - Task 79 adds three fields: `routeInboxItem`'s request gains an optional `unread-specs`, absent when there are none, `dashboard` gains `specs-unread` with its count, and `resolve-feature` gains `unread`.
 - `writeCode`'s free-text `task-unexaminable` reads `task-not-found: {feature} holds no incomplete task` where the request named the first task (the review's fixes).
+- Task 82 adds `writeCode`'s optional `gitignore-unchecked`, which names what the secret guard's `.gitignore` layer could not check for a file the request sends, absent when it checked every one, and moves past the read size as the request's other lists do. A file it names is still sent, as it was.
 
 ### `fetch-archive` transport
 
