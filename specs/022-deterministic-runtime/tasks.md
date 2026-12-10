@@ -135,7 +135,7 @@ Tasks derived from the [plan](plan.md). Complete in order. Each task is small en
 
 ## 82. Fix what 079's re-judging of stored waivers deferred here (AC34)
 
-- [ ] `BE-ERR-002`'s Verification reaches a request-response protocol a process serves over stdio, while `AGENTS.md`'s gotcha says its correlation ID never fires against the runtime and its stable code on `ductus exec`'s `Error.code` still does, and no departure is recorded: record what departs, with its reason, or amend the rule through 008
+- [x] `BE-ERR-002`'s Verification reaches a request-response protocol a process serves over stdio, while `AGENTS.md`'s gotcha says its correlation ID never fires against the runtime and its stable code on `ductus exec`'s `Error.code` still does, and no departure is recorded: record what departs, with its reason, or amend the rule through 008
 - [ ] The `writeCode` secret guard's `.gitignore` layer (`runtime/src/interpreter/payload.rs` `is_gitignored`) answers not ignored on a libgit2 error and is skipped with no work tree, without a word, though the scenario `writecode-payload-bundling` item 6 says the guard respects `.gitignore`: name the skipped layer, as the constitution's design principles require, state it in the scenario, and test it
 
 079's task 54 kept the `BE-ERR-002` item as a real bug under AC34, and the `.gitignore` layer item as no real bug but a broken contract of the scenario `writecode-payload-bundling`, since the constitution's design principles require a skipped check to say so (the agent's recommendation, adopted by the operator, 2026-12-09).

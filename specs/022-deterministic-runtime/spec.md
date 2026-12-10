@@ -282,6 +282,8 @@ Stable relationships post-rewrite:
 
 - departs: `BE-TIMEOUT-001`
   - reason: `ductus exec`'s waits for an `llm-response` or a `gate-response` are on the host that spawned the runtime and holds both of its pipes, and a gate waits on a person, so no bound fits either wait; the walk ends when the host closes stdin, which `read_envelope` reports as the end of input (owner decision, 2026-11-19)
+- departs: `BE-ERR-002`
+  - reason: no error the runtime returns carries a correlation ID, and no MCP tool error a stable code. One `ductus exec` process walks one command for the host holding its pipes and halts at its first `error` envelope (`runtime/src/interpreter/mod.rs`' module docs), so the pipe correlates the error, as `request-id` correlates each `llm-request` and `gate-confirm` with its response (the data model's *JSON-over-stdio protocol*). Over MCP a primitive's error is the text of a `CallToolResult` with `isError` set, which rmcp's `IntoCallToolResult` makes of the tool's `Err` (`runtime/src/mcp/server.rs`) and which has no code field, its response correlated by the request's JSON-RPC `id`. The entry decides the rule as a whole, as every entry does, while the `error` envelope still carries a stable `code` and a `message` (the agent's recommendation, adopted by the operator, 2026-12-09)
 
 ## Open Questions
 
