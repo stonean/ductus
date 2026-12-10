@@ -23,9 +23,12 @@ mod common;
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
-use common::{git_command, without_git_hook_variables};
+use common::{
+    fixture_git as git, fixture_git_ok as git_ok, without_git_hook_variables, workspace_root,
+    write_file as write,
+};
 
 const SPEC: &str = "specs/002-beta/spec.md";
 const PART: &str = ".ductus/docs/system/storage.md";
@@ -43,44 +46,6 @@ enum Kind {
 }
 
 const KINDS: [Kind; 3] = [Kind::Plain, Kind::All, Kind::PathList];
-
-fn workspace_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .to_path_buf()
-}
-
-/// `git` in `dir`, blind to the user's global and system config and to the
-/// repository whose hook may be running this suite ([`git_command`]), with
-/// no session identity for the runtime the hook spawns.
-fn git(dir: &Path, args: &[&str]) -> Output {
-    git_command()
-        .current_dir(dir)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env_remove("DUCTUS_SESSION")
-        .env_remove("CLAUDE_CODE_SESSION_ID")
-        .args([
-            "-c",
-            "user.name=fixture",
-            "-c",
-            "user.email=fixture@example.invalid",
-        ])
-        .args(args)
-        .output()
-        .unwrap()
-}
-
-fn git_ok(dir: &Path, args: &[&str]) -> String {
-    let output = git(dir, args);
-    assert!(
-        output.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
 
 /// Commit `rels`, paths from the work tree's root, the `kind` way, returning
 /// whether the hook let it through and what it printed.
@@ -100,12 +65,6 @@ fn commit(repo: &Path, kind: Kind, rels: &[&str]) -> (bool, String) {
         output.status.success(),
         String::from_utf8_lossy(&output.stderr).into_owned(),
     )
-}
-
-fn write(dir: &Path, rel: &str, content: &str) {
-    let path = dir.join(rel);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, content).unwrap();
 }
 
 fn spec(slug: &str) -> String {

@@ -33,21 +33,20 @@ The snippet (printed when the detection ladder hits a third-party hook system or
 Inserted as a top-of-file block-quote, after the H1 and before the lead paragraph. Markdown form:
 
 ```markdown
-> **Signpost (post-018):** The adopter pre-commit hook design described in
-> this spec was superseded by [018-adopter-owned-pre-commit](../018-adopter-owned-pre-commit/spec.md).
-> The shipped file at `framework/bootstrap/hooks/pre-commit` is now an
-> adopter-owned outer stub written via `create` strategy, not a ductus-owned
-> hook updated via `update` strategy. The ductus-owned generator orchestration
-> moved to `framework/bootstrap/hooks/ductus-pre-commit`. `install.sh` is
-> deleted; install actions inline in `ductus-procedure.md` §Hook Installation. AC21–AC23
-> reflect the pre-018 design.
+> **Signpost (post-018):** The adopter pre-commit hook design is
+> [018-adopter-owned-pre-commit](../018-adopter-owned-pre-commit/spec.md)'s.
+> The shipped file at `framework/bootstrap/hooks/pre-commit` is an
+> adopter-owned outer stub written via `create` strategy. The ductus-owned
+> generator orchestration is `framework/bootstrap/hooks/ductus-pre-commit`,
+> written via `update` strategy. No install script ships; the install actions
+> are in `framework/bootstrap/ductus-procedure.md` §Hook Installation.
 ```
 
-The 017 body, ACs, and resolved-question entries are not edited. The block-quote form makes the signpost visually distinct from 017's normal content.
+This spec edits nothing else in 017. The block-quote form makes the signpost visually distinct from 017's normal content.
 
 ### The pending commit's index
 
-The runtime's `--staged` readers read the index the commit records, the one git names in `GIT_INDEX_FILE`, rather than the shipped hook re-running its passes in a scratch copy of that index as this repository's own hook does. A reader of what a commit stages then reads what the commit carries for every caller, and a commit pays for no checkout of the index into a temporary directory, which in this repository is 1,565 files and 33 MB (0.17 s, `git checkout-index -a`, 2026-12-09) and grows with an adopter's repository (the agent's recommendation, adopted by the operator, 2026-12-09). `ProjectRepository::staged_index` reads the named file only when it lies directly in the repository's own git directory, where git writes a hook's index, so a test that builds its own repository under another repository's hook variables reads its own (066 task 8's `the_fixture_tests_pass_under_a_hooks_git_variables`), and it resolves a relative value, which a plain commit passes (`.git/index`), from the work tree's root, as git does. A named file that does not exist reads as an empty index, as git reads it. The inner hook copies each spec it re-stages into a path-list commit's shared `index.lock` with `update-index --cacheinfo`, whose path is named from the work tree's root, so it is prefixed with `git rev-parse --show-prefix`. It writes the committed blob whatever the entry held, since git holds that lock from before the hook runs until the commit is made, so the entry is the one git staged from the working tree for the named path.
+The runtime's `--staged` readers read the index the commit records, the one git names in `GIT_INDEX_FILE`, rather than the shipped hook re-running its passes in a scratch copy of that index as this repository's own hook does. A reader of what a commit stages then reads what the commit carries for every caller, and a commit pays for no checkout of the index into a temporary directory, which in this repository is 1,565 files and 33 MB (0.17 s, `git checkout-index -a`, 2026-12-09) and grows with an adopter's repository (the agent's recommendation, adopted by the operator, 2026-12-09). `ProjectRepository::staged_index` reads the named file only when it lies directly in the repository's own git directory, where git writes a hook's index, so a test that builds its own repository under another repository's hook variables reads its own (066 task 8's `the_fixture_tests_pass_under_a_hooks_git_variables`), and it resolves a relative value, which a plain commit passes (`.git/index`), from the work tree's root, as git does. A named file that does not exist reads as an empty index, as git reads it. The runtime reads `GIT_INDEX_FILE` once, when its process starts (`init_index_file_env`, which `main` calls beside the other environment captures; `CFG-ENV-001`), and `docs/runtime.md`'s environment-variable inventory lists it (`CFG-ENV-002`). The inner hook copies each spec it re-stages into a path-list commit's shared `index.lock` with `update-index --cacheinfo`, whose path is named from the work tree's root, so it is prefixed with `git rev-parse --show-prefix`. It writes the committed blob whatever the entry held, since git holds that lock from before the hook runs until the commit is made, so the entry is the one git staged from the working tree for the named path.
 
 ### Verification approach
 
@@ -63,13 +62,22 @@ The end-to-end ACs (AC9, AC11) require a real `/ductus` run against a sandbox pr
 | `framework/bootstrap/ductus.md` | Modify | §Shared Files manifest (split 1 row → 2) |
 | `framework/bootstrap/ductus-procedure.md` | Modify | §Hook Installation (rewrite ladder, inline `core.hooksPath` + `chmod`); update Manual integration snippet path |
 | `runtime/src/primitives/mod.rs` | Modify | `ProjectRepository::staged_index`, read by `list_staged_specs` |
-| `runtime/src/primitives/check_artifact_size.rs` | Modify | The staged size check reads `staged_index`, once per call |
+| `runtime/src/primitives/check_artifact_size.rs` | Modify | The staged size check reads `staged_index`, once for the project files and once for the parts |
+| `runtime/src/main.rs` | Modify | Captures `GIT_INDEX_FILE` at startup with the other environment variables |
+| `runtime/src/schema/descriptions.rs` | Modify | `derive-dependencies`', `derive-references`' and `check-artifact-size`'s descriptions name the index `staged` reads |
+| `runtime/tests/mcp.rs` | Modify | The descriptions hold the detail this spec points at |
+| `scripts/mutation/pending-commit-index-018.py` | Create | Mutants of the index readers, the index-file rule, its startup read and the descriptions |
+| `docs/runtime.md` | Modify | §Environment variables lists `GIT_INDEX_FILE` |
+| `runtime/CHANGELOG.md` | Modify | `[Unreleased]` entries |
+| `.github/workflows/runtime.yml` | Modify | Triggers on both shipped hooks, which `runtime/tests/commit_kinds_hook.rs` commits through |
 | `runtime/tests/commit_kinds_hook.rs` | Create | A plain, `-a` and path-list commit through the shipped hooks, at the repository root and in a subdirectory |
+| `runtime/tests/index_file_env_startup.rs` | Create | The `--staged` readers read the `GIT_INDEX_FILE` the process started with |
+| `runtime/tests/common/mod.rs`, `runtime/tests/size_hook.rs`, `runtime/tests/consolidate_hook.rs` | Modify | The fixture helpers the hook tests share |
 | `specs/017-derive-dont-ask/spec.md` | Modify (signpost only) | Insert block-quote signpost after the H1; do not touch body, ACs, or resolved questions |
 | `specs/018-adopter-owned-pre-commit/plan.md` | Create | This file |
 | `specs/018-adopter-owned-pre-commit/tasks.md` | Create | Task breakdown |
 
-The CI workflow at `.github/workflows/` (if present) is not touched — CI runs the generators and fails on a changed tree (`.github/workflows/generators.yml`), and the rename is byte-identical for the inner file, so CI sees no diff.
+Of the CI workflows only `.github/workflows/runtime.yml` changes, to trigger on the outer stub. `.github/workflows/generators.yml` runs the generators and fails on a changed tree, and the rename is byte-identical for the inner file, so it sees no diff.
 
 ## Trade-offs
 

@@ -1405,7 +1405,8 @@ fn main() -> ExitCode {
         Err(error) => error.exit(),
     };
     // The runtime's environment variables — the session identity, the fetch
-    // allowlist and the proxy variables — are read here, once, for every
+    // allowlist, the proxy variables and the index git names for a hook's
+    // pending commit (`GIT_INDEX_FILE`) — are read here, once, for every
     // subcommand (`CFG-ENV-001`), and primitives answer from this reading.
     // `ductus hook` reads `CLAUDE_PROJECT_DIR` once at its own start, since
     // nothing else reads it.
@@ -1416,6 +1417,7 @@ fn main() -> ExitCode {
     ductus::session::init_process_identity();
     ductus::primitives::fetch_archive::init_insecure_hosts();
     ductus::primitives::fetch_archive::init_proxy_env();
+    ductus::primitives::init_index_file_env();
     let repo = cwd();
     match cli.command {
         Command::Mcp => run_mcp_server(repo),

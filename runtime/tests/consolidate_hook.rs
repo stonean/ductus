@@ -21,48 +21,12 @@
 mod common;
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Output;
+use std::path::Path;
 
-use common::{ductus_command, git_command};
-
-fn workspace_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .to_path_buf()
-}
-
-/// `git` in `dir`, blind to the user's global and system config so a
-/// `commit.gpgsign` or a hook setting there cannot decide a case, to the
-/// repository whose hook may be running this suite ([`git_command`]), and
-/// with no session identity for the runtime the hook spawns.
-fn git(dir: &Path, args: &[&str]) -> Output {
-    git_command()
-        .current_dir(dir)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env_remove("DUCTUS_SESSION")
-        .env_remove("CLAUDE_CODE_SESSION_ID")
-        .args([
-            "-c",
-            "user.name=fixture",
-            "-c",
-            "user.email=fixture@example.invalid",
-        ])
-        .args(args)
-        .output()
-        .unwrap()
-}
-
-fn git_ok(dir: &Path, args: &[&str]) {
-    let output = git(dir, args);
-    assert!(
-        output.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
+use common::{
+    ductus_command, fixture_git as git, fixture_git_ok as git_ok, workspace_root,
+    write_file as write,
+};
 
 /// Commit what is staged, returning whether the hook let it through and
 /// what it printed.
@@ -72,12 +36,6 @@ fn commit(dir: &Path, message: &str) -> (bool, String) {
         output.status.success(),
         String::from_utf8_lossy(&output.stderr).into_owned(),
     )
-}
-
-fn write(dir: &Path, rel: &str, content: &str) {
-    let path = dir.join(rel);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, content).unwrap();
 }
 
 fn ductus(dir: &Path, args: &[&str]) {

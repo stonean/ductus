@@ -3135,9 +3135,7 @@ impl ProjectRepository {
     ///
     /// The index read cannot be opened or parsed.
     pub(crate) fn staged_index(&self) -> std::result::Result<git2::Index, git2::Error> {
-        match std::env::var_os("GIT_INDEX_FILE")
-            .and_then(|named| self.own_index_file(Path::new(&named)))
-        {
+        match index_file_env().and_then(|named| self.own_index_file(Path::new(named))) {
             Some(file) => git2::Index::open(&file),
             None => self.repository.index(),
         }
@@ -3157,6 +3155,26 @@ impl ProjectRepository {
         let dir = file.parent()?.canonicalize().ok()?;
         (dir == self.repository.path().canonicalize().ok()?).then_some(file)
     }
+}
+
+/// `GIT_INDEX_FILE` as this process started with it: the index git names for
+/// a hook's pending commit, which [`ProjectRepository::staged_index`] reads.
+/// Read once and cached (`CFG-ENV-001`), and listed in `docs/runtime.md`'s
+/// environment-variable inventory.
+static INDEX_FILE_ENV: std::sync::OnceLock<Option<std::ffi::OsString>> = std::sync::OnceLock::new();
+
+/// Capture `GIT_INDEX_FILE` from this process's environment, once, at
+/// startup. The binary's `main` calls this before it dispatches anything; a
+/// later call is a no-op, and a process that never calls it reads the
+/// variable at its first [`ProjectRepository::staged_index`].
+pub fn init_index_file_env() {
+    index_file_env();
+}
+
+fn index_file_env() -> Option<&'static std::ffi::OsString> {
+    INDEX_FILE_ENV
+        .get_or_init(|| std::env::var_os("GIT_INDEX_FILE"))
+        .as_ref()
 }
 
 /// The UTF-8 text of the blob at `git_path` in `tree`, or `None` when the tree

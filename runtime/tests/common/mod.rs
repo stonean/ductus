@@ -13,8 +13,8 @@
 pub mod corpus;
 
 use std::fs;
-use std::path::Path;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
 
 /// A runtime command with the session-identity variables removed (spec 062),
 /// so a spawned process never depends on the shell running the suite — which
@@ -74,6 +74,56 @@ pub fn without_git_hook_variables(mut command: Command) -> Command {
         .env_remove("GIT_WORK_TREE")
         .env_remove("GIT_INDEX_FILE");
     command
+}
+
+/// The repository this crate is built in: `runtime/`'s parent.
+pub fn workspace_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf()
+}
+
+/// `git` in the fixture repository `dir`, as the tests that commit through
+/// the shipped hooks run it: blind to the user's global and system config, so
+/// a `commit.gpgsign` or a hook setting there cannot decide a case, and to the
+/// repository whose hook may be running this suite ([`git_command`]),
+/// committing as a fixture identity, with no session identity for the runtime
+/// the hook spawns.
+pub fn fixture_git(dir: &Path, args: &[&str]) -> Output {
+    git_command()
+        .current_dir(dir)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env_remove("DUCTUS_SESSION")
+        .env_remove("CLAUDE_CODE_SESSION_ID")
+        .args([
+            "-c",
+            "user.name=fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+        ])
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+/// [`fixture_git`], asserting it succeeded; its standard output.
+pub fn fixture_git_ok(dir: &Path, args: &[&str]) -> String {
+    let output = fixture_git(dir, args);
+    assert!(
+        output.status.success(),
+        "git {args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+/// Write `content` to `rel` under `dir`, creating its parent directories.
+pub fn write_file(dir: &Path, rel: &str, content: &str) {
+    let path = dir.join(rel);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, content).unwrap();
 }
 
 /// Recursively copy `src` into `dst`. Creates `dst` (and any missing

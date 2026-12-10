@@ -8,7 +8,8 @@ a commit stages reads it: `list_staged_specs`, behind `derive-dependencies
 back on `.git/index`, which a `git commit -a` or a path-list commit through
 the shipped hook then misses; M2 to M4 and M8 each change the rule that decides
 whose index a value names; M9 to M11 each take the rule out of one primitive's
-description.
+description; M12 reads `GIT_INDEX_FILE` at each read rather than once, at
+startup (`CFG-ENV-001`).
 
 The shipped hook's copy of a path-list commit's re-staged specs into the
 shared `index.lock` lies outside `runtime/`, where `run.py` mutates nothing:
@@ -104,5 +105,12 @@ MUTATIONS = [
         "measure each file's copy in the pending commit's index, the file `GIT_INDEX_FILE` names, as git names it for a hook, when that file lies directly in the repository's own git directory, a relative value resolved from the work tree's root, and the repository's index otherwise (spec 018), against its HEAD copy,",
         "measure each file's index copy against its HEAD copy,",
         '--test mcp descriptions_hold_the_detail_specs_point_at',
+    ),
+    (
+        'M12 GIT_INDEX_FILE is read at each read of the pending commit\'s index',
+        'src/primitives/mod.rs',
+        'match index_file_env().and_then(|named| self.own_index_file(Path::new(named))) {',
+        'match std::env::var_os("GIT_INDEX_FILE").and_then(|named| self.own_index_file(Path::new(&named))) {',
+        '--test index_file_env_startup',
     ),
 ]
