@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 dependencies: [017-derive-dont-ask]
 cross-spec-impact: [022-deterministic-runtime, 075-agents-md-holds-what-every-session-needs, 087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file]
 next-criterion: 16
