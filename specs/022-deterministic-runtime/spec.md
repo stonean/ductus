@@ -44,6 +44,8 @@ Spec [021-runtime-boundary](../021-runtime-boundary/spec.md) made the runtime co
 > **Signpost:** [081](../081-reviews-and-checks-follow-what-changed/spec.md) changed surfaces this spec owns. The configuration-key registry's `[review]` section gains the `exempt-paths` table, and [083](../083-commit-attribution/spec.md) its `commit-tag` key, and the runtime's errors `InvalidExemptPath`; `compute-review-scope` and `check-unreviewed-code` judge what is code by each commit's own tree's configuration (`runtime/src/primitives/code_rule.rs`).
 >
 > **Signpost:** [087](../087-parts-moved-out-of-a-project-file-are-read-measured-and-pruned-as-that-file/spec.md) changed surfaces this spec owns. An exec `/{project}:analyze` counts each of `check-artifact-size`'s `part-findings` as advisory, and `check-corpus-links`' `link_targets`, `link_file_part`, `link_base` and `lexical_join` are `pub(crate)`, shared with `project_parts`, as are `checked_lines` and `link_target_ranges`, through which `prune-project`'s move rewrites a moved file's links. The compare-and-set guard gains `commit_if_unchanged`, which compares every file a change spans under one hold of its lock before writing any, for that move; the plan's *Compare before persist* states its hold.
+>
+> **Signpost:** [018](../018-adopter-owned-pre-commit/spec.md) changed a surface this spec owns. `ProjectRepository::staged_index` returns the index the pending commit records, the file `GIT_INDEX_FILE` names when it lies in the repository's own git directory, resolved from the work tree's root, else the repository's index, and every reader of what a commit stages reads it: `derive-dependencies --staged`, `derive-references --staged` and `check-artifact-size --staged` (018's AC15).
 
 ## Motivation
 

@@ -39,7 +39,11 @@ named `unreadable` by `write-session`, as a dangling shared default is by
 `check-rule-ids` and `read-deprecation-labels` read a rule heading or
 `**DEPRECATED` label inside a fenced block, and a heading a tab follows the
 `#` run of, as defining or labelling nothing, where they read one (spec 008
-task 52). Otherwise
+task 52); and under `staged`, `derive-dependencies`, `derive-references`
+and `check-artifact-size` read the index `GIT_INDEX_FILE` names in the
+repository's own git directory, where they read `.git/index`, so in a hook
+for `git commit -a` or a path-list commit their results change (spec 018,
+AC15). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
 `real-bug` flag on `write-review`'s observations, on
 `performReview`'s and on a stored review decision (spec 079), three result fields on each
@@ -222,6 +226,20 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **`--staged` reads the index the pending commit records (spec 018,
+  AC15).** Git runs a pre-commit hook against the index it names in
+  `GIT_INDEX_FILE`: `.git/index.lock` under `git commit -a` and a temporary
+  `next-index-*.lock` for a path-list commit (`git commit -- <paths>`),
+  while `.git/index` still holds what was staged before. `derive-dependencies`,
+  `derive-references` and `check-artifact-size` read `.git/index`, so through
+  the shipped hook such a commit's specs went underived and a project file or
+  part it grew past the read size went unrefused. They read the named file
+  when it lies directly in the repository's own git directory, a relative
+  value resolved from the work tree's root as git resolves it, and the
+  repository's index otherwise, so a test that builds its own repository
+  under another repository's hook variables reads its own. The shipped hook
+  writes each spec it re-stages in a path-list commit to the shared
+  `index.lock` too, so the shared index no longer reverts what was committed.
 - **`check-review-gate`'s review-owed guidance and `rewrite-decision`'s
   description state the work-item release as task 55 narrowed it (spec 079,
   AC34).** The guidance said a deferral naming an external work item clears

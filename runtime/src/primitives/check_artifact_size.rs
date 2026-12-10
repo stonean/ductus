@@ -412,6 +412,10 @@ fn measure_project_files(
     let project = staged
         .then(|| ProjectRepository::discover(repo))
         .transpose()?;
+    // Read once for every file: `staged_index` opens it afresh each call.
+    let index = project
+        .as_ref()
+        .and_then(|project| project.staged_index().ok());
     let mut records = Vec::new();
     for (kind, rel) in project_subjects(root) {
         let record = |state, bytes: Option<u64>| ProjectFileSize {
@@ -441,7 +445,7 @@ fn measure_project_files(
             });
             continue;
         };
-        let mut entry = match staged_bytes(project, &rel) {
+        let mut entry = match staged_bytes(project, index.as_ref(), &rel) {
             Staged::Absent => record(ProjectSizeState::Absent, None),
             Staged::Unreadable => record(ProjectSizeState::Unreadable, None),
             Staged::Measured(bytes) => record(ProjectSizeState::Measured, Some(bytes)),
@@ -504,7 +508,7 @@ fn staged_parts(
     skipped: &mut Vec<SkippedTarget>,
 ) -> Result<Vec<PartSize>> {
     let project = ProjectRepository::discover(repo)?;
-    let Ok(index) = project.repository.index() else {
+    let Ok(index) = project.staged_index() else {
         skip(skipped, project_parts::DOCS_DIR.to_string());
         return Ok(Vec::new());
     };
@@ -526,7 +530,7 @@ fn staged_parts(
     found.dedup();
     let mut parts = Vec::new();
     for (_, rel, project_file) in found {
-        let mut part = match staged_bytes(&project, &rel) {
+        let mut part = match staged_bytes(&project, Some(&index), &rel) {
             Staged::Measured(bytes) => part_size(rel, project_file, Some(bytes), None),
             // Listed by the index, yet no one staged copy is there to read.
             Staged::Absent | Staged::Unreadable => {
@@ -582,9 +586,11 @@ enum Staged {
     Measured(u64),
 }
 
-fn staged_bytes(project: &ProjectRepository, rel: &str) -> Staged {
+/// `rel`'s copy in `index`, the pending commit's index
+/// ([`ProjectRepository::staged_index`]), or `None` when it could not be read.
+fn staged_bytes(project: &ProjectRepository, index: Option<&git2::Index>, rel: &str) -> Staged {
     let git_path = project.to_git(rel);
-    let Ok(index) = project.repository.index() else {
+    let Some(index) = index else {
         return Staged::Unreadable;
     };
     let Some(entry) = index.get_path(Path::new(&git_path), 0) else {

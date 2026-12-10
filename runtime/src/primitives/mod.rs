@@ -3112,6 +3112,51 @@ impl ProjectRepository {
         let head = self.repository.head()?.peel_to_commit()?;
         blob_text(&self.repository, &head.tree()?, &self.to_git(rel))
     }
+
+    /// The index the pending commit records: the file `GIT_INDEX_FILE` names
+    /// when it lies in this repository's own git directory, else the
+    /// repository's index. Every reader of what a commit stages reads this.
+    ///
+    /// Git runs a pre-commit hook against the index the commit will record
+    /// and names it there: `.git/index` for a plain commit, the `index.lock`
+    /// it holds for `git commit -a`, and a temporary `next-index-*.lock` for
+    /// a path-list commit (`git commit -- <paths>`), while `.git/index` still
+    /// holds what was staged before. Reading `.git/index` there missed every
+    /// file such a commit carries (spec 018). A relative value is resolved
+    /// from the work tree's root, as git resolves it, whatever directory the
+    /// hook runs in: the shipped hook runs in the project root, which is not
+    /// the work tree's root for a project in a subdirectory (spec 059). A
+    /// value naming a file anywhere else names another repository's index,
+    /// as a hook's variables do in a test that builds its own repository
+    /// (066 task 8), and is not read. A named file that does not exist reads
+    /// as an empty index, as git reads it.
+    ///
+    /// # Errors
+    ///
+    /// The index read cannot be opened or parsed.
+    pub(crate) fn staged_index(&self) -> std::result::Result<git2::Index, git2::Error> {
+        match std::env::var_os("GIT_INDEX_FILE")
+            .and_then(|named| self.own_index_file(Path::new(&named)))
+        {
+            Some(file) => git2::Index::open(&file),
+            None => self.repository.index(),
+        }
+    }
+
+    /// `named`, an index file as `GIT_INDEX_FILE` names it, resolved from the
+    /// work tree's root when relative, or `None` when it does not lie
+    /// directly in this repository's git directory, which for a linked
+    /// worktree is that worktree's own directory under the common one. An
+    /// empty value resolves to the work tree's root, and so is none.
+    fn own_index_file(&self, named: &Path) -> Option<PathBuf> {
+        let file = if named.is_absolute() {
+            named.to_path_buf()
+        } else {
+            self.repository.workdir()?.join(named)
+        };
+        let dir = file.parent()?.canonicalize().ok()?;
+        (dir == self.repository.path().canonicalize().ok()?).then_some(file)
+    }
 }
 
 /// The UTF-8 text of the blob at `git_path` in `tree`, or `None` when the tree
@@ -4769,7 +4814,10 @@ pub(crate) fn list_staged_specs(
     let mut opts = git2::DiffOptions::new();
     opts.pathspec(project.to_git(specs_root))
         .disable_pathspec_match(true);
-    let diff = repository.diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))?;
+    // The pending commit's index, which under `git commit -a` or a path list
+    // is not `.git/index` ([`ProjectRepository::staged_index`]).
+    let index = project.staged_index()?;
+    let diff = repository.diff_tree_to_index(head_tree.as_ref(), Some(&index), Some(&mut opts))?;
     let mut out = std::collections::BTreeSet::new();
     for delta in diff.deltas() {
         for file in [delta.new_file(), delta.old_file()] {
@@ -5281,6 +5329,73 @@ mod tests {
     fn a_directory_in_no_repository_is_no_repository() {
         let tmp = tempfile::tempdir().unwrap();
         assert!(ProjectRepository::discover(tmp.path()).is_err());
+    }
+
+    // --- the pending commit's index ---------------------------------------------
+    // Git names the index a commit records in `GIT_INDEX_FILE` (spec 018).
+    // `own_index_file` decides which value is this repository's; the hook tests
+    // in `runtime/tests/commit_kinds_hook.rs` drive the variable itself.
+
+    #[test]
+    fn an_index_file_in_the_git_directory_is_the_repositorys() {
+        let tmp = tempfile::tempdir().unwrap();
+        git2::Repository::init(tmp.path()).unwrap();
+        let project = ProjectRepository::discover(tmp.path()).unwrap();
+        let file = tmp.path().join(".git/next-index-1.lock");
+        assert_eq!(project.own_index_file(&file), Some(file));
+    }
+
+    #[test]
+    fn a_relative_index_file_is_read_from_the_work_tree_root() {
+        // A plain commit names `.git/index`, relative, and the shipped hook
+        // runs in the project root: resolved from there, a project in a
+        // subdirectory would name a file that is not there.
+        let tmp = tempfile::tempdir().unwrap();
+        let (_, root) = git_fixture::subdirectory_project(tmp.path());
+        let project = ProjectRepository::discover(&root).unwrap();
+        let file = project
+            .own_index_file(Path::new(".git/index"))
+            .expect("the repository's own index");
+        assert_eq!(
+            file.parent().unwrap().canonicalize().unwrap(),
+            tmp.path().join(".git").canonicalize().unwrap()
+        );
+        assert_eq!(file.file_name().unwrap(), "index");
+    }
+
+    #[test]
+    fn another_repositorys_index_file_is_not_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ours = tmp.path().join("ours");
+        let other = tmp.path().join("other");
+        git2::Repository::init(&ours).unwrap();
+        git2::Repository::init(&other).unwrap();
+        let project = ProjectRepository::discover(&ours).unwrap();
+        assert_eq!(project.own_index_file(&other.join(".git/index")), None);
+        // Nor a file under the git directory's subdirectories, nor beside it.
+        assert_eq!(project.own_index_file(&ours.join(".git/refs/index")), None);
+        assert_eq!(project.own_index_file(&ours.join("index")), None);
+        assert_eq!(project.own_index_file(Path::new("")), None);
+    }
+
+    #[test]
+    fn a_linked_worktree_reads_its_own_index_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let main = tmp.path().join("main");
+        let repository = git2::Repository::init(&main).unwrap();
+        let tree = repository
+            .find_tree(repository.index().unwrap().write_tree().unwrap())
+            .unwrap();
+        let signature = git2::Signature::now("fixture", "fixture@example.invalid").unwrap();
+        repository
+            .commit(Some("HEAD"), &signature, &signature, "init", &tree, &[])
+            .unwrap();
+        let linked = tmp.path().join("linked");
+        repository.worktree("linked", &linked, None).unwrap();
+        let project = ProjectRepository::discover(&linked).unwrap();
+        let own = main.join(".git/worktrees/linked/next-index-1.lock");
+        assert_eq!(project.own_index_file(&own), Some(own));
+        assert_eq!(project.own_index_file(&main.join(".git/index")), None);
     }
 
     // --- audit record loading -------------------------------------------------

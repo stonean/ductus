@@ -1,7 +1,8 @@
 ---
 status: in-progress
 dependencies: [017-derive-dont-ask]
-next-criterion: 15
+cross-spec-impact: [022-deterministic-runtime]
+next-criterion: 16
 ---
 
 # 018 — Adopter-Owned Pre-Commit
@@ -54,6 +55,10 @@ No `# managed-by: ductus` sentinel — this file is not managed by ductus after 
 
 The inner file's body is what `framework/bootstrap/hooks/pre-commit` shipped before this spec: run the adopter-relevant generators, then `git add` their outputs. The `# managed-by: ductus` sentinel stays on line 2 of the inner file as the marker that ductus owns it.
 
+### What a commit carries
+
+Git runs the hook against the index the commit records and names it in `GIT_INDEX_FILE`: `.git/index` for a plain commit, the `index.lock` git holds for `git commit -a`, and a temporary `next-index-*.lock` for a path-list commit (`git commit -- <paths>`), while `.git/index` still holds what was staged before. The runtime's `--staged` readers read that index (`ProjectRepository::staged_index` in `runtime/src/primitives/mod.rs`, a surface spec 022 owns), so the inner hook derives, labels and size-checks what each kind of commit carries. Only a file directly in the repository's own git directory is read, the directory git writes a hook's index to, and a relative value is resolved from the work tree's root, as git resolves it, since the inner hook runs in the project root. A path-list commit's shared index is held as `index.lock` and renamed over `index` after the commit, holding each named path as it was before the hook ran, so the inner hook writes each spec it re-stages there too; git holds that lock until the commit is made, so nothing else stages there in between.
+
 ### Hook Installation logic
 
 The detection ladder lives in `framework/bootstrap/ductus-procedure.md` §Hook Installation, which is the current ladder; this spec does not restate it. The ladder's cases are: already wired, a custom hooks directory, a third-party hook system (`.husky/`, `.pre-commit-config.yaml`, `lefthook.yml`, or `lefthook-local.yml`), and no conflicts, which sets `core.hooksPath`, plus the case from spec 059 that rewires the `.githooks` value an earlier `/ductus` wrote from a subdirectory. The manifest passes write the inner file (`update`) and the outer file (`create`) whichever case applies. No case detects the outer file by sentinel, because ductus doesn't own it. What decides whether the hook is wired is instead whether the outer file invokes the inner one: an outer file that does not is a hook of the project's own, which the `create` pass leaves in place, and wiring it would run that hook and never ductus's passes, so `/ductus` skips wiring with the manual integration snippet, as it does for a third-party hook system. A spec-017 hook gets no migration (§Migration below): the precondition for a wired outcome in §Hook Installation skips wiring it.
@@ -75,6 +80,7 @@ Retired on 2026-11-18 (owner decision). This spec shipped a migration that split
 - `framework/bootstrap/hooks/pre-commit` — split into two files. Its contents before this spec became `framework/bootstrap/hooks/ductus-pre-commit`, and the adopter-owned outer file's initial content took its place at the same path.
 - `framework/bootstrap/hooks/install.sh` — deleted. The two install actions (`git config core.hooksPath .githooks` and `chmod +x` on both hook files) are inlined into §Hook Installation, now in `framework/bootstrap/ductus-procedure.md`. The conflict-detection logic the script duplicated already lives in `/ductus`'s detection ladder, and a manual `bash install.sh` would not regenerate the outer file (only `/ductus` writes it via the manifest), so the satellite script's only remaining role goes away.
 - `framework/bootstrap/ductus-procedure.md` §Hook Installation — rewrite the detection ladder per §Design above; update the manual integration snippet path.
+- `runtime/src/primitives/mod.rs` and `runtime/src/primitives/check_artifact_size.rs` — the `--staged` readers read the index the pending commit records (§What a commit carries).
 - `framework/bootstrap/ductus.md` §Shared Files — replace the single `framework/bootstrap/hooks/pre-commit` → `.githooks/pre-commit` (`update`) row with two rows: inner file (`update`) and outer file (`create`).
 - ductus's own `.githooks/pre-commit` — unaffected. This is the dogfood repo's hook; it lives under a different ownership model (ductus's own repo, edited by maintainers).
 - CI safety net (017 AC24) — unaffected. The dry-run check still exercises the same generators; the indirection through the new outer file does not change what runs.
@@ -102,6 +108,7 @@ Retired on 2026-11-18 (owner decision). This spec shipped a migration that split
 - [x] AC12: `framework/bootstrap/hooks/install.sh` is deleted; its install actions (`git config core.hooksPath {P}.githooks`, which is `.githooks` at the repository root, and `chmod +x` on the hook files) are inlined into `framework/bootstrap/ductus-procedure.md` §Hook Installation; no other artifact references the deleted file
 - [x] AC13: `derive-dependencies` excludes blockquote-prefixed lines when extracting sibling-spec links from spec bodies. Signpost-style references inside a blockquote do not pollute the predecessor spec's `dependencies:` frontmatter: 017's `dependencies` stays `[]` with the signpost, and a forward-pointer to a spec implemented later is a signpost, not an implement-time dependency
 - [x] AC14: `/ductus` reports the hook installed or already wired only when a non-comment line of `.githooks/pre-commit` names `ductus-pre-commit`; otherwise it does not wire, leaves `core.hooksPath` as it found it, and reports the skip with the manual integration snippet
+- [ ] AC15: A `git commit -a` and a path-list commit (`git commit -- <paths>`) through the shipped hook derive, label and size-check each spec and project file they commit as a plain commit does, since the runtime's `--staged` readers read the index git names in `GIT_INDEX_FILE` when it lies in the repository's own git directory, resolved from the work tree's root as git resolves it; after a path-list commit the shared index holds the committed blob of each spec the hook rewrote, so `git status` shows no staged reversal
 
 ## Open Questions
 

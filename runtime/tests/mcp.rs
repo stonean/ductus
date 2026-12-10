@@ -387,6 +387,18 @@ fn descriptions_hold_the_detail_specs_point_at() {
             descriptions::PRUNE_TASKS,
             "writes the counter when it removes a task section",
         ),
+        (
+            descriptions::DERIVE_DEPENDENCIES,
+            "lies directly in the repository's own git directory",
+        ),
+        (
+            descriptions::DERIVE_REFERENCES,
+            "lies directly in the repository's own git directory",
+        ),
+        (
+            descriptions::CHECK_ARTIFACT_SIZE,
+            "lies directly in the repository's own git directory",
+        ),
     ];
     for (description, detail) in held {
         assert!(description.contains(detail), "missing {detail}");

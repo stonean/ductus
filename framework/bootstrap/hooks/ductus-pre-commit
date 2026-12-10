@@ -247,6 +247,31 @@ esac
 staged_specs="$(git diff --cached --name-only --relative \
   | { grep -E "^[^/]+/(([0-9][0-9][0-9]|[1-9][0-9][0-9][0-9]+)|[a-z0-9]+(-[a-z0-9]+)*\.[1-9][0-9]*)-[^/]+/(spec|spec-and-plan)\.md\$" || true; })"
 
+# Git runs this hook against the index the commit records, named in
+# GIT_INDEX_FILE, and the runtime reads the same one (spec 018). A path-list
+# commit (`git commit -- <paths>`) names a temporary `next-index-*.lock`,
+# while git holds the shared index as `index.lock` beside it and renames it
+# over `index` after the commit, holding each named path as it was before this
+# hook ran. A rewrite re-staged into the commit's index alone would return to
+# the shared index as its old blob, a staged reversal of what was just
+# committed, so each spec re-staged below is written to `index.lock` too. Git
+# holds that lock until the commit is made, so nothing else stages there in
+# between. Empty for every other kind of commit, whose index becomes the
+# shared one.
+shared_lock=""
+case "${GIT_INDEX_FILE:-}" in
+  */next-index-*.lock)
+    shared_lock="$(dirname "$GIT_INDEX_FILE")/index.lock"
+    if [ ! -f "$shared_lock" ]; then
+      echo "ductus: path-list commit, but $shared_lock is missing; the specs this hook rewrites are committed, and not carried into the shared index." >&2
+      shared_lock=""
+    fi
+    ;;
+esac
+# The project's path from the work tree, which `update-index --cacheinfo`
+# needs: it names a path from there, whatever directory it runs in.
+git_prefix="$(git rev-parse --show-prefix)"
+
 if [ -n "$staged_specs" ]; then
   printf '%s\n' "$staged_specs" | while IFS= read -r f; do
     [ -f "$f" ] || continue
@@ -258,6 +283,10 @@ if [ -n "$staged_specs" ]; then
     "$ductus_bin" label-criteria --feature "$(basename "$(dirname "$f")")" \
       > /dev/null 2>&1 || true
     git add -- "$f"
+    if [ -n "$shared_lock" ]; then
+      read -r mode blob _ <<< "$(git ls-files -s -- "$f")"
+      GIT_INDEX_FILE="$shared_lock" git update-index --cacheinfo "$mode,$blob,$git_prefix$f"
+    fi
   done
 fi
 
