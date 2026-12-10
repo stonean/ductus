@@ -22,7 +22,10 @@ or ending in `:`, and `validate-frontmatter` reports such a `folds-into`,
 where 0.67.1 accepted one holding no `.` (spec 051); and
 `write-review` leaves out of `open-findings` a broken contract marked a
 real bug and deferred to an external work item alone, which it listed (spec
-079, AC34; task 55); and a dangling
+079, AC34; task 55); and `check-artifacts`' `line-number-citations` family
+reports a line number on a path in a URL's path or after a bare colon, which
+it read clean, and stripping one becomes a mechanical edit (spec 066, task
+35); and a dangling
 link at a config or session tier, or a config path that is a directory, is an
 error naming it where an older tier or the defaults answered,
 `compute-review-scope` reads a spec whose last run stopped early as awaiting
@@ -240,6 +243,22 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **A line number on a path in a URL's path, or after a bare colon, is a
+  citation (spec 066, task 35).** `line_citations::find` skipped every token
+  after a `:` or an `@`, meant for a URL's host and a `user@host`, so a blob
+  link with a line number after its file and a `see:` followed by a path and
+  line went unreported, against 067's AC5, which exempts no citation. Only a
+  host is skipped now: a URL's authority, a token opening `//` after a
+  scheme's colon with no `/` past it, or a `user@host`'s host, a token after
+  `@` holding no `/`, whose `:N` is a port. No spec in this repository holds
+  such a citation.
+- **A refused criterion tick no longer halts an exec review (spec 066, task
+  35).** On the `ductus exec` path, `mark_each_verdict` returned the first
+  `mark-criterion` error, a `spec.md` changed under it among them, so the walk
+  halted with earlier verdicts ticked. A refusal now leaves its criterion as
+  it was and is reported in `criteria-marked` beside its verdict, as its
+  `index`, `met` and `refused` error, and the next verdict is marked, as the
+  scenario `criteria-are-verified-in-review` states.
 - **`--staged` reads the index the pending commit records (spec 018,
   AC15).** Git runs a pre-commit hook against the index it names in
   `GIT_INDEX_FILE`: `.git/index.lock` under `git commit -a` and a temporary

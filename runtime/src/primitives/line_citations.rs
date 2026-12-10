@@ -10,9 +10,10 @@
 //!
 //! A citation is a suffix after a path token:
 //!
-//! - `:N`, `:N-M` (a hyphen or an en dash) or `:N:C`, after a token that follows neither
-//!   `:` nor `@`, so a URL's host (`https://example.com:8080`) and a `user@host:22` never
-//!   match;
+//! - `:N`, `:N-M` (a hyphen or an en dash) or `:N:C`, after a token that is not a host, so
+//!   a URL's authority (`https://example.com:8080`) and a `user@host:22` never match, while
+//!   a path past the authority (`https://github.com/o/r/blob/main/a.rs:12`) or after a bare
+//!   colon (`see:src/a.rs:12`) does (066 task 35);
 //! - `#LN` or `#LN-LM`, a link's line anchor.
 //!
 //! [`find_set_apart`] reads a third form, which only the check reports: an inline code
@@ -71,9 +72,8 @@ pub(crate) fn find(line: &str) -> Vec<Citation> {
         if !is_path(token) {
             continue;
         }
-        let after_colon_or_at = start > 0 && matches!(bytes[start - 1], b':' | b'@');
         let end = match bytes.get(at) {
-            Some(b':') if !after_colon_or_at => colon_suffix_end(line, at),
+            Some(b':') if !names_a_host(bytes, start, token) => colon_suffix_end(line, at),
             Some(b'#') => anchor_suffix_end(line, at),
             _ => None,
         };
@@ -86,6 +86,21 @@ pub(crate) fn find(line: &str) -> Vec<Citation> {
         }
     }
     found
+}
+
+/// Whether `token`, starting at `start` in `bytes`, is a host whose `:N` is a
+/// port: a URL's authority, a token opening `//` after a scheme's `:` with no
+/// path past it, or the host of a `user@host`, a token after `@` holding no
+/// `/`. A path past the authority, or a path after a bare colon, names a file,
+/// so its `:N` is a citation, since no citation is exempt (067's AC5).
+fn names_a_host(bytes: &[u8], start: usize, token: &str) -> bool {
+    match start.checked_sub(1).map(|before| bytes[before]) {
+        Some(b':') => token
+            .strip_prefix("//")
+            .is_some_and(|authority| !authority.contains('/')),
+        Some(b'@') => !token.contains('/'),
+        _ => false,
+    }
 }
 
 /// Each span the line-number-citation check flags in `line`, a line outside a fence: each
@@ -341,6 +356,12 @@ mod tests {
             ("`Cargo.toml:5`", ":5"),
             ("specs/012/plan.md:44,", ":44"),
             ("a.RS:3", ":3"),
+            // A path in a URL's path, or after a bare colon, is a file's path,
+            // and its line number a citation (066 task 35).
+            ("https://github.com/o/r/blob/main/a.rs:12", ":12"),
+            ("https://host.example:8080/src/a.rs:12", ":12"),
+            ("see:src/a.rs:12", ":12"),
+            ("ssh://user@host/src/a.rs:7", ":7"),
         ] {
             assert_eq!(suffixes(line), vec![suffix], "{line}");
         }

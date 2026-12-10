@@ -29,8 +29,8 @@ Once every box here is ticked, 066 owes `/ductus:review`, which judges AC7, with
 
 ## 35. Fix what 079's re-judging of stored waivers deferred here (AC34)
 
-- [ ] On the `ductus exec` path, `mark_each_verdict` (`runtime/src/interpreter/mod.rs`) returns the first `mark-criterion` error, a changed-since-read refusal included, so the walk halts with earlier verdicts ticked, while the scenario `criteria-are-verified-in-review` says a refused tick leaves the criterion as it was and is reported beside its verdict: report each refusal in `criteria-marked` beside its verdict and go on, with a test
-- [ ] `runtime/src/primitives/line_citations.rs` `find` skips any token after `:` or `@`, meant for a URL's host and `user@host:22`, so a citation in a URL's path (`https://github.com/o/r/blob/main/a.rs:12`) or after a bare colon (`see:src/a.rs:12`) goes unreported, against 067's AC5 (no citation is exempt): narrow the exclusion to a URL's authority, as 067's AC5 governs, with a test
+- [x] On the `ductus exec` path, `mark_each_verdict` (`runtime/src/interpreter/mod.rs`) returns the first `mark-criterion` error, a changed-since-read refusal included, so the walk halts with earlier verdicts ticked, while the scenario `criteria-are-verified-in-review` says a refused tick leaves the criterion as it was and is reported beside its verdict: report each refusal in `criteria-marked` beside its verdict and go on, with a test
+- [x] `runtime/src/primitives/line_citations.rs` `find` skips any token after `:` or `@`, meant for a URL's host and `user@host:22`, so a citation in a URL's path (a blob link with a line number after the file's name) or after a bare colon (`see:` then a path and a line number) goes unreported, against 067's AC5 (no citation is exempt): narrow the exclusion to a URL's authority, as 067's AC5 governs, with a test
 
 079's task 54 judged both items no real bug under AC34, since only a race and an unused citation form reach them, and kept them as work because the code breaks the scenario `criteria-are-verified-in-review` and 067's AC5 (the agent's recommendation, adopted by the operator, 2026-12-09).
 

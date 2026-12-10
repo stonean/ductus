@@ -1990,7 +1990,9 @@ fn derive_analyze_seeds(context: &mut Map<String, Value>, repo: &Path) -> primit
 
 /// Set each criterion's checkbox to its `verifyCriteria` verdict, one
 /// `mark-criterion` call per verdict, and report every call's result under
-/// `criteria-marked` (066 task 27).
+/// `criteria-marked` (066 task 27): a refused call, its error with the
+/// verdict's `index` and `met`, so a tick that could not be written is named
+/// beside its verdict and the rest are still marked (066 task 35).
 ///
 /// On a spec step 7.1's `read-spec` reported `done`, a not-met verdict marks
 /// nothing: whether the code or the criterion is correct is the owner's to say
@@ -2026,8 +2028,17 @@ fn mark_each_verdict(
             label: None,
             checked: verdict.met,
         };
-        let result = primitives::mark_criterion::run(&args, repo)?;
-        marked.push(serde_json::to_value(result).unwrap_or(Value::Null));
+        match primitives::mark_criterion::run(&args, repo) {
+            Ok(result) => marked.push(serde_json::to_value(result).unwrap_or(Value::Null)),
+            // A refused tick, a `spec.md` changed under it among them, leaves
+            // its criterion as it was: it is reported beside its verdict and
+            // the next verdict is marked (066 task 35).
+            Err(error) => marked.push(serde_json::json!({
+                "index": verdict.index,
+                "met": verdict.met,
+                "refused": error.to_string(),
+            })),
+        }
     }
     Ok(serde_json::json!({ "criteria-marked": marked }))
 }
@@ -5546,6 +5557,46 @@ mod tests {
         let on_disk = std::fs::read_to_string(dir.join("spec.md")).unwrap();
         assert!(
             on_disk.contains("- [ ] AC1: One.\n- [x] AC2: Two.\n- [x] AC3: Three."),
+            "{on_disk}"
+        );
+    }
+
+    /// A refused tick is reported beside its verdict, leaves its criterion as
+    /// it was, and the verdicts after it are still marked: the walk does not
+    /// halt with the earlier ones ticked (066 task 35, scenario
+    /// `criteria-are-verified-in-review`).
+    #[test]
+    fn a_refused_tick_is_reported_and_the_rest_are_marked() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("specs/feat");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("spec.md"),
+            "---\nstatus: in-progress\ndependencies: []\n---\n\n# feat\n\n## Acceptance Criteria\n\n\
+             - [ ] AC1: One.\n- [ ] AC2: Two.\n",
+        )
+        .unwrap();
+        let context = mark_criterion_context(Some(serde_json::json!({
+            "results": [
+                { "index": 0, "met": true },
+                { "index": 7, "met": true },
+                { "index": 1, "met": true }
+            ]
+        })));
+        let result = dispatch_primitive("mark-criterion", &context, tmp.path()).unwrap();
+        let marked = result["criteria-marked"].as_array().unwrap();
+        assert_eq!(marked.len(), 3, "{result}");
+        assert_eq!(marked[0]["current"], Value::Bool(true));
+        assert_eq!(marked[1]["index"], 7);
+        assert_eq!(marked[1]["met"], Value::Bool(true));
+        assert!(
+            marked[1]["refused"].as_str().is_some_and(|e| !e.is_empty()),
+            "{result}"
+        );
+        assert_eq!(marked[2]["current"], Value::Bool(true));
+        let on_disk = std::fs::read_to_string(dir.join("spec.md")).unwrap();
+        assert!(
+            on_disk.contains("- [x] AC1: One.\n- [x] AC2: Two."),
             "{on_disk}"
         );
     }

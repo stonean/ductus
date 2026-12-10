@@ -1,9 +1,12 @@
-"""Mutation list for spec 066 tasks 25 and 26 (AC6, AC2): a removed line-number citation is a
+"""Mutation list for spec 066 tasks 25, 26 and 35 (AC6, AC2): a removed line-number citation is a
 mechanical edit, through the one definition in
 `runtime/src/primitives/line_citations.rs` that `mechanical_sweep` reads, each citation on a line stripped or kept on its
 own, and nothing else becomes mechanical; and `write-analysis` refuses an
-unexamined reason outside the data model's closed set. Each mutation widens or
-drops one part of those rules; a test kills each.
+unexamined reason outside the data model's closed set. Task 35: only a URL's
+authority or a `user@host`'s host is a host, whose `:N` is a port, so a path
+past the authority or after a bare colon is cited; and on the `ductus exec`
+path a refused tick is reported beside its verdict while the rest are marked.
+Each mutation widens or drops one part of those rules; a test kills each.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/line-citation-strip-066.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -46,9 +49,9 @@ MUTATIONS = [
         'primitives::line_citations::tests::hosts_ports_and_other_colons_are_not_citations primitives::mechanical_sweep::tests::a_port_removed_from_a_host_is_a_rewrite',
     ),
     (
-        'M5 a token after a colon or an at sign takes a colon suffix',
+        'M5 a host takes a colon suffix',
         'src/primitives/line_citations.rs',
-        "            Some(b':') if !after_colon_or_at => colon_suffix_end(line, at),\n",
+        "            Some(b':') if !names_a_host(bytes, start, token) => colon_suffix_end(line, at),\n",
         "            Some(b':') => colon_suffix_end(line, at),\n",
         'primitives::line_citations::tests::hosts_ports_and_other_colons_are_not_citations',
     ),
@@ -142,5 +145,33 @@ MUTATIONS = [
         '    if line[end..].starts_with("-L")\n        && let Some(range_end) = digits_end(line, end + 2)\n',
         "    if line[end..].starts_with('-')\n        && let Some(range_end) =\n            digits_end(line, end + 1 + usize::from(line[end + 1..].starts_with('L')))\n",
         'primitives::line_citations::tests::a_range_anchor_needs_its_second_l',
+    ),
+    (
+        'M24 any token after a colon is a host, as before task 35',
+        'src/primitives/line_citations.rs',
+        "        Some(b':') => token\n            .strip_prefix(\"//\")\n            .is_some_and(|authority| !authority.contains('/')),",
+        "        Some(b':') => true,",
+        'primitives::line_citations::tests::each_citation_form_is_found',
+    ),
+    (
+        "M25 a URL's path past its authority is a host",
+        'src/primitives/line_citations.rs',
+        "            .is_some_and(|authority| !authority.contains('/')),",
+        "            .is_some(),",
+        'primitives::line_citations::tests::each_citation_form_is_found',
+    ),
+    (
+        'M26 any token after an at sign is a host',
+        'src/primitives/line_citations.rs',
+        "        Some(b'@') => !token.contains('/'),",
+        "        Some(b'@') => true,",
+        'primitives::line_citations::tests::each_citation_form_is_found',
+    ),
+    (
+        'M27 a refused tick halts the walk with the earlier verdicts ticked',
+        'src/interpreter/mod.rs',
+        "            Err(error) => marked.push(serde_json::json!({\n                \"index\": verdict.index,\n                \"met\": verdict.met,\n                \"refused\": error.to_string(),\n            })),",
+        "            Err(error) => return Err(error.into()),",
+        'interpreter::tests::a_refused_tick_is_reported_and_the_rest_are_marked',
     ),
 ]
