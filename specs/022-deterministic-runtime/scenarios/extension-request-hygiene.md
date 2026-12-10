@@ -11,7 +11,7 @@ From the 2026-07-11 review: the extension-request builders append the entire wal
 ## Behavior
 
 - Walker-internal keys (`llm:*` responses, `findings`, and other accumulator state) are filtered from the legacy-compat context merge in every extension request; the typed prefix fields lead and the per-request variable suffix stays minimal, preserving the writeCode cache-anchor contract.
-- `writeSpecBody` requests populate `template-path`, `template-content`, and `feature-description` per the data model (or the data model is amended to drop fields that are deliberately unused — one of the two, no silent drift).
+- `writeSpecBody` requests populate `template-path`, `template-content`, and `feature-description` per the data model (`build_write_spec_body_request` in `runtime/src/interpreter/payload.rs`).
 - `read_existing_section` selects the file by the running command (`/ductus:plan` reads plan.md, `/ductus:specify` reads spec.md), threaded explicitly rather than by fallback order.
 - `askClarifyQuestion` and `routeInboxItem` each have a typed request builder and schema types, ready for the clarify/groom acceleration scenarios; unknown extension points remain an error rather than a dump.
 
