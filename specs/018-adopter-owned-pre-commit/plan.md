@@ -10,11 +10,11 @@ Three on-disk changes to `framework/bootstrap/hooks/`, one substantive rewrite o
 
 ### Rename, don't recreate, the inner file
 
-`framework/bootstrap/hooks/ductus-pre-commit` is the former `framework/bootstrap/hooks/pre-commit`, moved with `git mv` rather than copied and deleted, so git blame and `git log --follow` carry across. It keeps the sentinel on line 2, runs the frontmatter derivations (`ductus derive-dependencies` and `derive-references`), and stages their output.
+`framework/bootstrap/hooks/ductus-pre-commit` holds the former `framework/bootstrap/hooks/pre-commit`'s content, so its history carries across the split: `git log --follow --name-status -- framework/bootstrap/hooks/ductus-pre-commit` reads it at `ff4eae28` as a whole copy of the old hook (`C100`) and follows it back to `007b5960`, which added it. It keeps the sentinel on line 2, runs the frontmatter derivations (`ductus derive-dependencies` and `derive-references`), and stages their output.
 
 ### Outer stub is a fresh file
 
-The new `framework/bootstrap/hooks/pre-commit` is written from scratch as the adopter-owned outer stub. Content per `spec.md` §Design > Outer file. This file replaces the renamed one at the same source path; from git's perspective, it's a delete+add (because content differs significantly from the renamed file). Acceptable — the file is fundamentally a different artifact under the new model, and adopter projects don't have history on it anyway.
+The new `framework/bootstrap/hooks/pre-commit` is written from scratch as the adopter-owned outer stub. Content per `spec.md` §Design > Outer file. It replaces the old hook at the same source path, so git records it as a change to that path (`git show --stat ff4eae28`), its history the old hook's. Acceptable — the file is fundamentally a different artifact under the new model, and adopter projects don't have history on it anyway.
 
 ### Hook Installation rewrite
 
@@ -50,7 +50,7 @@ The runtime's `--staged` readers read the index the commit records, the one git 
 
 ### Verification approach
 
-The end-to-end ACs (AC9, AC11) require a real `/ductus` run against a sandbox project to verify the fresh-install path. The verification is manual — run `/ductus` against a temp directory (a clean repo with no hooks) and inspect the resulting file layout. The ductus repo's own CI does not exercise this code path (`.github/workflows/generators.yml` runs the generators and fails on a changed tree, and no workflow boots a fresh adopter project: framework-checks' `scripts/tests/test-install.sh` tests only that `install.sh` writes the bootstrap command). Manual sandbox verification is the discharge criterion for those ACs.
+The end-to-end ACs (AC9, AC11) require a real `/ductus` run against a sandbox project to verify the fresh-install path. The verification is manual — run `/ductus` against a temp directory (a clean repo with no hooks) and inspect the resulting file layout. The ductus repo's own CI does not exercise this code path (`.github/workflows/generators.yml` runs the generators and fails on a changed tree, and none of the six workflows under `.github/workflows/` boots a fresh adopter project: `runtime-acquisition.yml` exercises only the runtime's acquisition, and framework-checks' `scripts/tests/test-install.sh` only that `install.sh` writes the bootstrap command, read 2026-12-09). Manual sandbox verification is the discharge criterion for those ACs.
 
 ## Affected Files
 
@@ -77,7 +77,7 @@ The end-to-end ACs (AC9, AC11) require a real `/ductus` run against a sandbox pr
 | `specs/018-adopter-owned-pre-commit/plan.md` | Create | This file |
 | `specs/018-adopter-owned-pre-commit/tasks.md` | Create | Task breakdown |
 
-Of the CI workflows only `.github/workflows/runtime.yml` changes, to trigger on the outer stub. `.github/workflows/generators.yml` runs the generators and fails on a changed tree, and the rename is byte-identical for the inner file, so it sees no diff.
+Of the CI workflows only `.github/workflows/runtime.yml` changes, to trigger on the outer stub as well as the inner hook.
 
 ## Trade-offs
 
