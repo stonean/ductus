@@ -35,6 +35,13 @@
 
 set -uo pipefail
 
+# Checks 1, 2 and 4 parse cargo's and cargo-audit's output by its line starts.
+# Both color that output when CARGO_TERM_COLOR is `always`, which CI's
+# dtolnay/rust-toolchain step sets, and the escape sequence before each status
+# word hides every `Updating`, `Unchanged` and `Crate:` line: the lockfile and
+# majors then read as current and an advisory as not examined.
+export CARGO_TERM_COLOR=never
+
 checks="lockfile majors toolchain advisories pins"
 for arg in "$@"; do
   case " $checks " in

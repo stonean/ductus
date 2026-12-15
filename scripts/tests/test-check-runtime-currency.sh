@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Test surface for scripts/check-runtime-currency.sh's pins check (check 5),
-# for check 3's version comparison, which uses the same `ver_lt`, and for
-# check 4's treatment of a warning-class advisory.
+# for check 3's version comparison, which uses the same `ver_lt`, for check
+# 4's treatment of a warning-class advisory, and for checks 1, 2 and 4 reading
+# cargo's colored output.
 #
 # The check exists so that a pin falling behind its upstream turns the weekly
 # run red. A comparison that silently stops comparing reads exactly like a pin
@@ -53,6 +54,12 @@
 #   AG. check 4: a yanked crate, whose report carries no advisory ID, is behind
 #   AH. check 4: an audit that could not run is NOT EXAMINED (exit 2), never
 #       behind or current
+#   AI. checks 1 and 2: a dry run with nothing to update is current (control)
+#   AJ. check 1: under CARGO_TERM_COLOR=always, a compatible update is behind
+#   AK. check 2: under CARGO_TERM_COLOR=always, a direct dependency's newer
+#       major is behind
+#   AL. check 4: under CARGO_TERM_COLOR=always, a warning-class advisory is
+#       behind, not NOT EXAMINED
 #
 # Usage: scripts/tests/test-check-runtime-currency.sh
 
@@ -332,26 +339,54 @@ probe ad-redirect 'stub/api-repos_actions_setup-node_releases_latest.json|s|.*|{
 expect "AD: a redirect's answer is not examined" 2 "could not read the tag's commit or the latest release from GitHub"
 if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "AD: a redirect's answer still printed current"; fi
 
-# A stubbed `cargo audit`, on its own PATH entry so no other case sees it. It
-# answers as cargo-audit 0.23.0 did (measured 2026-12-02): an unmaintained
-# chrono 0.4.45 and a yanked sha2 0.1.0 each print as an allowed warning and
-# exit 0, and only `--deny warnings` makes them exit 1; the yanked one carries
-# no `ID:` line. $STUB_DIR/audit is `clean`, `warning`, `yanked`, or `failed`
-# for an audit that could not run, whose advisory database fetch failed.
+# A stubbed `cargo`, on its own PATH entry so no other case sees it.
+#
+# `cargo audit` answers as cargo-audit 0.23.0 did (measured 2026-12-02): an
+# unmaintained chrono 0.4.45 and a yanked sha2 0.1.0 each print as an allowed
+# warning and exit 0, and only `--deny warnings` makes them exit 1; the yanked
+# one carries no `ID:` line. $STUB_DIR/audit is `clean`, `warning`, `yanked`,
+# or `failed` for an audit that could not run, whose advisory database fetch
+# failed.
+#
+# `cargo update --dry-run --verbose` reads $STUB_DIR/update: `current`,
+# `behind` (a compatible update) or `major` (a direct dependency with a newer
+# major), and `cargo metadata` names walkdir as the one direct dependency.
+#
+# Under CARGO_TERM_COLOR=always both color every line as cargo 1.100.1 and
+# cargo-audit 0.23.0 do (measured 2026-12-15): an escape sequence opens the
+# line, before the right-aligned status word or the `Crate:` label.
 mkdir -p "$WORK/cargo-bin"
 cat >"$WORK/cargo-bin/cargo" <<'STUB'
 #!/usr/bin/env bash
-[ "$1" = audit ] || exit 101
-shift
+color() {
+  if [ "${CARGO_TERM_COLOR:-}" = always ]; then sed -E $'s/^/\033[1m\033[92m/'; else cat; fi
+}
+case "$1" in
+  update)
+    {
+      echo '    Updating crates.io index'
+      case "$(cat "$STUB_DIR/update")" in
+        behind) echo '    Updating cc v1.13.0 -> v1.14.0' ;;
+        major) echo '   Unchanged walkdir v2.5.1 (available: v3.1.1)' ;;
+      esac
+      echo 'warning: not updating lockfile due to dry run'
+    } | color
+    exit 0
+    ;;
+  metadata) echo '{"packages":[{"dependencies":[{"name":"walkdir"}]}]}'; exit 0 ;;
+  audit) shift ;;
+  *) exit 101 ;;
+esac
 if [ "${1:-}" = --version ]; then echo 'cargo-audit-audit 0.23.0'; exit 0; fi
 deny=0
 if [ "${1:-}" = --deny ] && [ "${2:-}" = warnings ]; then deny=1; fi
 mode=$(cat "$STUB_DIR/audit")
 if [ "$mode" = failed ]; then echo "error: couldn't fetch advisory database" >&2; exit 1; fi
-echo '    Scanning Cargo.lock for vulnerabilities (262 crate dependencies)'
-case "$mode" in
-  warning)
-    cat <<'OUT'
+{
+  echo '    Scanning Cargo.lock for vulnerabilities (262 crate dependencies)'
+  case "$mode" in
+    warning)
+      cat <<'OUT'
 Crate:     chrono
 Version:   0.4.45
 Warning:   unmaintained
@@ -359,29 +394,39 @@ Title:     chrono is unmaintained
 ID:        RUSTSEC-2026-0543
 Solution:  No fixed upgrade is available!
 OUT
-    ;;
-  yanked)
-    cat <<'OUT'
+      ;;
+    yanked)
+      cat <<'OUT'
 Crate:     sha2
 Version:   0.1.0
 Warning:   yanked
 OUT
-    ;;
-  *) exit 0 ;;
-esac
-if [ "$deny" -eq 1 ]; then echo 'error: 1 denied warning found!'; exit 1; fi
-echo 'warning: 1 allowed warning found'
+      ;;
+  esac
+} | color
+case "$mode" in warning | yanked) ;; *) exit 0 ;; esac
+if [ "$deny" -eq 1 ]; then echo 'error: 1 denied warning found!' | color; exit 1; fi
+echo 'warning: 1 allowed warning found' | color
 STUB
 chmod +x "$WORK/cargo-bin/cargo"
 
-# advisories <case> <clean|warning|yanked|failed> runs check 4 alone against
-# the stub.
+# advisories <case> <clean|warning|yanked|failed> [CARGO_TERM_COLOR] runs check
+# 4 alone against the stub.
 advisories() {
   case_dir="$WORK/$1"
   cp -R "$BASE" "$case_dir"
   printf '%s\n' "$2" >"$case_dir/stub/audit"
   code=0
-  out=$(cd "$case_dir/repo" && STUB_DIR="$case_dir/stub" PATH="$WORK/cargo-bin:$PATH" bash "$CHECK" advisories 2>&1) || code=$?
+  out=$(cd "$case_dir/repo" && CARGO_TERM_COLOR="${3:-}" STUB_DIR="$case_dir/stub" PATH="$WORK/cargo-bin:$PATH" bash "$CHECK" advisories 2>&1) || code=$?
+}
+# lockfile <case> <current|behind|major> runs checks 1 and 2 against the stub
+# with CARGO_TERM_COLOR=always, as CI's environment sets it.
+lockfile() {
+  case_dir="$WORK/$1"
+  cp -R "$BASE" "$case_dir"
+  printf '%s\n' "$2" >"$case_dir/stub/update"
+  code=0
+  out=$(cd "$case_dir/repo" && CARGO_TERM_COLOR=always STUB_DIR="$case_dir/stub" PATH="$WORK/cargo-bin:$PATH" bash "$CHECK" lockfile majors 2>&1) || code=$?
 }
 advisories ae-clean clean
 expect "AE: an audit reporting nothing is current" 0 "advisories: none (262 crates scanned)"
@@ -393,6 +438,18 @@ expect "AG: a yanked crate, which carries no ID, is behind" 1 "advisories: 1 fou
 expect "AG: the report names the yanked crate" 1 "Warning:   yanked"
 advisories ah-failed failed
 expect "AH: an audit that could not run is not examined" 2 "advisories: NOT EXAMINED — cargo audit exited 1:"
+lockfile ai-current current
+expect "AI: a lockfile with nothing to update is current" 0 "lockfile: current"
+expect "AI: with no newer major, majors are current" 0 "majors: current (1 direct dependencies examined)"
+lockfile aj-behind behind
+expect "AJ: under CARGO_TERM_COLOR=always, a compatible update is behind" 1 \
+  "lockfile: behind — \`cargo update\` would make 1 change(s):"
+lockfile ak-major major
+expect "AK: under CARGO_TERM_COLOR=always, a newer major is behind" 1 \
+  "majors: behind — direct dependencies with a newer major release:"
+advisories al-warning-colored warning always
+expect "AL: under CARGO_TERM_COLOR=always, a warning-class advisory is behind" 1 \
+  "advisories: 1 found by cargo audit:"
 
 echo
 if [ "$failures" -ne 0 ]; then
