@@ -1,4 +1,5 @@
-//! Integration coverage for the `/ductus:specify` routing gate.
+//! Integration coverage for the `/ductus:specify` routing gate and its
+//! brownfield capture.
 //!
 //! Spec 022 scenario `specify-routes-before-scaffolding`: the routing decision
 //! runs *before* `create-feature` writes anything, because creating a spec is
@@ -6,6 +7,11 @@
 //! after the scaffold is no gate at all, and the ordering is invisible in the
 //! command prose to anyone who does not already know to look — so it is pinned
 //! here, against the shipped `framework/commands/specify.md`.
+//!
+//! Spec 011's §Capture Phase via `/specify` (023 task 27): the draft is
+//! presented for review before anything is written, the post-capture message
+//! lists the user's options and prescribes no next step, and a name conflict
+//! suggests `/{project}:target`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -56,12 +62,15 @@ fn routing_gate_precedes_create_feature() {
         // happen before create-feature so the sanitized identifier can be
         // previewed while nothing is on disk yet (spec 051, AC10/AC13).
         ("4", "prose"),
-        ("5", "primitive:create-feature"),
-        ("6", "extension:writeSpecBody"),
-        ("7", "primitive:label-criteria"),
-        ("8", "primitive:lint-markdown"),
-        ("9", "primitive:gate-confirm"),
-        ("10", "primitive:write-session"),
+        ("5", "extension:writeSpecBody"),
+        ("6", "primitive:gate-confirm"),
+        ("7", "primitive:create-feature"),
+        // Step 8 writes the reviewed draft into the new spec.md, host work
+        // with no primitive.
+        ("8", "prose"),
+        ("9", "primitive:label-criteria"),
+        ("10", "primitive:lint-markdown"),
+        ("11", "primitive:write-session"),
     ]
     .into_iter()
     .map(|(n, k)| (n.to_string(), k.to_string()))
@@ -141,5 +150,114 @@ fn denying_the_routing_gate_scaffolds_nothing() {
     assert!(
         !tmp.path().join(".ductus/session.toml").exists(),
         "a denied routing gate must not write the session target"
+    );
+}
+
+/// The prose of the step numbered `number`, whatever its kind.
+fn step_prose(number: &str) -> String {
+    let procedure = specify_procedure();
+    let step = procedure
+        .steps
+        .iter()
+        .find(|step| label(step).0 == number)
+        .unwrap_or_else(|| panic!("specify.md has a step {number}"));
+    match step {
+        Step::Primitive { prose, .. } | Step::Extension { prose, .. } => prose.clone(),
+        Step::Prose { text, .. } => text.clone(),
+    }
+}
+
+/// Spec 011: `/specify` presents the draft for review before writing it. The
+/// body is drafted, then a gate presents it, and only then does any step
+/// write: the scaffold, the body, the labels and the session target.
+#[test]
+fn the_draft_is_reviewed_before_anything_is_written() {
+    let steps: Vec<(String, String)> = specify_procedure().steps.iter().map(label).collect();
+    let position = |number: &str| {
+        steps
+            .iter()
+            .position(|(n, _)| n == number)
+            .unwrap_or_else(|| panic!("step {number} present"))
+    };
+    let draft = steps
+        .iter()
+        .position(|(_, kind)| kind == "extension:writeSpecBody")
+        .expect("a writeSpecBody step");
+    let review = steps
+        .iter()
+        .enumerate()
+        .skip(draft + 1)
+        .find(|(_, (_, kind))| kind == "primitive:gate-confirm")
+        .map(|(at, _)| at)
+        .expect("a gate-confirm step after the draft");
+    for writer in [
+        "primitive:create-feature",
+        "primitive:label-criteria",
+        "primitive:write-session",
+    ] {
+        let at = steps
+            .iter()
+            .position(|(_, kind)| kind == writer)
+            .unwrap_or_else(|| panic!("{writer} step present"));
+        assert!(
+            at > review,
+            "{writer} must not run before the draft is reviewed"
+        );
+    }
+    assert!(
+        step_prose(&steps[review].0)
+            .contains("presenting step 5's draft for review before anything is written"),
+        "the gate after the draft must present it"
+    );
+    assert!(
+        position("8") > review && step_prose("8").contains("Write the reviewed draft"),
+        "the body is written after its review"
+    );
+}
+
+/// Spec 011's §Post-capture: `/specify` creates the spec and stops, and its
+/// message lists the user's options rather than prescribing `/clarify`.
+#[test]
+fn the_post_capture_message_lists_the_options_and_prescribes_none() {
+    let last = specify_procedure()
+        .steps
+        .last()
+        .map(label)
+        .expect("specify.md has steps")
+        .0;
+    let prose = step_prose(&last);
+    for option in [
+        "`/{project}:amend`",
+        "`/{project}:clarify`",
+        "leaving it at `draft`",
+    ] {
+        assert!(
+            prose.contains(option),
+            "the message names {option}: {prose}"
+        );
+    }
+    assert!(
+        prose.contains("prescribes no next step"),
+        "the message prescribes no next step: {prose}"
+    );
+    assert!(
+        !prose.contains("Run `/{project}:clarify`"),
+        "the message must not prescribe /clarify: {prose}"
+    );
+}
+
+/// Spec 011's edge case: a name conflict with an existing spec directory
+/// stops and suggests `/{project}:target` to work on the existing spec.
+#[test]
+fn a_name_conflict_suggests_targeting_the_existing_spec() {
+    let prose = step_prose("7");
+    assert!(
+        prose.contains("`create-feature`"),
+        "step 7 is the scaffold: {prose}"
+    );
+    assert!(
+        prose.contains("`created: false`")
+            && prose.contains("suggest `/{project}:target {feature}`"),
+        "a collision suggests targeting the existing spec: {prose}"
     );
 }
