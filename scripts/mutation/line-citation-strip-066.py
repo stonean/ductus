@@ -1,11 +1,12 @@
-"""Mutation list for spec 066 tasks 25, 26 and 35 (AC6, AC2): a removed line-number citation is a
+"""Mutation list for spec 066's AC6 and AC2 (`f65ef759`, `680e4739`) and task 35: a removed line-number citation is a
 mechanical edit, through the one definition in
 `runtime/src/primitives/line_citations.rs` that `mechanical_sweep` reads, each citation on a line stripped or kept on its
 own, and nothing else becomes mechanical; and `write-analysis` refuses an
 unexamined reason outside the data model's closed set. Task 35: only a URL's
 authority or a `user@host`'s host is a host, whose `:N` is a port, so a path
 past the authority or after a bare colon is cited; and on the `ductus exec`
-path a refused tick is reported beside its verdict while the rest are marked.
+path a refused tick is reported beside its verdict, on the walk's stream too, while the rest are
+marked.
 Each mutation widens or drops one part of those rules; a test kills each.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/line-citation-strip-066.py
@@ -173,5 +174,19 @@ MUTATIONS = [
         "            Err(error) => marked.push(serde_json::json!({\n                \"index\": verdict.index,\n                \"met\": verdict.met,\n                \"refused\": error.to_string(),\n            })),",
         "            Err(error) => return Err(error.into()),",
         'interpreter::tests::a_refused_tick_is_reported_and_the_rest_are_marked',
+    ),
+    (
+        'M28 the host after an at sign is a path',
+        'src/primitives/line_citations.rs',
+        "        Some(b'@') => !token.contains('/'),",
+        "        Some(b'@') => false,",
+        'primitives::line_citations::tests::hosts_ports_and_other_colons_are_not_citations',
+    ),
+    (
+        'M29 a refused tick is named nowhere on the walk\'s stream',
+        'src/interpreter/mod.rs',
+        "        for line in refused_tick_lines(name, &result) {\n            self.emit_progress(line, Some(step_label.to_owned()), Some(name.into()))?;\n        }\n",
+        '',
+        'interpreter::tests::a_refused_tick_is_reported_on_the_exec_stream',
     ),
 ]

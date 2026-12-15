@@ -31,7 +31,7 @@ on:
       - 'package-lock.json'
       - '.markdownlint-cli2.jsonc'
       # A packaging change in the release workflow re-runs the portability
-      # check below, which mirrors that sequence (spec 048, task 3).
+      # check below, which mirrors that sequence (spec 048).
       - '.github/workflows/runtime-release.yml'
       # src/primitives/resolve_anchor.rs's corpus test takes the constitution as
       # its markers file, and tests/review_command.rs reads its definition of a
@@ -45,7 +45,7 @@ on:
       # primitive parses or resets to, so an edit to one is an edit to theirs.
       - 'framework/templates/spec/*.md'
       # src/primitives/write_analysis.rs holds its closed list of unexamined
-      # reasons equal to this data model's table (spec 066 task 26), so an
+      # reasons equal to this data model's table (spec 066), so an
       # edit to the table is an edit to its subject.
       - 'specs/066-audit-records-and-the-completion-gate/data-model.md'
       # src/primitives/prune_project.rs compiles in a copy of three project
@@ -56,7 +56,7 @@ on:
       - 'framework/templates/project/errors.md'
       # src/primitives/merge_managed_block.rs replays every released
       # .gitignore template into this one and holds it to its fixtures
-      # (spec 022 task 39), so an edit to it is an edit to their subject.
+      # (spec 022), so an edit to it is an edit to their subject.
       - 'framework/templates/project/gitignore'
       # src/primitives/mod.rs's shell-spec-pattern test reads the three files
       # carrying the spec-directory pattern and holds each to the grammar, so
@@ -85,7 +85,7 @@ on:
       # keys (spec 019, AC11), so an edit to it is an edit to a test's subject.
       - 'docs/configuration.md'
       # src/primitives/merge_permissions.rs holds merge-permissions' ceiling
-      # to the canonical allow set in this file's step 2 (spec 022 task 11),
+      # to the canonical allow set in this file's step 2 (spec 022),
       # and its canonical call's deny and retired sets to steps 3 and 4
       # (spec 080), so an edit to any of them is an edit to the tests' subject.
       - 'framework/bootstrap/configure/claude.md'
@@ -100,7 +100,7 @@ on:
       # bridge is an edit to that test's subject.
       - 'framework/bootstrap/pi/ductus-bridge.ts'
       # The build-and-test job runs this measurement against the build, so an
-      # edit to it is an edit to the job (spec 048, task 29).
+      # edit to it is an edit to the job (spec 048).
       - 'scripts/measure-replace-under-server.sh'
   push:
     branches:
@@ -148,7 +148,7 @@ permissions:
   contents: read
 
 jobs:
-  # Build + test on Linux and macOS. No CI job runs on Windows (048 task 33,
+  # Build + test on Linux and macOS. No CI job runs on Windows (spec 048,
   # owner decision 2026-11-19: none until the project has Windows adopters).
   # fmt + clippy stay Linux-only in the lint job below — their output is
   # platform-independent, so repeating them per OS buys nothing.
@@ -193,7 +193,7 @@ jobs:
       - name: cargo build --release --locked
         run: cargo build --release --locked
 
-      # Spec 048, task 29: whether the store and the pointer can be replaced
+      # Spec 048: whether the store and the pointer can be replaced
       # while a `ductus mcp` server runs from them, each replaced the way
       # framework/bootstrap/ductus.md replaces it. The script prints what every
       # replacement did and fails only when it cannot measure, never on an
@@ -207,7 +207,7 @@ jobs:
       # checkout's node_modules and fails loudly without it (022's
       # lint-markdown-lints-only-what-it-is-given), so the pinned install
       # framework-checks.yml makes is made here too, from the repository root.
-      # Node is the runner image's own (022 task 3).
+      # Node is the runner image's own (spec 022).
       - name: Install pinned lint tooling
         working-directory: .
         run: npm ci
@@ -215,7 +215,7 @@ jobs:
       - name: cargo test --release --locked
         run: cargo test --release --locked
 
-      # Packaging portability (spec 048, task 3). The release workflow packages
+      # Packaging portability (spec 048). The release workflow packages
       # every platform as `.tar.gz` and verifies the digest with whichever of
       # `shasum` / `sha256sum` the image provides — but it runs only on a
       # pushed `ductus-v*` tag, which is the wrong moment to discover that an

@@ -65,7 +65,9 @@ start from (spec 084 starts any other where its last review ended).** When `spec
 reads `in-progress` and the spec at `HEAD` does not, the transition that opened
 this window has not been committed yet, so the window starts at `HEAD` and
 `diff-base` is `HEAD`'s sha. "Does not" covers `done`, `planned`, any other
-status, and a spec that is absent at `HEAD`. This one rule covers both ways a
+status, and a spec that is absent at `HEAD`, save a spec back from a trip
+through `draft` whose reopening started in history, which keeps that start.
+This one rule covers both ways a
 spec enters `in-progress`: `/{project}:amend` reopening a `done` spec, and
 `/{project}:implement` starting a `planned` one. In every other case the base
 resolves from history, as `compute-review-scope`'s description states.

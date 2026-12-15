@@ -10,19 +10,17 @@ The [review-runtime-acceleration](../../022-deterministic-runtime/scenarios/revi
 `compute-review-scope` resolves the review file scope as "the plan's Affected
 Files unioned with the files modified since `diff-base`, larger set wins." Its
 `read_plan_affected` helper (`runtime/src/primitives/compute_review_scope.rs`)
-parses the `## Affected Files` section as a **bullet list** (dash + backticked
+parsed the `## Affected Files` section as a **bullet list** (dash + backticked
 path). But the canonical plan format — the `/ductus:plan` writeSpecBody template
 and every real `specs/*/plan.md` — is a **Markdown table**
-(`| File | Action | Purpose |`), which the pre-existing
-`payload.rs::parse_affected_files` (the writeCode plan reader) already parses
-correctly.
+(`| File | Action | Purpose |`), which `parse_affected_files`, then in
+`payload.rs` (the writeCode plan reader), already parsed correctly.
 
-The two Affected-Files parsers disagree on format, so for real (table-format)
-plans `read_plan_affected` returns empty: the `plan_affected` half of the review
-scope is silently dropped and scope collapses to `modified-since` alone,
-defeating the "unioned, larger wins" contract. Surfaced 2026-07-06 during task
-46b (the `review-basic` exec fixture's table-format plan yielded an empty scope)
-and recorded as a low-confidence `QUAL-STUB-001` finding in the 022 review.
+The two Affected-Files parsers disagreed on format, so for real (table-format)
+plans `read_plan_affected` returned empty: the `plan_affected` half of the review
+scope was silently dropped and scope collapsed to `modified-since` alone,
+defeating the "unioned, larger wins" contract. Surfaced 2026-07-06 while building 022's `review-basic` exec fixture, whose
+table-format plan yielded an empty scope, and recorded as a low-confidence `QUAL-STUB-001` finding in the 022 review.
 
 ## Behavior
 

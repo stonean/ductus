@@ -243,8 +243,8 @@ release carries as a minor bump.
 
 ### Fixed
 
-- **A line number on a path in a URL's path, or after a bare colon, is a
-  citation (spec 066, task 35).** `line_citations::find` skipped every token
+- **BREAKING: a line number on a path in a URL's path, or after a bare
+  colon, is a citation (spec 066, task 35).** `line_citations::find` skipped every token
   after a `:` or an `@`, meant for a URL's host and a `user@host`, so a blob
   link with a line number after its file and a `see:` followed by a path and
   line went unreported, against 067's AC5, which exempts no citation. Only a
@@ -257,8 +257,10 @@ release carries as a minor bump.
   `mark-criterion` error, a `spec.md` changed under it among them, so the walk
   halted with earlier verdicts ticked. A refusal now leaves its criterion as
   it was and is reported in `criteria-marked` beside its verdict, as its
-  `index`, `met` and `refused` error, and the next verdict is marked, as the
-  scenario `criteria-are-verified-in-review` states.
+  `index`, `met` and `refused` error, and as a progress line naming them on
+  the walk's stream, which ends `complete` and would otherwise read as every
+  tick written, and the next verdict is marked, as the scenario
+  `criteria-are-verified-in-review` states.
 - **`--staged` reads the index the pending commit records (spec 018,
   AC15).** Git runs a pre-commit hook against the index it names in
   `GIT_INDEX_FILE`: `.git/index.lock` under `git commit -a` and a temporary

@@ -3,10 +3,11 @@
 //!
 //! One definition for the readers that must agree on it: `mechanical_sweep`,
 //! which counts a removed citation as a mechanical edit (066 AC6),
-//! `check-artifacts`' `line-number-citations` family, which reports one (067 AC5), and
-//! the analysis digest, which keeps a checked task's flagged lines whole (079). A
-//! copy per reader would let the check flag a citation whose removal the rule calls a
-//! real change.
+//! `check-artifacts`' `line-number-citations` family, which reports one (067 AC5),
+//! the analysis digest, which keeps a checked task's flagged lines whole (079), and
+//! `derive-routing-candidates`, which strips each citation from a description before
+//! reading the paths it names. A copy per reader would let the check flag a citation
+//! whose removal the rule calls a real change.
 //!
 //! A citation is a suffix after a path token:
 //!
@@ -374,6 +375,7 @@ mod tests {
             "https://example.com:8080/x",
             "http://db.internal:5432",
             "ssh user@host.example:22",
+            "ssh deploy@build.sh:22",
             "localhost:3000",
             "v0.59.11 and 12.30:45",
             "a.rs:12abc",

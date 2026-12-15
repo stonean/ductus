@@ -8435,8 +8435,8 @@ pub enum RecordFreshness {
     },
     /// Freshness could not be determined: the record carries no digest, so
     /// what it examined is unknown (a record written before digests were
-    /// recorded), or it does not parse, so what it recorded is unknown (a
-    /// review record the runtime could not read).
+    /// recorded), or it does not parse, so what it recorded is unknown (an
+    /// analysis record `write-review`'s `analyze` row could not read).
     ///
     /// A distinct state rather than a fold into [`Self::Current`]: reporting
     /// "could not check" as "checked and clean" is the `QUAL-CLAIM-001`

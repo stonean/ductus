@@ -384,6 +384,9 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         for line in session_report_lines(name, &result) {
             self.emit_progress(line, Some(step_label.to_owned()), Some(name.into()))?;
         }
+        for line in refused_tick_lines(name, &result) {
+            self.emit_progress(line, Some(step_label.to_owned()), Some(name.into()))?;
+        }
         // The inbox an `append-inbox` result names, which a seeded `path`
         // would keep out of the merged context, is the file `/log`'s lint
         // step lints (022 task 71).
@@ -1605,6 +1608,36 @@ fn envelope_kind(message: &ProtocolMessage) -> &'static str {
         ProtocolMessage::Complete { .. } => "complete",
         ProtocolMessage::Error { .. } => "error",
     }
+}
+
+/// Each tick the criteria step's `mark-criterion` fan-out ([`mark_each_verdict`])
+/// could not write, one line naming the criterion by the index its verdict
+/// addressed, the verdict and the refusal. The fan-out goes on past a refusal and
+/// the walk ends `complete`, so without these lines an exec host reads a run that
+/// left a criterion as it was exactly as one that marked them all (066 scenario
+/// `criteria-are-verified-in-review`; `QUAL-CLAIM-001`).
+fn refused_tick_lines(name: &str, result: &Value) -> Vec<String> {
+    if name != "mark-criterion" {
+        return Vec::new();
+    }
+    result
+        .get("criteria-marked")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let refused = entry.get("refused").and_then(Value::as_str)?;
+            let index = entry.get("index").and_then(Value::as_u64)?;
+            let verdict = if entry.get("met").and_then(Value::as_bool) == Some(true) {
+                "met"
+            } else {
+                "not met"
+            };
+            Some(format!(
+                "criterion at index {index}, judged {verdict}, is left as it was: its mark was refused: {refused}"
+            ))
+        })
+        .collect()
 }
 
 /// What a session primitive's result has to tell the operator, one line
@@ -5599,6 +5632,76 @@ mod tests {
             on_disk.contains("- [x] AC1: One.\n- [x] AC2: Two."),
             "{on_disk}"
         );
+    }
+
+    /// The refusal above reaches the exec stream: a walk whose criteria step returns
+    /// a verdict `mark-criterion` refuses emits one progress line naming it, and marks
+    /// the rest, so the walk's `complete` never reads as every tick written (066
+    /// scenario `criteria-are-verified-in-review`; `QUAL-CLAIM-001`).
+    #[test]
+    fn a_refused_tick_is_reported_on_the_exec_stream() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("specs/001-x");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("spec.md"),
+            "---\nstatus: in-progress\ndependencies: []\n---\n\n# x\n\n## Acceptance Criteria\n\n\
+             - [ ] AC1: One.\n",
+        )
+        .unwrap();
+        let procedure = Procedure {
+            command: "review".into(),
+            steps: vec![
+                Step::Primitive {
+                    number: StepNumber(vec![7, 1]),
+                    name: "read-spec".into(),
+                    prose: String::new(),
+                    location: loc(),
+                },
+                Step::Extension {
+                    number: StepNumber(vec![7, 2]),
+                    identifier: "verifyCriteria".into(),
+                    prose: String::new(),
+                    location: loc(),
+                },
+                Step::Primitive {
+                    number: StepNumber(vec![7, 3]),
+                    name: "mark-criterion".into(),
+                    prose: String::new(),
+                    location: loc(),
+                },
+            ],
+        };
+        let responses = concat!(
+            "{\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"results\":[",
+            "{\"index\":7,\"met\":true,\"note\":\"b.rs `g`\"},",
+            "{\"index\":0,\"met\":true,\"note\":\"a.rs `f`\"}]}}\n"
+        );
+        let mut context = Map::new();
+        context.insert("feature".into(), Value::String("001-x".into()));
+        let mut reader = Cursor::new(responses.to_string());
+        let mut writer: Vec<u8> = Vec::new();
+        let mut walker = Walker::new(
+            &procedure,
+            tmp.path().to_path_buf(),
+            context,
+            &mut reader,
+            &mut writer,
+        )
+        .unwrap();
+        assert_eq!(walker.run().unwrap(), WalkOutcome::Complete);
+        let stream = String::from_utf8(writer).unwrap();
+        let refused: Vec<&str> = stream
+            .lines()
+            .filter(|line| line.contains("\"progress\"") && line.contains("its mark was refused"))
+            .collect();
+        assert_eq!(refused.len(), 1, "{stream}");
+        assert!(
+            refused[0].contains("criterion at index 7, judged met"),
+            "{stream}"
+        );
+        let spec = std::fs::read_to_string(dir.join("spec.md")).unwrap();
+        assert!(spec.contains("- [x] AC1: One."), "{spec}");
     }
 
     #[test]
