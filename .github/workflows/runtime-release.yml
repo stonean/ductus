@@ -127,7 +127,7 @@ jobs:
 
       # One archive format on every platform: `.tar.gz`, so acquisition
       # extracts with `tar` and `unzip` never enters any agent's permission
-      # grammar. Claude's seed grants no `tar` (022 task 18), so each of the
+      # grammar. Claude's seed grants no `tar` (spec 022), so each of the
       # bootstrap's two `tar` runs, the listing and the extraction, prompts in
       # Manual mode, and Pi has no permission gate.
       - name: Package (tar.gz)

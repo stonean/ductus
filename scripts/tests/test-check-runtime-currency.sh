@@ -60,6 +60,10 @@
 #       major is behind
 #   AL. check 4: under CARGO_TERM_COLOR=always, a warning-class advisory is
 #       behind, not NOT EXAMINED
+#   AM. every lookup carries the repository's User-Agent
+#   AN. checks 1 and 2: a count of packages to lock beside no change line the
+#       check reads is NOT EXAMINED (exit 2), never current
+#   AO. check 1: a dry run printing no count at all is NOT EXAMINED
 #
 # Usage: scripts/tests/test-check-runtime-currency.sh
 
@@ -310,6 +314,17 @@ expect "Z: a toolchain behind the latest stable is behind" 1 \
 toolchain z-ahead 1.98.0
 expect "Z: a toolchain ahead of the latest stable is current" 0 "toolchain: current (1.99.1)"
 
+# Every lookup the control and a toolchain case made, the GitHub API, crates.io,
+# PyPI, npm, the release sidecar and the stable channel manifest among them,
+# identifies itself by this repository's URL, never by a person (AGENTS.md).
+ua_flag='-A ductus check-runtime-currency (https://github.com/stonean/ductus)'
+ua_logs=("$WORK/a-control/stub/calls.log" "$WORK/y-equal/stub/calls.log")
+if [ -s "${ua_logs[0]}" ] && [ -s "${ua_logs[1]}" ] && ! cat "${ua_logs[@]}" | grep -v -F -e "$ua_flag" | grep -q .; then
+  pass "AM: every lookup carries the repository's User-Agent"
+else
+  fail "AM: a lookup ran without the User-Agent, or none ran: $(cat "${ua_logs[@]}" 2>/dev/null)"
+fi
+
 probe aa-npm 'stub/scope-tool.json|s|1.2.3|1.3.0|'
 expect "AA: an npm install -g behind npm is behind" 1 "@scope/tool pins 1.2.3, latest is 1.3.0"
 
@@ -349,8 +364,11 @@ if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "AD: a redirect's a
 # failed.
 #
 # `cargo update --dry-run --verbose` reads $STUB_DIR/update: `current`,
-# `behind` (a compatible update) or `major` (a direct dependency with a newer
-# major), and `cargo metadata` names walkdir as the one direct dependency.
+# `behind` (a compatible update), `major` (a direct dependency with a newer
+# major), `unread` (a count of packages to lock beside a change line in a form
+# the check does not know) or `uncounted` (no `Locking` line at all), and
+# prints cargo 1.100.1's `Locking N packages` count (measured 2026-12-15).
+# `cargo metadata` names walkdir as the one direct dependency.
 #
 # Under CARGO_TERM_COLOR=always both color every line as cargo 1.100.1 and
 # cargo-audit 0.23.0 do (measured 2026-12-15): an escape sequence opens the
@@ -366,8 +384,19 @@ case "$1" in
     {
       echo '    Updating crates.io index'
       case "$(cat "$STUB_DIR/update")" in
-        behind) echo '    Updating cc v1.13.0 -> v1.14.0' ;;
-        major) echo '   Unchanged walkdir v2.5.1 (available: v3.1.1)' ;;
+        current) echo '     Locking 0 packages to highest Rust 1.89 compatible versions' ;;
+        behind)
+          echo '     Locking 1 package to highest Rust 1.89 compatible versions'
+          echo '    Updating cc v1.13.0 -> v1.14.0'
+          ;;
+        major)
+          echo '     Locking 0 packages to highest Rust 1.89 compatible versions'
+          echo '   Unchanged walkdir v2.5.1 (available: v3.1.1)'
+          ;;
+        unread)
+          echo '     Locking 1 package to highest Rust 1.89 compatible versions'
+          echo '    Upgrade cc 1.13.0 => 1.14.0'
+          ;;
       esac
       echo 'warning: not updating lockfile due to dry run'
     } | color
@@ -419,7 +448,7 @@ advisories() {
   code=0
   out=$(cd "$case_dir/repo" && CARGO_TERM_COLOR="${3:-}" STUB_DIR="$case_dir/stub" PATH="$WORK/cargo-bin:$PATH" bash "$CHECK" advisories 2>&1) || code=$?
 }
-# lockfile <case> <current|behind|major> runs checks 1 and 2 against the stub
+# lockfile <case> <current|behind|major|unread|uncounted> runs checks 1 and 2 against the stub
 # with CARGO_TERM_COLOR=always, as CI's environment sets it.
 lockfile() {
   case_dir="$WORK/$1"
@@ -450,6 +479,14 @@ expect "AK: under CARGO_TERM_COLOR=always, a newer major is behind" 1 \
 advisories al-warning-colored warning always
 expect "AL: under CARGO_TERM_COLOR=always, a warning-class advisory is behind" 1 \
   "advisories: 1 found by cargo audit:"
+lockfile an-unread unread
+expect "AN: a count to lock beside no change line it reads is not examined" 2 \
+  "lockfile: NOT EXAMINED — cargo update --dry-run printed a count of 1 package(s) to lock but no change line this check reads:"
+expect "AN: majors, read from the same dry run, is not examined either" 2 \
+  "majors: NOT EXAMINED — it reads the same dry run"
+lockfile ao-uncounted uncounted
+expect "AO: a dry run printing no count is not examined" 2 \
+  "lockfile: NOT EXAMINED — cargo update --dry-run printed no change line this check reads:"
 
 echo
 if [ "$failures" -ne 0 ]; then

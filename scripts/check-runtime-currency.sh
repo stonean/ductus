@@ -72,7 +72,9 @@ report() { printf '%s\n' "$*"; }
 # the check reports what it could not read rather than waiting on it.
 lookup_connect_seconds=10
 lookup_max_seconds=60
-fetch() { curl -fsSL --connect-timeout "$lookup_connect_seconds" --max-time "$lookup_max_seconds" "$@"; }
+# Every lookup identifies itself by this repository's URL, never by a person (AGENTS.md).
+ua="ductus check-runtime-currency (https://github.com/stonean/ductus)"
+fetch() { curl -fsSL -A "$ua" --connect-timeout "$lookup_connect_seconds" --max-time "$lookup_max_seconds" "$@"; }
 # True when version $1 sorts strictly before version $2.
 ver_lt() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
 
@@ -82,15 +84,28 @@ if ! want lockfile && ! want majors; then
 elif (cd "$runtime" && cargo update --dry-run --verbose) >"$tmp/update.out" 2>&1; then
   moves=$(grep -E '^[[:space:]]+(Updating|Adding|Removing|Downgrading) [A-Za-z0-9_-]+ v' "$tmp/update.out" |
     sed -E 's/^[[:space:]]+//')
+  # cargo's own count of the packages the update would lock, `Locking 0 packages ...` when
+  # there is nothing to update (cargo 1.100.1). Only that reads as current: a count with no
+  # change line read, or no count at all, is output this parse does not know.
+  locking=$(sed -nE 's/^[[:space:]]+Locking ([0-9]+) packages? .*/\1/p' "$tmp/update.out" | head -1)
+  dry_run_read=1
   if [ -n "$moves" ]; then
     behind=1
     report "lockfile: behind — \`cargo update\` would make $(printf '%s\n' "$moves" | wc -l | tr -d ' ') change(s):"
     printf '%s\n' "$moves" | sed 's/^/  /'
-  else
+  elif [ "$locking" = 0 ]; then
     report "lockfile: current"
+  else
+    unexamined=1
+    dry_run_read=0
+    report "lockfile: NOT EXAMINED — cargo update --dry-run printed ${locking:+a count of $locking package(s) to lock but }no change line this check reads:"
+    sed 's/^/  /' "$tmp/update.out"
+    report "majors: NOT EXAMINED — it reads the same dry run"
   fi
 
-  if (cd "$runtime" && cargo metadata --no-deps --format-version 1) >"$tmp/metadata.json" 2>"$tmp/metadata.err" &&
+  if [ "$dry_run_read" -eq 0 ]; then
+    :
+  elif (cd "$runtime" && cargo metadata --no-deps --format-version 1) >"$tmp/metadata.json" 2>"$tmp/metadata.err" &&
     jq -r '.packages[0].dependencies[].name' "$tmp/metadata.json" | sort -u >"$tmp/direct.txt"; then
     majors=""
     msrv_held=""
@@ -177,7 +192,7 @@ fi
 # SEC-DEPS-001 pins every CI input the lockfile does not cover: each action to
 # a full commit SHA with its release tag in a same-line comment, each installed
 # tool to an exact version. A pin stays current only if something compares it
-# with upstream, and this is that comparison (022 task 3). An action pin is
+# with upstream, and this is that comparison (spec 022). An action pin is
 # current when its tag is the action's latest release and still names the
 # pinned commit; a tool pin is current when its version is the latest its
 # registry reports (crates.io's newest stable version, PyPI's latest, npm's
@@ -197,7 +212,6 @@ fi
 #
 # It reports and never edits. A red run names each pin and where it is, and
 # the bump lands as its own commit like any other fix this script names.
-ua="ductus check-runtime-currency (https://github.com/stonean/ductus)"
 pins_behind=""
 pins_unexamined=""
 note_behind() { pins_behind+="  $*"$'\n'; }
@@ -215,7 +229,7 @@ refs_summary() {
 # Look up the newest stable version a registry publishes: crates.io or PyPI.
 # Prints nothing when the lookup fails.
 latest_crate() {
-  fetch -A "$ua" "https://crates.io/api/v1/crates/$1" 2>/dev/null |
+  fetch "https://crates.io/api/v1/crates/$1" 2>/dev/null |
     jq -r '.crate.max_stable_version // empty' 2>/dev/null
 }
 latest_pypi() {
@@ -223,7 +237,7 @@ latest_pypi() {
 }
 # npm's registry takes a scoped name with its slash encoded.
 latest_npm() {
-  fetch -A "$ua" "https://registry.npmjs.org/$(printf '%s' "$1" | sed 's|/|%2f|')/latest" 2>/dev/null |
+  fetch "https://registry.npmjs.org/$(printf '%s' "$1" | sed 's|/|%2f|')/latest" 2>/dev/null |
     jq -r '.version // empty' 2>/dev/null
 }
 # The GitHub REST API, bounded as `fetch` is but refusing redirects. GH_TOKEN,
@@ -242,7 +256,7 @@ github_api() {
     fi
     args+=(-H "@$tmp/github-auth-header")
   fi
-  curl -fsS --connect-timeout "$lookup_connect_seconds" --max-time "$lookup_max_seconds" \
+  curl -fsS -A "$ua" --connect-timeout "$lookup_connect_seconds" --max-time "$lookup_max_seconds" \
     "${args[@]}" "https://api.github.com/$1"
 }
 # A repository's latest release tag, looked up once however many pins name it.
