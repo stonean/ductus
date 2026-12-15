@@ -36,7 +36,9 @@ rustls = { version = "0.23", default-features = false }
 rustls-native-certs = "0.8"
 # rmcp's default features but `chrono`, which pulls in the chrono crate
 # (RUSTSEC-2026-0543, unmaintained) for two typed `Annotations` constructors the
-# runtime never calls; `lastModified` is a string either way.
+# runtime never calls (`lastModified` is a string either way), and
+# `skill-digest`, which gates sha2 digests of MCP skills the runtime does not
+# serve.
 rmcp = { version = "3", default-features = false, features = ["base64", "server", "client", "macros", "transport-io"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
