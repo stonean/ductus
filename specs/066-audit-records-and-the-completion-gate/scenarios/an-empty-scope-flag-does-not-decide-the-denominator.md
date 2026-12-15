@@ -31,7 +31,7 @@ The record that produced was `0/0/0`, `scope: 0`, `examined` absent, `blocking: 
 ## Resolved Questions
 
 - **Should a `compute-review-scope` that *errors* also stop collapsing to `scope: 0`?**
-  Yes, by refusing the write (owner, 2026-11-07, 079's task 20). It had been deferred
+  Yes, by refusing the write (owner, 2026-11-07, `33072ca19`). It had been deferred
   until an error was observed in a review run, and one was at `dcc1e0d4`: a mistyped
   full sha recorded `examined: 8` beside `scope: 0`. `write-review` now refuses a
   `diff-base` no scope can be derived from, and only an empty one, a spec that never
