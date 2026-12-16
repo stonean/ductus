@@ -15,7 +15,7 @@ Ways a measurement of this work went wrong, each of which inflates or misattribu
 
 **Method.** `scripts/measure-result-sizes.sh` runs the ignored `result_sizes` test in `runtime/tests/result_sizes.rs`. It generates two corpora with `runtime/tests/common/corpus.rs`, sized as the report's first line says, and calls every name in `PRIMITIVE_REGISTRY` through the built binary's MCP server over stdio. Each call runs on a fresh copy of its corpus, so a writing primitive changes nothing the next one reads. Per-feature primitives are pointed at the subject spec, `001-corpus-feature-001`, which is `in-progress` with every task ticked; `traverse-deps` is pointed at the last spec, whose chain runs through every other. Every slug holds the word `corpus`, so a `derive-routing-candidates` description naming it is routed to every spec. Every spec carries one markdown-lint violation and one broken link to a file outside the spec root. A primitive that returns findings grows with the defects in what it reads, and on a defect-free corpus that growth would not show. For each ten specs the corpus also holds one branch-scoped spec with a `folds-into:`, so the staging inventory scales as well. `check-orphaned-references` reads only a fixed set of adopter-owned files (`CLAUDE.md`, `AGENTS.md`, `README.md`, `.githooks/pre-commit` and the spec root's `system.md`), not the spec corpus, so its result cannot grow with the corpus by its contract.
 
-An argument that widens what a primitive reads gets a row of its own, since a result can grow in a mode the default call never takes: `read-spec` with `include-body`, the `all` walks of `prune-tasks` and `prune-plan`, `check-corpus-links` with `scope: repository`, and `discover-rule-files` with `rules`, as review calls it, and with `all`, `rules` and `verification`, as analyze calls it. The corpus is in sync and acyclic, so what grows only with drift or a cycle has rows measured on a copy that has it: `derive-dependencies` with every spec's `dependencies:` emptied while its body still links its predecessor, and `derive-dependencies` and `traverse-deps` with the chain closed into one cycle through every spec. The corpus holds one rule file, `quality-cross.md`, at every size, so those two rows measure that file's rules, not the spec corpus. Every other optional argument narrows a read, names a write, or carries the host's input. `render-help` is called after Claude's help copy is installed in the corpus, as `/ductus` installs it, since its result is that copy's guide. The Small and Large columns are measured with `[artifacts] read-size-bytes` raised past every result, so a bounded result is measured by what it carries rather than by its file form. The third column measures the large corpus at the default read size.
+An argument that widens what a primitive reads gets a row of its own, since a result can grow in a mode the default call never takes, such as `read-spec` with `include-body`, the `all` walks, and `discover-rule-files` with `rules`, as review calls it, and with `all`, `rules` and `verification`, as analyze calls it; each row names its mode. The corpus is in sync and acyclic, so what grows only with drift, a cycle, or entries the corpus does not hold, such as a record's entries on files no spec owns, `[[review.exempt-paths]]` entries or a project file's unlinked parts, has rows measured on a copy that holds them, each row naming what it holds. The drift and cycle rows are `derive-dependencies` with every spec's `dependencies:` emptied while its body still links its predecessor, and `derive-dependencies` and `traverse-deps` with the chain closed into one cycle through every spec. The corpus holds one rule file, `quality-cross.md`, at every size, so those two rows measure that file's rules, not the spec corpus. Every other optional argument narrows a read, names a write, or carries the host's input. `render-help` is called after Claude's help copy is installed in the corpus, as `/ductus` installs it, since its result is that copy's guide. The Small and Large columns are measured with `[artifacts] read-size-bytes` raised past every result, so a bounded result is measured by what it carries rather than by its file form. The third column measures the large corpus at the default read size.
 
 **Units.** Characters of the result's text, the `text` of the `tools/call` result's content, which is what a host reads.
 
@@ -25,7 +25,7 @@ An argument that widens what a primitive reads gets a row of its own, since a re
 
 ### Measurement
 
-Measured by `scripts/measure-result-sizes.sh` at ddc4703faa1438106ebd2fa4ae39cb6ac3611f38, with a clean tree, at 2026-11-15T14:39:12Z.
+Measured by `scripts/measure-result-sizes.sh` at 2db7e609dbac94c6f74223297fb43ada0c81116b, with a clean tree, at 2026-12-16T17:27:21Z.
 
 Small corpus: 10 specs, each with 5 criteria, 5 tasks of 3 subtasks and 2 scenarios, one markdown-lint violation and one broken link; 5 inbox items. Large corpus: 100 specs, each with 50 criteria, 50 tasks of 3 subtasks and 20 scenarios, one markdown-lint violation and one broken link; 50 inbox items. Small and Large are measured at a read size of 1000000000 bytes, past every result; Large at the default read size is the same corpus at 50,000.
 
@@ -38,25 +38,28 @@ Small corpus: 10 specs, each with 5 criteria, 5 tasks of 3 subtasks and 2 scenar
 | `mark-criterion` | 79 | 79 | 79 | no | no | |
 | `set-status` | 89 | 89 | 89 | no | no | |
 | `derive-boundary` | 421 | 2717 | 2717 | yes | yes | |
-| `discover-rule-files` | 144 | 144 | 144 | no | yes | |
-| `discover-rule-files` with `rules` | 2624 | 2624 | 2624 | no | yes | |
-| `discover-rule-files` with `all`, `rules` and `verification` | 9362 | 9362 | 9362 | no | yes | |
-| `discover-rule-files` with `all`, `rules`, `verification` and `feature` | 9547 | 9547 | 9547 | no | yes | |
-| `process-waivers` | 143 | 143 | 143 | no | yes | |
-| `process-decisions` | 172 | 172 | 172 | no | yes | |
-| `compute-review-scope` | 1631 | 35970 | 35970 | yes | yes | |
-| `write-review` | 467 | 468 | 468 | no | yes | |
-| `write-analysis` | 230 | 230 | 230 | no | yes | |
-| `check-step-references` | 255 | 255 | 255 | no | no | |
+| `discover-rule-files` | 163 | 163 | 163 | no | yes | |
+| `discover-rule-files` with `rules` | 2643 | 2643 | 2643 | no | yes | |
+| `discover-rule-files` with `all`, `rules` and `verification` | 9441 | 9441 | 9441 | no | yes | |
+| `discover-rule-files` with `all`, `rules`, `verification` and `feature` | 9706 | 9706 | 9706 | no | yes | |
+| `process-waivers` | 174 | 174 | 174 | no | yes | |
+| `process-waivers` with the subject's record holding waivers on files no spec owns past the read size | 88479 | 88479 | 273 | no | yes | |
+| `process-decisions` | 203 | 203 | 203 | no | yes | |
+| `process-decisions` with the subject's record holding decisions on files no spec owns past the read size | 95788 | 95788 | 292 | no | yes | |
+| `compute-review-scope` | 2305 | 37982 | 37982 | yes | yes | |
+| `compute-review-scope` with every `[[review.exempt-paths]]` entry leaving the subject's code out, past the read size | 185970 | 221645 | 585 | no | yes | |
+| `write-review` | 523 | 525 | 525 | no | yes | |
+| `write-analysis` | 279 | 279 | 279 | no | yes | |
+| `check-step-references` | 577 | 577 | 577 | no | yes | |
 | `check-stuck` | 101 | 101 | 101 | no | no | |
-| `validate-frontmatter` | 28 | 28 | 28 | no | no | |
-| `resolve-anchor` | 144 | 144 | 144 | no | no | |
+| `validate-frontmatter` | 63 | 63 | 63 | no | yes | |
+| `resolve-anchor` | 233 | 233 | 233 | no | yes | |
 | `traverse-deps` | 196 | 192 | 192 | no | yes | |
 | `traverse-deps` with a cycle through every spec | 448 | 2694 | 2694 | yes | yes | |
-| `check-rule-ids` | 58 | 58 | 58 | no | no | |
+| `check-rule-ids` | 133 | 133 | 133 | no | yes | |
 | `check-departures` | 118 | 118 | 118 | no | yes | |
 | `check-departures` with the subject holding entries past the read size | 95048 | 95110 | 218 | no | yes | |
-| `read-deprecation-labels` | 42 | 42 | 42 | no | no | |
+| `read-deprecation-labels` | 96 | 96 | 96 | no | yes | |
 | `run-generator` | — | — | — | not measured | — | CLI-only: it runs a project script and is no MCP tool, so no host reads its result as a tool result |
 | `lint-markdown` | 1442 | 13783 | 13783 | yes | yes | |
 | `gate-confirm` | 70 | 70 | 70 | no | no | |
@@ -71,15 +74,23 @@ Small corpus: 10 specs, each with 5 criteria, 5 tasks of 3 subtasks and 2 scenar
 | `relocate-audit-records` | 68 | 68 | 68 | no | no | |
 | `create-scenario` | 66 | 66 | 66 | no | no | |
 | `append-task` | 98 | 99 | 99 | no | no | |
-| `label-criteria` | 96 | 97 | 97 | no | no | |
+| `label-criteria` | 131 | 132 | 132 | no | yes | |
 | `prune-tasks` | 948 | 6929 | 6929 | yes | yes | |
 | `prune-tasks` with `all` | 1423 | 13589 | 13589 | yes | yes | |
-| `prune-plan` | 235 | 235 | 235 | no | no | |
+| `prune-plan` | 270 | 270 | 270 | no | yes | |
 | `prune-plan` with `all` | 150 | 658 | 658 | yes | yes | |
-| `prune-project` | 424 | 424 | 420 | no | no | |
-| `dashboard` | 3843 | 34955 | 34955 | yes | yes | |
-| `render-status` | 2140 | 12881 | 12881 | yes | yes | |
-| `render-help` | 6236 | 6236 | 6236 | no | no | |
+| `prune-project` | 740 | 740 | 736 | no | yes | |
+| `prune-project` with the project holding unlinked parts past the read size | 78132 | 78132 | 741 | no | yes | |
+| `prune-project` with `move`, its candidates and referrers past the read size | 90791 | 271058 | 902 | yes | yes | |
+| `prune-review` | 237 | 237 | 237 | no | yes | |
+| `prune-review` with `all` | 805 | 7199 | 7199 | yes | yes | |
+| `prune-review` with the subject's record holding entries on files no spec owns past the read size | 57838 | 57838 | 473 | no | yes | |
+| `prune-review` with `all`, the subject's record holding entries on files no spec owns | 58597 | 64991 | 193 | no | yes | |
+| `rewrite-decision` | error: rewrite-decision: invalid 'feature': specs/001-corpus-feature-001/review.md holds no review record | error: rewrite-decision: invalid 'feature': specs/001-corpus-feature-001/review.md holds no review record | error: rewrite-decision: invalid 'feature': specs/001-corpus-feature-001/review.md holds no review record | not determined: a call errored | — | |
+| `rewrite-decision` with the subject's record holding the decision it names | 454 | 454 | 454 | no | no | |
+| `dashboard` | 4205 | 35317 | 35317 | yes | yes | |
+| `render-status` | 2372 | 13113 | 13113 | yes | yes | |
+| `render-help` | 6011 | 6011 | 6011 | no | no | |
 | `read-section` | 555 | 4012 | 4012 | yes | yes | |
 | `write-session` | 46 | 46 | 46 | no | no | |
 | `resolve-session` | 60 | 60 | 60 | no | no | |
@@ -90,39 +101,47 @@ Small corpus: 10 specs, each with 5 criteria, 5 tasks of 3 subtasks and 2 scenar
 | `create-feature` | 130 | 130 | 130 | no | no | |
 | `create-plan-artifacts` | 217 | 217 | 217 | no | no | |
 | `check-review-gate` | 1030 | 6658 | 6658 | yes | yes | |
-| `classify-spec-edit` | 28 | 28 | 28 | no | no | |
-| `measure-reopenings` | 541 | 4315 | 4315 | yes | yes | |
+| `measure-reopenings` | 606 | 4886 | 4886 | yes | yes | |
 | `append-question` | 142 | 142 | 142 | no | no | |
 | `diff-cross-spec` | 490 | 4046 | 4046 | yes | yes | |
 | `append-inbox` | 56 | 57 | 57 | no | no | |
 | `remove-inbox-item` | 60 | 61 | 61 | no | no | |
+| `register-service` | 338 | 338 | 338 | no | no | |
 | `check-artifacts` | 698 | 5199 | 5199 | yes | yes | |
 | `check-artifact-size` | 303 | 304 | 300 | no | yes | |
-| `derive-routing-candidates` | 2287 | 20554 | 20554 | yes | yes | |
+| `check-artifact-size` with `project-files`, the project holding unlinked parts past the read size | 75094 | 75094 | 564 | no | yes | |
+| `check-owed-work` | 626 | 4935 | 4935 | yes | yes | |
+| `check-owed-work` with `all` | 94 | 95 | 95 | no | yes | |
+| `check-audit-records` | 2071 | 21197 | 21197 | yes | yes | |
+| `backfill-section-digest` | 218 | 218 | 218 | no | yes | |
+| `check-unreviewed-code` | 535 | 536 | 536 | no | yes | |
+| `check-unreviewed-code` with every `[[review.exempt-paths]]` entry leaving code no spec claims out, past the read size | 44709 | 44710 | 44710 | no | yes | |
+| `derive-routing-candidates` | 2300 | 20567 | 20567 | yes | yes | |
 | `check-corpus-links` | 4703 | 147494 | 295 | yes | yes | |
 | `check-corpus-links` with `scope: repository` | 4702 | 147493 | 295 | yes | yes | |
-| `check-orphaned-references` | 181 | 181 | 181 | no | no | |
-| `check-command-flags` | 263 | 263 | 263 | no | no | |
+| `check-orphaned-references` | 253 | 253 | 253 | no | yes | |
+| `check-command-flags` | 391 | 391 | 391 | no | yes | |
 | `check-promotion-coverage` | — | — | — | not measured | — | it audits the framework's own rule file against command sections, which a spec corpus does not hold |
 | `derive-dependencies` | 294 | 295 | 295 | no | yes | |
 | `derive-dependencies` with every spec drifted | 643 | 4155 | 4155 | yes | yes | |
 | `derive-dependencies` with a cycle through every spec | 545 | 2796 | 2796 | yes | yes | |
 | `derive-references` | 289 | 290 | 290 | no | yes | |
 | `check-unfolded-specs` | 174 | 1177 | 1177 | yes | yes | |
-| `rewrite-spec-links` | 991 | 7744 | 7744 | yes | yes | |
+| `rewrite-spec-links` | 1022 | 7775 | 7775 | yes | yes | |
 | `retire-feature` | 54 | 54 | 54 | no | no | |
 | `invalidate-review` | 69 | 69 | 69 | no | no | |
 | `start-fix-rounds` | 73 | 75 | 75 | no | no | |
-| `brief-re-read` | 1055 | 18111 | 18111 | yes | yes | |
+| `brief-re-read` | 1346 | 18403 | 18403 | yes | yes | |
 | `read-re-read` | 323 | 323 | 323 | no | yes | |
 | `check-prescriptions` | 413 | 413 | 413 | no | yes | |
 
 ### Grows with the corpus
 
-Of the 74 registry names, 21 grow with the corpus by the test above, in 25 of the table's rows, and every one is bounded.
+Of the 80 registry names, 25 grow with the corpus by the test above, in 29 of the table's rows, and every one is bounded.
 
 - **Bounded through `bounded_lists` by this spec, so AC7's population (16):** `read-spec`, `read-tasks`, `read-section`, `derive-boundary`, `lint-markdown`, `prune-tasks`, `prune-plan`, `dashboard`, `check-review-gate`, `check-artifacts`, `check-corpus-links`, `check-unfolded-specs`, `rewrite-spec-links`, `derive-routing-candidates`, `derive-dependencies`, `traverse-deps`. The first measurement, at 2b4eaddb, called each primitive in its default mode only and found 11 of them; `prune-plan` grows only in its `all` walk. `read-section`, which task 37 added bounded, joined at task 41's re-measure, and the last three at task 50's: routing grows only with a description the slugs match, and `derive-dependencies` and `traverse-deps` only over a corpus that drifts or holds a cycle.
 - **Bounded through `bounded_lists` before this spec (4):** `compute-review-scope`, `measure-reopenings`, `diff-cross-spec`, `brief-re-read`.
+- **Bounded through `bounded_lists` by the spec that added it, after this spec (4):** `check-owed-work` (084), `check-audit-records` (085), `prune-review` with `all` (086) and `prune-project` with `move` (087), each new, or given that mode, since the measurement at ddc4703f.
 - **Bounded in a shape of its own (1):** `render-status`, which cuts the view to the read size and writes the whole view to its list file (AC24). Before task 44 its bound cut only the table rows and measured the rendering, so 1,701 planned specs on 31-character slugs returned 56,752 characters.
 
 ## Loaded schema sizes (AC23)
@@ -141,87 +160,95 @@ The measurement at e48033c6, after the closing review's fixes (567e6399), totals
 
 The measurement at ddc4703f, at the 2026-11-15 pre-done verification, totals 186,233 across 73, 43,164 more. `check-departures` (3,790) and `read-deprecation-labels` (1,913) are new, `check-review-freshness` (763) is gone, and 46 tools changed over the 75 commits to `runtime/src/schema/` since e48033c6, two of them this spec's (36a4ce86, ba5166e3); `write-analysis` grew by 7,919 and `write-review` by 3,744, the most. Every tool `/ductus:target` loads upfront stays under the 4,096-character cut, the largest description among them `derive-dependencies`' 2,735; `write-review`'s 6,837 and `write-analysis`'s 5,641 load through tool search, cut at 16,384.
 
+The measurement at 2db7e609, at the review after task 66, totals 302,934 across 79, 116,701 more. Seven tools are new, 30,963 characters in all: `check-unreviewed-code` (7,784), `rewrite-decision` (6,786), `prune-review` (4,990), `check-audit-records` (3,321), `backfill-section-digest` (2,969), `register-service` (2,825) and `check-owed-work` (2,288); `classify-spec-edit` (1,969) is gone. 67 tools changed, by 87,707 net, over the 208 commits to `runtime/src/schema/` since ddc4703f, two of them this spec's (2a58fa0c, e50af109); `write-review` grew by 11,113 and `compute-review-scope` by 9,240, the most. Every tool `/ductus:target` loads upfront stays under the 4,096-character cut, the largest description among them `derive-dependencies`' 4,079; `write-review`'s 14,097, `compute-review-scope`'s 13,245 and `write-analysis`'s 8,937 load through tool search, cut at 16,384.
+
 ### Measurement
 
-Measured by `scripts/measure-result-sizes.sh` at ddc4703faa1438106ebd2fa4ae39cb6ac3611f38, with a clean tree, at 2026-11-15T14:39:12Z.
+Measured by `scripts/measure-result-sizes.sh` at 2db7e609dbac94c6f74223297fb43ada0c81116b, with a clean tree, at 2026-12-16T17:27:21Z.
 
-73 tools, 186233 characters in all.
+79 tools, 302934 characters in all.
 
 | Tool | Description | Input schema | Loaded |
 | --- | --- | --- | --- |
-| `write-review` | 6837 | 17494 | 24331 |
-| `write-analysis` | 5641 | 12564 | 18205 |
-| `discover-rule-files` | 2972 | 1627 | 4599 |
-| `append-task` | 1349 | 3222 | 4571 |
-| `compute-review-scope` | 3794 | 704 | 4498 |
-| `rewrite-spec-links` | 2926 | 1486 | 4412 |
-| `apply-manifest` | 1731 | 2667 | 4398 |
-| `write-session` | 2151 | 2061 | 4212 |
-| `check-review-gate` | 3927 | 211 | 4138 |
-| `check-artifacts` | 3824 | 211 | 4035 |
-| `derive-references` | 3207 | 735 | 3942 |
-| `process-decisions` | 2066 | 1873 | 3939 |
-| `derive-dependencies` | 2735 | 1063 | 3798 |
-| `check-departures` | 3610 | 180 | 3790 |
-| `check-artifact-size` | 3101 | 591 | 3692 |
-| `process-waivers` | 2227 | 1420 | 3647 |
-| `retire-feature` | 1866 | 1638 | 3504 |
-| `check-corpus-links` | 2076 | 1365 | 3441 |
-| `prune-project` | 1156 | 2108 | 3264 |
-| `resolve-anchor` | 2550 | 611 | 3161 |
-| `check-prescriptions` | 2638 | 368 | 3006 |
-| `merge-permissions` | 554 | 2288 | 2842 |
-| `measure-reopenings` | 2131 | 460 | 2591 |
-| `prune-tasks` | 1491 | 973 | 2464 |
-| `prune-plan` | 1173 | 1242 | 2415 |
-| `retarget-sessions` | 943 | 1443 | 2386 |
-| `check-orphaned-references` | 2235 | 74 | 2309 |
-| `brief-re-read` | 1884 | 350 | 2234 |
-| `dashboard` | 2112 | 74 | 2186 |
-| `create-feature` | 330 | 1749 | 2079 |
-| `derive-routing-candidates` | 1303 | 742 | 2045 |
-| `classify-spec-edit` | 1630 | 339 | 1969 |
-| `resolve-constitutions` | 1526 | 427 | 1953 |
-| `read-deprecation-labels` | 1587 | 326 | 1913 |
-| `read-re-read` | 1394 | 314 | 1708 |
-| `validate-frontmatter` | 1145 | 485 | 1630 |
-| `append-question` | 666 | 852 | 1518 |
-| `check-promotion-coverage` | 138 | 1360 | 1498 |
-| `render-status` | 1384 | 74 | 1458 |
-| `create-plan-artifacts` | 570 | 860 | 1430 |
-| `diff-cross-spec` | 1200 | 211 | 1411 |
-| `check-step-references` | 1293 | 74 | 1367 |
-| `invalidate-review` | 1073 | 291 | 1364 |
+| `write-review` | 14097 | 21347 | 35444 |
+| `write-analysis` | 8937 | 12850 | 21787 |
+| `compute-review-scope` | 13245 | 493 | 13738 |
+| `prune-project` | 5849 | 3136 | 8985 |
+| `process-decisions` | 4693 | 3833 | 8526 |
+| `check-artifacts` | 8273 | 211 | 8484 |
+| `derive-references` | 7635 | 719 | 8354 |
+| `process-waivers` | 5871 | 2194 | 8065 |
+| `check-unreviewed-code` | 7397 | 387 | 7784 |
+| `discover-rule-files` | 5610 | 1708 | 7318 |
+| `rewrite-decision` | 3615 | 3171 | 6786 |
+| `check-artifact-size` | 5653 | 608 | 6261 |
+| `rewrite-spec-links` | 4163 | 1633 | 5796 |
+| `check-review-gate` | 5055 | 211 | 5266 |
+| `append-task` | 2085 | 3098 | 5183 |
+| `derive-dependencies` | 4079 | 1055 | 5134 |
+| `prune-review` | 3824 | 1166 | 4990 |
+| `brief-re-read` | 4193 | 419 | 4612 |
+| `check-departures` | 4406 | 180 | 4586 |
+| `resolve-anchor` | 3969 | 611 | 4580 |
+| `write-session` | 2484 | 2089 | 4573 |
+| `check-corpus-links` | 3039 | 1365 | 4404 |
+| `apply-manifest` | 1731 | 2633 | 4364 |
+| `prune-tasks` | 3089 | 973 | 4062 |
+| `check-prescriptions` | 3479 | 437 | 3916 |
+| `measure-reopenings` | 3088 | 460 | 3548 |
+| `retire-feature` | 1836 | 1623 | 3459 |
+| `prune-plan` | 2216 | 1242 | 3458 |
+| `check-audit-records` | 3247 | 74 | 3321 |
+| `merge-permissions` | 1014 | 2253 | 3267 |
+| `derive-routing-candidates` | 2267 | 742 | 3009 |
+| `backfill-section-digest` | 2588 | 381 | 2969 |
+| `check-step-references` | 2829 | 74 | 2903 |
+| `check-orphaned-references` | 2822 | 74 | 2896 |
+| `register-service` | 2064 | 761 | 2825 |
+| `create-feature` | 1008 | 1752 | 2760 |
+| `dashboard` | 2630 | 74 | 2704 |
+| `resolve-constitutions` | 2261 | 427 | 2688 |
+| `retarget-sessions` | 1222 | 1443 | 2665 |
+| `read-deprecation-labels` | 2022 | 326 | 2348 |
+| `validate-frontmatter` | 1834 | 485 | 2319 |
+| `check-owed-work` | 1920 | 368 | 2288 |
+| `create-plan-artifacts` | 1362 | 860 | 2222 |
+| `resolve-references` | 1839 | 248 | 2087 |
+| `invalidate-review` | 1758 | 291 | 2049 |
+| `merge-managed-block` | 946 | 1089 | 2035 |
+| `diff-cross-spec` | 1778 | 211 | 1989 |
+| `relocate-audit-records` | 1748 | 223 | 1971 |
+| `read-re-read` | 1558 | 383 | 1941 |
+| `append-question` | 937 | 852 | 1789 |
+| `fetch-archive` | 923 | 847 | 1770 |
+| `check-promotion-coverage` | 395 | 1360 | 1755 |
+| `render-status` | 1637 | 74 | 1711 |
+| `enforce-manifest` | 546 | 1159 | 1705 |
+| `check-rule-ids` | 1304 | 352 | 1656 |
+| `resolve-session` | 1547 | 74 | 1621 |
+| `resolve-feature` | 719 | 756 | 1475 |
+| `check-command-flags` | 1390 | 74 | 1464 |
+| `start-fix-rounds` | 1156 | 280 | 1436 |
+| `check-unfolded-specs` | 1322 | 74 | 1396 |
 | `merge-status-hook` | 987 | 299 | 1286 |
-| `resolve-references` | 1007 | 243 | 1250 |
 | `create-scenario` | 386 | 810 | 1196 |
-| `resolve-session` | 1107 | 74 | 1181 |
-| `enforce-manifest` | 66 | 1089 | 1155 |
-| `check-unfolded-specs` | 1013 | 74 | 1087 |
-| `resolve-feature` | 442 | 622 | 1064 |
-| `lint-markdown` | 536 | 527 | 1063 |
-| `check-command-flags` | 970 | 74 | 1044 |
-| `start-fix-rounds` | 820 | 224 | 1044 |
-| `relocate-audit-records` | 785 | 223 | 1008 |
-| `merge-managed-block` | 76 | 921 | 997 |
-| `check-stuck` | 657 | 316 | 973 |
-| `render-help` | 885 | 74 | 959 |
+| `read-spec` | 882 | 305 | 1187 |
+| `render-help` | 1105 | 74 | 1179 |
+| `extract-archive` | 621 | 546 | 1167 |
+| `mark-task` | 645 | 478 | 1123 |
+| `append-inbox` | 600 | 508 | 1108 |
+| `lint-markdown` | 536 | 532 | 1068 |
+| `mark-criterion` | 243 | 807 | 1050 |
+| `migrate-session-file` | 495 | 517 | 1012 |
+| `check-stuck` | 657 | 313 | 970 |
 | `derive-boundary` | 762 | 180 | 942 |
-| `mark-task` | 459 | 478 | 937 |
-| `fetch-archive` | 64 | 847 | 911 |
-| `check-rule-ids` | 545 | 352 | 897 |
-| `migrate-session-file` | 342 | 525 | 867 |
-| `mark-criterion` | 57 | 807 | 864 |
-| `read-tasks` | 649 | 195 | 844 |
+| `label-criteria` | 657 | 211 | 868 |
 | `read-section` | 506 | 319 | 825 |
-| `read-spec` | 443 | 300 | 743 |
-| `append-inbox` | 258 | 407 | 665 |
-| `extract-archive` | 72 | 546 | 618 |
-| `remove-inbox-item` | 224 | 373 | 597 |
+| `remove-inbox-item` | 410 | 373 | 783 |
+| `read-tasks` | 580 | 200 | 780 |
+| `traverse-deps` | 499 | 180 | 679 |
+| `set-status` | 322 | 330 | 652 |
 | `gate-confirm` | 289 | 273 | 562 |
-| `set-status` | 136 | 330 | 466 |
-| `traverse-deps` | 281 | 180 | 461 |
-| `label-criteria` | 163 | 211 | 374 |
 
 ## Command cost (AC8)
 
