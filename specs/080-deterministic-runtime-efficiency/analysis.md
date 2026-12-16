@@ -1,7 +1,7 @@
 ---
 spec: 080-deterministic-runtime-efficiency
-last-run: 2026-12-16T18:23:31Z
-analyzed-against: b52517d218b552e5b4eebb364b0714bbb0178b9f
+last-run: 2026-12-16T19:11:05Z
+analyzed-against: 942918b65c2d123d7456f4e21419bb83007d1f88
 hard-fail: 0
 blocking-findings: 0
 advisory: 26
@@ -19,7 +19,7 @@ analyzed-digest:
   scenarios/reference-reads-follow-the-cited-sections.md: 66a004c23e55c8e1a4823a5fa13370220af42c42563194fc693c7067998d9c5f
   scenarios/rules-load-without-shell-reads.md: 052d22a0ed61649128bdada4bf6cef556aba1568aa64f6d6055eb5dbe84b92dd
   scenarios/the-search-goes-out-with-the-first-call.md: fb2cfb2453ca185c97d8fd9e81daad0c09fe92280d925c2ee2b52d6273dc000e
-  spec.md: 6ed5d50c5942f241ded0e8257b0982b3033d6887c31b2e024cb489ce2e6fd891
+  spec.md: c44c3c2cbc9a0c04facad41a2898ba5e652d569e13d950573f9c1a80a852ee83
   tasks.md: 2d70d7eb579e1b9b939a893b2c11f9699bb2cef830d247e39727b34e90f43213
 unexamined-by-reason:
   anchor-target-unjudgeable: 2
@@ -137,7 +137,7 @@ section-digest:
   "spec.md#080 — Deterministic runtime efficiency": 67305eed78f0c877
   "spec.md#A view for each path": 88f92c30fcb563cb
   "spec.md#Acceptance Criteria": eed9179e151e2ef4
-  "spec.md#Applicable Rules": bd97f621053ed391
+  "spec.md#Applicable Rules": 4ed691b6ecb873a8
   "spec.md#Behavior": 9eefe5610fa92954
   "spec.md#Bounded tool results": ed5e9e87a4219b15
   "spec.md#Edge Cases": 86970d58dae27734
@@ -148,6 +148,7 @@ section-digest:
   "spec.md#`/{project}:status` without a model turn": fe1050dd9d692ea9
 rule-verdicts:
   BE-COMPAT-001: {verdict: addressed, cite: "plan.md#`render-status` serves the view, and `dashboard` stops carrying it"}
+  BE-ERR-002: {verdict: waived, reason: "the tools 080 adds (`render-status`, `read-section`, `render-help` and `merge-status-hook`) return their errors through the runtime's surface, which 022's departure from this rule decides: no error the runtime returns carries a correlation ID, and no MCP tool error a stable code, its response correlated by the request's JSON-RPC `id` (the agent's recommendation, adopted by the operator, 2026-12-16)", decided-by: "andy@stone.dev", decided-at: "2026-12-16T19:08:18Z"}
   BE-INPUT-001: {verdict: addressed, cite: "plan.md#Rules reach the model through `discover-rule-files`"}
   BE-INPUT-002: {verdict: addressed, cite: "data-model.md#Bounded results"}
   BE-INPUT-003: {verdict: addressed, cite: "plan.md#`merge-status-hook` installs the hook and gates it on the version"}
@@ -359,6 +360,7 @@ decisions:
 
 ## Waived rules
 
+- BE-ERR-002 (MUST) — the tools 080 adds (`render-status`, `read-section`, `render-help` and `merge-status-hook`) return their errors through the runtime's surface, which 022's departure from this rule decides: no error the runtime returns carries a correlation ID, and no MCP tool error a stable code, its response correlated by the request's JSON-RPC `id` (the agent's recommendation, adopted by the operator, 2026-12-16) — decided by `andy@stone.dev` at `2026-12-16T19:08:18Z`
 - BE-TXN-002 (MUST) — concurrent `/{project}:configure` runs read-modify-write the per-contributor `settings.local.json` through `merge-status-hook` with no version check or lock, so one run's hook entry can be lost; both merges are idempotent, so the next run restores it, and a lock would serialize a file two runs rarely share (Edge Cases; owner, 2026-11-14) — decided by `andy@stone.dev` at `2026-11-14T17:31:43Z`
 
 ## Contradictions
