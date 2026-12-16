@@ -4938,7 +4938,8 @@ pub struct MergePermissionsArgs {
     /// Merge Claude's canonical allow, deny and retired sets, which the
     /// runtime holds, beside any entries passed above, and ensure
     /// `permissions.additionalDirectories` holds the spec root and
-    /// `{config-dir}/commands/{project}` as absolute paths (spec 080). False
+    /// `{config-dir}/commands/{project}`, `{config-dir}` being the directory
+    /// holding the file `path` names, as absolute paths (spec 080). False
     /// when absent, so a call names its entries.
     #[serde(default)]
     #[arg(long)]

@@ -35,14 +35,6 @@ fn fixture_repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/primitives/sample-repo")
 }
 
-fn workspace_root() -> PathBuf {
-    // CARGO_MANIFEST_DIR is the runtime crate; the workspace root is its parent.
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .to_path_buf()
-}
-
 /// Vendor a `markdownlint-cli2` that reports nothing and exits 0, which
 /// `lint-markdown` prefers over `npx` — so a test whose subject is not the lint
 /// never waits on a download.
@@ -147,7 +139,7 @@ async fn lists_every_manifest_tool_and_canonical_set() {
     // The shipped manifest must be set-EQUAL to the same set: a manifest
     // entry with no tool is a phantom, and a tool missing from the manifest
     // escapes the host-integration pointer lint (scripts/lint-tool-coverage.sh).
-    let manifest = fs::read_to_string(workspace_root().join("framework/runtime-tools.txt"))
+    let manifest = fs::read_to_string(common::workspace_root().join("framework/runtime-tools.txt"))
         .expect("framework/runtime-tools.txt must exist (canonical manifest)");
     let manifest_names: std::collections::BTreeSet<&str> = manifest
         .lines()
@@ -203,12 +195,13 @@ async fn the_tools_targets_steps_name_are_always_loaded_and_no_other_is() {
     let installed = tmp.path().join(".claude/commands/ductus");
     fs::create_dir_all(&installed).unwrap();
     fs::copy(
-        workspace_root().join(".claude/commands/ductus/target.md"),
+        common::workspace_root().join(".claude/commands/ductus/target.md"),
         installed.join("target.md"),
     )
     .unwrap();
 
-    let source = fs::read_to_string(workspace_root().join("framework/commands/target.md")).unwrap();
+    let source =
+        fs::read_to_string(common::workspace_root().join("framework/commands/target.md")).unwrap();
     let expected: std::collections::BTreeSet<String> = text_step_tools(&source)
         .unwrap()
         .into_iter()
@@ -885,7 +878,7 @@ fn descriptions_state_every_way_a_commit_is_claimed() {
 /// `CLI_ONLY_PRIMITIVES` exactly.
 #[test]
 fn the_manifest_names_the_cli_only_primitives() {
-    let manifest = fs::read_to_string(workspace_root().join("framework/runtime-tools.txt"))
+    let manifest = fs::read_to_string(common::workspace_root().join("framework/runtime-tools.txt"))
         .expect("framework/runtime-tools.txt must exist (canonical manifest)");
     let named: std::collections::BTreeSet<&str> = manifest
         .lines()
@@ -1246,6 +1239,11 @@ async fn mark_criterion_against_scratch_copy_flips_checkbox() {
     let obj = structured_object(&result);
     assert_eq!(obj["current"], true);
     assert_eq!(obj["previous"], false);
+    let spec = fs::read_to_string(tmp.path().join("specs/001-basic/spec.md")).unwrap();
+    assert!(
+        spec.contains("- [x] First criterion: parser surfaces both checked and unchecked items."),
+        "{spec}"
+    );
 }
 
 /// Stage every change in the work tree and commit it on `HEAD`, with no
@@ -1402,6 +1400,8 @@ async fn set_status_against_scratch_copy_updates_field() {
     let obj = structured_object(&result);
     assert_eq!(obj["previous"], "clarified");
     assert_eq!(obj["current"], "planned");
+    let spec = fs::read_to_string(tmp.path().join("specs/001-basic/spec.md")).unwrap();
+    assert!(spec.starts_with("---\nstatus: planned\n"), "{spec}");
 }
 
 // -- review-runtime-acceleration primitives (spec 022 scenario) --------------
@@ -1425,17 +1425,17 @@ async fn discover_rule_files_selects_via_mcp() {
     assert!(obj["notices"].is_array());
 }
 
-#[tokio::test]
-async fn process_waivers_applies_via_mcp() {
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join("specs/001-x");
+/// Spec `001-x` holding one waiver of `SEC-BE-014` at `src/x.ts` in
+/// `handler`, in its `review.md`'s frontmatter, where waivers live (spec 057
+/// task 5), and the file it anchors to.
+fn write_waiver_fixture(root: &Path) {
+    let dir = root.join("specs/001-x");
     fs::create_dir_all(&dir).unwrap();
     fs::write(
         dir.join("spec.md"),
         "---\nstatus: in-progress\ndependencies: []\n---\n\n# x\n",
     )
     .unwrap();
-    // Waivers live in `review.md`'s frontmatter (spec 057 task 5).
     fs::write(
         dir.join("review.md"),
         "---\nspec: 001-x\nlast-run: 2026-01-01T00:00:00Z\nblocking: false\nwaivers:\n  \
@@ -1444,8 +1444,14 @@ async fn process_waivers_applies_via_mcp() {
          waived-at: 2026-01-01T00:00:00Z\n    waived-by: dev@example.com\n---\n\n# Review — 001-x\n",
     )
     .unwrap();
-    fs::create_dir_all(tmp.path().join("src")).unwrap();
-    fs::write(tmp.path().join("src/x.ts"), "code\n").unwrap();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(root.join("src/x.ts"), "code\n").unwrap();
+}
+
+#[tokio::test]
+async fn process_waivers_applies_via_mcp() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_waiver_fixture(tmp.path());
 
     let client = start_pair(tmp.path().to_path_buf()).await;
     let result = call_tool(
@@ -1472,23 +1478,7 @@ async fn process_waivers_applies_via_mcp() {
 #[tokio::test]
 async fn process_waivers_past_the_read_size_reaches_the_host_through_its_list_file_via_mcp() {
     let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path().join("specs/001-x");
-    fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("spec.md"),
-        "---\nstatus: in-progress\ndependencies: []\n---\n\n# x\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.join("review.md"),
-        "---\nspec: 001-x\nlast-run: 2026-01-01T00:00:00Z\nblocking: false\nwaivers:\n  \
-         - rule: SEC-BE-014\n    anchors:\n      - file: src/x.ts\n        site: handler\n        covers: 1\n    \
-         reason: internal-only endpoint behind mTLS\n    \
-         waived-at: 2026-01-01T00:00:00Z\n    waived-by: dev@example.com\n---\n\n# Review — 001-x\n",
-    )
-    .unwrap();
-    fs::create_dir_all(tmp.path().join("src")).unwrap();
-    fs::write(tmp.path().join("src/x.ts"), "code\n").unwrap();
+    write_waiver_fixture(tmp.path());
     fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
     fs::write(
         tmp.path().join(".ductus/config.toml"),
@@ -1906,8 +1896,6 @@ async fn an_artifact_size_result_past_the_read_size_reaches_the_host_through_its
 /// a lint, and the review gate's lint check, return a list to move.
 fn vendor_a_violating_markdownlint(root: &Path) {
     use common::corpus::slug;
-    let bin = root.join("node_modules").join(".bin");
-    fs::create_dir_all(&bin).unwrap();
     let lines = [
         format!(
             "specs/{}/spec.md:1 MD041/first-line-heading First line in a file should be a top-level heading",
@@ -1922,33 +1910,19 @@ fn vendor_a_violating_markdownlint(root: &Path) {
             slug(2)
         ),
     ];
-    #[cfg(windows)]
-    {
-        let mut body = String::new();
-        for line in &lines {
-            body.push_str("@echo ");
-            body.push_str(line);
-            body.push_str("\r\n");
-        }
-        fs::write(
-            bin.join("markdownlint-cli2.cmd"),
-            format!("{body}@exit /b 1\r\n"),
-        )
-        .unwrap();
-    }
-    #[cfg(unix)]
-    {
-        let mut body = String::new();
-        for line in &lines {
-            body.push_str("echo '");
-            body.push_str(line);
-            body.push_str("'\n");
-        }
-        write_script(
-            &bin.join("markdownlint-cli2"),
-            &format!("#!/bin/sh\n{body}exit 1\n"),
-        );
-    }
+    let unix_body: String = lines
+        .iter()
+        .flat_map(|line| ["echo '", line, "'\n"])
+        .collect();
+    let windows_body: String = lines
+        .iter()
+        .flat_map(|line| ["@echo ", line, "\r\n"])
+        .collect();
+    vendor_markdownlint(
+        root,
+        &format!("{unix_body}exit 1"),
+        &format!("{windows_body}@exit /b 1"),
+    );
 }
 
 /// AC7's population (spec 080): each primitive `research.md` measures as
