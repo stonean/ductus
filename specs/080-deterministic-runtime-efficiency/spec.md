@@ -103,6 +103,8 @@ Every primitive whose result grows with the corpus bounds its size or pages it (
 - `BE-PAYLOAD-001` — bounded response payload size
 - departs: `BE-TXN-002`
   - reason: concurrent `/{project}:configure` runs read-modify-write the per-contributor `settings.local.json` through `merge-status-hook` with no version check or lock, so one run's hook entry can be lost; both merges are idempotent, so the next run restores it, and a lock would serialize a file two runs rarely share (Edge Cases; owner, 2026-11-14)
+- departs: `BE-ERR-002`
+  - reason: the tools 080 adds (`render-status`, `read-section`, `render-help` and `merge-status-hook`) return their errors through the runtime's surface, which 022's departure from this rule decides: no error the runtime returns carries a correlation ID, and no MCP tool error a stable code, its response correlated by the request's JSON-RPC `id` (the agent's recommendation, adopted by the operator, 2026-12-16)
 
 ## Open Questions
 
