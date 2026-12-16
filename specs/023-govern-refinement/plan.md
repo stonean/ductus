@@ -74,15 +74,15 @@ The §brownfield-process anchor name is preserved (no cascading anchor reference
 
 `framework/commands/capture.md` is deleted. The Claude-commands generator (`scripts/gen-claude-commands.sh`'s "Prune any .md files in DEST" loop) already prunes obsolete `.claude/commands/ductus/*.md` files; deletion of the source flows through automatically on the next pre-commit. No manual `.claude/commands/ductus/capture.md` removal needed.
 
-`/specify` absorbs the brownfield use case by accepting sparse acceptance criteria as valid. The spec template already documents "At least one concrete, testable criterion is required before `/{project}:clarify` will advance the spec" — that gate stays. A brownfield-adopter who runs `/specify` with no AC lands at `draft` and can advance later as real work fills the section.
+`/specify` absorbs the brownfield use case by accepting sparse acceptance criteria as valid. The spec template, `framework/templates/spec/spec.md`, already documents "At least one concrete, testable criterion is required before `/{project}:clarify` will advance the spec" — that gate stays. A brownfield-adopter who runs `/specify` with no AC lands at `draft` and can advance later as real work fills the section.
 
 ### `/amend` rewrite — classifier + scenario branch
 
-Three additions to `framework/commands/amend.md`:
+Three additions to `framework/commands/amend.md`. Rationale: `/amend` and `/elaborate` were one action under two verbs (the spec's Motivation), so one entry point classifies the input and routes it; the classifier is prose rather than an LLM extension point because a classification this small does not justify a new request/response schema (the spec's Resolved Questions, *Classification mechanism in `/amend`*); and `flip` keeps the operator the judge of the route.
 
-1. **Classifier prose** — a paragraph in the Instructions section names the heuristic signals (question signals, scenario signals, status tiebreaker) and instructs the host to apply them at the refinement step. No new LLM extension point; the host (LLM walking prose) executes the heuristic directly.
+1. **Classifier prose** — a paragraph in the Instructions section names the heuristic signals (question signals, scenario signals, status tiebreaker, and the criterion signals spec 000 later added) and instructs the host to apply them at the refinement step. No new LLM extension point; the host (LLM walking prose) executes the heuristic directly.
 2. **Scenario branch** — invoked when the classifier (or user override) selects scenario. Adopts the decision tree from `framework/commands/elaborate.md`, which this spec deleted (does a spec exist? is the spec ambiguous? is the behavior situational?). Calls `create-scenario` to write `scenarios/{slug}.md` and `append-task` to extend `tasks.md`. On a `done` spec, `framework/commands/amend.md` reads `check-owed-work` and, on `owes: true`, calls `set-status` to reopen `done → in-progress`. Calls `write-session` to point the session target at the new scenario.
-3. **`flip` override** — the existing user-approves-the-refined-form gate displays "Recording as [question|scenario] — preview drafted at [...]". When the user enters `flip` (case-insensitive), the refinement loop redrafts the input under the alternate route and re-presents.
+3. **`flip` override** — the existing user-approves-the-refined-form gate displays "Recording as [question|scenario] — preview drafted at [...]". When the user enters `flip` (case-insensitive), the refinement loop redrafts the input under another route, named when more than one remains, and re-presents.
 
 `framework/commands/elaborate.md` is deleted after the rewrite passes the parseability check.
 
@@ -162,7 +162,7 @@ The changelog entry accompanying the paired runtime and framework release docume
 | `AGENTS.md` | Modify | Drop `spec-and-plan` from the framework templates list. |
 | `specs/README.md` | Modify | Remove the "Lightweight track detection" bullet from §Design Decisions (active-design statement being undone); add a "Past Renames" note recording `/validate → /analyze`, which the `living-specs` scenario later deleted (AC23). |
 | `framework/templates/project/agents.md` | Modify | Drop `spec-and-plan` from the templates list and remove the `spec-and-plan.md` row from the templates description. |
-| `framework/templates/project/project-readme.md` | Removed | The adopter README template, which nothing installed, was removed by `98be4f190`; its `spec-and-plan` drop went with it. |
+| `framework/templates/project/project-readme.md` | Modify | Drop `spec-and-plan` from the templates list; the template was later removed, by 003's `98be4f190`. |
 | `framework/bootstrap/ductus.md` | Modify | Add migration check for `spec-and-plan.md` files, since archived by 027's review (`c061c1f0e`); sweep all `spec-and-plan` and deleted-verb references, including manifest entries for `capture.md`, `elaborate.md`, and `spec-and-plan.md`. |
 | `specs/023-govern-refinement/tasks.md` | Create | Task breakdown. |
 
