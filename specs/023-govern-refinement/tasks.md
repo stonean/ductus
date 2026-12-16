@@ -1,5 +1,5 @@
 ---
-next-task: 29
+next-task: 30
 ---
 
 # 023 — `ductus` Refinement Tasks
@@ -19,3 +19,9 @@ Tasks derived from the [plan](plan.md).
 - [x] `runtime/src/interpreter/stops.rs` — a domain outcome ends no walk by default and no stop names `create-feature`'s `created: false`, so under `ductus exec` the name conflict `framework/commands/specify.md` step 7 says stops the run walks on to `label-criteria`, `lint-markdown` and `write-session`; found while implementing task 27 — waived: `create-feature` numbers the directory past every one under the spec root, or under its identifier, so `created: false` is reached only when another creator makes that directory between the numbering and the write, and the walk that goes on then labels, lints and targets the spec the session already targets or, with none seeded, the existing spec the result names, creating and overwriting nothing
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 29. Correct the step numbers task 27's renumbering of /specify left stale
+
+- [ ] `c38cf18e7` moved `framework/commands/specify.md`'s scaffold from step 5 to 7 and its lint from step 8 to 10, and left four sites naming the old numbers: the `LintSubject::Spec` doc comment in `runtime/src/interpreter/stops.rs` ("step 8"), the doc of the test `a_specify_walk_lints_the_spec_its_create_feature_step_created` in `runtime/src/interpreter/mod.rs` ("step 8 … step 5"), `specs/022-deterministic-runtime/data-model.md` §Bindings a session never seeds ("step 8"), and `specs/022-deterministic-runtime/plan.md`'s binding bullet ("step 8 … step 5"); found by 023's review of 2026-12-15, outside its scope
+
+- **Done when**: every site names /specify's current step numbers, and a search for `specify`'s old step 5 and 8 across the live-artifact set finds none
