@@ -136,4 +136,11 @@ MUTATIONS = [
         '            (counter.map(|_| snapshot), counter)',
         'create_plan_artifacts::tests::a_replace_refuses_a_tasks_file_changed_after_it_was_read',
     ),
+    (
+        'M18 create-plan-artifacts reports its guarded tasks.md before plan.md',
+        'src/primitives/create_plan_artifacts.rs',
+        '        artifacts.sort_by_key(|(index, _)| *index);\n',
+        '',
+        'create_plan_artifacts::tests::a_replace_reports_its_artifacts_in_the_canonical_order',
+    ),
 ]

@@ -90,7 +90,7 @@ preview → apply shape.
 `tasks.md` carries a `next-task:` frontmatter counter (shape and rules:
 `data-model.md` §The `next-task:` counter). Chosen over deriving the mark from
 `tasks.md`'s git history, which a shallow clone would under-count silently, and
-over citing tasks by title, which depends on every author remembering to. Two
+over citing tasks by title, which depends on every author remembering to. The
 choices the scenario left open:
 
 - `append-task` advances the counter only where the file has one and never
@@ -122,10 +122,7 @@ choices the scenario left open:
   --specs 40`, Claude Code 2.1.348, `claude-opus-5-5`): the host sent each of a
   3-task breakdown's calls in a model message of its own, one step per
   task, and the run took 21 turns, 677,378 input tokens, 4,828 output tokens and
-  $0.754 to step 9's gate. 080's research records 18 turns, 468,306 input tokens and
-  $0.486 for the same preset at `14c88044` under Claude Code 2.1.319, a figure
-  that stands for its commit; the framework and Claude Code both moved since,
-  so the difference is not step 7's alone. 089 records no `/plan` figure.
+  $0.754 to step 9's gate.
 
 All other `tasks.md` readers are line scanners that match headings and
 checkboxes, so the block needs no change in them. Read at its source, that is
@@ -416,7 +413,8 @@ and constructs nothing from tags — the safe-loading mode BE-INPUT-008 asks a
 spec to name.
 
 `TasksFileMissing { root, feature }` and `MalformedTasks { path, reason }`
-serve `prune-tasks`; `prune-plan` adds no variant, since a missing plan is its
+serve `prune-tasks`, and `MalformedTasks` serves `append-task` and
+`create-plan-artifacts`' replace too; `prune-plan` adds no variant, since a missing plan is its
 `missing` outcome. `FeatureNotFound` is reused for a missing feature dir;
 `MissingSpecFile` / `StatusFieldMissing` when a status read fails;
 `MissingArgument` / `InvalidArgument` for `prune-plan`'s `remove`/`apply`
@@ -567,7 +565,10 @@ buys nothing here.
 | `scripts/mutation/prune-project-containment.py` | Create | Mutations proving `prune-project`'s containment tests |
 | `scripts/mutation/prune-plan-bounded.py` | Create | Mutations proving `prune-plan` bounds one feature's sections and halts on a malformed read size before a write |
 | `scripts/mutation/prune-result-keys.py` | Create | Mutations proving a prune result's `form` and `lists-file` survive a round trip and its bound judges the result as sent |
-| `runtime/src/schema/descriptions.rs` | Edit | `PRUNE_PLAN` and `PRUNE_TASKS` descriptions |
+| `runtime/src/schema/descriptions.rs` | Edit | `PRUNE_PLAN`, `PRUNE_TASKS`, `PRUNE_PROJECT`, `APPEND_TASK` and `CREATE_PLAN_ARTIFACTS` descriptions |
+| `runtime/tests/mcp.rs` | Edit | Pins each description detail 041's data model points at |
+| `scripts/mutation/review-022-task-43.py` | Edit | 022's M3 re-anchored on `create-plan-artifacts`' write |
+| `.ductus/reference/plan.md` | Regenerate | The installed copy of `framework/reference/plan.md`, by `scripts/gen-claude-commands.sh` |
 | `framework/reference/prune.md` | Edit | What a step does with a result: the compiled reset body and heading set, decided sections, the reopen |
 
 ## Trade-offs

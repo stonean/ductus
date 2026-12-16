@@ -267,9 +267,9 @@ release carries as a minor bump.
   counter in, so the tasks `/{project}:plan` then wrote started again at 1,
   reissuing numbers the reset removed. Now the replaced file keeps the
   counter, raised past its highest task number, in the template's own line
-  ending; a file with no counter gains none, and one whose counter cannot be
-  read, or a tasks template that is not UTF-8 when a counter is carried into
-  it, refuses the call before anything is written. The replace of
+  ending; a file with no counter gains none, and one that is not UTF-8 or
+  whose counter cannot be read, or a tasks template that is not UTF-8 when a
+  counter is carried into it, refuses the call before anything is written. The replace of
   `tasks.md` is written first, and refused with `changed-since-read`,
   nothing written, when another writer changed `tasks.md` since the call
   read it (`BE-TXN-002`). `/{project}:plan`'s step 7 writes each task through

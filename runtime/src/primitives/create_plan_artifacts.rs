@@ -142,7 +142,7 @@ fn prepare(args: &CreatePlanArtifactsArgs, repo: &Path) -> Result<Prepared> {
     for entry in &mut pending {
         if entry.action != PlanArtifactAction::Kept {
             let (rel, template_abs) = resolve_template(repo, &root, entry.file)?;
-            let bytes = copy_bytes(&template_abs, entry.counter, &entry.abs)?;
+            let bytes = copy_bytes(&template_abs, entry.counter)?;
             entry.copy = Some(TemplateCopy {
                 rel,
                 template_abs,
@@ -183,15 +183,15 @@ impl Prepared {
 }
 
 /// The bytes a copy of the template at `template_abs` writes: the template's
-/// own, or, carrying `counter` into a replaced `tasks.md` at `abs`, the
+/// own, byte for byte, or, carrying `counter` into a replaced `tasks.md`, the
 /// template with that counter set, in the template's own line ending.
 ///
 /// # Errors
 ///
 /// [`PrimitiveError::Io`] when the template cannot be read, or is not UTF-8
-/// when a counter is carried into it, and [`PrimitiveError::MalformedTasks`]
-/// when its frontmatter never closes.
-fn copy_bytes(template_abs: &Path, counter: Option<u32>, abs: &Path) -> Result<Vec<u8>> {
+/// when a counter is carried into it, and [`PrimitiveError::MalformedTasks`],
+/// naming the template, when its frontmatter never closes.
+fn copy_bytes(template_abs: &Path, counter: Option<u32>) -> Result<Vec<u8>> {
     let bytes = std::fs::read(template_abs).map_err(|source| PrimitiveError::Io {
         path: template_abs.to_path_buf(),
         source,
@@ -203,7 +203,7 @@ fn copy_bytes(template_abs: &Path, counter: Option<u32>, abs: &Path) -> Result<V
         path: template_abs.to_path_buf(),
         source: std::io::Error::new(std::io::ErrorKind::InvalidData, err),
     })?;
-    let stamped = super::tasks_counter::set(&text, value, abs)?;
+    let stamped = super::tasks_counter::set(&text, value, template_abs)?;
     // `set` writes LF where it adds the block; the copy keeps the template's ending.
     Ok(super::with_line_ending(&stamped, super::line_ending_of(&text)).into_bytes())
 }
@@ -558,6 +558,92 @@ mod tests {
             assert_eq!(fs::read_to_string(&tasks).unwrap(), theirs);
             assert_eq!(fs::read_to_string(&plan).unwrap(), "stale\n", "{read:?}");
         }
+    }
+
+    /// A template copied with no counter carried into it is its bytes, not a
+    /// UTF-8 round trip of them: one that is not UTF-8 is copied, not refused.
+    #[test]
+    fn a_template_carrying_no_counter_is_copied_byte_for_byte() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path());
+        let bytes = b"# Plan: \xff\r\n\n## Technical Decisions\n";
+        fs::write(tmp.path().join("specs/templates/plan.md"), bytes).unwrap();
+        run(&args("042-widget"), tmp.path()).unwrap();
+        assert_eq!(
+            fs::read(tmp.path().join("specs/042-widget/plan.md")).unwrap(),
+            bytes
+        );
+    }
+
+    /// A replaced tasks.md whose counter cannot be read, or that is not UTF-8,
+    /// refuses the call before anything is written: read as no counter, the
+    /// replace would write the bare template and reissue every pruned number.
+    #[test]
+    fn a_replaced_tasks_file_that_cannot_be_read_refuses_with_nothing_written() {
+        for (prior, malformed) in [
+            (&b"---\nnext-task: soon\n---\n\n# Tasks: widget\n"[..], true),
+            (&b"---\nnext-task: 3\n---\n\n# Tasks: \xff\n"[..], false),
+        ] {
+            let tmp = tempdir().unwrap();
+            seed(tmp.path());
+            let plan = tmp.path().join("specs/042-widget/plan.md");
+            fs::write(&plan, "stale\n").unwrap();
+            let tasks = tmp.path().join("specs/042-widget/tasks.md");
+            fs::write(&tasks, prior).unwrap();
+            let mut a = args("042-widget");
+            a.overwrite = true;
+            let err = run(&a, tmp.path()).unwrap_err();
+            if malformed {
+                assert!(
+                    matches!(&err, PrimitiveError::MalformedTasks { path, .. } if path == &tasks),
+                    "{err:?}"
+                );
+            } else {
+                assert!(
+                    matches!(&err, PrimitiveError::Io { source, .. }
+                        if source.kind() == std::io::ErrorKind::InvalidData),
+                    "{err:?}"
+                );
+            }
+            assert_eq!(fs::read(&tasks).unwrap(), prior);
+            assert_eq!(fs::read_to_string(&plan).unwrap(), "stale\n");
+        }
+    }
+
+    /// A tasks template whose frontmatter never closes is reported as the
+    /// template's fault, never as the feature's intact tasks.md.
+    #[test]
+    fn a_template_whose_frontmatter_never_closes_is_named() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path());
+        let template = tmp.path().join("specs/templates/tasks.md");
+        fs::write(&template, "---\nfoo: 1\n# Tasks\n").unwrap();
+        let tasks = tmp.path().join("specs/042-widget/tasks.md");
+        fs::write(&tasks, "---\nnext-task: 3\n---\n\n# Tasks: widget\n").unwrap();
+        let mut a = args("042-widget");
+        a.overwrite = true;
+        let err = run(&a, tmp.path()).unwrap_err();
+        assert!(
+            matches!(&err, PrimitiveError::MalformedTasks { path, .. } if path == &template),
+            "{err:?}"
+        );
+    }
+
+    /// A replace writes the guarded tasks.md first and still reports every
+    /// artifact in the canonical order.
+    #[test]
+    fn a_replace_reports_its_artifacts_in_the_canonical_order() {
+        let tmp = tempdir().unwrap();
+        seed(tmp.path());
+        for file in ["plan.md", "tasks.md", "data-model.md"] {
+            fs::write(tmp.path().join("specs/042-widget").join(file), "stale\n").unwrap();
+        }
+        let mut a = args("042-widget");
+        a.overwrite = true;
+        a.include_data_model = true;
+        let result = run(&a, tmp.path()).unwrap();
+        let files: Vec<_> = result.artifacts.iter().map(|a| a.file.as_str()).collect();
+        assert_eq!(files, ["plan.md", "tasks.md", "data-model.md"]);
     }
 
     /// A replaced file that never carried a counter gains none: it numbers

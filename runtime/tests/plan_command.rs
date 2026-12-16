@@ -22,14 +22,14 @@ fn plan_procedure() -> Procedure {
     parse(&source, "plan").expect("plan.md must parse as a Procedure")
 }
 
-/// The number a step carries, joined as `7` or `1.1`.
-fn number(step: &Step) -> String {
-    let n = match step {
+/// Whether `step` is the top-level step numbered `wanted`.
+fn is_step(step: &Step, wanted: u32) -> bool {
+    let number = match step {
         Step::Primitive { number, .. }
         | Step::Extension { number, .. }
         | Step::Prose { number, .. } => number,
     };
-    n.0.iter().map(u32::to_string).collect::<Vec<_>>().join(".")
+    number.0 == [wanted]
 }
 
 /// Step 7 alone names `append-task`, so a breakdown that went back to writing
@@ -41,7 +41,7 @@ fn the_task_breakdown_writes_each_task_through_append_task() {
     let step = procedure
         .steps
         .iter()
-        .find(|step| number(step) == "7")
+        .find(|step| is_step(step, 7))
         .expect("plan.md has a step 7");
     let tools = step_tools(&Procedure {
         command: procedure.command.clone(),

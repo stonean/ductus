@@ -146,4 +146,32 @@ MUTATIONS = [
         'Ok(stamped.into_bytes())',
         '--test crlf_preservation create_plan_artifacts_replace_preserves_crlf',
     ),
+    (
+        'M19 create-plan-artifacts decodes a template it carries no counter into',
+        'src/primitives/create_plan_artifacts.rs',
+        '    let Some(value) = counter else {\n        return Ok(bytes);\n    };',
+        '    let bytes = String::from_utf8(bytes)\n        .map_err(|err| PrimitiveError::Io {\n            path: template_abs.to_path_buf(),\n            source: std::io::Error::new(std::io::ErrorKind::InvalidData, err),\n        })?\n        .into_bytes();\n    let Some(value) = counter else {\n        return Ok(bytes);\n    };',
+        'a_template_carrying_no_counter_is_copied_byte_for_byte',
+    ),
+    (
+        'M20 create-plan-artifacts reads an unreadable replaced counter as none',
+        'src/primitives/create_plan_artifacts.rs',
+        'tasks_counter::read(existing, abs)?',
+        'tasks_counter::read(existing, abs).unwrap_or(None)',
+        'a_replaced_tasks_file_that_cannot_be_read_refuses',
+    ),
+    (
+        'M21 create-plan-artifacts reads a replaced tasks.md that is not UTF-8 as holding no counter',
+        'src/primitives/create_plan_artifacts.rs',
+        'let Some(existing) = snapshot.text()? else {',
+        'let Some(existing) = snapshot.text().unwrap_or(None) else {',
+        'a_replaced_tasks_file_that_cannot_be_read_refuses',
+    ),
+    (
+        'M22 create-plan-artifacts names the feature\'s tasks.md for a template whose frontmatter never closes',
+        'src/primitives/create_plan_artifacts.rs',
+        'let stamped = super::tasks_counter::set(&text, value, template_abs)?;',
+        'let stamped = super::tasks_counter::set(&text, value, Path::new("tasks.md"))?;',
+        'a_template_whose_frontmatter_never_closes_is_named',
+    ),
 ]

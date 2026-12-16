@@ -716,7 +716,7 @@ fn descriptions_hold_the_next_task_details_041_points_at() {
         ),
         (
             descriptions::CREATE_PLAN_ARTIFACTS,
-            "a file with no counter gains none, and one whose counter cannot be read, or a tasks template that is not UTF-8 when a counter is carried into it, refuses the call before anything is written",
+            "a file with no counter gains none, and one that is not UTF-8 or whose counter cannot be read, or a tasks template that is not UTF-8 when a counter is carried into it, refuses the call before anything is written",
         ),
         (
             descriptions::CREATE_PLAN_ARTIFACTS,

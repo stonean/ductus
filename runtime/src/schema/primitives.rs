@@ -5651,17 +5651,20 @@ pub struct PlanRemoval {
 /// Parse a CLI `--remove <digest>:<heading>`. The digest is hex, so the first
 /// `:` ends it and a heading may itself carry colons.
 fn parse_plan_removal(raw: &str) -> Result<PlanRemoval, String> {
-    let (digest, heading) = raw
-        .split_once(':')
-        .ok_or_else(|| format!("expected <digest>:<heading>, got '{raw}'"))?;
-    let (digest, heading) = (digest.trim(), heading.trim());
-    if digest.is_empty() || heading.is_empty() {
-        return Err(format!("expected <digest>:<heading>, got '{raw}'"));
+    let (digest, heading) = split_removal(raw, "heading")?;
+    Ok(PlanRemoval { heading, digest })
+}
+
+/// A CLI `--remove` value, `<digest>:<what>`, split at its first colon and
+/// trimmed: `(digest, what)`, either part empty refused, naming `what`.
+fn split_removal(raw: &str, what: &str) -> Result<(String, String), String> {
+    let refusal = || format!("expected <digest>:<{what}>, got '{raw}'");
+    let (digest, rest) = raw.split_once(':').ok_or_else(refusal)?;
+    let (digest, rest) = (digest.trim(), rest.trim());
+    if digest.is_empty() || rest.is_empty() {
+        return Err(refusal());
     }
-    Ok(PlanRemoval {
-        heading: heading.to_string(),
-        digest: digest.to_string(),
-    })
+    Ok((digest.to_string(), rest.to_string()))
 }
 
 /// The analyze finding a plan section outside the design record raises, and
@@ -6202,17 +6205,8 @@ pub struct EntryReplacement {
 /// Parse a CLI `--remove <digest>:<path>`. The digest is hex, so the first
 /// `:` ends it.
 fn parse_entry_removal(raw: &str) -> Result<EntryRemoval, String> {
-    let (digest, path) = raw
-        .split_once(':')
-        .ok_or_else(|| format!("expected <digest>:<path>, got '{raw}'"))?;
-    let (digest, path) = (digest.trim(), path.trim());
-    if digest.is_empty() || path.is_empty() {
-        return Err(format!("expected <digest>:<path>, got '{raw}'"));
-    }
-    Ok(EntryRemoval {
-        path: path.to_string(),
-        digest: digest.to_string(),
-    })
+    let (digest, path) = split_removal(raw, "path")?;
+    Ok(EntryRemoval { path, digest })
 }
 
 /// A home `prune-project` can create from its template.
@@ -11433,6 +11427,23 @@ mod tests {
         assert!(super::parse_plan_removal("no-colon").is_err());
         assert!(super::parse_plan_removal(":heading").is_err());
         assert!(super::parse_plan_removal("ab12:").is_err());
+    }
+
+    /// `prune-project --remove <digest>:<path>` splits as `prune-plan`'s does,
+    /// and names a path in its refusal.
+    #[test]
+    fn a_cli_entry_removal_splits_at_the_first_colon() {
+        assert_eq!(
+            super::parse_entry_removal(" ab12 : specs/system.md:Notes ").unwrap(),
+            EntryRemoval {
+                path: "specs/system.md:Notes".into(),
+                digest: "ab12".into(),
+            }
+        );
+        let err = super::parse_entry_removal("no-colon").unwrap_err();
+        assert!(err.contains("<digest>:<path>"), "{err}");
+        assert!(super::parse_entry_removal(":specs/system.md").is_err());
+        assert!(super::parse_entry_removal("ab12: ").is_err());
     }
 
     #[test]
