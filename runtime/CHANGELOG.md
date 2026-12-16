@@ -48,7 +48,9 @@ repository's own git directory, where they read `.git/index`, so in a hook
 for `git commit -a` or a path-list commit their results change (spec 018,
 AC15); and `append-task` with a `slug` appends a task when every task
 pointing at the scenario is complete, where it returned that task with
-`appended: false` (spec 023, AC33); and `ductus exec specify` drafts and
+`appended: false` (spec 023, AC33); and `create-plan-artifacts`' replace
+keeps the `next-task:` counter of the `tasks.md` it replaces (spec 041,
+AC21); and `ductus exec specify` drafts and
 gates the spec before `create-feature`, so its steps and its draft gate
 renumber (spec 023, task 27). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
@@ -258,6 +260,16 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **BREAKING: `create-plan-artifacts`' replace keeps a `tasks.md`'s
+  `next-task:` counter (spec 041, AC21).** With `overwrite: true` it copied
+  the bare template over a `tasks.md` that a prune or reset had left a
+  counter in, so the tasks `/{project}:plan` then wrote started again at 1,
+  reissuing numbers the reset removed. Now the replaced file keeps the
+  counter, raised past its highest task number; a file with no counter gains
+  none, and one whose counter cannot be read refuses the call before
+  anything is written. `/{project}:plan`'s step 7 writes each task through
+  `append-task`, which numbers it from that counter. Breaking for a caller
+  that read a replaced `tasks.md` as the template byte for byte.
 - **BREAKING: `append-task` with a `slug` appends a task when every task
   pointing at the scenario is complete (spec 023, AC33).** Its dedup
   returned any task whose block held the `scenarios/{slug}.md` pointer,

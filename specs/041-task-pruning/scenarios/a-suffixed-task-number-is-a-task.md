@@ -19,7 +19,7 @@ Since 079's AC27 a box under that heading already holds the gate, drift, `check-
 - `append-task` numbers past the highest digits, so with `11a` the highest it writes `12`, and it never writes a suffix.
 - `append-task`'s `task-number` result is a string, since a dedup guard may match `11a`, and reporting `11` would name another task. This is a breaking change on the wire, which the changelog states.
 - A suffixed task is held to every rule a numbered one is, `Done when` included.
-- `split_numbered_heading` stays the grammar's one home: `iter_task_numbers_at_levels`, `heading_task_number` (`runtime/src/primitives/mark_task.rs`), and `task_number_referencing_scenario` and `pending_task_matching` (`runtime/src/primitives/append_task.rs`) read through it rather than parsing their own digits.
+- `split_numbered_heading` stays the grammar's one home: `iter_task_numbers_at_levels`, `heading_task_number` (`runtime/src/primitives/mark_task.rs`), and `pending_task_referencing_scenario` and `pending_task_matching` (`runtime/src/primitives/append_task.rs`) read through it rather than parsing their own digits.
 
 ## Edge Cases
 

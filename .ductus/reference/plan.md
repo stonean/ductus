@@ -16,7 +16,7 @@ Before generating any artifacts, check the feature directory for existing plan f
 2. If none of those files exist, skip this section and proceed to the cross-spec context checklist with the standard template-copy flow unchanged.
 3. If any of those files exists, list each one that exists with its last-modified timestamp (stat the file for the mtime — `create-plan-artifacts` reports each pre-existing artifact as `kept` but carries no wall-clock data), then prompt: "Plan artifacts exist from a prior `/ductus:plan` run. Keep them and run the readiness check, or replace with fresh templates?" The default is **keep**.
 4. **Keep** — skip the template copy entirely. Do not overwrite or modify the existing artifacts during this step. Proceed to the cross-spec context checklist; in **Create the plan** and **Create the task breakdown**, skip the "copy template" steps and treat the existing files as the working artifacts. Then run the validation gate. Advance status to planned only if all readiness checks pass; on failure, report the specific failures and exit without advancing.
-5. **Replace** — copy fresh templates over the existing files. The user is responsible for re-applying any kept content.
+5. **Replace** — copy fresh templates over the existing files. The user is responsible for re-applying any kept content. A replaced `tasks.md` keeps the `next-task:` counter the old file carried, so the tasks appended after it never reissue a number a prune or reset removed (spec 041, AC21).
 
 ## Cross-spec context checklist
 
@@ -53,6 +53,7 @@ Before creating the plan, load only the cross-spec context this feature actually
    - Each task closes with its completion condition written on its own line as `- **Done when**: <condition>` — this exact marker is what `read-tasks`/`check-artifacts` recognize (a checkbox-nested `- [x] Done when: …` or a bulletless `Done when: …` is tolerated on read, but author the canonical bold form).
    - Tasks respect dependency order.
    - Tasks are derived from the plan, not invented independently.
+   - Each task is written through the append-task primitive, in order, with its title, its subtasks as body items and its done-when, so it takes its number from the `next-task:` counter a prune or reset left, or from the highest number present plus one (spec 041, AC21); fill the template's heading first, and add a working note as prose to the appended task.
    - No task schedules `/ductus:review`, `/ductus:analyze` or the completion gate: they run once every task is done, and `write-review` and `write-analysis` refuse to record before then (spec 079). What a spec owes them is prose on its pending task, as §tasks-phase has handoff state.
 
 ## Validation gate

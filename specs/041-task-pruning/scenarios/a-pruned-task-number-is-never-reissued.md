@@ -22,6 +22,7 @@ section: "Behavior"
 - A hand-edited `tasks.md` that deletes a task outside `/{project}:prune`: once the file carries a counter, the deletion lowers nothing, so no number is reissued; a file that never carried one numbers from the highest present, as today.
 - A counter at or below the highest number present (a hand edit, a merge): the highest present plus one wins, so a counter can never cause a duplicate.
 - A phased `tasks.md` (`### N.` headings): the same rule over its numbers.
+- `/{project}:plan` after a reset: its keep branch leaves the counter in the file, its replace branch carries the counter into the fresh template, raised past the replaced file's highest number, and it writes each task through `append-task`, so neither branch reissues a number; a replaced file with no counter gains none.
 
 ## Open Questions
 

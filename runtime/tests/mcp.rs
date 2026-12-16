@@ -384,6 +384,10 @@ fn descriptions_hold_the_detail_specs_point_at() {
         (descriptions::BRIEF_RE_READ, "excluded-count stay inline"),
         (descriptions::CHECK_ARTIFACT_SIZE, "each unmeasurable one"),
         (descriptions::CREATE_PLAN_ARTIFACTS, "with no `template`"),
+        (
+            descriptions::CREATE_PLAN_ARTIFACTS,
+            "keeps the `next-task:` counter the file it replaces carries",
+        ),
         (descriptions::DASHBOARD, "`scenario-open-question-count`"),
         (descriptions::RESOLVE_SESSION, "`identity` is null"),
         (descriptions::RESOLVE_SESSION, "`co-target`"),

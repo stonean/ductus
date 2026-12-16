@@ -2,7 +2,9 @@
 `a-pruned-task-number-is-never-reissued`): `prune-tasks` writes a `next-task:`
 frontmatter counter past the highest number before it removes a section,
 `append-task` assigns the larger of the counter and the highest number present
-plus one and advances it, and a reset keeps the frontmatter block. Each
+plus one and advances it, a reset keeps the frontmatter block, and
+`create-plan-artifacts`' replace keeps the counter, raised past the replaced
+file's highest number. Each
 mutation removes one of those behaviours, so a kill shows its own test holds it.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/pruned-task-number.py
@@ -100,5 +102,26 @@ MUTATIONS = [
         'super::with_line_ending(&counted, super::line_ending_of(&content))',
         'counted',
         'a_crlf_file_gets_its_counter_block',
+    ),
+    (
+        'M13 create-plan-artifacts replace drops the counter',
+        'src/primitives/create_plan_artifacts.rs',
+        'replaced_counter(&abs)?\n        } else {',
+        '{ let _ = replaced_counter(&abs)?; None }\n        } else {',
+        'a_replaced_tasks_file_keeps_its_counter',
+    ),
+    (
+        'M14 create-plan-artifacts replace keeps a counter below the highest task',
+        'src/primitives/create_plan_artifacts.rs',
+        'Ok(Some(stored.max(past_highest)))',
+        'Ok(Some(stored))',
+        'a_replaced_tasks_counter_is_raised',
+    ),
+    (
+        'M15 create-plan-artifacts replace adds a counter to a file with none',
+        'src/primitives/create_plan_artifacts.rs',
+        '    let Some(stored) = tasks_counter::read(&existing, abs)? else {\n        return Ok(None);',
+        '    let Some(stored) = tasks_counter::read(&existing, abs)? else {\n        return Ok(Some(1));',
+        'a_replaced_tasks_file_without_a_counter',
     ),
 ]

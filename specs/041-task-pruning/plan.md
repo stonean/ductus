@@ -104,6 +104,14 @@ choices the scenario left open:
 - A counter is never wrapped: a highest number of `4294967295` leaves none to
   write past it, so `prune-tasks` and `append-task` refuse with
   `malformed-tasks` and write nothing.
+- `/{project}:plan` keeps the counter too. Its step 7 writes each task through
+  `append-task`, which numbers it from the counter, and
+  `create-plan-artifacts`' replace carries the counter into the fresh template,
+  raised past the replaced file's highest number, while a file with no counter
+  gains none, as `append-task` never creates one. Before this, step 7 wrote
+  `## 1.` onward by hand and a replace copied the bare template, each
+  reissuing numbers a reset removed. Chosen over telling the host to start
+  at the counter, which works only while every host reads it (§design-principles).
 
 All other `tasks.md` readers are line scanners that match headings and
 checkboxes, so the block needs no change in them. Read at its source, that is
@@ -491,6 +499,8 @@ buys nothing here.
 | `runtime/src/primitives/prune_tasks.rs` | Edit | `all` walk; reset constant follows the tasks template; status reader and size shared with `prune-plan` |
 | `runtime/src/primitives/tasks_counter.rs` | Create | The `next-task:` counter: read, set, and the highest number present, shared by `prune-tasks` and `append-task` |
 | `runtime/src/primitives/append_task.rs` | Edit | Assigns the larger of the counter and the highest present plus one, and advances a counter the file carries |
+| `runtime/src/primitives/create_plan_artifacts.rs` | Edit | A replaced `tasks.md` keeps its `next-task:` counter, raised past its highest number |
+| `framework/commands/plan.md`, `framework/reference/plan.md` | Edit | Step 7 writes each task through `append-task`; a replace keeps the counter |
 | `scripts/mutation/pruned-task-number.py` | Create | Mutations proving the counter's tests |
 | `runtime/src/primitives/prune_plan.rs` | Create | Segmentation, classification, finding key, digest-guarded removal, reopen trigger |
 | `runtime/src/primitives/mod.rs` | Edit | `pub mod prune_plan;`, the promoted HEAD-blob reader, the shared block renderer, the hex encoder the section digest uses; `TaskNumber` and the suffix grammar; `ReadSnapshot`, the compare-before-persist guard the three applies write through, and `PrimitiveError::ChangedSinceRead` |

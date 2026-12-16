@@ -17,7 +17,7 @@ The same `ProjectSearch` field serves 087's move search (087's task 18), so the 
 
 ## 31. Fix what 079's re-judging of stored waivers deferred here (AC34)
 
-- [ ] After `prune --reset`, `/plan` writes `## 1.` onward by hand, reissuing numbers the reset removed, while AC21's first clause and the scenario `a-pruned-task-number-is-never-reissued`'s Behavior say a task number in use before a prune is never assigned to a new task and the scenario says the rule is `append-task`'s: make `/plan` number from the `next-task:` counter, as AC21 governs, with a test
+- [x] After `prune --reset`, `/plan` writes `## 1.` onward by hand, reissuing numbers the reset removed, while AC21's first clause and the scenario `a-pruned-task-number-is-never-reissued`'s Behavior say a task number in use before a prune is never assigned to a new task and the scenario says the rule is `append-task`'s: make `/plan` number from the `next-task:` counter, as AC21 governs, with a test
 
 079's task 54 judged this no real bug under AC34, since only a forced reset reaches it, and kept it as work because the code breaks AC21's contract (the agent's recommendation, adopted by the operator, 2026-12-09).
 
