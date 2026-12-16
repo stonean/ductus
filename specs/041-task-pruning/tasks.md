@@ -1,5 +1,5 @@
 ---
-next-task: 32
+next-task: 33
 ---
 
 # 041 — Spec Directory Pruning Tasks
@@ -22,3 +22,12 @@ The same `ProjectSearch` field serves 087's move search (087's task 18), so the 
 079's task 54 judged this no real bug under AC34, since only a forced reset reaches it, and kept it as work because the code breaks AC21's contract (the agent's recommendation, adopted by the operator, 2026-12-09).
 
 - **Done when**: no number a prune or reset removed is assigned again by `/plan` or `append-task`, tested; deferred here by 079's task 52 (the agent's recommendation, applied under the operator's delegation, 2026-12-07)
+
+## 32. Close the gaps task 31's create-plan-artifacts and /plan change left
+
+- [ ] `runtime/src/primitives/create_plan_artifacts.rs` now writes text, not bytes: a CRLF template given a carried counter gets an LF frontmatter block (`tasks_counter::set` writes `\n` when it creates the block; `prune_tasks.rs`' `with_line_ending` and mutant M12 are the model), and `from_utf8_lossy` rewrites a template that is not UTF-8 where it should refuse it; keep the template's line ending, refuse such a template, add the case `runtime/tests/crlf_preservation.rs` asks of a primitive that starts writing text (or confirm its exempt list), and answer `BE-TXN-002` for the read-then-replace: a guarded write, or the reason no trigger is reachable
+- [ ] Sweep by meaning who writes the `next-task:` counter, now `create-plan-artifacts` too: `runtime/src/primitives/tasks_counter.rs`' module doc, `APPEND_TASK`'s "written by prune-tasks" in `runtime/src/schema/descriptions.rs`, 041's `data-model.md` §The `next-task:` counter, 041's plan Affected Files row for `tasks_counter.rs`, `framework/commands/plan.md`'s exec-path scope note, and any 000 criterion or `docs/` text saying the host writes the task list by hand
+- [ ] A test that fails when `/plan`'s step 7 stops writing tasks through append-task, as `runtime/tests/specify_command.rs` asserts specify's steps (for example, that plan's step tools include `append-task`)
+- [ ] State step 7's cost in 041's plan decision, one append-task call per task where step 7 wrote the file once, and check 080's and 089's recorded `/plan` figures against it
+
+- **Done when**: each item is fixed, every behavior change tested and proven to fail without it; found by the advisor's read of task 31's change before 041's review (2026-12-16)
