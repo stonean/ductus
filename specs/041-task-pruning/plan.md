@@ -114,6 +114,18 @@ choices the scenario left open:
   changed since it read it*), and a tasks template that is not UTF-8 is
   refused, never rewritten lossily. Chosen over telling the host to start
   at the counter, which works only while every host reads it (§design-principles).
+  Cost: step 7 makes one `append-task` call per task where it wrote
+  `tasks.md` once, and plan's `ToolSearch` line loads `append-task`'s schema,
+  5,183 characters (description plus compact input schema, from `ductus mcp`'s
+  `tools/list`, 080's research method). Measured at `075ba70f` on 2026-12-16
+  (`scripts/measure-command-cost.py --round --only plan --permissions adopter
+  --specs 40`, Claude Code 2.1.348, `claude-opus-5-5`): the host sent each of a
+  3-task breakdown's calls in a model message of its own, one step per
+  task, and the run took 21 turns, 677,378 input tokens, 4,828 output tokens and
+  $0.754 to step 9's gate. 080's research records 18 turns, 468,306 input tokens and
+  $0.486 for the same preset at `14c88044` under Claude Code 2.1.319, a figure
+  that stands for its commit; the framework and Claude Code both moved since,
+  so the difference is not step 7's alone. 089 records no `/plan` figure.
 
 All other `tasks.md` readers are line scanners that match headings and
 checkboxes, so the block needs no change in them. Read at its source, that is
