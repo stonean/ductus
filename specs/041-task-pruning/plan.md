@@ -118,7 +118,10 @@ choices the scenario left open:
   never creates one. The counter makes the replace a read-modify-write of
   `tasks.md`, guarded as the applies are (*An apply refuses a file that
   changed since it read it*), and a tasks template that is not UTF-8 is
-  refused, never rewritten lossily. Chosen over telling the host to start
+  refused, never rewritten lossily. Each of these changes to the replace's
+  written bytes and refusals is breaking within major version zero
+  (`BE-COMPAT-001`), as `runtime/CHANGELOG.md`'s `[Unreleased]` entry states.
+  Chosen over telling the host to start
   at the counter, which works only while every host reads it (§design-principles).
   Cost: step 7 makes one `append-task` call per task where it wrote
   `tasks.md` once, and plan's `ToolSearch` line loads `append-task`'s schema,

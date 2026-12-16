@@ -84,6 +84,11 @@ Prune formalizes that `tasks.md` is disposable and that a plan's claims live onl
 - **`done` spec with hand-edited unchecked boxes.** `--reset` is gated on status alone, so it proceeds and drops them — the user's explicit reset intent on a `done` spec; the safe default keep-pending prune still preserves them.
 - **Concurrent invocations.** A feature's pipeline is serial within one agent process ([§concurrent-features](../../framework/constitution.md#concurrent-features)), so a prune run has no concurrent writer of its own; two sessions may still target one feature, and an `append-task` or `mark-task` may land while a prune holds a file. Each apply therefore guards its read-modify-write (`BE-TXN-002`): it renames its result over a file only when the file is unchanged since the apply read it, and otherwise refuses, writes nothing and leaves the other writer's change in place for the operator to re-run against (`BE-TXN-004`). A walk or a multi-file apply writes the files it can and reports the ones it refused. Among the writers that go through the guard, one project-wide lock makes the compare and the rename atomic; a writer that does not, such as an editor, takes no lock, and one landing in the instant between the compare and the rename is still replaced. The reopen's `set-status` is guarded on `from: done`, so a reopen computed from a stale read fails loudly rather than overwriting another session's status change.
 
+## Applicable Rules
+
+- departs: `BE-ERR-002`
+  - reason: 041's primitives return their errors through the runtime's surface, which 022's departure from this rule decides: no error the runtime returns carries a correlation ID, and no MCP tool error a stable code, its response correlated by the request's JSON-RPC `id`. Each error 041 adds keeps a stable kebab code and a message, as its plan's Error taxonomy states (the agent's recommendation, adopted by the operator, 2026-12-16).
+
 ## Open Questions
 
 <!-- All open questions must be resolved before moving to the plan phase. -->
