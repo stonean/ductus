@@ -7805,7 +7805,7 @@ mod tests {
         assert_eq!(context["clean"], true, "{context:?}");
     }
 
-    /// A `/specify` walk's step 8 lints the spec its step 5 created, which
+    /// A `/specify` walk's step 10 lints the spec its step 7 created, which
     /// `create-feature` retargeted the walk to, never the session's earlier
     /// feature: the created spec carries the template's violation, and the
     /// earlier spec is clean (022 task 71).
@@ -7820,12 +7820,12 @@ mod tests {
         .unwrap();
         let steps = vec![
             primitive_at(
-                5,
+                7,
                 "create-feature",
                 "Invoke `create-feature` with the title.",
             ),
             primitive_at(
-                8,
+                10,
                 "lint-markdown",
                 "Invoke `lint-markdown` against the new spec file.",
             ),

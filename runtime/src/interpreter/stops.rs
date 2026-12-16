@@ -355,7 +355,7 @@ pub(super) enum ClarifyStep {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum LintSubject {
     /// The targeted feature's spec file: `/{project}:clarify`'s step 11 and
-    /// `/{project}:specify`'s step 8, the new spec the walk was retargeted to.
+    /// `/{project}:specify`'s step 10, the new spec the walk was retargeted to.
     Spec,
     /// `/{project}:clarify`'s step 14, the wrap-up: the targeted scenario's
     /// file.
