@@ -82,16 +82,19 @@ pub fn run(args: &AppendTaskArgs, repo: &Path) -> Result<AppendTaskResult> {
     };
 
     // Dedup guard: a `slug` renders a pointer at `scenarios/{slug}.md`, so
-    // an existing task already carrying that pointer is this same work
-    // already recorded. Return its number rather than appending a second
+    // a pending task already carrying that pointer is this same work
+    // already queued. Return its number rather than appending a second
     // task for it, which is what makes a re-run of an interrupted
     // `/{project}:fold`, `/{project}:groom`, or `/{project}:amend` converge
-    // instead of doubling the list (spec 051, AC29). The slug-less case has
-    // no pointer to key on, so a caller-supplied body appends as before —
-    // two custom bodies are not the same task merely for landing on one
-    // spec.
+    // instead of doubling the list (spec 051, AC29). A completed task is no
+    // queued work: `/{project}:amend`'s reconcile pass appends a task for a
+    // scenario whose only tasks are complete, which the scenario
+    // `extend-existing-scenario-task` requires (spec 023, AC33). The
+    // slug-less case has no pointer to key on, so a caller-supplied body
+    // appends as before — two custom bodies are not the same task merely
+    // for landing on one spec.
     if let Some(slug) = &args.slug
-        && let Some(existing_number) = task_number_referencing_scenario(&existing, slug)
+        && let Some(existing_number) = pending_task_referencing_scenario(&existing, slug)
     {
         return Ok(AppendTaskResult {
             task_number: existing_number.to_string(),
@@ -151,7 +154,7 @@ pub fn run(args: &AppendTaskArgs, repo: &Path) -> Result<AppendTaskResult> {
     })
 }
 
-/// The number of the task whose block already points at
+/// The number of the first **pending** task whose block already points at
 /// `scenarios/{slug}.md`, if any.
 ///
 /// Matches the rendered pointer by its backticked path so a slug cannot
@@ -159,14 +162,27 @@ pub fn run(args: &AppendTaskArgs, repo: &Path) -> Result<AppendTaskResult> {
 /// same whole-token care [`parse_feature_dir`](super::parse_feature_dir)'s
 /// callers take with directory names.
 ///
+/// Pending means at least one unchecked checkbox in the block, read by
+/// [`crate::primitives::checkbox::parse_checkbox_line`], as
+/// [`pending_task_matching`] reads it: a spent task is work already done, and
+/// a scenario extended after it is new work.
+///
 /// Walks both heading levels because `tasks.md` is flat (`## N.`) or phased
 /// (`### N.`) and a pointer is equally findable in either.
-fn task_number_referencing_scenario(existing: &str, slug: &str) -> Option<TaskNumber> {
-    use crate::primitives::{SkipScanner, parse_atx_heading, split_numbered_heading};
+fn pending_task_referencing_scenario(existing: &str, slug: &str) -> Option<TaskNumber> {
+    use crate::primitives::{SkipScanner, checkbox, parse_atx_heading, split_numbered_heading};
+
+    /// A task block being walked.
+    struct Section {
+        number: TaskNumber,
+        references: bool,
+        pending: bool,
+    }
 
     let needle = format!("`scenarios/{slug}.md`");
+    let found = |section: &Section| section.references && section.pending;
     let mut skip = SkipScanner::default();
-    let mut current: Option<TaskNumber> = None;
+    let mut current: Option<Section> = None;
     for line in existing.lines() {
         // The same fence- and comment-aware scanner the numbering walk uses,
         // so the `## 1.` examples inside the template's guidance comment are
@@ -176,16 +192,29 @@ fn task_number_referencing_scenario(existing: &str, slug: &str) -> Option<TaskNu
         }
         if let Some((level, text)) = parse_atx_heading(line) {
             if level == 2 || level == 3 {
-                current =
-                    split_numbered_heading(&text).and_then(|(number, _)| TaskNumber::parse(number));
+                if let Some(section) = current.take()
+                    && found(&section)
+                {
+                    return Some(section.number);
+                }
+                current = split_numbered_heading(&text)
+                    .and_then(|(number, _)| TaskNumber::parse(number))
+                    .map(|number| Section {
+                        number,
+                        references: false,
+                        pending: false,
+                    });
             }
             continue;
         }
-        if current.is_some() && line.contains(&needle) {
-            return current;
+        if let Some(section) = current.as_mut() {
+            section.references |= line.contains(&needle);
+            if let Some((checked, _)) = checkbox::parse_checkbox_line(line) {
+                section.pending |= !checked;
+            }
         }
     }
-    None
+    current.filter(found).map(|section| section.number)
 }
 
 /// The number of a **pending** task section titled exactly `title` whose
@@ -665,9 +694,33 @@ mod tests {
         fs::write(tmp.join(feature_path).join("spec.md"), body).unwrap();
     }
 
+    /// 023's AC33: a scenario whose only task is complete gets a new task,
+    /// since a spent task is work already done and the scenario extended
+    /// after it is new work, which `/{project}:amend`'s reconcile pass
+    /// appends with the scenario's slug.
+    #[test]
+    fn a_completed_task_for_the_scenario_does_not_stop_a_new_one() {
+        let tmp = tempdir().unwrap();
+        make_feature_with_spec(tmp.path(), "specs/042-foo", "042 — Foo");
+        let tasks_path = tmp.path().join("specs/042-foo/tasks.md");
+        let implement = args("specs/042-foo", "Implement retry", "done.");
+        assert!(run(&implement, tmp.path()).unwrap().appended);
+        let pending = fs::read_to_string(&tasks_path).unwrap();
+        assert_eq!(pending.matches("- [ ] ").count(), 1, "{pending}");
+        fs::write(&tasks_path, pending.replace("- [ ] ", "- [x] ")).unwrap();
+
+        let extend = args("specs/042-foo", "Implement retry", "the extension is done.");
+        let result = run(&extend, tmp.path()).unwrap();
+
+        assert!(result.appended, "a completed task is not queued work");
+        assert_eq!(result.task_number, "2");
+        let after = fs::read_to_string(&tasks_path).unwrap();
+        assert_eq!(after.matches("`scenarios/retry.md`").count(), 2, "{after}");
+    }
+
     /// AC29: a re-run of an interrupted fold must converge rather than
-    /// double the task list. The `slug` renders a pointer, and a task
-    /// already carrying that pointer is this same work already recorded.
+    /// double the task list. The `slug` renders a pointer, and a pending task
+    /// already carrying that pointer is this same work already queued.
     #[test]
     fn a_second_append_for_the_same_scenario_appends_nothing() {
         let tmp = tempdir().unwrap();

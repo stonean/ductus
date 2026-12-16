@@ -6,7 +6,7 @@ next-criterion: 15
 
 # 069 — Accessibility rules (frontend)
 
-`framework/rules/accessibility-frontend.md` is the frontend accessibility rule set: enforceable, citable requirements for browser-rendered UI, derived from WCAG 2.2 Level AA and installed and enforced under the **frontend** surface. This spec is its owning spec. It records the file's scope, standard baseline, category set, severity posture, and enforcement path, and it is where a later accessibility rule lands through the back-edge instead of in a spec of its own ([§rules](../../framework/constitution.md#rules), *When to write a rule*). It backfills the introducing spec the file never had.
+`framework/rules/accessibility-frontend.md` is the frontend accessibility rule set: enforceable, citable requirements for browser-rendered UI, derived from WCAG 2.2 Level AA and installed and enforced under the **frontend** surface. This spec is its owning spec. It records the file's scope, standard baseline, category set, severity posture, and enforcement path, and it is where a later accessibility rule lands through the back-edge instead of in a spec of its own ([§rules](../../framework/constitution.md#rules-1), *When to write a rule*). It backfills the introducing spec the file never had.
 
 ## Motivation
 
@@ -73,7 +73,7 @@ The posture maps a criterion's level to a tier; it does not bound how specific a
 
 ## Rule ID format
 
-IDs follow `FE-{CATEGORY}-{NNN}` and are permanent: never renumbered, never reused. The format and the category abbreviations are governed by the file's own header. That is the second source in `framework/reference/analyze.md`'s *Which ID format governs a file*, and the place [§rules](../../framework/constitution.md#rules) names as canonical for a rule file's category abbreviations. `A11YFORM`, `A11YMEDIA`, and `A11YTEST` contain digits, which the generic `[A-Z][A-Z0-9]*` category grammar permits. The rest of the schema (the required fields, the one-tier Statement, Source verification) is the data model of [008-security-rules](../008-security-rules/spec.md), named canonical by constitution §rules, which the header points at.
+IDs follow `FE-{CATEGORY}-{NNN}` and are permanent: never renumbered, never reused. The format and the category abbreviations are governed by the file's own header. That is the second source in `framework/reference/analyze.md`'s *Which ID format governs a file*, and the place [§rules](../../framework/constitution.md#rules-1) names as canonical for a rule file's category abbreviations. `A11YFORM`, `A11YMEDIA`, and `A11YTEST` contain digits, which the generic `[A-Z][A-Z0-9]*` category grammar permits. The rest of the schema (the required fields, the one-tier Statement, Source verification) is the data model of [008-security-rules](../008-security-rules/spec.md), named canonical by constitution §rules, which the header points at.
 
 This spec deliberately has no `data-model.md`. The first source in that same resolution order is a file's introducing-spec data model, which governs ahead of the header, so a category table in a data model here would become the governing copy and demote the header the constitution names canonical. The category table under Rule set scope is descriptive: when it and the header disagree, the header is right and this spec is amended.
 

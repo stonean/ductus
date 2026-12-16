@@ -46,7 +46,11 @@ task 52); and under `staged`, `derive-dependencies`, `derive-references`
 and `check-artifact-size` read the index `GIT_INDEX_FILE` names in the
 repository's own git directory, where they read `.git/index`, so in a hook
 for `git commit -a` or a path-list commit their results change (spec 018,
-AC15). Otherwise
+AC15); and `append-task` with a `slug` appends a task when every task
+pointing at the scenario is complete, where it returned that task with
+`appended: false` (spec 023, AC33); and `ductus exec specify` drafts and
+gates the spec before `create-feature`, so its steps and its draft gate
+renumber (spec 023, task 27). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
 `real-bug` flag on `write-review`'s observations, on
 `performReview`'s and on a stored review decision (spec 079), three result fields on each
@@ -143,6 +147,17 @@ release carries as a minor bump.
 
 ### Changed
 
+- **BREAKING: `ductus exec specify` drafts and gates the spec before
+  `create-feature` (spec 023, task 27).** `framework/commands/specify.md`
+  now drafts the body (step 5) and asks for it at the `step-6` gate, where
+  the gate was `step-9`, before anything is written, so `create-feature`
+  moves from step 5 to 7 and `label-criteria`, `lint-markdown` and
+  `write-session` from 7, 8 and 10 to 9, 10 and 11; step 8, the host's
+  write of the reviewed draft, dispatches nothing. The `writeSpecBody`
+  request now comes before the scaffold, so its context carries the
+  session's `feature` and `path`, not the spec `create-feature` reports.
+  Breaking for a host that keyed on the old step numbers or gate name, or
+  read the new spec from that request's context.
 - **A note added to a checked task no longer stales an analysis (spec 079,
   task 57).** An analysis record's `analyzed-digest` of `tasks.md` leaves out
   each checked task's prose, keeping its heading, a checked marker for each
@@ -243,6 +258,17 @@ release carries as a minor bump.
 
 ### Fixed
 
+- **BREAKING: `append-task` with a `slug` appends a task when every task
+  pointing at the scenario is complete (spec 023, AC33).** Its dedup
+  returned any task whose block held the `scenarios/{slug}.md` pointer,
+  checked or not, with `appended: false`, so `/{project}:amend`'s reconcile
+  pass, which offers a task for a scenario whose only tasks are complete,
+  appended nothing when the operator confirmed, against 023's scenario
+  `extend-existing-scenario-task`. Now only a pending task, one holding an
+  unchecked box, matches, as `dedup-title` already reads one; a re-run of an
+  interrupted `/{project}:fold`, `/{project}:groom` or `/{project}:amend`
+  still finds its earlier, pending task and appends nothing. Breaking for a
+  caller that relied on a completed task's number coming back.
 - **BREAKING: a line number on a path in a URL's path, or after a bare
   colon, is a citation (spec 066, task 35).** `line_citations::find` skipped every token
   after a `:` or an `@`, meant for a URL's host and a `user@host`, so a blob

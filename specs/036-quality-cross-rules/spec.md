@@ -41,7 +41,7 @@ Inaugural rule:
 > *replacing a hand-rolled predicate with a shared one widens everything it was quietly doing*
 > as universal by its reword test, but the rule states a requirement about **code** rather than
 > about the pipeline — a fourth destination the three-tier classification cannot express — so
-> [§rules](../../framework/constitution.md#rules) routes it to a rule file with a permanent ID
+> [§rules](../../framework/constitution.md#rules-1) routes it to a rule file with a permanent ID
 > and a Verification clause, through this spec's back-edge because this spec owns the `QUAL`
 > surface. 050 records the obligation in its `cross-spec-impact:` frontmatter; this signpost is
 > its discharge. 050's third round routed a second entry the same way on 2026-09-28:

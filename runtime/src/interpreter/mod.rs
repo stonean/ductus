@@ -7794,7 +7794,7 @@ mod tests {
     fn a_specify_walk_lints_the_spec_file_alone() {
         let tmp = bind_repo("draft");
         let steps = vec![primitive_at(
-            8,
+            10,
             "lint-markdown",
             "Invoke `lint-markdown` against the new spec file.",
         )];

@@ -6,7 +6,7 @@ section: "5–6. /configure canonical allow-set"
 
 ## Context
 
-`framework/bootstrap/configure/claude.md` §5 lists four canonical allow entries for the ductus state files:
+`framework/bootstrap/configure/claude.md` step 2 (Canonical `permissions.allow` entries) lists four canonical allow entries for the ductus state files:
 
 ```text
 Edit(.ductus/session.toml)    Write(.ductus/session.toml)
@@ -23,13 +23,13 @@ Edit(.ductus/session.toml) instead (Edit rules cover all file-editing tools).
 
 This is the same defect class the sibling scenario `configure-permission-pattern-safety` addressed — a canonical allow entry whose *shape* is wrong, surfaced by the host's own startup linter rather than by `/ductus:audit` — but the opposite failure mode. There the pattern granted too much; here it grants nothing. And unlike the seven `git -C` entries, which spec 023 task 21 already removed, these two are **still canonical**, so every fresh `/ductus:configure` run reinstalls them into a new adopter.
 
-The bare `Edit` and `Write` tool-level entries at the top of §5 are unaffected: they name tools, not paths, and the warning is specific to the path-scoped form.
+The bare `Edit` and `Write` tool-level entries at the top of step 2 are unaffected: they name tools, not paths, and the warning is specific to the path-scoped form.
 
 `claude.md` is the only host affected: Pi has no permission file, so no per-agent configure file carries a `Write(path)` entry but Claude's.
 
 ## Behavior
 
-- `Write(.ductus/session.toml)` and `Write(.ductus/config.toml)` are removed from the canonical `permissions.allow` set in `framework/bootstrap/configure/claude.md` §5. The `Edit(...)` entries for both paths stay — they are what actually grants the access, for every file-editing tool.
+- `Write(.ductus/session.toml)` and `Write(.ductus/config.toml)` are removed from the canonical `permissions.allow` set in `framework/bootstrap/configure/claude.md` step 2. The `Edit(...)` entries for both paths stay — they are what actually grants the access, for every file-editing tool.
 - The removal leaves a rationale comment alongside the retained `Edit(...)` entries, so a future editor adding a path-scoped permission reaches for `Edit(...)` rather than re-deriving the rule from a startup warning — matching how the `git -C` removal documented itself.
 - The canonical allow-set gains a second shape invariant: **a path-scoped allow entry uses `Edit(path)`, never `Write(path)`.** It is stated alongside the wildcard-position invariant, since both are "this entry's shape is wrong" rather than "this entry is unnecessary".
 - The bare tool-level `Edit` and `Write` entries are explicitly retained and documented as distinct from the path-scoped form, so this removal is not read as license to drop `Write` as well.

@@ -8,14 +8,14 @@ section: "5–6. /configure canonical allow-set"
 
 Fixing the canonical set stops new adopters getting a bad entry. It does nothing for the adopters who already have one.
 
-Two removals are in flight. Task 21 dropped seven `Bash(git -C * <sub> *)` allow entries because the leading wildcard spans inserted options and both `-c` and `--exec-path` run arbitrary commands. The sibling scenario `configure-inert-write-path-entries` drops two `Write(.ductus/*.toml)` entries that grant nothing. In both cases the source is now correct — and `merge-permissions` installs and dedups but, by design, never removes a non-canonical entry an adopter owns. So an adopter configured before either change keeps the entries indefinitely, and Claude Code warns about all nine at every session start.
+Two removals are in flight. Commit `171474569` dropped seven `Bash(git -C * <sub> *)` allow entries because the leading wildcard spans inserted options and both `-c` and `--exec-path` run arbitrary commands. The sibling scenario `configure-inert-write-path-entries` drops two `Write(.ductus/*.toml)` entries that grant nothing. In both cases the source is now correct — and `merge-permissions` installs and dedups but, by design, never removes a non-canonical entry an adopter owns. So an adopter configured before either change keeps the entries indefinitely, and Claude Code warns about all nine at every session start.
 
 Seven of the nine approve arbitrary execution with no prompt; leaving them installed, with the host's startup warning the sole remedy, puts the repair on the adopter and leaves a security hole open until someone reads a warning and acts on it.
 
 The obvious owner is the migration registry — `framework/bootstrap/ductus-procedure.md` §Pre-run Migrations is literally "adopter-side cleanup for conventions removed since the adopter's last `/ductus` run." It does not work here, for two independent reasons:
 
 - **The marker is repo-shared; the target is not.** `[migrations].last_applied` lives in the committed `.ductus/config.toml`, while `{cli-config-dir}/settings.local.json` is gitignored and per-contributor. The first teammate to run `/ductus` would clean their own file and commit a marker that makes every other teammate skip the entry — permanently, since no later run can undo a marker that says the work is done. Recorded as spec 027's `migrations-apply-once-per-repo`.
-- **`/ductus` does not own this file.** It seeds only the bootstrap permission entries and directs the operator to run `/{project}:configure` afterwards (`ductus.md` §Does Not Do, §Post-Scaffolding Output).
+- **`/ductus` does not own this file.** It seeds only the bootstrap permission entries and directs the operator to run `/{project}:configure` afterwards (`framework/bootstrap/ductus-procedure.md` §What This Command Does NOT Do, §Post-Scaffolding Output).
 
 `/ductus:configure` has neither problem. It is the sole owner of the file, it runs per-contributor, and it is idempotent — so retirement needs no marker at all, and happens on the next run for each person who runs it.
 

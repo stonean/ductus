@@ -24,7 +24,7 @@ This scenario removes the carve-out. Spec bodies become living documents represe
 ## Edge Cases
 
 - The renaming sweep is independent of pipeline state. A rename is mechanical and does not require a clarify/plan/implement cycle on the swept specs — a swept spec reopens only when the edit leaves owed work (§spec-lifecycle).
-- 023's own body becomes one of the swept files — its AC #21 cites the "frozen archaeology" exception as the rationale for surviving dead references, and the description text references `/validate`. The new rule applies uniformly, including to the spec that originally introduced the exception. The audit trail of "why was this once an exception?" lives in git history and in 023's plan.md / review.md.
+- 023's own body becomes one of the swept files — its AC21 once cited the "frozen archaeology" exception as the rationale for surviving dead references, and now reads "now uniformly live per the `living-specs` follow-on scenario"; the description text references `/validate`. The new rule applies uniformly, including to the spec that originally introduced the exception. The audit trail of "why was this once an exception?" lives in git history and in 023's plan.md / review.md.
 - Commit churn on otherwise-stable spec files is a known cost. The trade-off is accepted: adopters benefit more from current-truth bodies than from immutable historical bodies, especially since git log preserves the historical record at zero additional artifact cost.
 
 ## Open Questions

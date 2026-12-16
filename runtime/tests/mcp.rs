@@ -367,6 +367,10 @@ fn descriptions_hold_the_detail_specs_point_at() {
         (descriptions::CHECK_ARTIFACT_SIZE, "named on stderr"),
         (descriptions::READ_DEPRECATION_LABELS, "labels both rules"),
         (descriptions::APPEND_TASK, "keyed on that whole pointer"),
+        (
+            descriptions::APPEND_TASK,
+            "a scenario whose only tasks are complete gets a new one",
+        ),
         (descriptions::APPEND_TASK, "`dedup-title`, which is opt-in"),
         (descriptions::WRITE_SESSION, "cannot be proven idle"),
         (descriptions::WRITE_REVIEW, "this run's own earlier write"),

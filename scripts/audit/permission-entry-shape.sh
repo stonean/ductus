@@ -10,7 +10,7 @@
 #     Edit(.ductus/session.toml)     <- grants the access
 #     Write(.ductus/session.toml)    <- inert; warned about at startup
 #
-# Two such entries shipped in `configure/claude.md` §5 alongside the very
+# Two such entries shipped in `configure/claude.md`'s canonical allow set alongside the very
 # `Edit(...)` entries that made them redundant, and reached every adopter
 # that ran `/ductus:configure`. The host's own startup linter is what
 # surfaced them — the same way it surfaced the seven wildcard-position
@@ -71,7 +71,7 @@
 #       inside BOTH the `permissions.allow` and `permissions.deny`
 #       sections, whose bounds are derived from the numbered headings
 #       rather than hardcoded line numbers. Anchoring to the bullet form is
-#       load-bearing: §5's prose names both removed entries as a
+#       load-bearing: step 2's prose names both removed entries as a
 #       counter-example, and a looser grep would report that explanation as
 #       a violation of itself — the same trap Family 29 documents.
 #

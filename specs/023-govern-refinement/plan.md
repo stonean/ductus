@@ -18,7 +18,7 @@ Phase A has six tasks in this order:
 2. Open the spec 022 follow-on scenario via `/elaborate` (today's verb, before consolidation lands). Spec 022 reopens `done → in-progress`.
 3. Implement `create-scenario` primitive in `ductus`.
 4. Implement `append-task` primitive in `ductus`.
-5. Append `gov-rt:create-scenario` and `gov-rt:append-task` to `framework/runtime-tools.txt`. The pre-commit hook runs `gen-configure-mcp.sh` in the same commit, propagating the entries into `claude.md` automatically. Tag the `ductus` release with the new binary; the framework files (including the updated configure sources) ship through the same ductus commit.
+5. Append the bare names `create-scenario` and `append-task` to `framework/runtime-tools.txt`. The pre-commit hook runs `gen-configure-mcp.sh` in the same commit, propagating the entries into `claude.md` automatically. Tag the `ductus` release with the new binary; the framework files (including the updated configure sources) ship through the same ductus commit.
 6. Close the spec 022 scenario; spec 022 returns to `done`.
 
 Only after Phase A completes does Phase B begin — the `framework/commands/amend.md` rewrite calls primitives that exist in `ductus` and are already allowed by the configure file.
@@ -35,7 +35,7 @@ New generator following the same pattern as `gen-help-tables.sh`. Reads `framewo
 
 Format mapping baked into the generator:
 
-- **Claude**: each `gov-rt:<verb>-<noun>` tool becomes the permission entry `mcp__gov-rt__<verb>-<noun>`.
+- **Claude**: `scripts/gen-configure-mcp.sh` turns each bare `<verb>-<noun>` name in `framework/runtime-tools.txt` into the permission entry `mcp__ductus__<verb>-<noun>`.
 
 Wired into `.githooks/pre-commit` alongside the existing generators so any change to `runtime-tools.txt` flows through to the permission file on the next commit. `runtime/tests/mcp.rs` holds `runtime-tools.txt` set-equal to the tools the server serves; the new generator adds the leg from `runtime-tools.txt` to the configure source.
 
@@ -81,26 +81,26 @@ The §brownfield-process anchor name is preserved (no cascading anchor reference
 Three additions to `framework/commands/amend.md`:
 
 1. **Classifier prose** — a paragraph in the Instructions section names the heuristic signals (question signals, scenario signals, status tiebreaker) and instructs the host to apply them at the refinement step. No new LLM extension point; the host (LLM walking prose) executes the heuristic directly.
-2. **Scenario branch** — invoked when the classifier (or user override) selects scenario. Adopts the decision tree from `framework/commands/elaborate.md`, which this spec deleted (does a spec exist? is the spec ambiguous? is the behavior situational?). Calls `gov-rt:create-scenario` to write `scenarios/{slug}.md` and `gov-rt:append-task` to extend `tasks.md`. On a `done` spec, calls `gov-rt:set-status` to reopen `done → in-progress`. Updates the session target to point at the new scenario (host responsibility — no session primitive).
+2. **Scenario branch** — invoked when the classifier (or user override) selects scenario. Adopts the decision tree from `framework/commands/elaborate.md`, which this spec deleted (does a spec exist? is the spec ambiguous? is the behavior situational?). Calls `create-scenario` to write `scenarios/{slug}.md` and `append-task` to extend `tasks.md`. On a `done` spec, `framework/commands/amend.md` reads `check-owed-work` and, on `owes: true`, calls `set-status` to reopen `done → in-progress`. Calls `write-session` to point the session target at the new scenario.
 3. **`flip` override** — the existing user-approves-the-refined-form gate displays "Recording as [question|scenario] — preview drafted at [...]". When the user enters `flip` (case-insensitive), the refinement loop redrafts the input under the alternate route and re-presents.
 
 `framework/commands/elaborate.md` is deleted after the rewrite passes the parseability check.
 
 ### `/validate` → `/analyze` rename
 
-Pure rename with no behavior change. The command's frontmatter `parity:` block stays unchanged under the new filename — the runtime parser is name-agnostic and primitive names (`gov-rt:validate-frontmatter`, etc.) are not touched. Rationale: §4's: the command audits artifacts against each other, the role GitHub Spec Kit gives `/analyze`, so the rename closes a naming divergence, and nothing else about the command changes. Three categories of work:
+Pure rename with no behavior change. The command's frontmatter `parity:` block stays unchanged under the new filename — the runtime parser is name-agnostic and primitive names (`validate-frontmatter`, etc.) are not touched. Rationale: §4's: the command audits artifacts against each other, the role GitHub Spec Kit gives `/analyze`, so the rename closes a naming divergence, and nothing else about the command changes. Three categories of work:
 
 1. **File rename** — `git mv framework/commands/validate.md framework/commands/analyze.md`. Update the H1 from "# Validate" to "# Analyze".
 2. **Reference sweep** — replace `/{project}:validate`, `/ductus:validate`, and `validate.md` with their `analyze` counterparts in every file that named them: `framework/commands/help.md`, `framework/commands/review.md`, `framework/constitution.md`, `framework/commands/analyze.md` (the renamed `validate.md` itself), `framework/bootstrap/ductus.md`, `framework/templates/spec/spec.md`, `scripts/gen-help-tables.sh`, `scripts/lint-frontmatter.sh`, `README.md`. The Claude-commands generator picks up the rename on its next run and prunes the old `.claude/commands/ductus/validate.md`.
 3. **Done specs** — done specs under `specs/NNN-*/` are live artifacts, swept with everything else (the `living-specs` follow-on scenario), so their `/ductus:validate` references were replaced with the rest. `specs/README.md` carries no "Past Renames" note (AC23), and rename history lives in git log.
 
-The rename lands in Phase B between `/elaborate` deletion (task 12) and the help-tables generator update (task 13). The help-tables generator must be updated in the same commit as the rename or pre-commit hooks will fail (the script tries to read `validate.md` which no longer exists).
+The rename lands in Phase B between the `/elaborate` deletion (`1efc0fd90`) and the help-tables generator update (`scripts/gen-help-tables.sh`, in the rename's own commit `670a3181a`). The help-tables generator must be updated in the same commit as the rename or pre-commit hooks will fail (the script tries to read `validate.md` which no longer exists).
 
 ### Description tightening for `/analyze` and `/review`
 
 The rename ships alongside a description tightening on both commands so `/help` and any consumer that surfaces command descriptions makes the artifact-vs-code distinction obvious. Both descriptions adopt the parallel "Audit X — [enumeration]. [Behavior]." shape:
 
-- `/analyze`: `Audit artifacts against each other — spec, plan, tasks, scenarios, frontmatter, dependencies, rule IDs. Read-only.`
+- `/analyze`: `Audit artifacts against each other — spec, plan, tasks, scenarios, frontmatter, dependencies, rule IDs.`, the phrase AC24 pins; the rest of the description is `framework/commands/analyze.md`'s to word.
 - `/review`: `Audit code against rules — security, reuse, quality, efficiency, simplicity. Writes review.md; blocks done on MUST violations.`
 
 `scripts/gen-help-tables.sh` reads `description:` frontmatter directly (see the `read_description` function) so the help.md tables update automatically on the next generator run. No script changes needed beyond what the rename already requires.
@@ -133,11 +133,11 @@ The changelog entry accompanying the paired runtime and framework release docume
 | `runtime/src/primitives/create_scenario.rs` | Create | New ductus primitive — writes `scenarios/{slug}.md` atomically. |
 | `runtime/src/primitives/append_task.rs` | Create | New ductus primitive — appends a numbered task block to `tasks.md` atomically. |
 | `runtime/src/primitives/mod.rs` | Modify | Register the two new primitives. |
-| `runtime/src/mcp/` | Modify | Register `gov-rt:create-scenario` and `gov-rt:append-task` MCP tools. |
+| `runtime/src/mcp/` | Modify | Register the `create-scenario` and `append-task` MCP tools. |
 | `runtime/Cargo.toml` | Modify | Version bump. |
 | `runtime/CHANGELOG.md` | Modify | Note the two new primitives. |
 | `runtime/tests/` | Create/Modify | Fixture tests for both primitives. |
-| `framework/runtime-tools.txt` | Modify | Add `gov-rt:create-scenario` and `gov-rt:append-task`. |
+| `framework/runtime-tools.txt` | Modify | Add the bare names `create-scenario` and `append-task`. |
 | `framework/templates/spec/spec-and-plan.md` | Delete | Lightweight track template no longer used. |
 | `framework/constitution.md` | Modify | Delete §lightweight-track; prune `spec-and-plan.md` references; rewrite §brownfield-process step 1; sweep eight deleted-verb references (§spec-lifecycle, its three-cycles subsection, §scenario-promotion, §brownfield-process intro/Capture/Inbox, §runtime-boundary). |
 | `framework/commands/specify.md` | Modify | Drop qualifying questions and `spec-and-plan.md` branch; always use `spec.md`. |
@@ -162,8 +162,8 @@ The changelog entry accompanying the paired runtime and framework release docume
 | `AGENTS.md` | Modify | Drop `spec-and-plan` from the framework templates list. |
 | `specs/README.md` | Modify | Remove the "Lightweight track detection" bullet from §Design Decisions (active-design statement being undone); add a "Past Renames" note recording `/validate → /analyze`, which the `living-specs` scenario later deleted (AC23). |
 | `framework/templates/project/agents.md` | Modify | Drop `spec-and-plan` from the templates list and remove the `spec-and-plan.md` row from the templates description. |
-| `framework/templates/project/project-readme.md` | Modify | Drop `spec-and-plan` from the templates list. |
-| `framework/bootstrap/ductus.md` | Modify | Add migration check for `spec-and-plan.md` files (see Phase B task 14); sweep all `spec-and-plan` and deleted-verb references (lines ~296, 311, 384, 442, 479, 481) including manifest entries for `capture.md`, `elaborate.md`, and `spec-and-plan.md`. |
+| `framework/templates/project/project-readme.md` | Removed | The adopter README template, which nothing installed, was removed by `98be4f190`; its `spec-and-plan` drop went with it. |
+| `framework/bootstrap/ductus.md` | Modify | Add migration check for `spec-and-plan.md` files, since archived by 027's review (`c061c1f0e`); sweep all `spec-and-plan` and deleted-verb references, including manifest entries for `capture.md`, `elaborate.md`, and `spec-and-plan.md`. |
 | `specs/023-govern-refinement/tasks.md` | Create | Task breakdown. |
 
 ## Trade-offs

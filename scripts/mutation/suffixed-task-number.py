@@ -45,8 +45,8 @@ MUTATIONS = [
     (
         'M4 the slug guard reports the digits of a suffixed number',
         'src/primitives/append_task.rs',
-        'split_numbered_heading(&text).and_then(|(number, _)| TaskNumber::parse(number));',
-        'split_numbered_heading(&text).and_then(|(number, _)| TaskNumber::parse(number.trim_end_matches(char::is_lowercase)));',
+        '.and_then(|(number, _)| TaskNumber::parse(number))',
+        '.and_then(|(number, _)| TaskNumber::parse(number.trim_end_matches(char::is_lowercase)))',
         'suffixed_task',
     ),
     (

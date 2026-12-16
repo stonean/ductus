@@ -59,8 +59,7 @@ files is slower, and one that omits the changed files is wrong.
   reached for `modified-since` as "authoritative for what the work actually
   touched"; drawing on both keeps that instinct without discarding the other set.
 - **An empty `plan-affected` leaves `scope` drawn from `modified-since` alone.** A spec
-  with no `plan.md`, or a plan with no Affected Files table, adds nothing to it,
-  so the lightweight track follows the same rule.
+  with no `plan.md`, or a plan with no Affected Files table, adds nothing to it.
 - **Empty scope still short-circuits.** When both sets are empty the scope is
   empty and `/{project}:review` writes the nothing-to-review-yet, non-blocking
   report as it always has. The rule cannot manufacture a non-empty scope.

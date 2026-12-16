@@ -173,7 +173,7 @@ Configure `.claude/settings.local.json` with the permissions needed for slash co
 
 4. Retired `permissions.allow` entries — remove every one of these that is present. Step 1's canonical call passes them as `revoke`.
 
-   **Wildcard before the subcommand** (dropped from the canonical set in ductus 0.33.0, spec 023 task 21; the leading `*` spans inserted options, and `-c` / `--exec-path` run arbitrary commands, so each of these approved arbitrary execution with no prompt):
+   **Wildcard before the subcommand** (dropped from the canonical set in ductus 0.32.0, spec 023 task 21; the leading `*` spans inserted options, and `-c` / `--exec-path` run arbitrary commands, so each of these approved arbitrary execution with no prompt):
    - `Bash(git -C * add *)`
    - `Bash(git -C * commit *)`
    - `Bash(git -C * push *)`

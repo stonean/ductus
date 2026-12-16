@@ -57,7 +57,7 @@ The step is the Frontmatter Migration section of the archive half, `framework/bo
 1. Judge the **pre-run status**: the output of `git status --porcelain -- specs/` (project-relative; the project has no `framework/templates/spec/` of its own — that was governance's path, not the adopter's), taken once at the start of Pre-run Migrations, before any entry writes. If it is non-empty, refuse with a message naming its paths, write nothing, and skip to the next section: the refusal stops this section, never the run.
 2. Walk `specs/**/spec.md` and `specs/**/scenarios/*.md`.
 3. For each file, check whether the first non-blank line is `---`. If yes, skip (already migrated). If no and bold-prefix lines (`**Status:**`, `**Dependencies:**`, `**spec-ref:**`) are present, convert: insert a frontmatter block at the top, remove the now-redundant bold-prefix lines from the body.
-4. Print a per-file summary (`migrated`, `skipped (already frontmatter)`, `skipped (pinned)`, `skipped (no metadata to migrate)`).
+4. Print a per-file summary, whose outcomes are listed in the Frontmatter Migration section's **Summary** in `framework/bootstrap/ductus-procedure.md`.
 5. End the section; the user reviews via `git diff` and commits or restores.
 
 Idempotency falls out of the `---`-check on re-run. The clean-tree precheck makes the migration diff atomic and reviewable.
