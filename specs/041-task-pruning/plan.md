@@ -48,7 +48,11 @@ classify each task section — `Spent` (≥1 checkbox, all checked), `Pending`
 the output per mode. Classification counts checkboxes via
 `checkbox::find_checkbox_line`, which already skips `- **Done when**:` lines.
 The classification table and block model are specified in
-[data-model.md](data-model.md).
+[data-model.md](data-model.md). Classifying in a pass of its own computes each
+section's class once, from its checkboxes alone, for both modes, so an apply,
+which recomputes, reduces the file as its preview did; and since each block
+owns its lines, keep-pending rebuilds by concatenating the survivors
+(data-model.md, `struct Block`).
 
 ### One primitive, two modes, an `apply` flag
 
@@ -84,6 +88,8 @@ preview → apply shape.
   body so they never drift. A file with no `# …` heading fails
   `malformed-tasks` and writes nothing. The constant carries the template's
   whole guidance comment, its handoff-note guidance (below) included.
+
+The pinned body and the dropped emptied phase are each argued under Trade-offs.
 
 ### A pruned task number is never reissued
 
@@ -146,10 +152,14 @@ grammar, and `TaskNumber` holds what it reads. `read-tasks`,
 `mark-task`, `prune-tasks`, `append-task`'s two guards and `check-artifacts`'
 numbering check read through them. `append-task` numbers past the highest
 digits, never writes a suffix, and reports `task-number` as a string, since a
-guard may match `11a`.
+guard may match `11a`. Chosen over refusing a suffix, which would make the
+author renumber what inserting `11a` avoided, and so the grammar keeps one home
+(scenario `a-suffixed-task-number-is-a-task`, Resolved Questions).
 
 ### Status gate for `--reset`
 
+A confirmation prompt is reflexively accepted, so the gate is a deterministic
+guardrail the runtime enforces on every invocation (spec, Resolved Questions).
 When `reset` is true the primitive reads `spec.md` frontmatter `status`.
 `status == done` (or `force: true`) → `gate: "allowed"`, proceed.
 Otherwise → `gate: "blocked-needs-force"`, `applied: false`, no write — a
@@ -164,6 +174,8 @@ anything is read.
 
 ### The design record is the plan template's `##` headings
 
+The template's own headings are the record so the rule has one canonical
+source, the template every plan starts from (§plan-phase).
 `prune-plan` classifies a `##` section as design record when its heading,
 trimmed and compared case-insensitively, is one of the plan template's own
 `##` headings: Overview, Technical Decisions, Affected Files and Trade-offs,
@@ -341,7 +353,8 @@ named that `check-owed-work` no longer reports owed, such as a `--reset` that
 removed the unchecked boxes it came from, is not performed. A spec the run
 wrote nothing to keeps its status. A declined section is skipped
 for that run, and the prompt names a fold under a design-record heading as the lasting keep.
-The write surface is `tasks.md`, `plan.md`, the home `prune.md` step 9 routes
+The write surface is `tasks.md`, `plan.md`, `review.md` through `prune-review`
+(spec 086), the home `prune.md` step 9 routes
 moved project-only knowledge to, and status through `set-status`; knowledge that holds more widely is named
 for the operator to route where §drift-prevention's *Shared knowledge stays
 in git* sends it, and never written by prune. A missing `tasks.md`
@@ -371,6 +384,9 @@ follow it, and every present-tense citation of them names those numbers.
 
 ### Constitution, templates and docs
 
+Each edit follows one of the spec's *Framework consistency* alignments, so the
+governing text states the durability classes the primitives act on.
+
 - **Constitution.** §plan-phase states that a plan records the design as it
   stands, that the design record is the template's `##` sections and the only
   place a plan's claims live, and where every other kind of content goes.
@@ -397,6 +413,9 @@ follow it, and every present-tense citation of them names those numbers.
   line follows.
 
 ### Error taxonomy
+
+An expected state rides the result as a domain outcome, so a walk goes on and
+the exec walker never halts on one (`missing`, above); only a fault is an error.
 
 Before any path is opened, `feature` passes `validate_no_traversal`
 (`runtime/src/primitives/mod.rs`), the lexical check every primitive that
@@ -432,8 +451,9 @@ running the walk again resumes.
 ### Runtime wiring (fully-wired primitives)
 
 `prune-tasks` is wired through all seven registration sites so it is callable
-from the CLI, MCP, and the `ductus exec` walker, and `prune-plan` takes the
-same seven:
+from the CLI, MCP, and the `ductus exec` walker, since MCP is the seam
+(§runtime-boundary, principle 5) and each surface reaches a primitive only
+through its own site, and `prune-plan` takes the same seven:
 
 1. `schema/primitives.rs` — the Args / Result / section-record / enum types
    (kebab-case serde, `clap::Args` on the args struct) + a round-trip serde
