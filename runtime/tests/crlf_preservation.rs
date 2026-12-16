@@ -26,10 +26,10 @@ use std::path::Path;
 
 use ductus::primitives;
 use ductus::schema::primitives::{
-    AppendInboxArgs, AppendQuestionArgs, AppendTaskArgs, BackfillSectionDigestArgs, Disposition,
-    DispositionOutcome, InvalidateReviewArgs, PruneReviewArgs, PruneTasksArgs, RegisterServiceArgs,
-    RemoveInboxItemArgs, RewriteDecisionArgs, RewriteSpecLinksArgs, WriteAnalysisArgs,
-    WriteReviewArgs,
+    AppendInboxArgs, AppendQuestionArgs, AppendTaskArgs, BackfillSectionDigestArgs,
+    CreatePlanArtifactsArgs, Disposition, DispositionOutcome, InvalidateReviewArgs,
+    PruneReviewArgs, PruneTasksArgs, RegisterServiceArgs, RemoveInboxItemArgs, RewriteDecisionArgs,
+    RewriteSpecLinksArgs, WriteAnalysisArgs, WriteReviewArgs,
 };
 
 /// Every `\n` in `text` is preceded by `\r` — i.e. the file is uniformly CRLF
@@ -291,6 +291,47 @@ fn prune_tasks_reset_preserves_crlf() {
         after.contains("<!--"),
         "no template guidance comment: {after}"
     );
+}
+
+/// `create-plan-artifacts`' replace of `tasks.md` writes text since spec 041
+/// gave it the `next-task:` counter to carry: the counter block it adds to
+/// a CRLF checkout's template keeps the template's CRLF, as the rest of the
+/// copy does.
+#[test]
+fn create_plan_artifacts_replace_preserves_crlf() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    write_crlf(&repo.join("specs/050-alpha/spec.md"), SPEC);
+    write_crlf(&repo.join("specs/templates/plan.md"), "# Plan: {Feature}\n");
+    write_crlf(
+        &repo.join("specs/templates/tasks.md"),
+        "# Tasks: {Feature}\n\n<!-- Guidance. -->\n",
+    );
+    let tasks = repo.join("specs/050-alpha/tasks.md");
+    write_crlf(
+        &tasks,
+        "---\nnext-task: 7\n---\n\n# 050 — Alpha Tasks\n\n## 6. Spent\n\n- [x] did it\n",
+    );
+
+    primitives::create_plan_artifacts::run(
+        &CreatePlanArtifactsArgs {
+            feature: "050-alpha".into(),
+            include_data_model: false,
+            overwrite: true,
+        },
+        repo,
+    )
+    .unwrap();
+
+    assert_crlf(&tasks, "create-plan-artifacts");
+    // The replace was written and the counter carried, so the endings
+    // checked above are the counter block's as well as the template's.
+    let after = read(&tasks);
+    assert!(
+        after.starts_with("---\r\nnext-task: 7\r\n---\r\n"),
+        "{after}"
+    );
+    assert!(!after.contains("## 6. Spent"), "{after}");
 }
 
 /// Commit every file in `repository`'s work tree with `message`.

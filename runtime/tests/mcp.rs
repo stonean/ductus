@@ -678,7 +678,7 @@ fn descriptions_hold_the_orphaned_reference_details_067_points_at() {
     assert!(missing.is_empty(), "missing {missing:?}");
 }
 
-/// 041's data model points at `APPEND_TASK` and `PRUNE_TASKS` for the `next-task:` counter's rules (079 task 36).
+/// 041's data model points at `APPEND_TASK`, `PRUNE_TASKS` and `CREATE_PLAN_ARTIFACTS` for the `next-task:` counter's rules (079 task 36; 041 task 32).
 #[test]
 fn descriptions_hold_the_next_task_details_041_points_at() {
     let held = [
@@ -709,6 +709,18 @@ fn descriptions_hold_the_next_task_details_041_points_at() {
         (
             descriptions::PRUNE_TASKS,
             "a block that never closes, a counter that is not a positive integer, or a highest task number of 4294967295, which no counter can follow, is a malformed-tasks error that writes nothing",
+        ),
+        (
+            descriptions::CREATE_PLAN_ARTIFACTS,
+            "raised past that file's highest task number and written in the template's own line ending",
+        ),
+        (
+            descriptions::CREATE_PLAN_ARTIFACTS,
+            "a file with no counter gains none, and one whose counter cannot be read, or a tasks template that is not UTF-8 when a counter is carried into it, refuses the call before anything is written",
+        ),
+        (
+            descriptions::CREATE_PLAN_ARTIFACTS,
+            "refuses the call with a changed-since-read error naming tasks.md, nothing written",
         ),
     ];
     let missing: Vec<_> = held

@@ -131,10 +131,8 @@ to `framework/templates/spec/tasks.md` with its own H1 line removed (the
 intro line + the guidance comment). A unit test asserts the constant equals
 that template body so the two never drift. A frontmatter block the file
 opens with is kept whole above this output, one blank line before the H1 (see
-*The `next-task:` counter*). This satisfies the acceptance
-criterion "restores `tasks.md` to the template's initial state (heading plus
-guidance comment)" without coupling the primitive to a template path at
-runtime.
+*The `next-task:` counter*). This satisfies AC6 without coupling the
+primitive to a template path at runtime.
 
 If the file has no `# …` heading, reset cannot preserve identity: the
 primitive errors (`malformed-tasks`) and writes nothing. When the computed
@@ -148,7 +146,7 @@ positive integer: the number the next appended task takes. It is a high-water
 mark, as `next-criterion` is for criteria, and keeps a number a prune removed
 from being assigned again.
 
-- The counter's rules are `ductus prune-tasks --help`'s and `ductus append-task --help`'s: when each writes it, how the highest number is read, what an absent block, an existing block and a malformed one do, and what `--reset` keeps. `append-task` writes the counter only where one exists, so a file that was never pruned is written as it always was.
+- The counter's rules are `ductus prune-tasks --help`'s, `ductus append-task --help`'s and `ductus create-plan-artifacts --help`'s: when each writes it, how the highest number is read, what an absent block, an existing block and a malformed one do, and what `--reset` keeps. `append-task` writes the counter only where one exists, so a file that was never pruned is written as it always was.
 
 Every other `tasks.md` reader scans for headings and checkboxes, so the block
 is invisible to `read-tasks`, `mark-task`, `check-stuck` and `check-artifacts`.

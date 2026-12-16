@@ -107,10 +107,12 @@ choices the scenario left open:
 - `/{project}:plan` keeps the counter too. Its step 7 writes each task through
   `append-task`, which numbers it from the counter, and
   `create-plan-artifacts`' replace carries the counter into the fresh template,
-  raised past the replaced file's highest number, while a file with no counter
-  gains none, as `append-task` never creates one. Before this, step 7 wrote
-  `## 1.` onward by hand and a replace copied the bare template, each
-  reissuing numbers a reset removed. Chosen over telling the host to start
+  raised past the replaced file's highest number and in the template's own
+  line ending, while a file with no counter gains none, as `append-task`
+  never creates one. The counter makes the replace a read-modify-write of
+  `tasks.md`, guarded as the applies are (*An apply refuses a file that
+  changed since it read it*), and a tasks template that is not UTF-8 is
+  refused, never rewritten lossily. Chosen over telling the host to start
   at the counter, which works only while every host reads it (§design-principles).
 
 All other `tasks.md` readers are line scanners that match headings and
@@ -444,7 +446,7 @@ Then add `prune-plan` to `framework/runtime-tools.txt` and run
 
 ### An apply refuses a file that changed since it read it
 
-The `prune-tasks`, `prune-plan` and `prune-project` applies are read-modify-writes, as spec 086's `prune-review` apply is, so each guards the window between its
+The `prune-tasks`, `prune-plan` and `prune-project` applies are read-modify-writes, as spec 086's `prune-review` apply and `create-plan-artifacts`' replace of `tasks.md` are, so each guards the window between its
 read and its rename (`BE-TXN-002`): an `append-task`, `mark-task` or other
 writer landing in it must not be dropped. The guard is the shared compare before
 persist in `runtime/src/primitives/mod.rs` (`ReadSnapshot`), and 022's plan
@@ -469,6 +471,12 @@ the host re-runs the command against the file as it now is.
   falls on its own file. `applied` is `false` once any file is refused. A home to
   `create` is written with `write_new_atomic`, which never replaces a file, so
   it needs no snapshot: one that appeared since the apply looked is `kept`.
+- **`create-plan-artifacts`' replace of `tasks.md`** — the counter it carries is
+  read from the file it writes over, so it reads `tasks.md` through
+  `ReadSnapshot::read`, counter or not, since a prune can add one after the
+  read, and writes it first: the `changed-since-read` error leaves every
+  artifact as it was. `plan.md` and `data-model.md` are overwritten from their
+  templates unread, so no update of theirs can be lost.
 
 ### `prune-project` — the four project files
 
@@ -497,15 +505,17 @@ buys nothing here.
 | `runtime/src/schema/primitives.rs` | Edit | `PrunePlanArgs`/`PrunePlanResult` types; `all` on `PruneTasksArgs`; round-trip tests |
 | `runtime/src/schema/registry.rs` | Edit | `prune-plan` in `PRIMITIVE_REGISTRY` |
 | `runtime/src/primitives/prune_tasks.rs` | Edit | `all` walk; reset constant follows the tasks template; status reader and size shared with `prune-plan` |
-| `runtime/src/primitives/tasks_counter.rs` | Create | The `next-task:` counter: read, set, and the highest number present, shared by `prune-tasks` and `append-task` |
+| `runtime/src/primitives/tasks_counter.rs` | Create | The `next-task:` counter: read, set, and the highest number present, shared by `prune-tasks`, `append-task` and `create-plan-artifacts` |
 | `runtime/src/primitives/append_task.rs` | Edit | Assigns the larger of the counter and the highest present plus one, and advances a counter the file carries |
-| `runtime/src/primitives/create_plan_artifacts.rs` | Edit | A replaced `tasks.md` keeps its `next-task:` counter, raised past its highest number |
+| `runtime/src/primitives/create_plan_artifacts.rs` | Edit | A replaced `tasks.md` keeps its `next-task:` counter, raised past its highest number, in the template's line ending, written first through the guard |
+| `runtime/tests/plan_command.rs` | Create | `/{project}:plan`'s step 7 writes each task through `append-task` |
+| `runtime/tests/crlf_preservation.rs` | Edit | The counter block a replace adds keeps a CRLF template's ending |
 | `framework/commands/plan.md`, `framework/reference/plan.md` | Edit | Step 7 writes each task through `append-task`; a replace keeps the counter |
 | `scripts/mutation/pruned-task-number.py` | Create | Mutations proving the counter's tests |
 | `runtime/src/primitives/prune_plan.rs` | Create | Segmentation, classification, finding key, digest-guarded removal, reopen trigger |
 | `runtime/src/primitives/mod.rs` | Edit | `pub mod prune_plan;`, the promoted HEAD-blob reader, the shared block renderer, the hex encoder the section digest uses; `TaskNumber` and the suffix grammar; `ReadSnapshot`, the compare-before-persist guard the three applies write through, and `PrimitiveError::ChangedSinceRead` |
 | `runtime/src/session.rs`, `runtime/src/schema/paths.rs` | Edit | `lock_compare_and_set`, the lock the guard holds across its re-read and rename, and its path |
-| `scripts/mutation/compare-and-set-041.py` | Create | Mutations proving the guard's tests and each apply's refusal test |
+| `scripts/mutation/compare-and-set-041.py` | Create | Mutations proving the guard's tests, each apply's refusal test and the replace's |
 | `runtime/src/primitives/mark_task.rs` | Edit | `heading_task_number` reads the number through the shared grammar |
 | `runtime/src/primitives/read_tasks.rs` | Edit | Its tests list a suffixed task |
 | `runtime/src/primitives/check_artifacts.rs` | Edit | Numbering compared by `TaskNumber` |

@@ -1,8 +1,9 @@
-"""Mutation list for spec 041 task 27 (`BE-TXN-002`): the shared compare-before-
-persist guard, `ReadSnapshot` in `runtime/src/primitives/mod.rs`, and the three
-prune applies that write through it. Each mutation removes one half of the
-guard, or makes an apply write without it; the helper's tests and one test per
-prune primitive kill them.
+"""Mutation list for spec 041 tasks 27 and 32 (`BE-TXN-002`): the shared
+compare-before-persist guard, `ReadSnapshot` in `runtime/src/primitives/mod.rs`,
+the three prune applies that write through it, and `create-plan-artifacts`'
+replace of `tasks.md`, written first. Each mutation removes one half of the
+guard, or makes a write go without it; the helper's tests and one test per
+primitive kill them.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/compare-and-set-041.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -113,5 +114,26 @@ MUTATIONS = [
         '    /// (`BE-TXN-002`, `BE-TXN-004`).\n    ChangedSinceRead,\n',
         '    /// (`BE-TXN-002`, `BE-TXN-004`).\n    #[serde(rename = "changed")]\n    ChangedSinceRead,\n',
         'schema::primitives::tests::prune_plan_round_trip',
+    ),
+    (
+        'M15 create-plan-artifacts replaces a changed tasks.md',
+        'src/primitives/create_plan_artifacts.rs',
+        '            snapshot.write_if_unchanged(&copy.bytes)?;',
+        '            let _ = snapshot;\n            write_atomic_bytes(&entry.abs, &copy.bytes)?;',
+        'create_plan_artifacts::tests::a_replace_refuses_a_tasks_file_changed_after_it_was_read',
+    ),
+    (
+        'M16 create-plan-artifacts writes plan.md before its guarded tasks.md',
+        'src/primitives/create_plan_artifacts.rs',
+        'for (index, entry) in guarded.into_iter().chain(rest) {',
+        'for (index, entry) in rest.into_iter().chain(guarded) {',
+        'create_plan_artifacts::tests::a_replace_refuses_a_tasks_file_changed_after_it_was_read',
+    ),
+    (
+        'M17 create-plan-artifacts guards only a tasks.md that carries a counter',
+        'src/primitives/create_plan_artifacts.rs',
+        '            (Some(snapshot), counter)',
+        '            (counter.map(|_| snapshot), counter)',
+        'create_plan_artifacts::tests::a_replace_refuses_a_tasks_file_changed_after_it_was_read',
     ),
 ]

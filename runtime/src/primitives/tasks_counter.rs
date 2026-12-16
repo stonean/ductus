@@ -2,8 +2,10 @@
 //! `a-pruned-task-number-is-never-reissued`).
 //!
 //! The number the next appended task takes. `prune-tasks` writes it past the
-//! highest number in the file before removing sections, and `append-task`
-//! advances it, so a number a prune removed is never assigned again. Absent
+//! highest number in the file before removing sections, `append-task`
+//! advances it, and `create-plan-artifacts` carries it into the template a
+//! replaced `tasks.md` becomes, raised past that file's highest number, so a
+//! number a prune removed is never assigned again. Absent
 //! means "highest present plus one", the numbering a never-pruned file has
 //! always had. Every other `tasks.md` reader scans for headings and checkboxes
 //! and never sees a frontmatter line, so the block is invisible to them.

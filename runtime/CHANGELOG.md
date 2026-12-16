@@ -49,8 +49,9 @@ for `git commit -a` or a path-list commit their results change (spec 018,
 AC15); and `append-task` with a `slug` appends a task when every task
 pointing at the scenario is complete, where it returned that task with
 `appended: false` (spec 023, AC33); and `create-plan-artifacts`' replace
-keeps the `next-task:` counter of the `tasks.md` it replaces (spec 041,
-AC21); and `ductus exec specify` drafts and
+keeps the `next-task:` counter of the `tasks.md` it replaces, and refuses
+with `changed-since-read` a `tasks.md` another writer changed since it read
+it (spec 041, AC21); and `ductus exec specify` drafts and
 gates the spec before `create-feature`, so its steps and its draft gate
 renumber (spec 023, task 27). Otherwise
 additive: a new primitive, `rewrite-decision` (spec 079, AC33), a
@@ -265,9 +266,13 @@ release carries as a minor bump.
   the bare template over a `tasks.md` that a prune or reset had left a
   counter in, so the tasks `/{project}:plan` then wrote started again at 1,
   reissuing numbers the reset removed. Now the replaced file keeps the
-  counter, raised past its highest task number; a file with no counter gains
-  none, and one whose counter cannot be read refuses the call before
-  anything is written. `/{project}:plan`'s step 7 writes each task through
+  counter, raised past its highest task number, in the template's own line
+  ending; a file with no counter gains none, and one whose counter cannot be
+  read, or a tasks template that is not UTF-8 when a counter is carried into
+  it, refuses the call before anything is written. The replace of
+  `tasks.md` is written first, and refused with `changed-since-read`,
+  nothing written, when another writer changed `tasks.md` since the call
+  read it (`BE-TXN-002`). `/{project}:plan`'s step 7 writes each task through
   `append-task`, which numbers it from that counter. Breaking for a caller
   that read a replaced `tasks.md` as the template byte for byte.
 - **BREAKING: `append-task` with a `slug` appends a task when every task

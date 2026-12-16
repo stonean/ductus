@@ -4,7 +4,8 @@ frontmatter counter past the highest number before it removes a section,
 `append-task` assigns the larger of the counter and the highest number present
 plus one and advances it, a reset keeps the frontmatter block, and
 `create-plan-artifacts`' replace keeps the counter, raised past the replaced
-file's highest number. Each
+file's highest number, in the template's line ending, refusing a template that
+is not UTF-8. Each
 mutation removes one of those behaviours, so a kill shows its own test holds it.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/pruned-task-number.py
@@ -106,8 +107,8 @@ MUTATIONS = [
     (
         'M13 create-plan-artifacts replace drops the counter',
         'src/primitives/create_plan_artifacts.rs',
-        'replaced_counter(&abs)?\n        } else {',
-        '{ let _ = replaced_counter(&abs)?; None }\n        } else {',
+        'let counter = replaced_counter(&snapshot, &abs)?;',
+        'let counter = { let _ = replaced_counter(&snapshot, &abs)?; None };',
         'a_replaced_tasks_file_keeps_its_counter',
     ),
     (
@@ -120,8 +121,29 @@ MUTATIONS = [
     (
         'M15 create-plan-artifacts replace adds a counter to a file with none',
         'src/primitives/create_plan_artifacts.rs',
-        '    let Some(stored) = tasks_counter::read(&existing, abs)? else {\n        return Ok(None);',
-        '    let Some(stored) = tasks_counter::read(&existing, abs)? else {\n        return Ok(Some(1));',
+        '    let Some(stored) = tasks_counter::read(existing, abs)? else {\n        return Ok(None);',
+        '    let Some(stored) = tasks_counter::read(existing, abs)? else {\n        return Ok(Some(1));',
         'a_replaced_tasks_file_without_a_counter',
+    ),
+    (
+        'M16 create-plan-artifacts writes the counter block it adds to a CRLF template in LF',
+        'src/primitives/create_plan_artifacts.rs',
+        'Ok(super::with_line_ending(&stamped, super::line_ending_of(&text)).into_bytes())',
+        'Ok(stamped.into_bytes())',
+        'a_counter_carried_into_a_crlf_template',
+    ),
+    (
+        'M17 create-plan-artifacts rewrites a template that is not UTF-8 lossily',
+        'src/primitives/create_plan_artifacts.rs',
+        '    let text = String::from_utf8(bytes).map_err(|err| PrimitiveError::Io {\n        path: template_abs.to_path_buf(),\n        source: std::io::Error::new(std::io::ErrorKind::InvalidData, err),\n    })?;',
+        '    let text = String::from_utf8_lossy(&bytes).into_owned();',
+        'a_template_that_is_not_utf8',
+    ),
+    (
+        'M18 create-plan-artifacts leaves a bare LF in a CRLF checkout\'s replaced tasks.md',
+        'src/primitives/create_plan_artifacts.rs',
+        'Ok(super::with_line_ending(&stamped, super::line_ending_of(&text)).into_bytes())',
+        'Ok(stamped.into_bytes())',
+        '--test crlf_preservation create_plan_artifacts_replace_preserves_crlf',
     ),
 ]

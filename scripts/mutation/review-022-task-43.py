@@ -61,8 +61,8 @@ MUTATIONS = [
     (
         'M3 create-plan-artifacts replaces an artifact that appeared after it was observed absent',
         'src/primitives/create_plan_artifacts.rs',
-        '            write_new_bytes(&entry.abs, &bytes)?',
-        '            { write_atomic_bytes(&entry.abs, &bytes)?; true }',
+        '            write_new_bytes(&entry.abs, &copy.bytes)?',
+        '            { write_atomic_bytes(&entry.abs, &copy.bytes)?; true }',
         'create_plan_artifacts::tests::an_artifact_that_appears_before_its_copy_is_kept',
     ),
     (
