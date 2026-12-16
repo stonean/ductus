@@ -4,6 +4,24 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+## [0.68.0] — 2026-12-16
+
+A minor release with breaking changes: 22 of the 60 entries below are marked
+BREAKING, under Changed and Fixed, and the paragraph after this one classifies
+each change to the runtime's contract by `BE-COMPAT-001`. Commit attribution
+reads a commit's tree first and its tag only to break the ties the tree leaves
+(spec 083); a real bug is decided by a person, an external work item releases
+it, and the constitution defines one (spec 079); a spec root, scenario
+listing, artifact or path the runtime cannot list, read or decode is reported,
+never dropped or read as clean (spec 022); every reader of a rule file sees
+the same rules (spec 008); and the re-judging of stored review waivers fixed
+real bugs in the runtime and in two rules' text (spec 079). The lockfile moves
+43 dependencies, `libgit2-sys` onto libgit2 1.9.8's security release among
+them, adds 3 and drops 2, and the manifest moves `walkdir` to 3; the toolchain
+stays Rust 1.100.1, with the MSRV still 1.89. The entries for the lockfile and
+manifest, the constitution, `BE-POOL-005` and `QUAL-STUB-001` were added with
+this release; the others were written as their changes landed.
+
 Breaking within major version zero by `BE-COMPAT-001`: commit attribution
 reads a commit's tree first and its message only for a tag that breaks the
 ties the tree leaves (spec 083), so for the same history an open spec's
@@ -258,6 +276,39 @@ release carries as a minor bump.
   authors that holds such a line: a citation of a fenced or tab-led
   heading's ID is now a missing rule, a blocking `/analyze` finding, and a
   fenced label deprecates nothing. No shipped rule file holds one.
+- **The constitution defines a real bug, and a change confined to unpinned
+  files `/ductus` updates owes only the artifacts' checks (specs 079 and
+  081).** §brownfield-inbox defines a real bug, code in any spec violating a
+  written requirement of a rule, spec or scenario where the project's normal
+  use reaches it, with a wrong result, and sends one to the operator rather
+  than waive it by the rule; an open real bug holds `done` until a deferral to
+  a work item releases it, as the spec 079 AC34 entry above describes.
+  §implement-phase's SHOULD bullet points at those dispositions rather than
+  listing them, and `/{project}:implement`'s finding destinations join the
+  dispositions' opening sentence. §grounding's blast-radius bullet extends
+  what a change confined to the artifacts owes, their checks and no build,
+  test or code CI, to one confined to unpinned files `/ductus` updates, the
+  paths the spec 081 AC15 entry above makes no code; its commit-check bullet
+  is reworded with the same rule. Adopters receive the text on their next
+  `/ductus` run.
+- **Lockfile and manifest, net from 0.67.1 to the release head: 43
+  dependencies change version, 3 are added and 2 removed, `walkdir` moves a
+  major version, and no advisory is open.** Counted as the `[[package]]` name
+  and version pairs of `runtime/Cargo.lock` at `ductus-v0.67.1` against the
+  release commit (`git diff ductus-v0.67.1 HEAD -- runtime/Cargo.lock`), the
+  crate's own version aside; the lockfile's 264 package entries become 265.
+  `runtime/Cargo.toml` takes `walkdir` 3 (3.1.1) for 2, with no code change,
+  and its comment on `rmcp`'s feature list names `skill-digest`, a default
+  feature `rmcp` 3.15.0 adds, beside `chrono` among those the runtime leaves
+  out. `rmcp` and `rmcp-macros` move to 3.15.0, `rustls` to 0.23.49, `tokio`
+  to 1.54.2, `serde` to 1.0.230 and `libgit2-sys` to 0.18.9+1.9.8, which
+  bundles libgit2 1.9.8, a security release fixing writes outside the working
+  directory in checkout, `git_apply` and merge, none of which the runtime's
+  shipped code calls; `android_system_properties`, `serde_path_to_error` and a
+  third `windows-link`, 0.100.0, join the graph, and `combine` and `fs_extra`
+  leave it. Each is the highest compatible with Rust 1.89, and
+  `scripts/check-runtime-currency.sh` scanned 265 crates and found no
+  advisory.
 
 ### Fixed
 
@@ -594,6 +645,24 @@ found (spec 079, task 51, AC33).
   `RecordFreshness::Undeterminable` names a review record that does not parse
   beside one with no digest, and `check-step-references`' `not-a-procedure`
   names a file with no numbered step or too few beside one with several lists.
+- **`BE-POOL-005` scopes its outbox as `BE-COORD-003` does (spec 079, task
+  47).** Its Statement named `BE-COORD-003`'s transactional outbox for a call
+  that publishes any event, and its Verification's ownership sentence for any
+  event or second-datastore write after the commit. Both now name it, as
+  `concurrency-backend.md`'s `BE-COORD-003` scopes itself, for a message or
+  event the spec does not declare loss-tolerant, or a second datastore that
+  must stay consistent with the commit. What the rule flags, a downstream call
+  or a held pooled connection between a transaction's begin and commit, is
+  unchanged.
+- **BREAKING: `QUAL-STUB-001` yields a published API schema to `BE-SCHEMA-002`
+  only where `api-backend.md` is loaded (spec 079, task 48).** Its Not-flagged
+  list set aside, in every project, a published API schema that can diverge
+  silently from its implementation as `api-backend.md`'s `BE-SCHEMA-002`'s, so
+  in a project without that file no rule flagged it; 008's data model
+  (Verification phrasing, item 6) has a `-cross.md` rule keep a case it yields
+  to a `-backend.md` owner wherever the owner's file is not loaded. Breaking
+  for a review, in a project that does not load `api-backend.md`, of such a
+  code path meeting the rule's three conditions: it is now a MUST finding.
 
 The fixes below are what spec 079's review of 2026-12-07 found.
 
