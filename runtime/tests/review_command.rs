@@ -21,6 +21,8 @@
 use std::path::PathBuf;
 
 use ductus::parser::parse;
+use ductus::primitives::apply_manifest;
+use ductus::schema::primitives::ApplyManifestArgs;
 use ductus::schema::procedure::Step;
 
 fn workspace_root() -> PathBuf {
@@ -138,6 +140,59 @@ fn a_fix_and_route_step_asks_a_person_only_about_a_gating_deferral() {
             "{command}: no real bug reaches a person"
         );
     }
+}
+
+/// Spec 080, AC29 (task 66): a project review's step 1 runs
+/// `check-unreviewed-code` from a note outside the numbered steps, so the
+/// Claude copy `apply-manifest` builds of review, as
+/// `scripts/gen-claude-commands.sh` and `/ductus` build it, must load that
+/// tool on its `select:` line. The note says so by invoking it.
+#[test]
+fn the_claude_copy_loads_check_unreviewed_code_for_a_project_review() {
+    let tmp = tempfile::tempdir().unwrap();
+    let framework = tmp.path().join("framework");
+    for dir in ["commands", "reference"] {
+        std::fs::create_dir_all(framework.join(dir)).unwrap();
+    }
+    for name in ["review", "target"] {
+        let rel = format!("framework/commands/{name}.md");
+        std::fs::copy(workspace_root().join(&rel), tmp.path().join(&rel)).unwrap();
+    }
+    for entry in std::fs::read_dir(workspace_root().join("framework/reference")).unwrap() {
+        let path = entry.unwrap().path();
+        std::fs::copy(
+            &path,
+            framework.join("reference").join(path.file_name().unwrap()),
+        )
+        .unwrap();
+    }
+    let entry = |name: &str| {
+        serde_json::json!({
+            "source": format!("commands/{name}.md"),
+            "dest": format!(".claude/commands/ductus/{name}.md"),
+            "strategy": "update",
+            "tool-search-line": true,
+        })
+    };
+    let args: ApplyManifestArgs = serde_json::from_value(serde_json::json!({
+        "source-root": "framework",
+        "target-root": ".",
+        "entries": [entry("review"), entry("target")],
+        "substitutions": {"project": "ductus", "cli-config-dir": ".claude"},
+    }))
+    .unwrap();
+    apply_manifest::run(&args, tmp.path()).unwrap();
+
+    let copy =
+        std::fs::read_to_string(tmp.path().join(".claude/commands/ductus/review.md")).unwrap();
+    let line = copy
+        .lines()
+        .find(|line| line.contains("`select:"))
+        .expect("review's Claude copy carries a select: line");
+    assert!(
+        line.contains("mcp__ductus__check-unreviewed-code"),
+        "review's select: line does not load check-unreviewed-code: {line}"
+    );
 }
 
 /// The text of `source` from the first `start` to the first `end` after it.
