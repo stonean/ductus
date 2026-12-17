@@ -4,7 +4,7 @@ Implements [025 — Rule opt-out via `.ductus/config.toml`](spec.md).
 
 ## Overview
 
-When this spec was planned, the feature was a narrow, markdown-only change. There was no new module, no new parser, no new CLI surface — `.ductus/config.toml` was read ad-hoc by the agent runtime in each command that needs it, following the precedent established by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified`. This spec adds one new array-of-tables key (`[[review.disabled-rule-files]]`) and threads its consultation into `/ductus:review`'s rule-file selection step (§Behavior step 5), with discoverability notices on stdout and a one-line callout in `/ductus:status`. Two files in the spec's original Affected list are dropped after planning (see Trade-offs). Selection has since moved into 022's `discover-rule-files` primitive, which is where the malformed-entry halt of scenario `a-malformed-disabled-entry-fails-fast` lands. Since AC10 the opt-out binds `/ductus:analyze` too: an analysis reads a disabled file for its rule IDs and judges none of its rules (**Analysis honors the list (AC10)**).
+When this spec was planned, the feature was a narrow, markdown-only change. There was no new module, no new parser, no new CLI surface — `.ductus/config.toml` was read ad-hoc by the agent runtime in each command that needs it, following the precedent established by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified`. This spec adds one new array-of-tables key (`[[review.disabled-rule-files]]`) and threads its consultation into `/ductus:review`'s rule-file selection step (§Behavior step 5), with discoverability notices on stdout and a one-line callout in `/ductus:status`. Two files in the spec's original Affected list are dropped after planning (see Trade-offs). Selection has since moved into 022's `discover-rule-files` primitive, which is where the malformed-entry halt of scenario `a-malformed-disabled-entry-fails-fast` lands. Since AC10 the opt-out binds `/ductus:analyze` too: an analysis reads a disabled file for its rule IDs and judges none of its rules (**Analysis honors the list (AC10)**). Since AC11 a `[[review.disabled-rules]]` entry stands one rule down from both commands' judging through the same derivation (**One derivation of what is disabled**). Since AC23 each record names what its run had disabled, so a rule or file re-enabled later owes a review of the code judged without it (**A re-enabled rule or file owes a review (AC23)**).
 
 ## Technical Decisions
 
@@ -35,6 +35,8 @@ That change is **breaking** under `BE-COMPAT-001`'s reading of behavior, though 
 
 AC10 extends the halt to an analysis, breaking in the same sense: `discover-rule-files` under `all`, `write-analysis` and the exec walk return `InvalidDisabledRuleFile` where they returned a result, so the release carrying AC10 is a minor bump too, and AC7 states the halt.
 
+AC11 to AC23 are breaking in the same sense. A `[[review.disabled-rules]]` key, which an earlier runtime reported unknown and judged past, now halts every reader when an entry is malformed (AC13), and a well-formed entry stops a rule being judged. `write-review` now refuses a finding an earlier runtime recorded (**A review judges no disabled rule (AC11)**). So the release carrying them is a minor bump, and AC13 states the halt.
+
 ### `/ductus:status` integration
 
 The pipeline view `/ductus:status` shows renders a callout below the table when `[[review.disabled-rule-files]]` is non-empty (`runtime/src/primitives/pipeline_view.rs`, `config_items`, from the list `runtime/src/primitives/dashboard.rs` carries):
@@ -43,17 +45,17 @@ The pipeline view `/ductus:status` shows renders a callout below the table when 
 Disabled rule files: <N> (<config file>) — <comma-separated basenames>
 ```
 
-Past the view's bound it collapses to `Disabled rule files: <N> (<config file>)`. Single line; no verbose mode. Adopters who need the reasons read `.ductus/config.toml` directly. Surfacing the list at all is the AC6 contract — the dashboard is the discoverability surface, not a full pretty-printer.
+Past the view's bound it collapses to `Disabled rule files: <N> (<config file>)`. Since AC18 the dashboard also reads each `[[review.disabled-rules]]` entry's `rule`, carried as `disabled-rules` with its count and moved to the list file past the read size as `disabled-rule-files` is. Like the file entries, it validates none of them. `config_items` renders `Disabled rules: <N> (<config file>) — <comma-separated rule IDs>` after the files line, each ID through `view_text`, and the line collapses past the bound to `Disabled rules: <N> (<config file>)` under its own `Cut`. Single line; no verbose mode. Adopters who need the reasons read `.ductus/config.toml` directly. Surfacing the list at all is the AC6 contract — the dashboard is the discoverability surface, not a full pretty-printer.
 
 The dashboard reads only each entry's `file` (`runtime/src/primitives/dashboard.rs`, `DisabledRuleFile`), so an entry missing its `file` fails `/ductus:status`'s config parse with a TOML error naming the file, while a short or missing `reason` — which the dashboard does not read — does not stop it. The named halt for every malformed shape is `/ductus:review`'s, the reader that consumes the reason. Each basename passes through `flatten_line` before the callout renders it, as in `/ductus:review`'s notices, so a newline in committed config cannot forge a dashboard line (`BE-INPUT-011`).
 
 ### Constitution edit
 
-`framework/constitution.md` §rules' filename-suffix paragraph (spec 024's) states the opt-out in one sentence: a project may exclude a whole file, with a mandatory `reason`, from review and from `/{project}:analyze`'s judging, never from its citation checks (AC10). The constitution describes the framework's contracts; the schema and behavior live in the command files.
+`framework/constitution.md` §rules' filename-suffix paragraph (spec 024's) states the opt-out in one sentence. Since AC22 it reads: a project may exclude a whole file or one rule, with a mandatory reason, from both commands' judging, never from citation checks. Its §text-first-artifacts tables add `disabled-rules` to the Analyze record, and `disabled-rules` and `disabled-rule-files` to the Review record. 050 owns both tables. The sentence is swept by meaning through the files the spec's Resolved Questions name. The constitution describes the framework's contracts; the schema and behavior live in the command files.
 
 ### Example TOML block
 
-The canonical `.ductus/config.toml` schema example lives in `framework/bootstrap/ductus.md` §Project Configuration (showing `[pinned]` and, at the time, `[workflows]`). Add a commented-out `[[review.disabled-rule-files]]` block alongside, so adopters running through bootstrap see the schema at the same place they see the others. This replaces the spec body's reference to a project template for the config file, which `framework/templates/project/` does not hold (`git ls-files framework/templates/project`).
+The canonical `.ductus/config.toml` schema example lives in `framework/bootstrap/ductus.md` §Project Configuration (showing `[pinned]` and, at the time, `[workflows]`). Add a commented-out `[[review.disabled-rule-files]]` block alongside, so adopters running through bootstrap see the schema at the same place they see the others. This replaces the spec body's reference to a project template for the config file, which `framework/templates/project/` does not hold (`git ls-files framework/templates/project`). AC22 adds a commented `[[review.disabled-rules]]` entry beside the file entries, and the key's note names its readers. `docs/configuration.md` documents its `rule` and `reason`: `configuration_doc_mismatches` in `runtime/src/schema/config_keys.rs` fails when that page omits a field of a table the registry holds.
 
 ### Analysis honors the list (AC10)
 
@@ -69,6 +71,81 @@ AC7 is corrected (the agent's recommendation, adopted by the operator, 2026-12-0
 
 Cost: no new check; each of the three readers reads `.ductus/config.toml` once per run, and the disabled files' rules cost no judgment. An entry added or removed changes the judged set, so each spec's next analysis judges every rule once (`rule-files-changed`, `BE-CACHE-002`).
 
+### One derivation of what is disabled
+
+Per-rule disabling (AC11, AC13–AC16) extends the one derivation in `discover_rule_files.rs` and adds no second one. `disabled_for_analysis` becomes `disabled_set` and `AnalysisDisabled` becomes `Disabled`, because `write-review` and `compute-review-scope` now read it too. It holds the disabled files, the disabled rules and the notices for both. Every reader that judges a rule, or records what was disabled, goes through it. So the set a run judges, the set its record names and the set a later run compares cannot differ.
+
+- **Validation (AC13).** `ReviewSection` reads `disabled-rules` as raw values beside `disabled-rule-files`. Each entry passes through `reasoned_entry(entry, "rule")`, the check that `[[review.disabled-rule-files]]` and `[[review.exempt-paths]]` entries already share, so AC13's shapes and AC1's minimum come from one code path. A malformed entry halts with a new `PrimitiveError::InvalidDisabledRule`, naming the config file, the entry's index and the field (`CFG-ENV-008`). It is validated where file entries are, before `compute` selects a file and before the derivation lists the directory. The exec walker maps it to `ConfigUnreadable`, as it maps the file entry's.
+- **Resolution (AC14–AC16).** Rule files are parsed for their IDs with `parse_rule_sections`, but only when an entry exists, so a project with none parses nothing new. Each entry, in config order, gets one notice, after the file entries' notices and before `loading rule files:`:
+  - `disabled-rule: <ID> — <reason> (<config file>)` when the rule is disabled. The reason goes through `flatten_line` and `collapse_whitespace`, as in AC2's notice (`BE-INPUT-011`).
+  - `duplicate disabled-rule: <ID> — entry [<i>] ignored` when an earlier entry named it (AC15).
+  - `unknown disabled-rule: <ID> (no rule file in the rule-file directory defines it)`, and the run continues (AC14).
+  - `disabled-rule (no-op): <ID> — <file> is not judged by this run` when every file defining the rule is disabled, or, at a review, every such file was left out of the selection (AC15).
+
+  No tier and no deprecation label is read: any tier can be disabled (AC16), and a deprecated rule is disabled like any other while its successor stays judged (AC14).
+- **Result.** `discover-rule-files` gains `disabled-rules`, the IDs disabled among the files the run judges, with `disabled-rules-count`. It appears in both modes, and `bound` moves it to the list file past the read size along with `disabled`. `rule-files` keeps every rule of every file it lists, so a citation still resolves (AC17) and the integrity checks still read each rule. Under `all`, `verdicts` leaves the disabled rules out.
+
+### An analysis judges no disabled rule
+
+This covers AC11, AC17, AC19 and AC21.
+
+- **Readers.** Three readers each leave a disabled rule out through one predicate on the derivation, `Disabled::disables_rule`, just as each leaves a disabled file out through `disables`: `rule_verdicts::load_universe`, the exec walker's `payload::load_rules`, and `discover-rule-files` under `all` (`list_rules`' `loaded`).
+  - `LoadedRuleFile::read` keeps the rule in the file's `digest` and `texts`. So a disable changes no `rule-digest` entry and does not read as `rule-files-changed`.
+  - It drops the rule from `rules`, which `standing` and `write-analysis` walk. The walker drops it from `assessable`.
+  - `write-analysis` refuses a verdict for a rule no loaded file defines as assessable, and drops such a rule's stored verdict (066's data model, `write-analysis`). So it refuses a verdict naming a disabled rule and records it in neither `rule-verdicts` nor `unjudged-rules`. That covers the disabled-since half of AC19 and AC21's "no `waived` verdict".
+  - A stored decision on the dropped finding expires, as one on any finding that no longer fires does (`process-decisions`' description).
+- **Record.** `write-analysis` writes `disabled-rules`: the derivation's rule IDs, sorted, absent when none. It derives them and never accepts them from the caller. `AnalyzeBlock` defaults the field to none, because a record without it was written before a rule could be disabled.
+- **Toggles (AC19).** `standing` takes the current disabled rules. The toggled set is the symmetric difference between them and the prior record's `disabled-rules`.
+  - A rule in the toggled set, one re-enabled since, is `Stale`.
+  - So is each rule whose `names` intersects the toggled set. This is tested beside `rule.names.is_disjoint(&edits.changed)`.
+  - Every other verdict is reused as today. No `Currency` or `NoReuse` member is added.
+  - The costs are those in the spec's Resolved Questions, *Stored verdicts when a rule is toggled*.
+- **Citations and departures (AC17, AC21).**
+  - The read set stays whole, so `check-rule-ids` resolves a disabled rule's citation.
+  - Step 14 of `framework/commands/analyze.md` skips such a citation under `## Applicable Rules`, as it skips a disabled file's rule, reading `disabled-rules`.
+  - `check-departures` reads the rule files through `discover-rule-files` under `all`. So it halts on a malformed entry (AC13), and it finds a departure's disabled rule defined and raises no finding.
+  - Once the rule is re-enabled, it is in the toggled set and so is judged, and the departure entry waives it again with no edit.
+
+### A hand-off to a disabled owner
+
+This covers AC12 and AC20. Routing a case is the judge's reasoning, so the runtime carries the facts the judge needs and the references state the routing.
+
+- **Requests.** The exec walker's `assessSpecQuality` and `performReview` requests gain `disabled-rules` beside `loaded-rule-files`. An interactive host reads the same list from `discover-rule-files`.
+- **References.** `framework/reference/analyze.md`, where a yield is judged, and `framework/reference/review.md`'s **Report a defect under its owner** state two things:
+  - When a rule hands a case to an owner that is disabled, by its own entry or its file's, the case is judged under the handing rule wherever the handing rule's Statement covers it. This extends review's existing rule for an owner whose file is not loaded.
+  - A disable never narrows what another rule requires (AC20).
+- **Data model.** 008's data model extends item 6 of its Verification phrasing to say the same.
+- **Tests.** Tests prove the deterministic part: each request carries the disabled IDs, and a rule naming a toggled owner is judged again (AC19). No test proves that a judge routes a given case correctly.
+
+### A review judges no disabled rule (AC11)
+
+- At a review, `discover-rule-files` emits the rule entries' notices, and its `disabled-rules` names the IDs the passes skip. The subagent brief (`framework/reference/review.md` §Passes in a subagent) and the `performReview` request name them too.
+- `write-review` refuses a finding whose `rule` is disabled, writing nothing and naming `findings[{idx}].rule`. A rule counts as disabled by its own entry, or when every file defining it is disabled. This mirrors `write-analysis` refusing a verdict for a rule it does not load. So no review records a judgment of a disabled rule, whatever the passes returned.
+- **Cost:** one lookup per finding, against the derivation the AC23 record reads anyway. It retires no existing check.
+
+### A re-enabled rule or file owes a review (AC23)
+
+- **Record.** `write-review` writes `disabled-rules` and `disabled-rule-files` on a spec's record: the derivation's sets, each sorted, derived and never accepted from the caller.
+  - `disabled-rule-files` is written on every such record, as `[]` when nothing is disabled, as `unread: []` is, because its absence marks a record written before the field (below). `disabled-rules` is absent when empty, since absence and none mean the same there.
+  - They hold every resolvable entry, whatever the stack, because the writer is given no selection.
+  - Every primitive that rewrites `review.md`'s frontmatter keeps both fields as they stand. A rewrite that dropped `disabled-rule-files` would silently turn the record into a legacy one.
+  - A run cut short, with a skipped pass or a budget stop (`recorded_run`'s `cut_short` in `compute_review_scope.rs`), records the union of these sets and those of the record it replaces. So a restricted run that skipped a re-enabled rule's pass never clears the debt. Its next review is a first review in any case (spec 079, AC5 and AC6).
+  - The project record carries neither field. AC23 binds a spec, and no gate holds the project record.
+- **What was disabled.** `compute-review-scope` reads the sets from the record at `HEAD`, as `recorded_run` reads that record.
+  - `ReviewBlock` defaults `disabled-rules` to none, because no rule could be disabled before the field existed.
+  - A record with no `disabled-rule-files` field takes the set from the config committed at its `reviewed-against` (the agent's recommendation, adopted by the operator, 2026-12-17). It reads that config through `code_rule::config_in` on the commit's tree, leniently, as each walked commit's configuration is read (spec 081), and keeps each entry whose `file` names a file now in the rule-file directory.
+  - If the repository does not hold that commit, or its config does not parse there, the set reads as none and `re-enabled`'s `reason` says so. It never reads as "nothing disabled" silently.
+- **Owed.** The re-enabled set is what the record names minus what the current derivation disables. A rule whose file is also re-enabled is counted under the file. A non-empty set owes a review:
+  - `ReviewScope` and the result gain `re-enabled`, and `owes_a_review` reads it.
+  - `owed-at` is `before-done` below `done`, and `now` on a `done` spec, because 084's `owed-at` classifies a review owed for code as `now` whatever the spec's status (the agent's recommendation, adopted by the operator, 2026-12-17). `owed-at` labels when the review runs and changes nothing else: on a `done` spec, `review-owed` is `true` either way, so `/ductus:review`, targeted or with `--all`, reviews it (084's scenario `review-owed-on-a-done-spec`).
+  - `check-review-gate`'s review-owed message names the re-enabled rules and files beside the paths and criteria.
+- **Scope.** The spec's code scope joins `scope`: what `first_review_reads` adds on a first review, the plan's entries plus the files its attributed commits changed (`spec_ownership::of_spec_or_why`).
+  - `re-enabled` names `rules`, `rule-files`, and `paths`, the entries the scope holds for them alone.
+  - The passes judge those paths only in the pass each re-enabled rule or file belongs to (`review_pass_for_rule_file`), and only against those rules (the agent's recommendation, adopted by the operator, 2026-12-17). Every other entry is read as usual.
+  - The exec walker keeps `scope-files` the same in every pass, because it is the requests' cache-stable prefix (022's data model, `performReview`). Instead every pass's request names `re-enabled`, and a pass whose own files hold no re-enabled rule skips `re-enabled.paths`. The subagent brief names the block.
+  - `write-review` accepts outcomes on those paths, since the scope holds them, and a path left unread goes to `unread`.
+- **Cleared.** The record the review writes names the current sets. Once it is committed, the next scope finds nothing re-enabled, just as a review clears `review-owed` once its record is committed.
+
 ### `scripts/lint-ductus-toml.sh` — out of scope
 
 No such script exists (`git ls-files scripts` lists none). The spec body Affected files row carries an `(if it exists)` qualifier, and the Q3 resolution treats `.ductus/config.toml` hygiene as a separate single-purpose tool. Adding the script as part of 025 is scope creep — the runtime's stdout notices, and its halt on a malformed entry, already cover the operator-feedback path. Defer to a future spec when demand emerges.
@@ -77,23 +154,52 @@ No such script exists (`git ls-files scripts` lists none). The spec body Affecte
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `framework/commands/review.md` | edit | §Inputs (add `[[review.disabled-rule-files]]` Config bullet); §Behavior step 5 (apply disabled-files filter after stack filter, emit per-entry notices); §Output (document the new notices); §Notes for adopters (one bullet on the override and a link to `.ductus/config.toml`'s `[[review.disabled-rule-files]]`) |
-| `runtime/src/primitives/dashboard.rs` | edit | The dashboard carries the disabled list, which the pipeline view's callout renders (`pipeline_view.rs`, spec 080) |
-| `framework/constitution.md` | edit | §rules' filename-suffix paragraph — the opt-out binds review and an analysis's judging, never its citation checks |
-| `framework/bootstrap/ductus.md` | edit | Example TOML block in §Project Configuration — add a commented-out `[[review.disabled-rule-files]]` example alongside `[pinned]` (and, at the time, `[workflows]`, since sunset by 043); the key's note names both readers |
-| `runtime/src/primitives/discover_rule_files.rs` | edit | The one derivation of the disabled set; under `all` its notices, the `disabled` list, and `verdicts` without the disabled rules |
-| `runtime/src/primitives/rule_verdicts.rs` | edit | `load_universe` leaves disabled files out |
-| `runtime/src/interpreter/payload.rs`, `runtime/src/interpreter/mod.rs` | edit | `load_rules` leaves them out and carries their notices; the walk emits them |
-| `runtime/src/schema/descriptions.rs`, `runtime/src/schema/primitives.rs`, `runtime/src/primitives/mod.rs` | edit | `discover-rule-files`' and `write-analysis`' descriptions, the `all` argument, and the halt's doc |
-| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: what a disabled file is read for; the loaded files a yield reads; step 14 skips a disabled rule's citation |
-| `README.md`, `docs/rules.md` | edit | The key stands a file down from review and from an analysis's judging |
-| `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:` |
+| `framework/commands/review.md` | edit | §Inputs (add `[[review.disabled-rule-files]]` Config bullet); §Behavior step 5 (apply disabled-files filter after stack filter, emit per-entry notices); §Output (document the new notices); §Notes for adopters (one bullet on the override and a link to `.ductus/config.toml`'s `[[review.disabled-rule-files]]`); since AC22 a `[[review.disabled-rules]]` Config bullet, and steps that name the disabled rules and the `re-enabled` block to the passes |
+| `runtime/src/primitives/dashboard.rs` | edit | The dashboard carries the disabled files and, since AC18, the disabled rules, which the pipeline view's callouts render (`pipeline_view.rs`, spec 080) |
+| `framework/constitution.md` | edit | §rules' filename-suffix paragraph: a project may disable a whole file or one rule from both commands' judging, never from citation checks; the Analyze and Review record tables' new fields |
+| `framework/bootstrap/ductus.md` | edit | Example TOML block in §Project Configuration: commented-out `[[review.disabled-rule-files]]` and `[[review.disabled-rules]]` examples alongside `[pinned]` (and, at the time, `[workflows]`, since sunset by 043); each key's note names both readers |
+| `runtime/src/primitives/discover_rule_files.rs` | edit | The one derivation of the disabled files and rules (`disabled_set`, `Disabled`), the rule entries' validation, resolution and notices; `disabled` under `all` and `disabled-rules` in both modes; `verdicts` without the disabled files' and rules' rules |
+| `runtime/src/primitives/rule_verdicts.rs` | edit | `load_universe` leaves disabled files and rules out; `standing` reads the toggled rules (AC19) |
+| `runtime/src/primitives/write_analysis.rs` | edit | Writes `disabled-rules` |
+| `runtime/src/primitives/write_review.rs` | edit | Refuses a finding under a disabled rule; writes `disabled-rules` and `disabled-rule-files` on a spec's record, a cut-short run's as a union |
+| The other primitives that rewrite `review.md`'s frontmatter (`invalidate_review.rs`, `prune_review.rs`, `relocate_audit_records.rs`, and any other a grep of the writers finds) | edit, if needed | Keep `disabled-rules` and `disabled-rule-files` as they stand |
+| `runtime/src/primitives/compute_review_scope.rs` | edit | The re-enabled set from the record at `HEAD`, a legacy record's from the config at its `reviewed-against`; its scope, `re-enabled`, `review-owed` and `owed-at` |
+| `runtime/src/primitives/check_review_gate.rs` | edit | The review-owed message names the re-enabled rules and files |
+| `runtime/src/primitives/check_departures.rs` | edit | Tests: a disabled rule's departure entry raises no finding, and a malformed rule entry halts |
+| `runtime/src/primitives/pipeline_view.rs` | edit | The `Disabled rules:` line and its cut (AC18) |
+| `runtime/src/interpreter/payload.rs`, `runtime/src/interpreter/mod.rs` | edit | `load_rules` leaves disabled files and rules out and carries their notices, which the walk emits; `assessSpecQuality` and `performReview` requests carry `disabled-rules`; every review request names `re-enabled` |
+| `runtime/src/schema/descriptions.rs`, `runtime/src/schema/primitives.rs`, `runtime/src/schema/config_keys.rs`, `runtime/src/primitives/mod.rs` | edit | The descriptions of `discover-rule-files`, `write-analysis`, `write-review`, `compute-review-scope`, `check-review-gate` and `dashboard`; the result, request and record fields; the `disabled-rules` registry entry; `InvalidDisabledRule` |
+| `scripts/mutation/disabled-rules-025.py`, `scripts/mutation/disabled-rule-files-in-analysis-025.py` | create, edit | Mutants for the per-rule code; the AC10 list re-anchored where the derivation moved |
+| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: what a disabled file or rule is read for, a hand-off to a disabled owner (AC12, AC20); steps 11 and 12 name the disabled rules; step 14 skips a disabled rule's citation |
+| `framework/reference/review.md` | edit | Item 5's selection, **Report a defect under its owner** (AC12), §Passes in a subagent and §Window and coverage (AC23) |
+| `README.md`, `docs/rules.md`, `docs/configuration.md`, `docs/shared-constitution.md` | edit | The keys stand a file or a rule down from both commands' judging; `[[review.disabled-rules]]`' fields; the shared-constitution page's contrast with rule files |
+| `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:`; AC22's schema in the body |
+| `specs/008-security-rules/data-model.md`, `specs/016-cross-cutting-rules/scenarios/applicable-rules-consistency-check.md` | edit | Item 6 of the Verification phrasing (AC12); step 14's skips (AC17) |
+| `specs/020-code-review/spec.md`, `specs/022-deterministic-runtime/spec.md`, `specs/050-constitution/spec.md`, `specs/066-audit-records-and-the-completion-gate/spec.md`, `specs/073-decided-rule-departures-are-recorded/spec.md`, `specs/080-deterministic-runtime-efficiency/spec.md`, `specs/081-reviews-and-checks-follow-what-changed/spec.md`, `specs/082-rule-assessments-converge-across-runs/spec.md`, and the data models of 022, 066, 080 and 082 | edit | Signposts back-linking 025, 022's and 082's extended; each data model's new field (**Data Model** below) |
 | `specs/037-observability-backend-rules/spec.md`, `specs/088-rule-judgments-cost-only-what-changed/spec.md`, `specs/033-rule-surface-setting/plan.md` | edit | Resolved Questions and a plan quoting the old rule, corrected by tense or re-pointed to the clause that holds |
 | `specs/017-derive-dont-ask/scenarios/a-secret-at-rest-is-flagged-in-every-project-shape.md`, `specs/069-accessibility-frontend-rules/spec.md`, `specs/022-deterministic-runtime/scenarios/exec-analyze-derives-its-list-seeds.md` | edit | Prose stating that no project excludes a file from an analysis, or that one judges every file |
+
+## Data Model
+
+025 adds no `data-model.md`. Each shape that AC11 to AC23 change lives in its owner's data model, as task 13 put `disabled` in 022's and 080's:
+
+- The `[[review.disabled-rules]]` entry, `rule` and `reason`, in this spec's body (AC22) and `docs/configuration.md`.
+- `analysis.md`'s `disabled-rules` and `review.md`'s `disabled-rules` and `disabled-rule-files`: in 066's data model, under `write-analysis` and `write-review`, and in the constitution's record tables (050).
+- The toggle comparison of stored verdicts: in 082's data model.
+- `compute-review-scope`'s `re-enabled`, and `check-review-gate`'s message: in 066's data model.
+- `discover-rule-files`' `disabled-rules`, and the `disabled-rules` the exec requests carry: in 022's data model.
+- The dashboard's `disabled-rules` and the status line: in 080's data model.
 
 ## Trade-offs
 
 ### Considered and rejected
+
+- **Judging a re-enable's code scope in all five passes, as a first review does.** This reads the same files but judges them against every loaded rule, more than AC23 and its cost statement require (the agent's recommendation, adopted by the operator, 2026-12-17).
+- **Labelling a `done` spec's re-enable review `next-reopening`.** 084 labels a review owed for code `now`, and keeps `next-reopening` for owing criteria alone. The label changes nothing else, since `review-owed` is `true` either way (the agent's recommendation, adopted by the operator, 2026-12-17).
+- **Reading a review record with no `disabled-rule-files` as none.** A file disabled before this release and re-enabled before a spec's next review would then owe that spec nothing (the agent's recommendation, adopted by the operator, 2026-12-17).
+- **Dropping a disabled rule from `rule-files`' rule lists.** Those lists are the read set `check-rule-ids` and the integrity checks read, so the rule's citations would stop resolving (AC17). Instead the hosts skip the IDs `disabled-rules` names, and both writers refuse a judgment of one.
+- **A `Currency` or `NoReuse` member for a toggled rule.** That is a closed-set sweep (`.ductus/docs/agents/developing-ductus.md` §Adding a member to a closed set) for what the `names` test already expresses.
+- **Taking the disabled sets from `write-review`'s caller.** A host could record a set it did not run under. The writer derives them, as `write-analysis` derives `rule-digest`.
 
 - **Surface `.ductus/config.toml` parsing in a shared TOML reader module.** When this spec was planned, each command's markdown instructions told the agent to read the file ad-hoc, following the precedent set by [spec 020's](../020-code-review/spec.md) handling of `[review] tech-stack-verified`, so a shared module for one new key was premature. The entries are now read in the runtime: through `discover_rule_files.rs`' `validate_disabled_entries` by every reader but the dashboard (**Analysis honors the list (AC10)**), and by `dashboard.rs` for the callout.
 - **Extend `framework/commands/analyze.md` to validate `.ductus/config.toml`.** A whole-file validator in analyze would couple two unrelated concerns (artifact-vs-artifact audits vs. config hygiene); single-purpose `scripts/lint-ductus-toml.sh` is the right home if and when it exists. Since AC10 an analysis validates the disabled entries only, as one of their readers (`CFG-ENV-008`).
@@ -109,13 +215,24 @@ No such script exists (`git ls-files scripts` lists none). The spec body Affecte
 
 - The disabled list is read once per run of each reader, with no in-process rescan or hot-reload: an edit to the entries takes effect on the next run.
 - The no-op notice (`disabled-rule-file (no-op): ...`) depends on stack detection having produced a definite result. The existing tech-stack alignment gate (`review.md`, Instructions step 1) guarantees this either via `tech-stack-verified = true` or a fresh check; if both fail the run halts before step 5, so the no-op branch is never reached without a stack.
-- Adopters who rename a rule file in their fork (e.g., `accessibility-frontend.md` → `a11y-frontend.md`) and forget to update `.ductus/config.toml` get the `unknown disabled-rule-file` warning and the rule file stays enforced. This is the AC3 design — quiet re-enablement would be a worse failure mode.
+- Adopters who rename a rule file in their fork (e.g., `accessibility-frontend.md` → `a11y-frontend.md`) and forget to update `.ductus/config.toml` get the `unknown disabled-rule-file` warning and the rule file stays enforced. This is the AC3 design — quiet re-enablement would be a worse failure mode. A mistyped rule ID warns as unknown and leaves the rule judged, for the same reason (AC14).
+- `write-review` and `compute-review-scope` are given no stack, so a re-enabled rule file that the project's stack does not select still owes each affected spec a review. That review loads nothing new for the file, and its record clears the debt. The cost is one review run per such spec.
+- A re-enable owes the project record's code no read. AC23 binds a spec, and no gate holds the project record, so it records no disabled set.
+- Neither `/ductus:status` nor `check-unreviewed-code` reports a review a re-enable owes on a `done` spec. Both read commits, and a re-enable is no commit. The review surfaces at `compute-review-scope`, and so at `/ductus:review`, targeted or with `--all`, as an owing criterion does on a `done` spec (084's scenario `review-owed-on-a-done-spec`). AC23 puts the hold at `check-review-gate`, which a `done` spec has already passed.
 
 ## Cross-spec impact
 
-AC10 changes two shared runtime surfaces, each declared in the spec's `cross-spec-impact:` and discharged by a signpost in its owner's spec back-linking 025. A signpost owes no work, so it reopens neither owner (§spec-lifecycle).
+Each owner is declared in the spec's `cross-spec-impact:` and discharged by a signpost in its own spec back-linking 025. A signpost owes no work, so it reopens no owner (§spec-lifecycle). The spec's Resolved Questions, *Which specs per-rule disabling's cross-spec impact names*, give the ten owners and their surfaces. Each signpost names the change to its owner's surface:
 
-- **022** owns `discover-rule-files` and the exec walker: `all` gains its notices, its halt and the `disabled` list, and the analyze walk judges no disabled rule.
-- **082** owns the stored rule verdicts, whose judged set (`load_universe`, `standing`) leaves disabled files out.
+- **022**: `discover-rule-files`' `disabled-rules` and rule notices, the exec walker's rule load and requests, the `disabled-rules` registry entry, and the dashboard's list. It extends the signpost for AC10, which said `all` gains the notices, the halt and the `disabled` list, and that the analyze walk judges no disabled file's rule.
+- **082**: a stored verdict is not reused for a rule re-enabled since, nor for one that names a rule toggled either way (AC19). It extends the signpost for AC10, which said the judged set leaves disabled files out.
+- **066**: the record fields `disabled-rules` in `analysis.md` and `disabled-rules` and `disabled-rule-files` in `review.md`; `compute-review-scope`'s `re-enabled`; and `check-review-gate`'s review-owed hold (AC23).
+- **050**: the Filename suffix sentence and the two record tables (AC22).
+- **020**: review's selection notices, the refusal of a finding under a disabled rule, and the routing of a defect whose owner is disabled (AC12).
+- **080**: the `Disabled rules:` line (AC18).
+- **008**: item 6 of the Verification phrasing (AC12).
+- **073**: `check-departures` halts on a malformed rule entry, and a departure for a disabled rule waives nothing until the rule is re-enabled (AC21).
+- **016**: the `applicable-rules-consistency-check` scenario's skips name both the disabled file's rules (AC10) and the disabled rule (AC17).
+- **081**: a re-enabled rule or file makes a review owed (AC23).
 
-037's and 088's Resolved Questions quote the old rule and are corrected by tense; neither owns a surface AC10 changes, so neither is declared.
+037's and 088's Resolved Questions quote the old rule and are corrected by tense. Neither owns a surface this change touches, so neither is declared.
