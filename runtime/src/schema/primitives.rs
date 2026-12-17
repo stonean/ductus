@@ -3894,6 +3894,16 @@ pub struct DashboardConfig {
     pub disabled_rule_files: Option<Vec<String>>,
     /// Entries in `disabled-rule-files`, in either form.
     pub disabled_rule_files_count: usize,
+    /// Rule IDs from `[[review.disabled-rules]]`, each entry's `rule` as
+    /// written, none validated, as `disabled-rule-files` reads each `file`
+    /// (spec 025, AC18). Empty when the key is absent or its array is empty.
+    /// Absent in `dashboard`'s file form, which moves it to the list file
+    /// under `config`; the pipeline view's model always holds it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled_rules: Option<Vec<String>>,
+    /// Entries in `disabled-rules`, in either form.
+    #[serde(default)]
+    pub disabled_rules_count: usize,
     /// Every key in a `ductus`-owned section that no reader recognizes, as
     /// `{location} {key}` — `[rules] surface`, or
     /// `[[review.disabled-rule-files]] entry [0] approved-by` — with a key

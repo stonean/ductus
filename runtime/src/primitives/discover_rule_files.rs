@@ -946,6 +946,45 @@ impl Disabled {
     pub(crate) fn disables_rule(&self, id: &str) -> bool {
         self.rules.iter().any(|rule| rule == id)
     }
+
+    /// The rule IDs that only files a `[[review.disabled-rule-files]]` entry
+    /// disables define, in the rule-file directory under `repo`: no run
+    /// judges one, whether or not a rule entry names it (spec 025, AC11).
+    /// Reads nothing when no file is disabled. Empty when a file no entry
+    /// disables cannot be read, since it might define any of them, so a rule
+    /// is never claimed undefined by a file that was not read
+    /// (`QUAL-CLAIM-001`).
+    pub(crate) fn defined_only_by_disabled_files(
+        &self,
+        repo: &Path,
+    ) -> std::collections::BTreeSet<String> {
+        let mut inside = std::collections::BTreeSet::new();
+        if self.files.is_empty() {
+            return inside;
+        }
+        let dir = repo.join(&self.rules_dir);
+        let Ok(all) = list_rule_files(&dir) else {
+            return inside;
+        };
+        let mut outside = std::collections::BTreeSet::new();
+        for name in &all {
+            let disabled = self.files.contains(name);
+            let Ok(text) = read_text(&dir.join(name)) else {
+                if disabled {
+                    continue;
+                }
+                return std::collections::BTreeSet::new();
+            };
+            let ids = parse_rule_sections(&text).into_iter().map(|rule| rule.id);
+            if disabled {
+                inside.extend(ids);
+            } else {
+                outside.extend(ids);
+            }
+        }
+        inside.retain(|id| !outside.contains(id));
+        inside
+    }
 }
 
 /// The one derivation of what an analysis does not judge, over `all`, the

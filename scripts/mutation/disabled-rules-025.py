@@ -21,6 +21,14 @@ one; `write-analysis` records `disabled-rules` and compares against it; the
 exec request names the disabled rules; and `rule-files` keeps them, so a
 citation resolves.
 
+From M35, AC11, AC12 and AC18 at a review and at status: `write-review`
+refuses a finding under a rule an entry disables or only disabled files
+define (`write_review.rs`, `discover_rule_files.rs`'
+`defined_only_by_disabled_files`); the review request names the disabled
+rules (`interpreter/payload.rs`); and the dashboard carries them, moved to
+the list file past the read size, for the status view's `Disabled rules:`
+line (`dashboard.rs`, `pipeline_view.rs`).
+
 Run with `python3 scripts/mutation/run.py scripts/mutation/disabled-rules-025.py
 [ID ...]`; see run.py for the format. This file is data, read with
 ast.literal_eval: keep every value a literal. An id is never reused: a
@@ -246,8 +254,8 @@ MUTATIONS = [
     (
         'M31 the request names no disabled rule',
         'src/interpreter/payload.rs',
-        '        disabled_rules: string_array(context, DISABLED_RULES_KEY),',
-        '        disabled_rules: Vec::new(),',
+        '        loaded_rule_files: string_array(context, LOADED_RULE_FILES_KEY),\n        disabled_rules: string_array(context, DISABLED_RULES_KEY),',
+        '        loaded_rule_files: string_array(context, LOADED_RULE_FILES_KEY),\n        disabled_rules: Vec::new(),',
         'interpreter::tests::an_exec_analysis_names_a_disabled_rule_and_halts_on_a_malformed_rule_entry',
     ),
     (
@@ -270,5 +278,68 @@ MUTATIONS = [
         '                LoadedRuleFile::read(&format!("{rel}/{name}"), &content).without(&disabled.rules),',
         '                LoadedRuleFile::read(&format!("{rel}/{name}"), &content),',
         'write_analysis::tests::a_departure_for_a_disabled_rule_waives_nothing_until_it_is_re_enabled',
+    ),
+    (
+        'M35 write-review records a finding under a rule an entry disables',
+        'src/primitives/write_review.rs',
+        '        if disabled.disables_rule(&finding.rule) || only_in_disabled_files.contains(&finding.rule) {',
+        '        if only_in_disabled_files.contains(&finding.rule) {',
+        'write_review::tests::a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded',
+    ),
+    (
+        'M36 write-review records a finding only a disabled file defines',
+        'src/primitives/write_review.rs',
+        '        if disabled.disables_rule(&finding.rule) || only_in_disabled_files.contains(&finding.rule) {',
+        '        if disabled.disables_rule(&finding.rule) {',
+        'write_review::tests::a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded',
+    ),
+    (
+        'M37 write-review refuses nothing under a disabled rule',
+        'src/primitives/write_review.rs',
+        '    refuse_a_finding_under_a_disabled_rule(args, repo)\n',
+        '    let _ = repo;\n    Ok(())\n',
+        'write_review::tests::a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded',
+    ),
+    (
+        'M38 a rule an enabled file also defines reads as disabled',
+        'src/primitives/discover_rule_files.rs',
+        '        inside.retain(|id| !outside.contains(id));\n',
+        '',
+        'write_review::tests::a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded',
+    ),
+    (
+        'M39 an unreadable enabled file is read as defining nothing',
+        'src/primitives/discover_rule_files.rs',
+        '                return std::collections::BTreeSet::new();\n',
+        '                continue;\n',
+        'write_review::tests::a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded',
+    ),
+    (
+        'M40 the review request names no disabled rule',
+        'src/interpreter/payload.rs',
+        '        loaded_rule_files,\n        disabled_rules: string_array(context, DISABLED_RULES_KEY),',
+        '        loaded_rule_files,\n        disabled_rules: Vec::new(),',
+        'interpreter::payload::tests::perform_review_names_the_disabled_rules_in_every_pass',
+    ),
+    (
+        'M41 the dashboard reads no disabled rule',
+        'src/primitives/dashboard.rs',
+        '    let disabled_rules: Vec<String> = review.disabled_rules.into_iter().map(|d| d.rule).collect();',
+        '    let disabled_rules: Vec<String> = review.disabled_rules.into_iter().map(|_| String::new()).take(0).collect();',
+        'dashboard::tests::the_disabled_rules_are_carried_and_the_file_form_moves_them',
+    ),
+    (
+        'M42 past the read size the dashboard keeps disabled-rules inline',
+        'src/primitives/dashboard.rs',
+        '        result.config.disabled_rules = None;\n',
+        '',
+        'dashboard::tests::the_disabled_rules_are_carried_and_the_file_form_moves_them',
+    ),
+    (
+        'M43 the status view shows no Disabled rules line',
+        'src/primitives/pipeline_view.rs',
+        '    if config.present && !disabled_rules.is_empty() {',
+        '    if false && !disabled_rules.is_empty() {',
+        'pipeline_view::tests::the_disabled_rules_line_names_the_ids_and_collapses_to_its_count',
     ),
 ]

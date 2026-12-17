@@ -405,6 +405,12 @@ pub struct PerformReviewRequest {
     /// loaded") and for the pass that applies a **Not flagged:** owner.
     #[serde(default)]
     pub loaded_rule_files: Vec<LoadedReviewRuleFile>,
+    /// The rule IDs `[[review.disabled-rules]]` stands down, which no pass
+    /// judges and `write-review` refuses a finding under; a case a rule hands
+    /// to one of them stays with the handing rule wherever its Statement
+    /// covers it (spec 025, AC11 and AC12). Absent when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_rules: Vec<String>,
     /// The passes this run performs. A finding stays with the yielding rule
     /// when the owner's file is not in `loaded-rule-files` or its pass is not
     /// here. Empty when the walker names none.
@@ -1657,6 +1663,7 @@ mod tests {
                 name: "security-backend.md".into(),
                 pass: "security".into(),
             }],
+            disabled_rules: vec![],
             passes_run: vec!["security".into()],
             unexaminable: vec![],
             content_form: None,
@@ -1681,6 +1688,14 @@ mod tests {
         );
         assert_eq!(value["scope-files"][0]["path"], "runtime/src/main.rs");
         assert_eq!(round_trip(&request), request);
+        // A disabled rule is named beside the loaded files (spec 025, AC12).
+        let disabled = PerformReviewRequest {
+            disabled_rules: vec!["SEC-BE-014".into()],
+            ..request.clone()
+        };
+        let value = serde_json::to_value(&disabled).unwrap();
+        assert_eq!(value["disabled-rules"], serde_json::json!(["SEC-BE-014"]));
+        assert_eq!(round_trip(&disabled), disabled);
 
         let response = PerformReviewResponse {
             findings: vec![ReviewFinding {

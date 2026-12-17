@@ -88,6 +88,7 @@ pub(crate) fn run_as(
         "config": {
             "unknown-keys": &result.config.unknown_keys,
             "disabled-rule-files": &result.config.disabled_rule_files,
+            "disabled-rules": &result.config.disabled_rules,
         },
     });
     if !result.session_notices.is_empty() {
@@ -111,6 +112,7 @@ pub(crate) fn run_as(
         result.tags_union = None;
         result.config.unknown_keys = None;
         result.config.disabled_rule_files = None;
+        result.config.disabled_rules = None;
         if !result.session_notices.is_empty() {
             result.session_notices_count = Some(result.session_notices.len());
             result.session_notices = Vec::new();
@@ -470,7 +472,8 @@ fn compute_tags_union(specs: &[DashboardSpec]) -> Vec<String> {
 }
 
 /// Minimal TOML shape: just enough of the resolved project config to extract
-/// the `[[review.disabled-rule-files]]` entries' `file` basenames. Unknown
+/// the `[[review.disabled-rule-files]]` entries' `file` basenames and the
+/// `[[review.disabled-rules]]` entries' `rule` IDs (spec 025, AC18). Unknown
 /// keys are accepted; the primitive only reports what it knows.
 #[derive(Deserialize, Default)]
 struct DuctusConfig {
@@ -482,11 +485,18 @@ struct DuctusConfig {
 struct ReviewConfig {
     #[serde(default, rename = "disabled-rule-files")]
     disabled_rule_files: Vec<DisabledRuleFile>,
+    #[serde(default, rename = "disabled-rules")]
+    disabled_rules: Vec<DisabledRule>,
 }
 
 #[derive(Deserialize)]
 struct DisabledRuleFile {
     file: String,
+}
+
+#[derive(Deserialize)]
+struct DisabledRule {
+    rule: String,
 }
 
 /// Read the resolved config file and summarize the review-state for the
@@ -502,6 +512,8 @@ fn load_config(repo: &Path) -> Result<(DashboardConfig, &'static str)> {
                 present: false,
                 disabled_rule_files: Some(Vec::new()),
                 disabled_rule_files_count: 0,
+                disabled_rules: Some(Vec::new()),
+                disabled_rules_count: 0,
                 unknown_keys: Some(Vec::new()),
                 unknown_keys_count: 0,
             },
@@ -522,18 +534,20 @@ fn load_config(repo: &Path) -> Result<(DashboardConfig, &'static str)> {
         .map(ToString::to_string)
         .collect();
     let parsed: DuctusConfig = toml::from_str(&content).map_err(toml_error)?;
-    let disabled_rule_files: Vec<String> = parsed
-        .review
-        .map(|r| r.disabled_rule_files)
-        .unwrap_or_default()
+    let review = parsed.review.unwrap_or_default();
+    let disabled_rule_files: Vec<String> = review
+        .disabled_rule_files
         .into_iter()
         .map(|d| d.file)
         .collect();
+    let disabled_rules: Vec<String> = review.disabled_rules.into_iter().map(|d| d.rule).collect();
     Ok((
         DashboardConfig {
             present: true,
             disabled_rule_files_count: disabled_rule_files.len(),
             disabled_rule_files: Some(disabled_rule_files),
+            disabled_rules_count: disabled_rules.len(),
+            disabled_rules: Some(disabled_rules),
             unknown_keys_count: unknown_keys.len(),
             unknown_keys: Some(unknown_keys),
         },
@@ -871,6 +885,69 @@ mod tests {
         let moved = file["config"]["disabled-rule-files"].as_array().unwrap();
         assert_eq!(moved.len(), 200);
         assert_eq!(moved[0], "rule-000-cross.md");
+    }
+
+    /// Spec 025, AC18: each `[[review.disabled-rules]]` entry's `rule` is
+    /// carried with its count, absent from a config with none, and past the
+    /// read size moves to the list file under `config`, its count inline.
+    #[test]
+    fn the_disabled_rules_are_carried_and_the_file_form_moves_them() {
+        use std::fmt::Write as _;
+        let tmp = TempDir::new().unwrap();
+        write_spec(
+            tmp.path(),
+            "001-alpha",
+            "status: draft\ndependencies: []\n",
+            "",
+        );
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        let config = tmp.path().join(".ductus/config.toml");
+        std::fs::write(&config, "[review]\ntech-stack-verified = true\n").unwrap();
+        let none = super::run_as(&DashboardArgs::default(), tmp.path(), None, fixed_now()).unwrap();
+        assert_eq!(none.config.disabled_rules, Some(Vec::new()));
+        assert_eq!(none.config.disabled_rules_count, 0);
+
+        std::fs::write(
+            &config,
+            "[[review.disabled-rules]]\nrule = \"BE-METRIC-001\"\nreason = \"a reason that is long enough\"\n\
+             [[review.disabled-rules]]\nrule = \"QUAL-TEST-001\"\nreason = \"a reason that is long enough\"\n",
+        )
+        .unwrap();
+        let two = super::run_as(&DashboardArgs::default(), tmp.path(), None, fixed_now()).unwrap();
+        assert_eq!(
+            two.config.disabled_rules,
+            Some(vec![
+                "BE-METRIC-001".to_string(),
+                "QUAL-TEST-001".to_string()
+            ])
+        );
+        assert_eq!(two.config.disabled_rules_count, 2);
+
+        let entries = (0..200).fold(String::new(), |mut entries, n| {
+            let _ = write!(
+                entries,
+                "[[review.disabled-rules]]\nrule = \"TEAM-RULE-{n:03}\"\nreason = \"a reason that is long enough\"\n"
+            );
+            entries
+        });
+        std::fs::write(
+            &config,
+            format!("[artifacts]\nread-size-bytes = 2000\n\n{entries}"),
+        )
+        .unwrap();
+        let result =
+            super::run_as(&DashboardArgs::default(), tmp.path(), None, fixed_now()).unwrap();
+        assert_eq!(result.form, ListsForm::File);
+        assert!(result.config.disabled_rules.is_none(), "{result:?}");
+        assert_eq!(result.config.disabled_rules_count, 200);
+        let file: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(tmp.path().join(result.lists_file.as_deref().unwrap()))
+                .unwrap(),
+        )
+        .unwrap();
+        let moved = file["config"]["disabled-rules"].as_array().unwrap();
+        assert_eq!(moved.len(), 200);
+        assert_eq!(moved[0], "TEAM-RULE-000");
     }
 
     fn fixed_now() -> SystemTime {

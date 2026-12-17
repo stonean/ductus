@@ -123,6 +123,8 @@ struct Item {
 enum Cut {
     References,
     DisabledRuleFiles,
+    /// The `Disabled rules:` line's IDs (spec 025, AC18).
+    DisabledRules,
     UnknownConfigKeys,
     Tags,
     Folds,
@@ -146,9 +148,10 @@ enum Cut {
 /// session lines go late, since they explain the target the view opens with,
 /// and the not-examined `Unreviewed code:` row last: it is the one row whose
 /// length the view's data sets, not its shape (spec 084, AC9).
-const CUT_ORDER: [Cut; 13] = [
+const CUT_ORDER: [Cut; 14] = [
     Cut::References,
     Cut::DisabledRuleFiles,
+    Cut::DisabledRules,
     Cut::UnknownConfigKeys,
     Cut::Tags,
     Cut::Folds,
@@ -639,6 +642,26 @@ fn config_items(data: &ViewData<'_>) -> Vec<Item> {
             format!(
                 "Disabled rule files: {} ({})",
                 disabled_rule_files.len(),
+                data.config_name
+            ),
+        ));
+    }
+    // The rule IDs beside the files, under their own cut (spec 025, AC18):
+    // committed config each, rendered on one line as the basenames are.
+    let disabled_rules = config.disabled_rules.as_deref().unwrap_or_default();
+    if config.present && !disabled_rules.is_empty() {
+        let shown: Vec<String> = disabled_rules.iter().map(|rule| view_text(rule)).collect();
+        items.push(cut(
+            format!(
+                "Disabled rules: {} ({}) — {}",
+                disabled_rules.len(),
+                data.config_name,
+                shown.join(", ")
+            ),
+            Cut::DisabledRules,
+            format!(
+                "Disabled rules: {} ({})",
+                disabled_rules.len(),
                 data.config_name
             ),
         ));
@@ -1169,6 +1192,8 @@ mod tests {
                     present: true,
                     disabled_rule_files: Some(Vec::new()),
                     disabled_rule_files_count: 0,
+                    disabled_rules: Some(Vec::new()),
+                    disabled_rules_count: 0,
                     unknown_keys: Some(Vec::new()),
                     unknown_keys_count: 0,
                 },
@@ -1629,6 +1654,11 @@ mod tests {
                 present: true,
                 disabled_rule_files: Some(vec!["a-cross.md".to_string(), "b-cross.md".to_string()]),
                 disabled_rule_files_count: 2,
+                disabled_rules: Some(vec![
+                    "BE-METRIC-001".to_string(),
+                    "QUAL-TEST-001".to_string(),
+                ]),
+                disabled_rules_count: 2,
                 unknown_keys: Some(vec!["[review] stray".to_string()]),
                 unknown_keys_count: 1,
             },
@@ -1667,6 +1697,7 @@ mod tests {
             .filter(|list| match list {
                 Cut::References => cut("References: "),
                 Cut::DisabledRuleFiles => cut("Disabled rule files: "),
+                Cut::DisabledRules => cut("Disabled rules: "),
                 Cut::UnknownConfigKeys => cut("Unknown config keys: "),
                 Cut::Tags => cut("Tags: "),
                 Cut::Folds => cut("Folds: "),
@@ -1680,6 +1711,36 @@ mod tests {
                 Cut::UnreviewedCode => cut("Unreviewed code: "),
             })
             .collect()
+    }
+
+    /// Spec 025, AC18: while `[[review.disabled-rules]]` holds entries the
+    /// view shows `Disabled rules:` with its count, the config file and the
+    /// IDs, after the disabled-files line, and collapses it to the count past
+    /// the bound; with none, no such line.
+    #[test]
+    fn the_disabled_rules_line_names_the_ids_and_collapses_to_its_count() {
+        let model = every_list();
+        let view = within(&model, Format::Text, u64::MAX);
+        let line = view
+            .lines()
+            .find(|line| line.starts_with("Disabled rules: "))
+            .unwrap_or_else(|| panic!("{view}"));
+        assert_eq!(
+            line,
+            "Disabled rules: 2 (.ductus/config.toml) — BE-METRIC-001, QUAL-TEST-001"
+        );
+        let files = view.find("Disabled rule files: ").unwrap();
+        assert!(files < view.find("Disabled rules: ").unwrap(), "{view}");
+        let floor = within(&model, Format::Text, 1);
+        assert!(
+            floor.lines().any(
+                |line| line.starts_with("Disabled rules: 2 (.ductus/config.toml)")
+                    && line.contains(" not shown — ")
+            ),
+            "{floor}"
+        );
+        let none = within(&generated(60).model(), Format::Text, u64::MAX);
+        assert!(!none.contains("Disabled rules: "), "{none}");
     }
 
     /// Past the rows and the names, the lists collapse one at a time in

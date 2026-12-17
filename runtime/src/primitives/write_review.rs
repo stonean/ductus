@@ -26,8 +26,8 @@ use crate::primitives::decisions::{self, RawDecision};
 use crate::primitives::departures::Attribution;
 use crate::primitives::review_subject::ReviewSubject;
 use crate::primitives::{
-    PrimitiveError, Result, StoredAnchor, WaiverPaths, analyze_subjects, fix_rounds, read_text,
-    rel_path, split_frontmatter,
+    PrimitiveError, Result, StoredAnchor, WaiverPaths, analyze_subjects, discover_rule_files,
+    fix_rounds, flatten_line, read_text, rel_path, split_frontmatter,
 };
 use crate::schema::paths;
 use crate::schema::primitives::{
@@ -277,6 +277,45 @@ fn round_list(rounds: &[usize]) -> String {
         [rest @ .., last] => format!("rounds {} and {last}", rest.join(", ")),
         [] => String::new(),
     }
+}
+
+/// Every refusal that reads only the arguments, the subject and the project
+/// configuration, made before the record is read: malformed arguments, what
+/// only a spec's record holds on the project's, and a finding under a
+/// disabled rule.
+fn refuse_before_reading(
+    args: &WriteReviewArgs,
+    subject: ReviewSubject<'_>,
+    repo: &Path,
+) -> Result<()> {
+    validate_arguments(args)?;
+    refuse_what_only_a_spec_has(args, subject)?;
+    refuse_a_finding_under_a_disabled_rule(args, repo)
+}
+
+/// Refuse a finding whose `rule` no review judges (spec 025, AC11): one a
+/// `[[review.disabled-rules]]` entry disables, or one only files a
+/// `[[review.disabled-rule-files]]` entry disables define. A review's passes
+/// skip such a rule, so a finding under one judges what the project stood
+/// down, whatever the passes returned. Nothing is written. The derivation is
+/// the one every reader of the entries shares, so a malformed entry halts the
+/// write as it halts the review (`CFG-ENV-008`).
+fn refuse_a_finding_under_a_disabled_rule(args: &WriteReviewArgs, repo: &Path) -> Result<()> {
+    let disabled = discover_rule_files::disabled_set(repo)?;
+    let only_in_disabled_files = disabled.defined_only_by_disabled_files(repo);
+    for (idx, finding) in args.findings.iter().enumerate() {
+        if disabled.disables_rule(&finding.rule) || only_in_disabled_files.contains(&finding.rule) {
+            return Err(PrimitiveError::InvalidArgument {
+                primitive: "write-review".into(),
+                argument: format!("findings[{idx}].rule"),
+                reason: format!(
+                    "{} is disabled in the project configuration, so no review judges it: drop the finding, or remove the entry and review again",
+                    flatten_line(&finding.rule)
+                ),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Refuse a violation's disposition that is fixed or waived, or a deferral
@@ -559,8 +598,7 @@ fn run_between(
     // scope and the list files' key all come from it (spec 084). `feature_dir`
     // is where the record lives, the spec root for the project's.
     let (subject, feature_dir) = ReviewSubject::resolve(args.feature.as_deref(), repo, &root)?;
-    validate_arguments(args)?;
-    refuse_what_only_a_spec_has(args, subject)?;
+    refuse_before_reading(args, subject, repo)?;
     let record = record_snapshot(repo, &root, subject).inspect(|_| after_snapshot())?;
     refuse_while_implementation_is_open(args, &root, subject, &feature_dir)?;
     // The denominator `examined` is a claim against — see `resolve_scope`.
@@ -4364,6 +4402,77 @@ mod tests {
             ..crate::schema::primitives::Disposition::default()
         };
         finding
+    }
+
+    /// Spec 025, AC11: `write-review` refuses a finding under a rule a
+    /// `[[review.disabled-rules]]` entry disables, or one only a disabled rule
+    /// file defines, naming the finding and writing nothing; a finding under
+    /// an enabled rule of the same file is recorded, and once the entry is
+    /// gone so is one under the rule it named.
+    #[test]
+    fn a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        let rules = tmp.path().join("specs/rules");
+        std::fs::create_dir_all(&rules).unwrap();
+        std::fs::write(
+            rules.join("team-cross.md"),
+            "### TS-TEAM-001\n\n> A MUST a.\n\n**Verification:** a.\n\n\
+             ### TS-TEAM-002\n\n> A MUST b.\n\n**Verification:** b.\n",
+        )
+        .unwrap();
+        // TS-TEAM-002 is defined here too, and stays judged through the file
+        // no entry disables.
+        std::fs::write(
+            rules.join("extra-cross.md"),
+            "### TS-EXTRA-001\n\n> A MUST c.\n\n**Verification:** c.\n\n\
+             ### TS-TEAM-002\n\n> A MUST b.\n\n**Verification:** b.\n",
+        )
+        .unwrap();
+        let config = tmp.path().join(".ductus/config.toml");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        let file_entry = "[[review.disabled-rule-files]]\nfile = \"extra-cross.md\"\n\
+                          reason = \"Extra rules are not adopted yet.\"\n";
+        let rule_entry = "[[review.disabled-rules]]\nrule = \"TS-TEAM-001\"\n\
+                          reason = \"Teams are named in the org chart.\"\n";
+        std::fs::write(&config, format!("{rule_entry}{file_entry}")).unwrap();
+        let with = |rule: &str| {
+            let mut args = base_args("001-x");
+            args.findings = vec![
+                finding("TS-TEAM-002", "must", "src/a.rs", "1-2", "high"),
+                finding(rule, "must", "src/b.rs", "1-2", "high"),
+            ];
+            args
+        };
+        for rule in ["TS-TEAM-001", "TS-EXTRA-001"] {
+            let err = run_in_scope(&with(rule), &tmp).unwrap_err();
+            assert!(
+                matches!(&err, PrimitiveError::InvalidArgument { argument, .. }
+                    if argument == "findings[1].rule"),
+                "{err:?}"
+            );
+            assert!(err.to_string().contains(rule), "{err}");
+            assert!(!tmp.path().join("specs/001-x/review.md").exists());
+        }
+        let mut beside = base_args("001-x");
+        beside.findings = vec![finding("TS-TEAM-002", "must", "src/a.rs", "1-2", "high")];
+        assert_eq!(run_in_scope(&beside, &tmp).unwrap().must_violations, 1);
+
+        std::fs::write(&config, file_entry).unwrap();
+        assert_eq!(
+            run_in_scope(&with("TS-TEAM-001"), &tmp)
+                .unwrap()
+                .must_violations,
+            2
+        );
+        // A rule file no entry disables that cannot be read might define
+        // TS-EXTRA-001, so a finding under it is not refused on its file.
+        std::fs::write(rules.join("broken-cross.md"), [0xff, 0xfe]).unwrap();
+        assert_eq!(
+            run_in_scope(&with("TS-EXTRA-001"), &tmp)
+                .unwrap()
+                .must_violations,
+            2
+        );
     }
 
     /// Spec 076: a violation its deferral releases — here, to an in-progress

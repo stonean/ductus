@@ -64,11 +64,11 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 16. AC11, AC12 and AC18 at review and status: no review records a disabled rule's judgment, and the status view names the disabled rules
 
-- [ ] `write-review` refuses a finding whose `rule` is disabled, by its own entry or by every file defining it, writing nothing and naming `findings[{idx}].rule`
-- [ ] The `performReview` request carries `disabled-rules` beside `loaded-rule-files` (AC12)
-- [ ] `dashboard.rs` carries `disabled-rules` and its count, moved to the list file past the read size; `pipeline_view::config_items` renders the `Disabled rules:` line, and its collapsed form under its own cut
-- [ ] Tests, in both directions: the refusal, with a finding under an enabled rule of the same file accepted; the request's IDs; the status line, and its collapse past the view's bound
-- [ ] Descriptions: `write-review` and `dashboard`; mutation-list entries, each mutant killed
+- [x] `write-review` refuses a finding whose `rule` is disabled, by its own entry or by every file defining it, writing nothing and naming `findings[{idx}].rule`
+- [x] The `performReview` request carries `disabled-rules` beside `loaded-rule-files` (AC12)
+- [x] `dashboard.rs` carries `disabled-rules` and its count, moved to the list file past the read size; `pipeline_view::config_items` renders the `Disabled rules:` line, and its collapsed form under its own cut
+- [x] Tests, in both directions: the refusal, with a finding under an enabled rule of the same file accepted; the request's IDs; the status line, and its collapse past the view's bound
+- [x] Descriptions: `write-review` and `dashboard`; mutation-list entries, each mutant killed
 
 - **Done when**: `write-review` refuses a finding under a disabled rule. The review request names the disabled IDs. `/ductus:status` shows AC18's line and collapses it past its bound. Each is proven by a test that fails without its behavior. Starts after task 14.
 
@@ -107,7 +107,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 20. Cross-spec impact: signposts in the ten owners back-linking 025
 
-- [ ] 022 and 082: their AC10 signposts extended to name this change; the data models of 022, 066, 080 and 082 name their new fields, and 082's says a rule absent from `reusable`, `judge` and `rejudge` is current only when `disabled-rules` does not name it
+- [ ] 022 and 082: their AC10 signposts extended to name this change; the data models of 022, 066, 080 and 082 name their new fields, and 082's says a rule absent from `reusable`, `judge` and `rejudge` is current only when `disabled-rules` does not name it. 080's data model (the Summary's line order and the collapse list) and its plan (the collapse order) name the `Disabled rules:` line after `Disabled rule files:`, as task 16's `CUT_ORDER` places it
 - [ ] 066, 050, 020, 080, 073 and 081: one signpost each, naming the change to the owner's surface
 - [ ] 008: item 6 of the Verification phrasing in its data model, and a signpost
 - [ ] 016: the `applicable-rules-consistency-check` scenario names the disabled file's skip (AC10) and the disabled rule's (AC17)

@@ -505,7 +505,9 @@ pub(crate) fn passes_run(procedure: &crate::schema::procedure::Procedure) -> Vec
 /// to read stays as it is. The pass is the one the step's prose
 /// names. `rule-files` carries only the files
 /// [`review_pass_for_rule_file`] maps to that pass; `loaded-rule-files` names
-/// every loaded file with its pass, and `passes-run` the passes this walk
+/// every loaded file with its pass, `disabled-rules` the rules
+/// `discover-rule-files` named disabled, absent when none (spec 025, AC12),
+/// and `passes-run` the passes this walk
 /// runs, which is what the security pass needs to apply a rule's
 /// **Not flagged:** routing: a load condition is judged against the loaded
 /// names, and a finding stays with the yielding rule when the owner's file is
@@ -555,6 +557,7 @@ fn build_perform_review_request(
         rule_files,
         pass,
         loaded_rule_files,
+        disabled_rules: string_array(context, DISABLED_RULES_KEY),
         passes_run,
         unexaminable,
         content_form: None,
@@ -592,6 +595,7 @@ fn build_perform_review_request(
             "scope-files",
             "rule-files",
             "loaded-rule-files",
+            "disabled-rules",
             "passes-run",
             "unexaminable",
         ],
@@ -4073,6 +4077,46 @@ mod tests {
             .iter()
             .map(|f| f["name"].as_str().unwrap().to_string())
             .collect()
+    }
+
+    /// Spec 025, AC12: every pass's request names the rules
+    /// `discover-rule-files` named disabled, in its typed prefix, so a case a
+    /// rule hands to one stays with the handing rule; with none disabled the
+    /// request carries no such key.
+    #[test]
+    fn perform_review_names_the_disabled_rules_in_every_pass() {
+        let (tmp, mut ctx) = review_rules_fixture();
+        let quality =
+            build_perform_review_request(&ctx, tmp.path(), "Run the **quality** pass").unwrap();
+        assert!(quality.get("disabled-rules").is_none(), "{quality}");
+        ctx.insert(
+            "disabled-rules".into(),
+            serde_json::json!(["BE-METRIC-001", "QUAL-TEST-001"]),
+        );
+        for pass in ["security", "quality", "efficiency"] {
+            let value =
+                build_perform_review_request(&ctx, tmp.path(), &format!("Run the **{pass}** pass"))
+                    .unwrap();
+            assert_eq!(
+                value["disabled-rules"],
+                serde_json::json!(["BE-METRIC-001", "QUAL-TEST-001"]),
+                "{pass}"
+            );
+            // In the typed prefix, after `loaded-rule-files`, not only in the
+            // legacy tail the walker's context also feeds.
+            let keys: Vec<&str> = value
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect();
+            let at = |key: &str| keys.iter().position(|k| *k == key).unwrap();
+            assert_eq!(
+                at("disabled-rules"),
+                at("loaded-rule-files") + 1,
+                "{keys:?}"
+            );
+        }
     }
 
     #[test]
