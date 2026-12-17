@@ -5,7 +5,7 @@ next-criterion: 24
 cross-spec-impact: [008-security-rules, 016-cross-cutting-rules, 020-code-review, 022-deterministic-runtime, 050-constitution, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs]
 ---
 
-# 025 — Rule-file opt-out via `.ductus/config.toml`
+# 025 — Rule opt-out via `.ductus/config.toml`
 
 Add a narrow `.ductus/config.toml` `[[review.disabled-rule-files]]` opt-out so an adopter whose stack matches a rule file's surface — but whose project is not yet ready to enforce that file's rules — can exclude the file from `/ductus:review` loading, and since AC10 from `/ductus:analyze`'s judging, with a recorded reason. Since AC11 a `[[review.disabled-rules]]` entry stands down a single rule the same way. Derivation per [024 — stack-aware rule-file loader](../024-rule-loader/spec.md) remains the default; this spec only adds the explicit override.
 

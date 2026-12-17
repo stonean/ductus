@@ -1,6 +1,6 @@
-# 025 — Rule-file opt-out via `.ductus/config.toml` Plan
+# 025 — Rule opt-out via `.ductus/config.toml` Plan
 
-Implements [025 — Rule-file opt-out via `.ductus/config.toml`](spec.md).
+Implements [025 — Rule opt-out via `.ductus/config.toml`](spec.md).
 
 ## Overview
 
