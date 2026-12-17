@@ -819,6 +819,30 @@ pub enum PrimitiveError {
         /// What failed, naming the field: `` `reason` is missing ``.
         problem: String,
     },
+    /// A `[[review.disabled-rules]]` entry is malformed: it is not a table,
+    /// its `rule` or `reason` is missing or not a string, or its `reason` is
+    /// shorter than the minimum once trimmed (spec 025, AC13).
+    ///
+    /// Raised before any rule file is selected or any rule judged, for the
+    /// reason [`Self::InvalidDisabledRuleFile`] gives (`CFG-ENV-008`):
+    /// skipping the entry would leave the rule judged while the operator
+    /// believes it disabled. It stops `/{project}:review` and
+    /// `/{project}:analyze` alike, never a finding. `problem` names the
+    /// failing field and carries any offending value flattened to one line
+    /// (`BE-INPUT-011`).
+    #[error(
+        "invalid [[review.disabled-rules]] entry [{index}] in {path}: {problem} — each entry is a table with a `rule` naming one rule ID and a `reason` of at least {min} characters",
+        min = discover_rule_files::MIN_REASON_LEN
+    )]
+    InvalidDisabledRule {
+        /// Path of the config file carrying the entry.
+        path: PathBuf,
+        /// The entry's 0-based position in the array, as the duplicate
+        /// warning numbers it.
+        index: usize,
+        /// What failed, naming the field: `` `reason` is missing ``.
+        problem: String,
+    },
     /// A `[[review.exempt-paths]]` entry is malformed: it is not a table, its
     /// `path` or `reason` is missing or not a string, its `path` is a pattern
     /// that does not compile, or its `reason` is shorter than the minimum once

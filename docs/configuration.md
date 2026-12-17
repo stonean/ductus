@@ -73,6 +73,19 @@ file = "accessibility-frontend.md"
 reason = "Internal admin UI — WCAG AA enforcement deferred to Q3"
 ```
 
+### `[[review.disabled-rules]]`
+
+Each entry stands one rule down from `/review`'s and `/analyze`'s judging, whatever its tier, while every other rule of its file is judged. The rule stays citable: its ID still resolves in an analysis's citation check. Each run prints a line naming the rule and its reason. An entry naming a rule no rule file defines prints a warning and changes nothing, a repeated entry is ignored after the first, and an entry whose rule's file is itself disabled or not selected prints a line saying it does nothing. Default: none. A malformed entry, one that is not a table, lacks a field, has a field that is not a string, or has a short reason, halts either command before any rule is judged, naming the entry and the field.
+
+- **`rule`** — the rule's ID, such as `"BE-METRIC-001"`: one rule, never a category prefix such as `"BE-METRIC"`.
+- **`reason`** — why it is stood down, the override's audit trail: at least 16 characters once trimmed.
+
+```toml
+[[review.disabled-rules]]
+rule = "BE-METRIC-001"
+reason = "No metrics backend yet; RED metrics planned for Q3"
+```
+
 ### `[[review.exempt-paths]]`
 
 Each entry names paths that owe no review. `compute-review-scope` leaves a path an entry names out of a spec's scope, and `check-unreviewed-code`, which the pre-push hook, the CI template and `/status` run, out of the code it reports. Each counts the paths each entry left out, and the check's report names each entry with its count, so an exempted path never reads as a reviewed one. A path in the project's artifacts, or one `/ductus` updates and you have not pinned, is no code already and joins no entry's count; any other path joins the first entry in file order that names it. Each commit's paths are judged by the entries its own tree holds, and uncommitted paths by the working tree's, so an entry reaches no commit made before it. A path commits' trees leave out differently, under two entries or under an entry in one and as a path `/ductus` updates in another, is counted once: as your current configuration leaves it out, when that configuration leaves it out too. Default: none. A malformed entry, one that is not a table, lacks a field, has a field that is not a string, has a `path` that is a pattern that does not compile, or has a short reason, halts either primitive, naming the entry and the field; one in an earlier commit's tree exempts nothing there.

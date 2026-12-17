@@ -27,8 +27,8 @@ MUTATIONS = [
     (
         'M2 an analysis leaves a file out as a review does',
         'src/primitives/discover_rule_files.rs',
-        '            leave_to_analysis(&dir, &mut selected, &mut notices);\n        }\n        // A `*.md` entry',
-        '        }\n        leave_to_analysis(&dir, &mut selected, &mut notices);\n        // A `*.md` entry',
+        '        if args.all {\n            let derived = derive(',
+        '        if args.all {\n            leave_to_analysis(&dir, &mut selected, &mut notices);\n            let derived = derive(',
         'discover_rule_files::',
     ),
     (

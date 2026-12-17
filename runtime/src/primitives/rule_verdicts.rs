@@ -145,13 +145,13 @@ pub(crate) struct Universe {
 /// # Errors
 ///
 /// The errors `discover_rule_files::resolve_rules_dir`, `list_rule_files`
-/// and `disabled_for_analysis` return: a project config that does not parse,
+/// and `disabled_set` return: a project config that does not parse,
 /// a malformed disabled entry, which halts as it halts a review
 /// (`CFG-ENV-008`), and a directory that cannot be listed. An absent
 /// directory is an empty universe.
 pub(crate) fn load_universe(repo: &Path) -> Result<Universe> {
     let mut universe = Universe::default();
-    let disabled = discover_rule_files::disabled_for_analysis(repo)?;
+    let disabled = discover_rule_files::disabled_set(repo)?;
     let (Some(dir), rel) = discover_rule_files::resolve_rules_dir(repo)? else {
         return Ok(universe);
     };

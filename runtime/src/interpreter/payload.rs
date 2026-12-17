@@ -1878,7 +1878,7 @@ pub(crate) fn load_rules(
     context: &Map<String, Value>,
     repo: &Path,
 ) -> Result<LoadedRules, PayloadError> {
-    let mut disabled = crate::primitives::discover_rule_files::disabled_for_analysis(repo)?;
+    let mut disabled = crate::primitives::discover_rule_files::disabled_set(repo)?;
     let mut loaded = LoadedRules {
         disabled_notices: std::mem::take(&mut disabled.notices),
         ..LoadedRules::default()

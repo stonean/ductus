@@ -726,7 +726,8 @@ pub struct DiscoverRuleFilesArgs {
     /// Select every rule file in the directory, whatever its suffix and
     /// `[rules] surfaces` say, as `/{project}:analyze` reads them, naming
     /// under `disabled` each file the disabled-rule-files entries stand down
-    /// from its judging (spec 025, AC10).
+    /// from its judging (spec 025, AC10), and under `disabled-rules` each rule
+    /// of the other files a disabled-rules entry stands down (AC11).
     #[serde(default)]
     #[arg(long)]
     pub all: bool,
@@ -835,10 +836,25 @@ pub struct DiscoverRuleFilesResult {
     /// Under `all`: entries in `disabled`, in either form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disabled_count: Option<usize>,
+    /// The rule IDs `[[review.disabled-rules]]` entries disable among the
+    /// files the command judges, sorted: a review's selection, or under `all`
+    /// every file but those in `disabled` (spec 025, AC11). An entry whose
+    /// rule only files outside those define is a no-op, named in its notice
+    /// and not here. `rule-files` still lists each such rule, so a citation
+    /// of it resolves (AC17). Absent when empty, and in the file form, which
+    /// moves it to the list file, since it grows with the config.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_rules: Vec<String>,
+    /// Entries in `disabled-rules`, in either form; absent when zero, so a
+    /// call that disables no rule carries neither.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub disabled_rules_count: usize,
     /// Ordered stdout notice lines to emit verbatim: a line per unknown key
     /// in `[rules]` and `[review]` (spec 019), then unrecognized-suffix
     /// warnings, then disabled-rule-file notices, then a line per file its
     /// header gives to analysis alone (spec 020, AC17; none under `all`), then
+    /// a line per `[[review.disabled-rules]]` entry in config order (spec 025,
+    /// AC11, AC14 and AC15), then
     /// a line per `*.md` entry that is no regular file, then the
     /// `loading rule files: …` line, naming the files the command judges:
     /// under `all`, `selected` less `disabled`. With `rules`, `all` and
@@ -871,7 +887,8 @@ pub struct DiscoverRuleFilesResult {
     /// since spec 022).
     pub form: ListsForm,
     /// In the file form, the file holding `selected` and `notices`, under
-    /// `all` `disabled`, with `rules` its `rule-files` (and `unreadable` when
+    /// `all` `disabled`, `disabled-rules` when `disabled-rules-count` is above
+    /// zero, with `rules` its `rule-files` (and `unreadable` when
     /// `unreadable-count` is above zero), and with `verdicts` its `reusable`,
     /// `judge`, `rejudge`, `changed-sections` and `rejudged-files` lists,
     /// whole, from the project root.

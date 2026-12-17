@@ -1,5 +1,5 @@
 ---
-next-task: 22
+next-task: 23
 ---
 
 # 025 — Rule opt-out via `.ductus/config.toml` Tasks
@@ -40,20 +40,20 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 14. AC11 and AC13–AC16 in the runtime: one derivation of the disabled files and rules
 
-- [ ] `ReviewSection` reads `[[review.disabled-rules]]`; each entry goes through `reasoned_entry(entry, "rule")`, and a malformed one halts with `PrimitiveError::InvalidDisabledRule` before any file is selected, which the exec walker maps to `ConfigUnreadable`
-- [ ] `disabled_for_analysis` becomes `disabled_set` and `AnalysisDisabled` becomes `Disabled`, holding the disabled rules beside the files, with `disables_rule`; rule files are parsed for their IDs only when a rule entry exists
-- [ ] The four rule notices, in config order after the file entries' notices: `disabled-rule:`, `duplicate disabled-rule:`, `unknown disabled-rule:` and `disabled-rule (no-op):`. Each value passes through `flatten_line`, and the reason is whitespace-collapsed
-- [ ] `discover-rule-files` gains `disabled-rules` and `disabled-rules-count` in both modes, moved past the read size with `disabled`; `rule-files` keeps every rule
-- [ ] `disabled-rules` with `rule` and `reason` in the `config_keys` registry, and its section in `docs/configuration.md`, which `configuration_doc_mismatches` reads
-- [ ] Descriptions and doc comments: `discover-rule-files`, its `all` argument, `InvalidDisabledRule`
-- [ ] Tests over one fixture, in both directions: each malformed shape halts naming the index and the field; the unknown, duplicate and no-op notices; a MUST rule and a deprecated rule disabled; the file's other rules still judged; `rule-files` still lists the disabled rule
-- [ ] `scripts/mutation/disabled-rules-025.py` entries for the new code, each mutant killed; `scripts/mutation/disabled-rule-files-in-analysis-025.py` re-anchored where the derivation moved
+- [x] `ReviewSection` reads `[[review.disabled-rules]]`; each entry goes through `reasoned_entry(entry, "rule")`, and a malformed one halts with `PrimitiveError::InvalidDisabledRule` before any file is selected, which the exec walker maps to `ConfigUnreadable`
+- [x] `disabled_for_analysis` becomes `disabled_set` and `AnalysisDisabled` becomes `Disabled`, holding the disabled rules beside the files; rule files are parsed for their IDs only when a rule entry exists
+- [x] The four rule notices, in config order after the file entries' notices: `disabled-rule:`, `duplicate disabled-rule:`, `unknown disabled-rule:` and `disabled-rule (no-op):`. Each value passes through `flatten_line`, and the reason is whitespace-collapsed
+- [x] `discover-rule-files` gains `disabled-rules` and `disabled-rules-count` in both modes, moved past the read size with `disabled`; `rule-files` keeps every rule
+- [x] `disabled-rules` with `rule` and `reason` in the `config_keys` registry, and its section in `docs/configuration.md`, which `configuration_doc_mismatches` reads
+- [x] Descriptions and doc comments: `discover-rule-files`, its `all` argument, `InvalidDisabledRule`
+- [x] Tests over one fixture, in both directions: each malformed shape halts naming the index and the field; the unknown, duplicate and no-op notices; a MUST rule and a deprecated rule disabled; the file's other rules still judged; `rule-files` still lists the disabled rule
+- [x] `scripts/mutation/disabled-rules-025.py` entries for the new code, each mutant killed; `scripts/mutation/disabled-rule-files-in-analysis-025.py` re-anchored where the derivation moved
 
 - **Done when**: The derivation every reader shares names the rules `[[review.disabled-rules]]` disables, with AC11's notice. It halts on each malformed shape AC13 names, warns on an unknown or a duplicate entry, and notes a no-op one, each proven by a test that fails without its behavior. Neither command reports the key as unknown.
 
 ## 15. AC11, AC17, AC19 and AC21 in the runtime: an analysis judges no disabled rule
 
-- [ ] `rule_verdicts::load_universe`, `payload::load_rules` and `list_rules`' `loaded` leave disabled rules out through `disables_rule`; `LoadedRuleFile::read` keeps them in `digest` and `texts`
+- [ ] `rule_verdicts::load_universe`, `payload::load_rules` and `list_rules`' `loaded` leave disabled rules out through `Disabled::disables_rule`, added here because nothing calls it before this task and clippy refuses an uncalled method; `LoadedRuleFile::read` keeps them in `digest` and `texts`
 - [ ] `write-analysis` writes `disabled-rules`, derived; `AnalyzeBlock` reads it, defaulting to none
 - [ ] `standing` takes the current disabled rules and makes `Stale` each rule in the toggled set and each rule whose `names` meets it
 - [ ] The `assessSpecQuality` request carries `disabled-rules` beside `loaded-rule-files` (AC12)
@@ -91,7 +91,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] `framework/commands/review.md`: a `[[review.disabled-rules]]` Config bullet under Inputs, and steps that give the passes `disabled-rules` and the `re-enabled` block; `framework/reference/review.md`: item 5's selection, **Report a defect under its owner** (AC12, AC20), §Passes in a subagent, and §Window and coverage (AC23)
 - [ ] `framework/commands/analyze.md` steps 11, 12 and 14, and **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: a disabled rule is read and never judged; a hand-off to a disabled owner returns to the handing rule; a disable narrows no other rule
 - [ ] `framework/constitution.md`: the Filename suffix sentence (AC22), and the Analyze and Review record tables
-- [ ] `framework/bootstrap/ductus.md`: the commented `[[review.disabled-rules]]` entry and its key note
+- [ ] `framework/bootstrap/ductus.md`: the `review.disabled-rules` key note. The commented entry landed with task 14, because `the_installer_documents_the_registry` fails while the registry holds a table the installer's block does not show
 - [ ] 025's body states the `[[review.disabled-rules]]` schema (AC22)
 - [ ] `scripts/gen-claude-commands.sh` re-run; each Layout-derived row of `framework/bootstrap/ductus.md` §Derived values walked, with its layout's impact noted in the commit
 
@@ -120,3 +120,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] Dispose of it: fix it as a chore, editing the template comment with the rule it aligns to (§template-rule-alignment) and running `framework-checks.yml`'s steps; or defer it, with the owner's agreement, to the spec that owns `plan-affected`
 
 - **Done when**: The template comment states that `compute-review-scope` and commit attribution read the table's first cells as repo-relative paths, or the finding is deferred to a named spec's work. Found while planning 025 (2026-12-17). It is independent of tasks 14 to 20.
+
+## 22. Disposition out-of-spec finding: shellcheck 0.12.0 reports SC2337 on 131 `printf | grep -q` pipes in 27 scripts
+
+- [ ] `.github/workflows/framework-checks.yml` step (j), Shell static analysis — shellcheck 0.12.0, the version installed here, adds SC2337: under `pipefail`, `grep -q`'s early exit can fail its pipe on the writer's SIGPIPE. It reports 131 sites in 27 files under `scripts/`: 9 sites in 8 files of `scripts/audit/`, 13 in `scripts/check-runtime-currency.sh`, 2 in `scripts/lint-frontmatter.sh`, and 107 in 17 files of `scripts/tests/`, 24 of them in `test-install.sh`. Every finding is SC2337. The step passed in CI on `b231ca6ec`, so the runner's shellcheck predates the rule, and the step fails there once GitHub's image moves. Found running landing step 2 for task 14 (2026-12-17); no file task 14 changed is among them
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

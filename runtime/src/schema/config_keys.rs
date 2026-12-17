@@ -89,6 +89,7 @@ const SECTIONS: &[Section] = &[
     // `tech-stack-verified`: `/{project}:review` by hand (spec 020).
     // `re-reads-off`: each caller of `fix_rounds::re_reads_off` (spec 078).
     // `disabled-rule-files`: `discover-rule-files` and `dashboard` (spec 025).
+    // `disabled-rules`: `discover-rule-files` (spec 025, AC11).
     // `unreviewed-push`: `check-unreviewed-code` (spec 084).
     // `exempt-paths`: `compute-review-scope` and `check-unreviewed-code`
     // (spec 081, AC16).
@@ -105,6 +106,7 @@ const SECTIONS: &[Section] = &[
         entries: false,
         tables: &[
             ("disabled-rule-files", &["file", "reason"]),
+            ("disabled-rules", &["rule", "reason"]),
             ("exempt-paths", &["path", "reason"]),
         ],
     },
@@ -920,6 +922,7 @@ mod tests {
             configuration_doc_mismatches(&without("- **`reason`**")),
             [
                 "omits [[review.disabled-rule-files]] reason",
+                "omits [[review.disabled-rules]] reason",
                 "omits [[review.exempt-paths]] reason"
             ]
         );

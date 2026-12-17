@@ -1,7 +1,8 @@
 //! `discover-rule-files` — deterministic rule-file selection for `/ductus:review`,
 //! and with `all` for `/ductus:analyze`, which reads every file and judges
 //! every rule but those of a file `[[review.disabled-rule-files]]` disables
-//! (spec 025, AC10).
+//! (spec 025, AC10). Either command's result names the rules
+//! `[[review.disabled-rules]]` disables among the files it judges (AC11).
 //!
 //! With `rules` it also lists each selected file's rules, as the shared
 //! `rule_sections` parser reads them, so neither command reads a rule file
@@ -91,7 +92,9 @@ fn classify(basename: &str) -> Surface {
 ///   `{backend, frontend}`, and [`PrimitiveError::InvalidSurfacesType`] when the
 ///   key is not a list of strings.
 /// - With or without `all`, [`PrimitiveError::InvalidDisabledRuleFile`] when a
-///   `[[review.disabled-rule-files]]` entry is malformed (spec 025, AC10).
+///   `[[review.disabled-rule-files]]` entry is malformed (spec 025, AC10), and
+///   [`PrimitiveError::InvalidDisabledRule`] when a `[[review.disabled-rules]]`
+///   one is (AC13).
 /// - [`PrimitiveError::Io`] on filesystem failures listing the rule-file
 ///   directory.
 /// - With `rules`, [`PrimitiveError::InvalidPath`] for an `extra-files` entry
@@ -137,6 +140,7 @@ pub(crate) fn compute(
     // malformed one halts the run instead of leaving a partial selection, an
     // analysis's as a review's (spec 025, AC10).
     let disabled = validate_disabled_entries(config.review.as_ref(), &config_path)?;
+    let disabled_rules = validate_disabled_rule_entries(config.review.as_ref(), &config_path)?;
     let (rules_dir_path, rules_dir_rel) = resolve_rules_dir(repo)?;
 
     let mut notices: Vec<String> = unknown.iter().map(|key| key.notice(config_name)).collect();
@@ -144,6 +148,8 @@ pub(crate) fn compute(
     // Under `all`, the files the entries stand down from an analysis's
     // judging; every file stays selected, since an analysis still reads it.
     let mut judged_out: Vec<String> = Vec::new();
+    // The rules the rule entries stand down among the files judged.
+    let mut rules_out: Vec<String> = Vec::new();
 
     if let Some(dir) = rules_dir_path {
         let all = list_rule_files(&dir)?;
@@ -181,10 +187,23 @@ pub(crate) fn compute(
         }
 
         if args.all {
-            judged_out = disabled_among(&disabled, &all, &mut notices, config_name);
+            let derived = derive(&disabled, &disabled_rules, &dir, &all, config_name);
+            notices.extend(derived.notices);
+            judged_out = derived.files;
+            rules_out = derived.rules;
         } else {
             apply_disabled_filter(&disabled, &all, &mut selected, &mut notices, config_name);
             leave_to_analysis(&dir, &mut selected, &mut notices);
+            // After the files left to analysis, so a rule only they define is
+            // a no-op at a review (AC15).
+            rules_out = disabled_rules_among(
+                &disabled_rules,
+                &dir,
+                &all,
+                &selected,
+                &mut notices,
+                config_name,
+            );
         }
         // A `*.md` entry that is no regular file, a symlink among them, is
         // not loaded: named, so a file that was never examined does not read
@@ -214,6 +233,8 @@ pub(crate) fn compute(
         selected: Some(selected),
         disabled_count: args.all.then_some(judged_out.len()),
         disabled: args.all.then_some(judged_out),
+        disabled_rules_count: rules_out.len(),
+        disabled_rules: rules_out,
         ..DiscoverRuleFilesResult::default()
     };
     if args.rules {
@@ -224,7 +245,7 @@ pub(crate) fn compute(
 
 /// `result` held to `[artifacts] read-size-bytes` once `notices` is whole:
 /// inline while it fits, and past it with `selected` and `notices`, under `all` its
-/// `disabled`, with `rules` its
+/// `disabled`, a non-empty `disabled-rules` (spec 025, AC11), with `rules` its
 /// `rule-files` and a non-empty `unreadable`, and with `verdicts` its
 /// `reusable`, `judge`, `rejudge`, `changed-sections` and `rejudged-files`,
 /// in the file it names and only their counts inline
@@ -241,6 +262,9 @@ fn bound(repo: &Path, result: &mut DiscoverRuleFilesResult, notices: Vec<String>
     });
     if let Some(disabled) = &result.disabled {
         lists["disabled"] = serde_json::json!(disabled);
+    }
+    if !result.disabled_rules.is_empty() {
+        lists["disabled-rules"] = serde_json::json!(&result.disabled_rules);
     }
     if let Some(rule_files) = &result.rule_files {
         lists["rule-files"] = serde_json::json!(rule_files);
@@ -267,6 +291,7 @@ fn bound(repo: &Path, result: &mut DiscoverRuleFilesResult, notices: Vec<String>
         result.form = ListsForm::File;
         result.selected = None;
         result.disabled = None;
+        result.disabled_rules = Vec::new();
         result.notices = None;
         result.rule_files = None;
         result.unreadable = Vec::new();
@@ -644,8 +669,52 @@ fn validate_disabled_entry(entry: &toml::Value) -> std::result::Result<DisabledE
     Ok(DisabledEntry { file, reason })
 }
 
+/// A well-formed `[[review.disabled-rules]]` entry (spec 025, AC11).
+struct DisabledRuleEntry<'a> {
+    /// The rule ID the entry disables, matched exactly: a category prefix
+    /// such as `BE-METRIC` names no rule.
+    rule: &'a str,
+    /// The audit-trail justification, at least [`MIN_REASON_LEN`] codepoints
+    /// once trimmed (AC1's minimum).
+    reason: &'a str,
+}
+
+/// The field naming the rule a `[[review.disabled-rules]]` entry disables;
+/// the shared registry declares it with [`REASON`] (spec 019).
+const RULE: &str = "rule";
+
+/// Validate every `[[review.disabled-rules]]` entry, in config order, through
+/// [`reasoned_entry`], the check the file entries share, and return them all
+/// or halt on the first malformed one with
+/// [`PrimitiveError::InvalidDisabledRule`] (spec 025, AC13; `CFG-ENV-008`),
+/// for the reason [`validate_disabled_entries`] gives. A duplicate, or a rule
+/// no file defines, is well-formed and is not judged here.
+fn validate_disabled_rule_entries<'a>(
+    review: Option<&'a ReviewSection>,
+    config: &Path,
+) -> Result<Vec<DisabledRuleEntry<'a>>> {
+    let Some(review) = review else {
+        return Ok(Vec::new());
+    };
+    review
+        .disabled_rules
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            reasoned_entry(entry, RULE)
+                .map(|(rule, reason)| DisabledRuleEntry { rule, reason })
+                .map_err(|problem| PrimitiveError::InvalidDisabledRule {
+                    path: config.to_path_buf(),
+                    index,
+                    problem,
+                })
+        })
+        .collect()
+}
+
 /// The entry checks a configuration list of reasoned entries shares
-/// (`[[review.disabled-rule-files]]`, `[[review.exempt-paths]]`): `entry` is a
+/// (`[[review.disabled-rule-files]]`, `[[review.disabled-rules]]`,
+/// `[[review.exempt-paths]]`): `entry` is a
 /// table whose `key` and `reason` are strings, the reason at least
 /// [`MIN_REASON_LEN`] characters once trimmed. Returns the two values, or the
 /// problem naming the field that failed and the offending value, rendered as
@@ -757,23 +826,111 @@ fn disabled_among(
         .collect()
 }
 
-/// The rule files `[[review.disabled-rule-files]]` stands down from an
-/// analysis's judging (spec 025, AC10), with the notices that say so. An
-/// analysis still reads each one, for the IDs a citation resolves to and for
-/// the rule-file integrity checks, and judges none of its rules.
+/// The rules the validated `[[review.disabled-rules]]` entries disable among
+/// `judged`, the files of `all` a run judges, sorted, appending each entry's
+/// notice in config order (spec 025, AC11, AC14 and AC15): the rule's reason
+/// when a file it judges defines the rule; a duplicate's when an earlier entry
+/// named it; the unknown warning when no file of `all` defines it; and the
+/// no-op notice, naming the files that do, when none of them is judged.
+///
+/// The files of `all`, a rule-file directory's listing, are read for their
+/// rule IDs only when an entry exists, so a project with none reads nothing
+/// more. A file that cannot be read is named in an unknown warning, since a
+/// rule it might define was not looked for (`QUAL-CLAIM-001`). An ID is
+/// matched exactly, whatever its tier or deprecation label (AC14, AC16).
+fn disabled_rules_among(
+    entries: &[DisabledRuleEntry<'_>],
+    dir: &Path,
+    all: &[String],
+    judged: &[String],
+    notices: &mut Vec<String>,
+    config_name: &str,
+) -> Vec<String> {
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let mut defined: std::collections::BTreeMap<String, Vec<&str>> =
+        std::collections::BTreeMap::new();
+    let mut unread: Vec<&str> = Vec::new();
+    for name in all {
+        match read_text(&dir.join(name)) {
+            Ok(text) => {
+                for section in parse_rule_sections(&text) {
+                    let files = defined.entry(section.id).or_default();
+                    if !files.contains(&name.as_str()) {
+                        files.push(name);
+                    }
+                }
+            }
+            Err(_) => unread.push(name),
+        }
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    let mut disabled = Vec::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let (rule, reason) = (entry.rule, entry.reason);
+        // Matched as written, rendered on one line (`BE-INPUT-011`), as a
+        // file entry's notices are.
+        let shown = flatten_line(rule);
+        if seen.contains(&rule) {
+            notices.push(format!(
+                "duplicate disabled-rule: {shown} — entry [{index}] ignored"
+            ));
+            continue;
+        }
+        seen.push(rule);
+        let Some(files) = defined.get(rule) else {
+            notices.push(if unread.is_empty() {
+                format!(
+                    "unknown disabled-rule: {shown} (no rule file in the rule-file directory defines it)"
+                )
+            } else {
+                format!(
+                    "unknown disabled-rule: {shown} (no readable rule file in the rule-file directory defines it; {} could not be read)",
+                    flatten_line(&unread.join(", "))
+                )
+            });
+            continue;
+        };
+        if files.iter().any(|file| judged.iter().any(|j| j == file)) {
+            notices.push(format!(
+                "disabled-rule: {shown} — {} ({config_name})",
+                super::collapse_whitespace(&flatten_line(reason))
+            ));
+            disabled.push(rule.to_owned());
+        } else {
+            notices.push(format!(
+                "disabled-rule (no-op): {shown} — {} is not judged by this run",
+                flatten_line(&files.join(", "))
+            ));
+        }
+    }
+    disabled.sort();
+    disabled
+}
+
+/// What `.ductus/config.toml` stands down from an analysis's judging: the
+/// rule files `[[review.disabled-rule-files]]` lists (spec 025, AC10) and the
+/// rules `[[review.disabled-rules]]` lists among the other files (AC11), with
+/// the notices that say so. An analysis still reads each file, for the IDs a
+/// citation resolves to and for the rule-file integrity checks, and judges
+/// none of the disabled rules.
 #[derive(Debug, Default)]
-pub(crate) struct AnalysisDisabled {
+pub(crate) struct Disabled {
     /// The repo-relative rule-file directory the basenames are in.
     rules_dir: String,
     /// Basenames of the directory's files an entry disables, in directory
     /// order.
     pub(crate) files: Vec<String>,
-    /// A line per entry, in config order, as [`apply_disabled_filter`] words
-    /// it.
+    /// The IDs a rule entry disables among the files not in `files`, sorted.
+    pub(crate) rules: Vec<String>,
+    /// A line per file entry, then a line per rule entry, each in config
+    /// order, as [`apply_disabled_filter`] and [`disabled_rules_among`] word
+    /// them.
     pub(crate) notices: Vec<String>,
 }
 
-impl AnalysisDisabled {
+impl Disabled {
     /// Whether `rel`, a repo-relative rule-file path, names a file an entry
     /// disables.
     pub(crate) fn disables(&self, rel: &str) -> bool {
@@ -783,37 +940,63 @@ impl AnalysisDisabled {
     }
 }
 
-/// [`AnalysisDisabled`] for the project at `repo`, for the readers that build
-/// an analysis's judged set without calling this primitive:
+/// The one derivation of what an analysis does not judge, over `all`, the
+/// listing of `dir`: the files the file entries disable, then the rules the
+/// rule entries disable among the rest. `discover-rule-files` under `all`
+/// and [`disabled_set`] both build it here; the latter names the directory.
+fn derive(
+    file_entries: &[DisabledEntry<'_>],
+    rule_entries: &[DisabledRuleEntry<'_>],
+    dir: &Path,
+    all: &[String],
+    config_name: &str,
+) -> Disabled {
+    let mut notices = Vec::new();
+    let files = disabled_among(file_entries, all, &mut notices, config_name);
+    let judged: Vec<String> = all
+        .iter()
+        .filter(|name| !files.contains(name))
+        .cloned()
+        .collect();
+    let rules = disabled_rules_among(rule_entries, dir, all, &judged, &mut notices, config_name);
+    Disabled {
+        files,
+        rules,
+        notices,
+        ..Disabled::default()
+    }
+}
+
+/// [`Disabled`] for the project at `repo`, for the readers that build an
+/// analysis's judged set without calling this primitive:
 /// [`rule_verdicts::load_universe`], behind `write-analysis`, and the exec
 /// walker's rule load. They and `discover-rule-files` under `all` share
-/// [`disabled_among`], so the set a run judges and the set its record's
-/// `rule-digest` names cannot differ.
+/// [`derive`], so the set a run judges and the set its record names cannot
+/// differ.
 ///
 /// # Errors
 ///
-/// [`PrimitiveError::InvalidDisabledRuleFile`] for a malformed entry, which
-/// halts an analysis as it halts a review (`CFG-ENV-008`), and the errors of
+/// [`PrimitiveError::InvalidDisabledRuleFile`] or
+/// [`PrimitiveError::InvalidDisabledRule`] for a malformed entry, which halts
+/// an analysis as it halts a review (`CFG-ENV-008`), and the errors of
 /// reading the config file and listing the rule-file directory.
-pub(crate) fn disabled_for_analysis(repo: &Path) -> Result<AnalysisDisabled> {
+pub(crate) fn disabled_set(repo: &Path) -> Result<Disabled> {
     let (config, _, config_name, config_path) = load_ductus_toml(repo)?;
-    let entries = validate_disabled_entries(config.review.as_ref(), &config_path)?;
+    let file_entries = validate_disabled_entries(config.review.as_ref(), &config_path)?;
+    let rule_entries = validate_disabled_rule_entries(config.review.as_ref(), &config_path)?;
     let (dir, rules_dir) = resolve_rules_dir(repo)?;
     // With no directory there is nothing to judge or disable, and the
     // primitive under `all` says nothing of the entries either.
     let Some(dir) = dir else {
-        return Ok(AnalysisDisabled {
+        return Ok(Disabled {
             rules_dir,
-            ..AnalysisDisabled::default()
+            ..Disabled::default()
         });
     };
     let all = list_rule_files(&dir)?;
-    let mut notices = Vec::new();
-    let files = disabled_among(&entries, &all, &mut notices, config_name);
-    Ok(AnalysisDisabled {
+    Ok(Disabled {
         rules_dir,
-        files,
-        notices,
+        ..derive(&file_entries, &rule_entries, &dir, &all, config_name)
     })
 }
 
@@ -908,14 +1091,16 @@ struct RulesSection {
     surfaces: Option<toml::Value>,
 }
 
-/// `[review]` — the `disabled-rule-files` entries, kept as raw values so a
-/// malformed entry (not a table, a missing or mistyped `file`/`reason`, a
-/// short `reason`) halts naming its index and field rather than surfacing as
-/// a generic parse error.
+/// `[review]` — the `disabled-rule-files` and `disabled-rules` entries, kept
+/// as raw values so a malformed entry (not a table, a missing or mistyped
+/// `file` or `rule` or `reason`, a short `reason`) halts naming its index and
+/// field rather than surfacing as a generic parse error.
 #[derive(Deserialize, Default)]
 struct ReviewSection {
     #[serde(default, rename = "disabled-rule-files")]
     disabled_rule_files: Vec<toml::Value>,
+    #[serde(default, rename = "disabled-rules")]
+    disabled_rules: Vec<toml::Value>,
 }
 
 #[cfg(test)]
@@ -1402,6 +1587,8 @@ mod tests {
         std::fs::write(
             tmp.path().join(".govern.toml"),
             "[[review.disabled-rule-files]]\nfile = \"quality-cross.md\"\n\
+             reason = \"Not adopting it yet, by design.\"\n\
+             [[review.disabled-rules]]\nrule = \"QUAL-TEST-001\"\n\
              reason = \"Not adopting it yet, by design.\"\n",
         )
         .unwrap();
@@ -1414,10 +1601,316 @@ mod tests {
         )
         .unwrap();
         assert_eq!(all.notices.as_deref().unwrap(), ["loading rule files: "]);
-        let disabled = disabled_for_analysis(tmp.path()).unwrap();
+        assert_eq!(all.disabled_rules_count, 0);
+        let disabled = disabled_set(tmp.path()).unwrap();
         assert!(
-            disabled.files.is_empty() && disabled.notices.is_empty(),
+            disabled.files.is_empty() && disabled.rules.is_empty() && disabled.notices.is_empty(),
             "{disabled:?}"
+        );
+    }
+
+    /// Rule files for the per-rule entries (spec 025, AC11): a MUST rule, a
+    /// deprecated SHOULD rule and its SHOULD successor in a cross file, a rule
+    /// in a frontend file, and two in a backend file, one of them in the
+    /// category an entry names by prefix alone.
+    const PER_RULE: &[(&str, &str)] = &[
+        (
+            "quality-cross.md",
+            "# Quality\n\n### QUAL-TEST-001\n\n> A test MUST fail without its behavior.\n\n\
+             **Verification:** Read each test.\n\n### QUAL-TEST-002\n\n\
+             **DEPRECATED in v0.50.0:** superseded by QUAL-TEST-003; removal in v0.60.0.\n\n\
+             > A test SHOULD be small.\n\n**Verification:** Every case is handed to QUAL-TEST-003.\n\n\
+             ### QUAL-TEST-003\n\n> A test SHOULD name the behavior it holds.\n",
+        ),
+        (
+            "accessibility-frontend.md",
+            "# Accessibility\n\n### FE-A11Y-001\n\n> An image MUST carry alt text.\n",
+        ),
+        (
+            "security-backend.md",
+            "# Security\n\n### BE-AUTHN-001\n\n> A session MUST expire.\n\n\
+             ### BE-METRIC-001\n\n> A service SHOULD expose RED metrics.\n",
+        ),
+    ];
+
+    /// A project holding [`PER_RULE`] and `config` as `.ductus/config.toml`.
+    fn per_rule(config: &str) -> TempDir {
+        let tmp = setup_with(PER_RULE);
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(tmp.path().join(".ductus/config.toml"), config).unwrap();
+        tmp
+    }
+
+    /// `all`, with the rules listed.
+    fn analysis() -> DiscoverRuleFilesArgs {
+        DiscoverRuleFilesArgs {
+            all: true,
+            rules: true,
+            ..args(&[])
+        }
+    }
+
+    /// Spec 025, AC11, AC14 and AC16: an entry disables its rule alone,
+    /// whatever its tier, a deprecated rule as any other with its successor
+    /// still judged, at a review and an analysis alike, with a notice naming
+    /// the rule and its reason, its whitespace collapsed; every other rule of
+    /// the file, and the file, stay judged, and the rule is still read, so a
+    /// citation of it resolves (AC17). With no entry, nothing is disabled.
+    #[test]
+    fn a_rule_entry_disables_its_rule_alone_with_its_notice() {
+        let tmp = per_rule(
+            "[[review.disabled-rules]]\nrule = \"QUAL-TEST-001\"\n\
+             reason = \"\"\"\nNo mutation tooling\n    in this   repository yet.\n\"\"\"\n\
+             [[review.disabled-rules]]\nrule = \"QUAL-TEST-002\"\n\
+             reason = \"Deprecated; its successor stands.\"\n",
+        );
+        let notice = "disabled-rule: QUAL-TEST-001 — No mutation tooling in this repository yet. (.ductus/config.toml)";
+        let deprecated = "disabled-rule: QUAL-TEST-002 — Deprecated; its successor stands. (.ductus/config.toml)";
+        for call in [args(&[]), analysis()] {
+            let result = run(&call, tmp.path()).unwrap();
+            assert_eq!(result.disabled_rules, ["QUAL-TEST-001", "QUAL-TEST-002"]);
+            assert_eq!(result.disabled_rules_count, 2);
+            let notices = result.notices.clone().unwrap();
+            let at = |line: &str| notices.iter().position(|n| n == line);
+            assert!(
+                at(notice).is_some() && at(deprecated).is_some(),
+                "{notices:?}"
+            );
+            assert_eq!(
+                at(deprecated).unwrap() + 2,
+                notices.len(),
+                "the rule notices come just before the closing line: {notices:?}"
+            );
+            assert!(selected_of(&result).contains(&"quality-cross.md".to_string()));
+            assert!(
+                result.disabled.iter().flatten().next().is_none(),
+                "{result:?}"
+            );
+        }
+        let listed = run(&analysis(), tmp.path()).unwrap();
+        let quality = listed
+            .rule_files
+            .unwrap()
+            .into_iter()
+            .find(|file| file.file.ends_with("quality-cross.md"))
+            .unwrap();
+        let ids: Vec<&str> = quality.rules.iter().map(|rule| rule.id.as_str()).collect();
+        assert_eq!(ids, ["QUAL-TEST-001", "QUAL-TEST-002", "QUAL-TEST-003"]);
+        let disabled = disabled_set(tmp.path()).unwrap();
+        assert_eq!(disabled.rules, ["QUAL-TEST-001", "QUAL-TEST-002"]);
+        assert!(disabled.files.is_empty(), "{disabled:?}");
+        assert_eq!(disabled.notices, [notice, deprecated]);
+
+        let none = per_rule("");
+        for call in [args(&[]), analysis()] {
+            let result = run(&call, none.path()).unwrap();
+            let value = serde_json::to_value(&result).unwrap();
+            assert!(
+                value.get("disabled-rules").is_none()
+                    && value.get("disabled-rules-count").is_none(),
+                "{value}"
+            );
+        }
+        assert_eq!(disabled_set(none.path()).unwrap().rules, [] as [String; 0]);
+    }
+
+    /// Spec 025, AC14 and AC15: a rule no file defines, a category prefix
+    /// among them, warns and changes nothing; a repeated entry warns and only
+    /// the first applies; and an entry whose rule only files the run does
+    /// not judge define is a no-op, at a review for a file stack detection
+    /// left out and in both for a disabled file. The key itself is no unknown
+    /// config key.
+    #[test]
+    fn unknown_duplicate_and_no_op_rule_entries_each_get_their_notice() {
+        let reason = "reason = \"Standing this one down for now.\"\n";
+        let tmp = per_rule(&format!(
+            "[rules]\nsurfaces = [\"backend\"]\n\n\
+             [[review.disabled-rule-files]]\nfile = \"security-backend.md\"\n{reason}\
+             [[review.disabled-rules]]\nrule = \"BE-METRIC\"\n{reason}\
+             [[review.disabled-rules]]\nrule = \"QUAL-TEST-003\"\n{reason}\
+             [[review.disabled-rules]]\nrule = \"QUAL-TEST-003\"\n{reason}\
+             [[review.disabled-rules]]\nrule = \"FE-A11Y-001\"\n{reason}\
+             [[review.disabled-rules]]\nrule = \"BE-AUTHN-001\"\n{reason}"
+        ));
+        let review = run(&args(&[]), tmp.path()).unwrap();
+        assert_eq!(
+            review.notices.as_deref().unwrap(),
+            [
+                "disabled-rule-file: security-backend.md — Standing this one down for now. (.ductus/config.toml)",
+                "unknown disabled-rule: BE-METRIC (no rule file in the rule-file directory defines it)",
+                "disabled-rule: QUAL-TEST-003 — Standing this one down for now. (.ductus/config.toml)",
+                "duplicate disabled-rule: QUAL-TEST-003 — entry [2] ignored",
+                "disabled-rule (no-op): FE-A11Y-001 — accessibility-frontend.md is not judged by this run",
+                "disabled-rule (no-op): BE-AUTHN-001 — security-backend.md is not judged by this run",
+                "loading rule files: quality-cross.md",
+            ]
+        );
+        assert_eq!(review.disabled_rules, ["QUAL-TEST-003"]);
+
+        // An analysis judges the frontend file, so its rule is disabled there.
+        let all = run(&analysis(), tmp.path()).unwrap();
+        assert_eq!(all.disabled_rules, ["FE-A11Y-001", "QUAL-TEST-003"]);
+        let notices = all.notices.unwrap();
+        assert!(
+            notices.contains(
+                &"disabled-rule (no-op): BE-AUTHN-001 — security-backend.md is not judged by this run"
+                    .to_string()
+            ),
+            "{notices:?}"
+        );
+        assert!(
+            notices.contains(
+                &"disabled-rule: FE-A11Y-001 — Standing this one down for now. (.ductus/config.toml)"
+                    .to_string()
+            ),
+            "{notices:?}"
+        );
+        assert_eq!(
+            disabled_set(tmp.path()).unwrap().rules,
+            ["FE-A11Y-001", "QUAL-TEST-003"]
+        );
+    }
+
+    /// A rule file that cannot be read is named in an unknown rule's
+    /// warning, since a rule it might define was not looked for
+    /// (`QUAL-CLAIM-001`); with every file read, the warning names none.
+    #[test]
+    fn an_unreadable_rule_file_is_named_in_the_unknown_warning() {
+        let tmp = per_rule(
+            "[[review.disabled-rules]]\nrule = \"TEAM-RULE-001\"\n\
+             reason = \"Not adopting it yet, by design.\"\n",
+        );
+        let plain = run(&analysis(), tmp.path()).unwrap();
+        assert!(
+            plain.notices.unwrap().contains(
+                &"unknown disabled-rule: TEAM-RULE-001 (no rule file in the rule-file directory defines it)"
+                    .to_string()
+            )
+        );
+        std::fs::write(
+            tmp.path().join("framework/rules/team-cross.md"),
+            [0xff, 0xfe],
+        )
+        .unwrap();
+        let result = run(&analysis(), tmp.path()).unwrap();
+        assert!(
+            result.notices.unwrap().contains(
+                &"unknown disabled-rule: TEAM-RULE-001 (no readable rule file in the rule-file directory defines it; team-cross.md could not be read)"
+                    .to_string()
+            )
+        );
+        assert_eq!(result.disabled_rules, [] as [String; 0]);
+    }
+
+    /// Spec 025, AC13: each malformed shape halts a review, an analysis and
+    /// the derivation every other reader shares, before any rule file is
+    /// selected or a rule directory listed, naming the entry's index and the
+    /// field (`CFG-ENV-008`).
+    #[test]
+    fn every_malformed_rule_entry_halts_naming_its_index_and_field() {
+        let well_formed = "{ rule = \"QUAL-TEST-001\", reason = \"Not adopting this rule yet.\" }";
+        for (entry, problem) in [
+            (
+                "\"QUAL-TEST-001\"",
+                "the entry is a string (\"QUAL-TEST-001\"), not a table",
+            ),
+            (
+                "{ reason = \"Not adopting this rule yet, see PROJ-1.\" }",
+                "`rule` is missing",
+            ),
+            (
+                "{ rule = 5, reason = \"Not adopting this rule yet, see PROJ-1.\" }",
+                "`rule` is an integer (5), not a string",
+            ),
+            ("{ rule = \"QUAL-TEST-001\" }", "`reason` is missing"),
+            (
+                "{ rule = \"QUAL-TEST-001\", reason = true }",
+                "`reason` is a boolean (true), not a string",
+            ),
+            (
+                "{ rule = \"QUAL-TEST-001\", reason = \"  too short     \" }",
+                "`reason` \"  too short     \" is 9 characters once trimmed, under the minimum of 16",
+            ),
+        ] {
+            let config = format!("[review]\ndisabled-rules = [{well_formed}, {entry}]\n");
+            let with_rules = per_rule(&config);
+            let without = TempDir::new().unwrap();
+            std::fs::write(without.path().join(".govern.toml"), &config).unwrap();
+            for (repo, call) in [
+                (with_rules.path(), args(&[])),
+                (with_rules.path(), analysis()),
+                (without.path(), args(&[])),
+            ] {
+                let err = run(&call, repo).unwrap_err();
+                let message = err.to_string();
+                let PrimitiveError::InvalidDisabledRule {
+                    index,
+                    problem: found,
+                    ..
+                } = err
+                else {
+                    panic!("expected InvalidDisabledRule, got {err:?}");
+                };
+                assert_eq!((index, found.as_str()), (1, problem), "{entry}");
+                assert!(
+                    message.starts_with("invalid [[review.disabled-rules]] entry [1] in "),
+                    "{message}"
+                );
+                assert!(message.contains("a `rule` naming one rule ID"), "{message}");
+            }
+            assert!(
+                matches!(
+                    disabled_set(with_rules.path()),
+                    Err(PrimitiveError::InvalidDisabledRule { index: 1, .. })
+                ),
+                "{entry}"
+            );
+        }
+    }
+
+    /// Past the read size `disabled-rules` moves to the file, its count
+    /// inline, since it grows with the config (`BE-PAYLOAD-001`).
+    #[test]
+    fn past_the_read_size_disabled_rules_moves_to_the_file() {
+        use std::fmt::Write as _;
+        let ids: Vec<String> = (0..150).map(|n| format!("TEAM-RULE-{n:03}")).collect();
+        let body = ids.iter().fold(String::from("# Team\n"), |mut text, id| {
+            let _ = write!(text, "\n### {id}\n\n> A spec MUST say so.\n");
+            text
+        });
+        let tmp = setup_with(&[("team-cross.md", &body)]);
+        let entries = ids.iter().fold(String::new(), |mut toml, id| {
+            let _ = write!(
+                toml,
+                "\n[[review.disabled-rules]]\nrule = \"{id}\"\nreason = \"Not adopting this one yet.\"\n"
+            );
+            toml
+        });
+        std::fs::create_dir_all(tmp.path().join(".ductus")).unwrap();
+        std::fs::write(
+            tmp.path().join(".ductus/config.toml"),
+            format!("[artifacts]\nread-size-bytes = 2000\n{entries}"),
+        )
+        .unwrap();
+        let result = run(&args(&[]), tmp.path()).unwrap();
+        assert_eq!(result.form, ListsForm::File);
+        assert!(
+            result.disabled_rules.is_empty(),
+            "disabled-rules stayed inline"
+        );
+        assert_eq!(result.disabled_rules_count, 150);
+        let size = serde_json::to_vec(&result).unwrap().len();
+        assert!(size <= 2000, "{size} bytes");
+        let file = result.lists_file.clone().unwrap();
+        let lists: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(tmp.path().join(&file)).unwrap())
+                .unwrap();
+        assert_eq!(lists["disabled-rules"].as_array().unwrap().len(), 150);
+        assert_eq!(lists["disabled-rules"][0], "TEAM-RULE-000");
+        crate::primitives::bounded_lists::assert_counts_name_the_file(
+            "discover-rule-files",
+            &serde_json::to_value(&result).unwrap(),
+            &lists,
         );
     }
 
@@ -1526,6 +2019,10 @@ mod tests {
         );
         assert_eq!(
             unrecognized(&["review", "disabled-rule-files"], &[FILE, REASON]),
+            [] as [String; 0]
+        );
+        assert_eq!(
+            unrecognized(&["review", "disabled-rules"], &[RULE, REASON]),
             [] as [String; 0]
         );
     }

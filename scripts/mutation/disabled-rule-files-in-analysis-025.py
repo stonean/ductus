@@ -36,8 +36,8 @@ MUTATIONS = [
     (
         'M2 an analysis disables nothing',
         'src/primitives/discover_rule_files.rs',
-        '            judged_out = disabled_among(&disabled, &all, &mut notices, config_name);',
-        '            let _ = disabled_among(&disabled, &all, &mut notices, config_name);',
+        '    let files = disabled_among(file_entries, all, &mut notices, config_name);',
+        '    let files: Vec<String> = {\n        let _ = disabled_among(file_entries, all, &mut notices, config_name);\n        Vec::new()\n    };',
         'discover_rule_files::',
     ),
     (
@@ -64,8 +64,8 @@ MUTATIONS = [
     (
         'M6 with no rule directory every entry reads as unknown',
         'src/primitives/discover_rule_files.rs',
-        '    let Some(dir) = dir else {\n        return Ok(AnalysisDisabled {\n            rules_dir,\n            ..AnalysisDisabled::default()\n        });\n    };\n    let all = list_rule_files(&dir)?;',
-        '    let all = match dir {\n        Some(dir) => list_rule_files(&dir)?,\n        None => Vec::new(),\n    };',
+        '    let Some(dir) = dir else {\n        return Ok(Disabled {\n            rules_dir,\n            ..Disabled::default()\n        });\n    };\n    let all = list_rule_files(&dir)?;',
+        '    let dir = dir.unwrap_or_default();\n    let all = if dir.as_os_str().is_empty() {\n        Vec::new()\n    } else {\n        list_rule_files(&dir)?\n    };',
         'discover_rule_files::tests::with_no_rule_directory_an_analysis_says_nothing_of_the_entries',
     ),
     (
@@ -78,8 +78,8 @@ MUTATIONS = [
     (
         'M8 write-analysis records past a malformed entry',
         'src/primitives/rule_verdicts.rs',
-        '    let disabled = discover_rule_files::disabled_for_analysis(repo)?;',
-        '    let disabled = discover_rule_files::disabled_for_analysis(repo).unwrap_or_default();',
+        '    let disabled = discover_rule_files::disabled_set(repo)?;',
+        '    let disabled = discover_rule_files::disabled_set(repo).unwrap_or_default();',
         'discover_rule_files::tests::a_malformed_entry_halts_the_analysis_record',
     ),
     (
@@ -92,8 +92,8 @@ MUTATIONS = [
     (
         'M10 the exec walk carries on past a malformed entry',
         'src/interpreter/payload.rs',
-        '    let mut disabled = crate::primitives::discover_rule_files::disabled_for_analysis(repo)?;',
-        '    let mut disabled =\n        crate::primitives::discover_rule_files::disabled_for_analysis(repo).unwrap_or_default();',
+        '    let mut disabled = crate::primitives::discover_rule_files::disabled_set(repo)?;',
+        '    let mut disabled =\n        crate::primitives::discover_rule_files::disabled_set(repo).unwrap_or_default();',
         'interpreter::tests::an_exec_analysis_asks_about_no_rule_of_a_disabled_file',
     ),
     (

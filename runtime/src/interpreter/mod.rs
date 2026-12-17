@@ -4162,6 +4162,66 @@ mod tests {
         assert_eq!(asked(&envelopes), [] as [String; 0]);
     }
 
+    /// Spec 025, AC11 and AC13 through the walker: the stream names a rule a
+    /// `[[review.disabled-rules]]` entry disables, as it names a disabled
+    /// file, and a malformed entry halts the walk before any request
+    /// (`CFG-ENV-008`), mapped as every config error is.
+    #[test]
+    fn an_exec_analysis_names_a_disabled_rule_and_halts_on_a_malformed_rule_entry() {
+        let repo = analyze_repo(None);
+        let rules = repo.path().join("framework/rules");
+        std::fs::create_dir_all(&rules).unwrap();
+        std::fs::write(
+            rules.join("a-cross.md"),
+            "### TS-MUST-001\n\n> Specs MUST name their constants.\n\n**Verification:** Look.\n\n\
+             ### TS-MUST-002\n\n> Specs MUST name an owner.\n\n**Verification:** Look.\n",
+        )
+        .unwrap();
+        let files = ["framework/rules/a-cross.md"];
+        let must_only = analyze_procedure(vec![assess_tier(11, "MUST")]);
+        let pass = |n| llm_response(n, "{\"passed\":true}");
+        let config = repo.path().join(".ductus/config.toml");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        let entry = "[[review.disabled-rules]]\nrule = \"TS-MUST-002\"\n";
+        std::fs::write(
+            &config,
+            format!("{entry}reason = \"Owners are named elsewhere.\"\n"),
+        )
+        .unwrap();
+        let (outcome, envelopes) = walk_analyze(
+            &must_only,
+            repo.path(),
+            Some(&files),
+            &[pass(1), pass(2)].concat(),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert!(
+            progress_at(&envelopes, "11").contains(
+                &"disabled-rule: TS-MUST-002 — Owners are named elsewhere. (.ductus/config.toml)"
+            ),
+            "{envelopes:?}"
+        );
+
+        // A changed spec leaves no verdict current, so only the halt at the
+        // rule load keeps the walk from asking.
+        std::fs::write(&config, entry).unwrap();
+        std::fs::write(
+            repo.path().join("specs/001-x/spec.md"),
+            "---\nstatus: clarified\ndependencies: []\n---\n\n# x\n\n## Goal\n\nChanged.\n",
+        )
+        .unwrap();
+        let (outcome, envelopes) = walk_analyze(&must_only, repo.path(), Some(&files), "");
+        let WalkOutcome::Errored { message, .. } = &outcome else {
+            panic!("{outcome:?}");
+        };
+        assert!(
+            message.contains("[[review.disabled-rules]] entry [0]")
+                && message.contains("`reason` is missing"),
+            "{message}"
+        );
+        assert!(requests(&envelopes).is_empty(), "{envelopes:?}");
+    }
+
     /// Spec 073 through the walker: a rule the spec holds a departure entry
     /// for is waived on a failure and on a pass citing a heading, never a
     /// finding, so `blocking-findings` stays 0, and a rule with no entry

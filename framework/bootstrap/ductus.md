@@ -781,6 +781,19 @@ last_applied = "substitute-seed-placeholders"
 # file = "api-backend.md"
 # reason = "Pre-OpenAPI; revisit after schema lands (PROJ-1234)"
 
+# Consumed by /{project}:review and /{project}:analyze (not /ductus itself).
+# Excludes one rule, named by its ID, from both commands' judging, whatever its
+# tier; the rest of its file is judged, and the rule's ID still resolves in a
+# citation check. The `reason` field is mandatory (trimmed length ≥ 16 Unicode
+# codepoints). A malformed entry (not a table, a missing or non-string `rule`
+# or `reason`, or a short `reason`) halts either command before any rule is
+# judged, naming the entry's index and the field. Absent means no rule is
+# excluded. Listed here for schema reference; uncomment and edit to use.
+#
+# [[review.disabled-rules]]
+# rule = "BE-METRIC-001"
+# reason = "No metrics backend yet; RED metrics planned for Q3"
+
 # Consumed by `compute-review-scope` and `check-unreviewed-code` (not /ductus
 # itself). Each entry names paths that owe no review (spec 081): a spec's
 # review scope and the unreviewed-code check leave them out, and each counts
