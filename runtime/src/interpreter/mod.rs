@@ -994,20 +994,30 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
             return Ok(Some(outcome));
         }
         let tier = payload::severity_from_step_prose(prose);
-        let (loaded_none, in_tier, loaded_files): (bool, Vec<AssessSpecQualityRule>, Vec<Value>) =
-            match &self.rules {
-                Some(rules) => (
-                    rules.is_empty(),
-                    rules
-                        .assessable
-                        .iter()
-                        .filter(|rule| rule.severity == tier)
-                        .cloned()
-                        .collect(),
-                    rules.files.iter().cloned().map(Value::String).collect(),
-                ),
-                None => (true, Vec::new(), Vec::new()),
-            };
+        let (loaded_none, in_tier, loaded_files, disabled_rules): (
+            bool,
+            Vec<AssessSpecQualityRule>,
+            Vec<Value>,
+            Vec<Value>,
+        ) = match &self.rules {
+            Some(rules) => (
+                rules.is_empty(),
+                rules
+                    .assessable
+                    .iter()
+                    .filter(|rule| rule.severity == tier)
+                    .cloned()
+                    .collect(),
+                rules.files.iter().cloned().map(Value::String).collect(),
+                rules
+                    .disabled_rules
+                    .iter()
+                    .cloned()
+                    .map(Value::String)
+                    .collect(),
+            ),
+            None => (true, Vec::new(), Vec::new(), Vec::new()),
+        };
         // A rule whose stored verdict is current is not asked about again
         // (spec 082): a spec that has not changed is judged once. One owed a
         // judgment against the changed sections is asked about whole, since
@@ -1058,9 +1068,14 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
                 payload::LOADED_RULE_FILES_KEY.into(),
                 Value::Array(loaded_files.clone()),
             );
+            self.context.insert(
+                payload::DISABLED_RULES_KEY.into(),
+                Value::Array(disabled_rules.clone()),
+            );
             let exchanged = self.exchange(ASSESS_SPEC_QUALITY, prose);
             self.context.remove(payload::ASSESSED_RULE_KEY);
             self.context.remove(payload::LOADED_RULE_FILES_KEY);
+            self.context.remove(payload::DISABLED_RULES_KEY);
             let response = match exchanged? {
                 Ok(response) => response,
                 Err(outcome) => return Ok(Some(outcome)),
@@ -4162,10 +4177,14 @@ mod tests {
         assert_eq!(asked(&envelopes), [] as [String; 0]);
     }
 
-    /// Spec 025, AC11 and AC13 through the walker: the stream names a rule a
-    /// `[[review.disabled-rules]]` entry disables, as it names a disabled
-    /// file, and a malformed entry halts the walk before any request
-    /// (`CFG-ENV-008`), mapped as every config error is.
+    /// Spec 025, AC11, AC12, AC13 and AC19 through the walker: no request
+    /// asks about a rule a `[[review.disabled-rules]]` entry disables, each
+    /// request names it beside `loaded-rule-files`, the stream names it as it
+    /// names a disabled file, and the record lists it; while it stays
+    /// disabled nothing is asked again, the rule naming it included; re-enabled
+    /// over an unchanged spec, it and the rule naming it alone are asked about
+    /// again, never read as not fired; and a malformed entry halts the walk
+    /// before any request (`CFG-ENV-008`), mapped as every config error is.
     #[test]
     fn an_exec_analysis_names_a_disabled_rule_and_halts_on_a_malformed_rule_entry() {
         let repo = analyze_repo(None);
@@ -4174,7 +4193,8 @@ mod tests {
         std::fs::write(
             rules.join("a-cross.md"),
             "### TS-MUST-001\n\n> Specs MUST name their constants.\n\n**Verification:** Look.\n\n\
-             ### TS-MUST-002\n\n> Specs MUST name an owner.\n\n**Verification:** Look.\n",
+             ### TS-MUST-002\n\n> Specs MUST name an owner.\n\n**Verification:** Look.\n\n\
+             ### TS-MUST-003\n\n> Specs MUST name a team, as TS-MUST-002 asks.\n\n**Verification:** Look.\n",
         )
         .unwrap();
         let files = ["framework/rules/a-cross.md"];
@@ -4188,6 +4208,12 @@ mod tests {
             format!("{entry}reason = \"Owners are named elsewhere.\"\n"),
         )
         .unwrap();
+        let asked = |envelopes: &[Value]| -> Vec<String> {
+            requests(envelopes)
+                .iter()
+                .map(|r| r["request"]["rule"]["id"].as_str().unwrap().to_string())
+                .collect()
+        };
         let (outcome, envelopes) = walk_analyze(
             &must_only,
             repo.path(),
@@ -4195,10 +4221,44 @@ mod tests {
             &[pass(1), pass(2)].concat(),
         );
         assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(asked(&envelopes), ["TS-MUST-001", "TS-MUST-003"]);
+        assert_eq!(
+            requests(&envelopes)[0]["request"]["disabled-rules"],
+            serde_json::json!(["TS-MUST-002"])
+        );
         assert!(
             progress_at(&envelopes, "11").contains(
                 &"disabled-rule: TS-MUST-002 — Owners are named elsewhere. (.ductus/config.toml)"
             ),
+            "{envelopes:?}"
+        );
+        let record = std::fs::read_to_string(repo.path().join("specs/001-x/analysis.md")).unwrap();
+        assert!(
+            record.contains("disabled-rules:\n  - TS-MUST-002\n"),
+            "{record}"
+        );
+        assert!(!record.contains("unjudged-rules"), "{record}");
+
+        // Still disabled, over the unchanged spec: every verdict is current.
+        let (outcome, envelopes) = walk_analyze(&must_only, repo.path(), Some(&files), "");
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(asked(&envelopes), [] as [String; 0]);
+
+        // Re-enabled over the unchanged spec: the rule and the rule naming it
+        // alone are asked about, and the request names no disabled rule.
+        std::fs::remove_file(&config).unwrap();
+        let (outcome, envelopes) = walk_analyze(
+            &must_only,
+            repo.path(),
+            Some(&files),
+            &[pass(1), pass(2)].concat(),
+        );
+        assert_eq!(outcome, WalkOutcome::Complete);
+        assert_eq!(asked(&envelopes), ["TS-MUST-002", "TS-MUST-003"]);
+        assert!(
+            requests(&envelopes)[0]["request"]
+                .get("disabled-rules")
+                .is_none(),
             "{envelopes:?}"
         );
 

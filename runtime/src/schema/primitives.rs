@@ -570,6 +570,13 @@ pub struct AnalyzeBlock {
     /// 082), counted in `rule-assessments-not-checked`. Absent when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unjudged_rules: Vec<String>,
+    /// The rule IDs `[[review.disabled-rules]]` stood down from the run's
+    /// judging, sorted (spec 025, AC19), derived by `write-analysis` and
+    /// never taken from its caller. The next run judges each rule toggled
+    /// since, and each rule naming one. Absent when none, which a record
+    /// written before the field means too, since no rule could be disabled.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_rules: Vec<String>,
     /// Each loaded rule file's basename and a digest of its rules' IDs,
     /// Statements and Verifications (spec 082). A file whose digest differs
     /// is compared rule by rule with its copy at `analyzed-against`, so a
@@ -903,7 +910,8 @@ pub struct DiscoverRuleFilesResult {
 /// The stored rule verdicts a `discover-rule-files` call with a `feature`
 /// reports (spec 082). A rule in neither list is current and did not fire,
 /// unless its file could not be read: those rules are unknown, and their
-/// files are named in the result's `unreadable`.
+/// files are named in the result's `unreadable`; or unless the result's
+/// `disabled-rules` names it, which no run judges (spec 025, AC19).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct RuleVerdictsBlock {

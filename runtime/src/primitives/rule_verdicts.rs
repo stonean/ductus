@@ -125,19 +125,34 @@ impl LoadedRuleFile {
             rules,
         }
     }
+
+    /// The file with each rule `disabled` names left out of [`Self::rules`],
+    /// the rules a run judges and [`standing`] walks, while [`Self::digest`]
+    /// and [`Self::texts`] keep it (spec 025, AC11): a disable changes no
+    /// `rule-digest` entry, so it never reads as `rule-files-changed`, and a
+    /// rule naming it still sees its text. Every reader that judges a rule
+    /// goes through it, so none judges a disabled one.
+    pub(crate) fn without(mut self, disabled: &[String]) -> Self {
+        self.rules.retain(|rule| !disabled.contains(&rule.id));
+        self
+    }
 }
 
 /// Every rule file in the project's rule-file directory whose rules
 /// `/{project}:analyze` judges (all of them, whatever the surfaces, but those
-/// `[[review.disabled-rule-files]]` stands down, spec 025's AC10), and the
-/// number it could not read.
+/// `[[review.disabled-rule-files]]` stands down, spec 025's AC10), the number
+/// it could not read, and the rules `[[review.disabled-rules]]` stands down
+/// among them (AC11).
 #[derive(Debug, Default)]
 pub(crate) struct Universe {
-    /// The files read, in directory order.
+    /// The files read, in directory order, each without its disabled rules.
     pub(crate) files: Vec<LoadedRuleFile>,
     /// Files listed that could not be read: their rules cannot be named, so
     /// they are counted, never dropped.
     pub(crate) unreadable: u32,
+    /// The rule IDs the disabled-rules entries stand down, sorted, which
+    /// [`standing`] compares with the record's (AC19).
+    pub(crate) disabled_rules: Vec<String>,
 }
 
 /// Load the universe from the rule-file directory.
@@ -150,8 +165,11 @@ pub(crate) struct Universe {
 /// (`CFG-ENV-008`), and a directory that cannot be listed. An absent
 /// directory is an empty universe.
 pub(crate) fn load_universe(repo: &Path) -> Result<Universe> {
-    let mut universe = Universe::default();
     let disabled = discover_rule_files::disabled_set(repo)?;
+    let mut universe = Universe {
+        disabled_rules: disabled.rules.clone(),
+        ..Universe::default()
+    };
     let (Some(dir), rel) = discover_rule_files::resolve_rules_dir(repo)? else {
         return Ok(universe);
     };
@@ -160,9 +178,9 @@ pub(crate) fn load_universe(repo: &Path) -> Result<Universe> {
             continue;
         }
         match std::fs::read_to_string(dir.join(&name)) {
-            Ok(content) => universe
-                .files
-                .push(LoadedRuleFile::read(&format!("{rel}/{name}"), &content)),
+            Ok(content) => universe.files.push(
+                LoadedRuleFile::read(&format!("{rel}/{name}"), &content).without(&disabled.rules),
+            ),
             Err(_) => universe.unreadable += 1,
         }
     }
@@ -426,11 +444,24 @@ impl Standing {
 /// `analysis.md`, `project` being the project root, from which history is
 /// read for the copy of a changed rule file the run judged (spec 088).
 ///
+/// `disabled` is the rules `[[review.disabled-rules]]` stands down now, which
+/// `files` already leaves out (spec 025, AC19). Each rule in the toggled set,
+/// the rules `disabled` names that the record's `disabled-rules` does not and
+/// the reverse, is judged: one re-enabled since holds no verdict, which would
+/// otherwise read as not fired. So is each rule naming a toggled one, since a
+/// hand-off to it may have changed (AC12). Every other verdict is reused as
+/// before.
+///
 /// Never fails: a record that cannot be read is a [`NoReuse`] reason, so the
 /// caller judges everything and says why, a design subject that cannot be
 /// read or reached is a changed one, and a judged copy that cannot be read is
 /// a [`CopyUnavailable`] reason, its file judged again whole.
-pub(crate) fn standing(project: &Path, feature_dir: &Path, files: &[LoadedRuleFile]) -> Standing {
+pub(crate) fn standing(
+    project: &Path,
+    feature_dir: &Path,
+    files: &[LoadedRuleFile],
+    disabled: &[String],
+) -> Standing {
     let mut rules: Vec<(AssessableRule, Currency)> = Vec::new();
     for rule in files.iter().flat_map(|file| &file.rules) {
         if !rules.iter().any(|(seen, _)| seen.id == rule.id) {
@@ -469,13 +500,27 @@ pub(crate) fn standing(project: &Path, feature_dir: &Path, files: &[LoadedRuleFi
         return unreusable(rules, NoReuse::RuleFilesChanged);
     }
     let edits = RuleEdits::between(project, &prior, files);
+    let toggled: BTreeSet<String> = disabled
+        .iter()
+        .filter(|id| !prior.disabled_rules.contains(id))
+        .chain(
+            prior
+                .disabled_rules
+                .iter()
+                .filter(|id| !disabled.contains(id)),
+        )
+        .cloned()
+        .collect();
     // A rule is current when its own text is, so a rule defined in two files
-    // is current only when both copies are, and when no rule it names changed.
+    // is current only when both copies are, when no rule it names changed,
+    // and when neither it nor a rule it names was disabled or re-enabled.
     let mut currency: BTreeMap<&str, Currency> = BTreeMap::new();
     for file in files {
         for rule in &file.rules {
             let here = if edits.own_text_current(file, &rule.id)
                 && rule.names.is_disjoint(&edits.changed)
+                && !toggled.contains(&rule.id)
+                && rule.names.is_disjoint(&toggled)
                 && !prior.unjudged_rules.contains(&rule.id)
             {
                 let verdict = prior.rule_verdicts.get(&rule.id);
@@ -856,6 +901,12 @@ mod tests {
     use std::fmt::Write as _;
     use std::fs;
     use tempfile::{TempDir, tempdir};
+
+    /// [`super::standing`] with no rule disabled, as each test here but those
+    /// of spec 025's toggles calls it.
+    fn standing(project: &Path, feature_dir: &Path, files: &[LoadedRuleFile]) -> Standing {
+        super::standing(project, feature_dir, files, &[])
+    }
 
     const MUST_RULES: &str = "### TS-MUST-001\n\n> A MUST b.\n\n**Verification:** Check one.\n\n\
                               ### TS-MUST-002\n\n> A MUST c.\n\n**Verification:** Check two.\n";

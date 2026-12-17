@@ -743,6 +743,9 @@ struct RuleFields {
     digest: BTreeMap<String, String>,
     /// The design subjects' sections at write time (AC7).
     sections: BTreeMap<String, String>,
+    /// The rules `[[review.disabled-rules]]` stood down from this run, sorted
+    /// (spec 025, AC19): derived from the configuration, never the caller.
+    disabled: Vec<String>,
     /// The assessable rules the run judged, in full or against the changed
     /// sections, whose judgment the record keeps (spec 088, AC1).
     judged: u32,
@@ -898,7 +901,8 @@ fn derive_rule_fields(
     spec_content: &str,
 ) -> Result<DerivedRules> {
     let universe = rule_verdicts::load_universe(repo)?;
-    let standing = rule_verdicts::standing(repo, feature_dir, &universe.files);
+    let standing =
+        rule_verdicts::standing(repo, feature_dir, &universe.files, &universe.disabled_rules);
     let entries = rule_verdicts::departure_entries(spec_content);
     check_new_verdicts(args, &standing, &entries)?;
     let judged: BTreeSet<&str> = args
@@ -914,6 +918,7 @@ fn derive_rule_fields(
             .map(|file| (file.name.clone(), file.digest.clone()))
             .collect(),
         sections: crate::primitives::analyze_subjects::section_digest(feature_dir),
+        disabled: universe.disabled_rules.clone(),
         ..RuleFields::default()
     };
     for (rule, current) in standing.rules() {
@@ -1405,6 +1410,12 @@ fn render_rule_fields(out: &mut String, rules: &RuleFields) {
     if !rules.unjudged.is_empty() {
         out.push_str("unjudged-rules:\n");
         for id in &rules.unjudged {
+            let _ = writeln!(out, "  - {}", yaml_string(&single_line(id)));
+        }
+    }
+    if !rules.disabled.is_empty() {
+        out.push_str("disabled-rules:\n");
+        for id in &rules.disabled {
             let _ = writeln!(out, "  - {}", yaml_string(&single_line(id)));
         }
     }
@@ -3531,6 +3542,7 @@ mod tests {
                     "34".repeat(8),
                 ),
             ]),
+            disabled: vec!["BE-METRIC-001".into(), "QUAL-TEST-001".into()],
             judged: 3,
             carried: 4,
             contradictions: Vec::new(),
@@ -3551,6 +3563,7 @@ mod tests {
         assert_eq!(record.rule_digest, rules.digest);
         assert_eq!(record.section_digest, rules.sections);
         assert_eq!(record.unjudged_rules, rules.unjudged);
+        assert_eq!(record.disabled_rules, rules.disabled);
         assert_eq!(record.rule_verdicts.len(), 3);
         assert_eq!(
             record.rule_verdicts["CFG-CONST-001"],
@@ -4070,6 +4083,7 @@ mod tests {
             tmp.path(),
             &tmp.path().join("specs/042-demo"),
             &universe.files,
+            &universe.disabled_rules,
         )
     }
 
@@ -4658,6 +4672,51 @@ mod tests {
             decided_at: at.map(str::to_owned),
             cited: Some("§shared-exceptions".into()),
         }
+    }
+
+    /// Spec 025, AC21: while `[[review.disabled-rules]]` disables a rule the
+    /// spec departs from, a `waived` verdict for it is refused and the record
+    /// holds no verdict for it, only `disabled-rules`; once the rule is
+    /// re-enabled the same entry, unedited, waives it again.
+    #[test]
+    fn a_departure_for_a_disabled_rule_waives_nothing_until_it_is_re_enabled() {
+        let (tmp, _repository) = departing_repo(true);
+        let config = tmp.path().join(".ductus/config.toml");
+        fs::create_dir_all(config.parent().unwrap()).unwrap();
+        fs::write(
+            &config,
+            "[[review.disabled-rules]]\nrule = \"TS-RULE-001\"\n\
+             reason = \"Removed upstream; not judged here.\"\n",
+        )
+        .unwrap();
+        let refused = run(&waived_args(), tmp.path());
+        assert!(
+            matches!(
+                &refused,
+                Err(PrimitiveError::InvalidArgument { argument, .. })
+                    if argument == "rule-verdicts.TS-RULE-001"
+            ),
+            "{refused:?}"
+        );
+        let mut others = args();
+        others.judged_rules = vec!["TS-RULE-002".into(), "TS-RULE-003".into()];
+        run(&others, tmp.path()).unwrap();
+        let record = written_record(&tmp);
+        assert_eq!(record.rule_verdicts, BTreeMap::new());
+        assert_eq!(record.disabled_rules, ["TS-RULE-001"]);
+        assert_eq!(record.unjudged_rules, [] as [String; 0]);
+
+        fs::remove_file(&config).unwrap();
+        run(&waived_args(), tmp.path()).unwrap();
+        let record = written_record(&tmp);
+        assert!(
+            matches!(
+                record.rule_verdicts.get("TS-RULE-001"),
+                Some(RuleVerdict::Waived { .. })
+            ),
+            "{record:?}"
+        );
+        assert_eq!(record.disabled_rules, [] as [String; 0]);
     }
 
     /// AC2: a MUST rule whose trigger fires and whose spec departs from it is

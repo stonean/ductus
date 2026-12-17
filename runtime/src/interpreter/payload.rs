@@ -1727,6 +1727,11 @@ pub(crate) const ASSESSED_RULE_KEY: &str = "assessed-rule";
 /// loaded ([`LoadedRules::files`]), removed with the rule (spec 060).
 pub(crate) const LOADED_RULE_FILES_KEY: &str = "loaded-rule-files";
 
+/// Walker context key the walker seeds beside [`LOADED_RULE_FILES_KEY`]: the
+/// rules `[[review.disabled-rules]]` stands down ([`LoadedRules::disabled_rules`]),
+/// removed with the rule (spec 025, AC12).
+pub(crate) const DISABLED_RULES_KEY: &str = "disabled-rules";
+
 /// Build the `assessSpecQuality` request for one rule's Verification read
 /// (`/ductus:analyze` steps 11–12). Typed fields sourced from the walker
 /// context and disk:
@@ -1746,6 +1751,10 @@ pub(crate) const LOADED_RULE_FILES_KEY: &str = "loaded-rule-files";
 /// - `loaded-rule-files` — the basenames the walker seeded under
 ///   [`LOADED_RULE_FILES_KEY`], against which the host evaluates a
 ///   Verification's "where `{file}` is also loaded" yield.
+/// - `disabled-rules` — the rule IDs the walker seeded under
+///   [`DISABLED_RULES_KEY`], absent when none: a case the Verification
+///   hands to one of them is judged under the rule asked about wherever its
+///   Statement covers it (spec 025, AC12).
 ///
 /// Unlike `writeCode`, no legacy context fields are appended: the data
 /// model documents the bare typed shape for this point, and the previous
@@ -1775,6 +1784,7 @@ fn build_assess_spec_quality_request(
         spec_content: Some(body.unwrap_or_default()),
         rule,
         loaded_rule_files: string_array(context, LOADED_RULE_FILES_KEY),
+        disabled_rules: string_array(context, DISABLED_RULES_KEY),
         content_form: None,
     };
     if !fits(repo, &typed)? && read {
@@ -1785,7 +1795,7 @@ fn build_assess_spec_quality_request(
         repo,
         "assessSpecQuality",
         typed_only(&typed),
-        &["loaded-rule-files"],
+        &["loaded-rule-files", "disabled-rules"],
         None,
     )
 }
@@ -1849,8 +1859,13 @@ pub(crate) struct LoadedRules {
     /// A line per `[[review.disabled-rule-files]]` entry, as a review's
     /// selection words it, for the walk to emit: a listed file an entry
     /// disables is read by no assessment, its rules asked about by no request
-    /// (spec 025, AC10).
+    /// (spec 025, AC10), then a line per `[[review.disabled-rules]]` entry.
     pub(crate) disabled_notices: Vec<String>,
+    /// The rules `[[review.disabled-rules]]` stands down, sorted: no request
+    /// asks about one, and each request names them beside
+    /// `loaded-rule-files`, so a hand-off to one returns to its handing rule
+    /// (spec 025, AC11 and AC12).
+    pub(crate) disabled_rules: Vec<String>,
 }
 
 impl LoadedRules {
@@ -1863,7 +1878,8 @@ impl LoadedRules {
 
 /// Read every file the context's `rule-files` lists, repo-confined
 /// (BE-INPUT-004), but those `[[review.disabled-rule-files]]` stands down
-/// (spec 025, AC10), and sort its rule sections into those a request can
+/// (spec 025, AC10), and sort its rule sections, but those
+/// `[[review.disabled-rules]]` stands down (AC11), into those a request can
 /// assess and those it cannot. A rule's tier is its Statement's RFC 2119
 /// keyword, never the asking step's ([`RuleSection::tier`]).
 ///
@@ -1881,6 +1897,7 @@ pub(crate) fn load_rules(
     let mut disabled = crate::primitives::discover_rule_files::disabled_set(repo)?;
     let mut loaded = LoadedRules {
         disabled_notices: std::mem::take(&mut disabled.notices),
+        disabled_rules: disabled.rules.clone(),
         ..LoadedRules::default()
     };
     let mut digested: Vec<rule_verdicts::LoadedRuleFile> = Vec::new();
@@ -1894,9 +1911,18 @@ pub(crate) fn load_rules(
         };
         if let Some(name) = Path::new(&rel).file_name().and_then(|name| name.to_str()) {
             loaded.files.push(name.to_string());
-            digested.push(rule_verdicts::LoadedRuleFile::read(&rel, &rule_file));
+            // `standing` walks the judged rules alone, its precondition; the
+            // walk reads it only for the rules it asks about, filtered below.
+            digested.push(
+                rule_verdicts::LoadedRuleFile::read(&rel, &rule_file).without(&disabled.rules),
+            );
         }
         for section in parse_rule_sections(&rule_file) {
+            // A disabled rule is asked about by no request and counted
+            // nowhere, since no run judges it (spec 025, AC11).
+            if disabled.disables_rule(&section.id) {
+                continue;
+            }
             let tier = section.tier();
             match (tier, section.verification) {
                 (Some(severity), Some(verification)) => {
@@ -1912,9 +1938,9 @@ pub(crate) fn load_rules(
         }
     }
     let feature_dir = feature_dir(context, repo)?;
-    loaded.standing = feature_dir
-        .as_ref()
-        .map(|feature_dir| rule_verdicts::standing(repo, feature_dir, &digested));
+    loaded.standing = feature_dir.as_ref().map(|feature_dir| {
+        rule_verdicts::standing(repo, feature_dir, &digested, &loaded.disabled_rules)
+    });
     // A spec the walk cannot read departs from nothing: the tally then counts
     // as it did before departures, and `write-analysis`, which reads the same
     // spec, refuses nothing it did not already.

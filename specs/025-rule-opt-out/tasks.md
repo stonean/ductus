@@ -53,12 +53,12 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 15. AC11, AC17, AC19 and AC21 in the runtime: an analysis judges no disabled rule
 
-- [ ] `rule_verdicts::load_universe`, `payload::load_rules` and `list_rules`' `loaded` leave disabled rules out through `Disabled::disables_rule`, added here because nothing calls it before this task and clippy refuses an uncalled method; `LoadedRuleFile::read` keeps them in `digest` and `texts`
-- [ ] `write-analysis` writes `disabled-rules`, derived; `AnalyzeBlock` reads it, defaulting to none
-- [ ] `standing` takes the current disabled rules and makes `Stale` each rule in the toggled set and each rule whose `names` meets it
-- [ ] The `assessSpecQuality` request carries `disabled-rules` beside `loaded-rule-files` (AC12)
-- [ ] Tests: a disable reads as no `rule-files-changed`; a verdict for a disabled rule is refused and its stored one dropped; a re-enabled rule is judged, never read as not fired; a rule naming a toggled rule is judged again and every other verdict reused; `check-rule-ids` resolves the disabled rule's citation; its departure entry raises no `check-departures` finding, records no `waived` verdict, and waives again once the rule is re-enabled; a malformed rule entry halts `check-departures`
-- [ ] Descriptions: `write-analysis`, and `discover-rule-files`' `verdicts`; mutation-list entries, each mutant killed
+- [x] `rule_verdicts::load_universe`, `payload::load_rules` and `list_rules`' `loaded` leave disabled rules out of `rules` through `LoadedRuleFile::without`, which keeps them in `digest` and `texts`, and the walker's `assessable` through `Disabled::disables_rule`, both added here because nothing calls them before this task and clippy refuses an uncalled method
+- [x] `write-analysis` writes `disabled-rules`, derived; `AnalyzeBlock` reads it, defaulting to none
+- [x] `standing` takes the current disabled rules and makes `Stale` each rule in the toggled set and each rule whose `names` meets it
+- [x] The `assessSpecQuality` request carries `disabled-rules` beside `loaded-rule-files` (AC12)
+- [x] Tests: a disable reads as no `rule-files-changed`; a verdict for a disabled rule is refused and its stored one dropped; a re-enabled rule is judged, never read as not fired; a rule naming a toggled rule is judged again and every other verdict reused; `check-rule-ids` resolves the disabled rule's citation; its departure entry raises no `check-departures` finding, records no `waived` verdict, and waives again once the rule is re-enabled; a malformed rule entry halts `check-departures`
+- [x] Descriptions: `write-analysis`, and `discover-rule-files`' `verdicts`; mutation-list entries, each mutant killed
 
 - **Done when**: On either path, an analysis judges no disabled rule and records `disabled-rules`. It judges a re-enabled rule, and each rule naming a toggled one, while reusing every other stored verdict. Each of these is proven by a test that fails without its behavior. Starts after task 14, whose derivation it reads.
 

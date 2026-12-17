@@ -346,7 +346,7 @@ fn list_rules(
             }
         };
         if index < selected && !disabled.iter().any(|name| *name == chosen[index]) {
-            loaded.push(LoadedRuleFile::read(&file, &content));
+            loaded.push(LoadedRuleFile::read(&file, &content).without(&result.disabled_rules));
         }
         let rules = parse_rule_sections(&content)
             .into_iter()
@@ -388,7 +388,7 @@ fn list_rules(
     if args.all
         && let Some(feature) = &args.feature
     {
-        let block = verdicts_block(repo, feature, &loaded, notices)?;
+        let block = verdicts_block(repo, feature, &loaded, &result.disabled_rules, notices)?;
         result.verdicts = Some(block);
     }
     Ok(())
@@ -396,13 +396,15 @@ fn list_rules(
 
 /// The stored rule verdicts for `feature` over `loaded`: which rules to
 /// judge in full, which against the changed sections alone, those sections,
-/// and which fired verdicts stand (spec 082, AC7). A record that
-/// does not parse is named in a notice, so judging every rule is never
+/// and which fired verdicts stand (spec 082, AC7), `disabled` naming the
+/// rules stood down now, which `loaded` leaves out (spec 025, AC19). A record
+/// that does not parse is named in a notice, so judging every rule is never
 /// mistaken for holding no verdicts.
 fn verdicts_block(
     repo: &Path,
     feature: &str,
     loaded: &[LoadedRuleFile],
+    disabled: &[String],
     notices: &mut Vec<String>,
 ) -> Result<RuleVerdictsBlock> {
     let root = paths::Paths::load(repo)?.specs_root;
@@ -414,7 +416,7 @@ fn verdicts_block(
             feature: feature.to_string(),
         });
     }
-    let standing = rule_verdicts::standing(repo, &feature_dir, loaded);
+    let standing = rule_verdicts::standing(repo, &feature_dir, loaded, disabled);
     if let Some(rule_verdicts::NoReuse::RecordUnreadable(reason)) = &standing.no_reuse {
         notices.push(format!(
             "{feature}'s analysis.md carries no readable record ({}) — every rule is to be judged",
@@ -937,6 +939,12 @@ impl Disabled {
         self.files
             .iter()
             .any(|name| rel == format!("{}/{name}", self.rules_dir))
+    }
+
+    /// Whether a rule entry disables `id` among the files the run judges
+    /// (spec 025, AC11): the one predicate a reader that judges a rule asks.
+    pub(crate) fn disables_rule(&self, id: &str) -> bool {
+        self.rules.iter().any(|rule| rule == id)
     }
 }
 
@@ -2914,6 +2922,163 @@ mod tests {
         let restored = block(&run(&with_feature(args(&[])), tmp.path()).unwrap());
         assert_eq!(restored.reason.as_deref(), Some("rule-files-changed"));
         assert_eq!(restored.judge.unwrap(), with_team);
+    }
+
+    /// The IDs of the verdicts a run may reuse.
+    fn reusable_ids(block: &RuleVerdictsBlock) -> Vec<String> {
+        block
+            .reusable
+            .clone()
+            .unwrap()
+            .into_iter()
+            .map(|verdict| verdict.id)
+            .collect()
+    }
+
+    /// The analysis record of `001-x`, which must parse.
+    fn stored_record(tmp: &TempDir) -> crate::schema::primitives::AnalyzeBlock {
+        let crate::primitives::RecordLoad::Present(record) =
+            crate::primitives::load_analyze_record(&tmp.path().join("specs/001-x"))
+        else {
+            panic!("no record");
+        };
+        record
+    }
+
+    /// `write-analysis` given a MUST finding for `id`, as a host would send it.
+    fn write_finding(
+        tmp: &TempDir,
+        id: &str,
+    ) -> Result<crate::schema::primitives::WriteAnalysisResult> {
+        crate::primitives::write_analysis::run(
+            &crate::schema::primitives::WriteAnalysisArgs {
+                feature: "001-x".into(),
+                analyzed_at: "2026-11-12T00:00:00Z".into(),
+                analyzed_against: "abc".into(),
+                judged_rules: vec![id.to_string()],
+                rule_verdicts: std::collections::BTreeMap::from([(
+                    id.to_string(),
+                    crate::schema::primitives::RuleVerdict::Finding {
+                        tier: crate::schema::primitives::FindingTier::Must,
+                        at: "spec.md#Goal".into(),
+                        message: "no owner".into(),
+                    },
+                )]),
+                blocking_findings: 1,
+                ..crate::schema::primitives::WriteAnalysisArgs::default()
+            },
+            tmp.path(),
+        )
+    }
+
+    /// `check-rule-ids` over `research.md`, which cites `id` and is no
+    /// design subject, given the files `result` selected, as a host does.
+    fn citation_of(
+        tmp: &TempDir,
+        result: &DiscoverRuleFilesResult,
+        id: &str,
+    ) -> crate::schema::primitives::CheckRuleIdsResult {
+        std::fs::write(
+            tmp.path().join("specs/001-x/research.md"),
+            format!("# Research\n\nCites `{id}`.\n"),
+        )
+        .unwrap();
+        crate::primitives::check_rule_ids::run(
+            &crate::schema::primitives::CheckRuleIdsArgs {
+                path: "specs/001-x/research.md".into(),
+                rule_files: selected_of(result)
+                    .iter()
+                    .map(|name| format!("{}/{name}", result.rules_dir))
+                    .collect(),
+            },
+            tmp.path(),
+        )
+        .unwrap()
+    }
+
+    /// Spec 025, AC11, AC17 and AC19 on the interactive path: a rule
+    /// `[[review.disabled-rules]]` lists is read and cited but in no verdict
+    /// list, its stored finding gone, and `write-analysis` refuses a verdict
+    /// for it and records it under `disabled-rules`. The disable is no
+    /// `rule-files-changed`: only the rule naming it is judged again, every
+    /// other verdict reused, and once recorded nothing is. Re-enabled, the
+    /// rule is judged, never read as not fired, and so is the rule naming it.
+    #[test]
+    fn a_disabled_rule_is_never_judged_and_its_toggle_rejudges_it_and_each_rule_naming_it() {
+        let tmp = verdict_project();
+        std::fs::write(
+            tmp.path().join("framework/rules/team-cross.md"),
+            "### TS-TEAM-001\n\n> A spec MUST name its team, as TS-RULE-001 asks for an owner.\n\n\
+             **Verification:** Look for a team.\n",
+        )
+        .unwrap();
+        let config = tmp.path().join(".ductus/config.toml");
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        let entry = "[[review.disabled-rules]]\nrule = \"TS-RULE-001\"\n\
+                     reason = \"Owners are named in the org chart.\"\n";
+        let with_team: Vec<&str> = ALL_JUDGED.iter().copied().chain(["TS-TEAM-001"]).collect();
+        let block = |result: &DiscoverRuleFilesResult| result.verdicts.clone().unwrap();
+
+        // No entry: every rule judged once, and TS-RULE-001 fires.
+        record(&tmp, &with_team, Some("TS-RULE-001"));
+        let settled = block(&run(&with_feature(args(&[])), tmp.path()).unwrap());
+        assert_eq!(settled.judge_count, 0);
+        assert_eq!(reusable_ids(&settled), ["TS-RULE-001"]);
+
+        // The entry: the rule is listed for citations, judged by no one, its
+        // finding gone; the rule naming it alone is judged again.
+        std::fs::write(&config, entry).unwrap();
+        let disabled = run(&with_feature(args(&[])), tmp.path()).unwrap();
+        assert_eq!(disabled.disabled_rules, ["TS-RULE-001"]);
+        let listed: Vec<&str> = disabled
+            .rule_files
+            .as_deref()
+            .unwrap()
+            .iter()
+            .flat_map(|file| file.rules.iter().map(|rule| rule.id.as_str()))
+            .collect();
+        assert!(listed.contains(&"TS-RULE-001"), "{listed:?}");
+        let verdicts = block(&disabled);
+        assert_eq!(verdicts.reason, None);
+        assert_eq!(verdicts.judge.clone().unwrap(), ["TS-TEAM-001"]);
+        assert_eq!(verdicts.rejudge.clone().unwrap(), [] as [String; 0]);
+        assert_eq!(reusable_ids(&verdicts), [] as [String; 0]);
+        let cited = citation_of(&tmp, &disabled, "TS-RULE-001");
+        assert_eq!((cited.missing_count, cited.citations_count), (0, 1));
+
+        let refusal = write_finding(&tmp, "TS-RULE-001");
+        assert!(
+            matches!(
+                &refusal,
+                Err(PrimitiveError::InvalidArgument { argument, .. })
+                    if argument == "rule-verdicts.TS-RULE-001"
+            ),
+            "{refusal:?}"
+        );
+        record(&tmp, &["TS-TEAM-001"], None);
+        let written = stored_record(&tmp);
+        assert_eq!(written.disabled_rules, ["TS-RULE-001"]);
+        assert!(
+            !written.rule_verdicts.contains_key("TS-RULE-001"),
+            "{written:?}"
+        );
+        assert_eq!(written.unjudged_rules, [] as [String; 0]);
+        assert_eq!(
+            block(&run(&with_feature(args(&[])), tmp.path()).unwrap()).judge_count,
+            0
+        );
+        // Still disabled, a run judging nothing leaves nothing unjudged: the
+        // rule naming it is current, since nothing toggled since the record.
+        record(&tmp, &[], None);
+        assert_eq!(stored_record(&tmp).unjudged_rules, [] as [String; 0]);
+        assert_eq!(stored_record(&tmp).disabled_rules, ["TS-RULE-001"]);
+
+        // Re-enabled: the rule is judged, not read as not fired, and so is
+        // the rule naming it; every other verdict stays reused.
+        std::fs::remove_file(&config).unwrap();
+        let restored = block(&run(&with_feature(args(&[])), tmp.path()).unwrap());
+        assert_eq!(restored.reason, None);
+        assert_eq!(restored.judge.unwrap(), ["TS-RULE-001", "TS-TEAM-001"]);
     }
 
     /// A malformed entry halts `write-analysis` too, through the rule universe

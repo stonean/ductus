@@ -86,6 +86,12 @@ pub struct AssessSpecQualityRequest {
     /// from the files it loaded (spec 060, scenario
     /// `an-assessment-sees-the-loaded-rule-files`).
     pub loaded_rule_files: Vec<String>,
+    /// The rule IDs `[[review.disabled-rules]]` stands down, which no
+    /// request asks about; a case the assessed rule hands to one of them is
+    /// judged under the assessed rule wherever its Statement covers it (spec
+    /// 025, AC12). Absent when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_rules: Vec<String>,
     /// `path` when the request is past the read size and the host reads
     /// `spec-path` itself; absent when the content is inline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1152,6 +1158,7 @@ mod tests {
                 severity: crate::schema::severity::RuleSeverity::Must,
             },
             loaded_rule_files: vec!["quality-cross.md".into()],
+            disabled_rules: vec!["QUAL-TEST-001".into()],
             content_form: None,
         };
         let value: serde_json::Value = serde_json::to_value(&request).unwrap();
@@ -1162,7 +1169,20 @@ mod tests {
         assert_eq!(value["spec-content"], "# spec");
         assert_eq!(value["rule"]["statement"], "Criteria MUST be testable.");
         assert_eq!(value["loaded-rule-files"][0], "quality-cross.md");
+        assert_eq!(value["disabled-rules"][0], "QUAL-TEST-001");
         assert_eq!(round_trip(&request), request);
+        // With no rule disabled the request is the one sent before the field.
+        let none = AssessSpecQualityRequest {
+            disabled_rules: Vec::new(),
+            ..request.clone()
+        };
+        assert!(
+            serde_json::to_value(&none)
+                .unwrap()
+                .get("disabled-rules")
+                .is_none(),
+            "an empty list is sent"
+        );
 
         let response = AssessSpecQualityResponse {
             passed: false,

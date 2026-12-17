@@ -89,9 +89,9 @@ Per-rule disabling (AC11, AC13–AC16) extends the one derivation in `discover_r
 
 This covers AC11, AC17, AC19 and AC21.
 
-- **Readers.** Three readers each leave a disabled rule out through one predicate on the derivation, `Disabled::disables_rule`, just as each leaves a disabled file out through `disables`: `rule_verdicts::load_universe`, the exec walker's `payload::load_rules`, and `discover-rule-files` under `all` (`list_rules`' `loaded`).
-  - `LoadedRuleFile::read` keeps the rule in the file's `digest` and `texts`. So a disable changes no `rule-digest` entry and does not read as `rule-files-changed`.
-  - It drops the rule from `rules`, which `standing` and `write-analysis` walk. The walker drops it from `assessable`.
+- **Readers.** Three readers each leave a disabled rule out of the rules they judge, given the derivation's rule list, just as each leaves a disabled file out through `disables`: `rule_verdicts::load_universe`, the exec walker's `payload::load_rules`, and `discover-rule-files` under `all` (`list_rules`' `loaded`).
+  - `LoadedRuleFile::without` drops the rule from `rules`, which `standing` and `write-analysis` walk, and keeps it in the file's `digest` and `texts`. So a disable changes no `rule-digest` entry and does not read as `rule-files-changed`.
+  - The walker drops it from `assessable` through `Disabled::disables_rule`, so no request asks about it.
   - `write-analysis` refuses a verdict for a rule no loaded file defines as assessable, and drops such a rule's stored verdict (066's data model, `write-analysis`). So it refuses a verdict naming a disabled rule and records it in neither `rule-verdicts` nor `unjudged-rules`. That covers the disabled-since half of AC19 and AC21's "no `waived` verdict".
   - A stored decision on the dropped finding expires, as one on any finding that no longer fires does (`process-decisions`' description).
 - **Record.** `write-analysis` writes `disabled-rules`: the derivation's rule IDs, sorted, absent when none. It derives them and never accepts them from the caller. `AnalyzeBlock` defaults the field to none, because a record without it was written before a rule could be disabled.

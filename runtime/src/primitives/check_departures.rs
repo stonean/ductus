@@ -741,6 +741,36 @@ mod tests {
         );
     }
 
+    /// Spec 025, AC21 and AC13: a rule `[[review.disabled-rules]]` lists is
+    /// still defined here, so its departure entry raises no finding and keeps
+    /// its tier, and a malformed rule entry halts the check.
+    #[test]
+    fn a_disabled_rule_is_still_defined_and_a_malformed_rule_entry_halts() {
+        let tmp = project("", &entry("DM-MUST-001"));
+        let config = tmp.path().join(".ductus/config.toml");
+        let entry_header = "[[review.disabled-rules]]\nrule = \"DM-MUST-001\"\n";
+        write(
+            &config,
+            &format!("{entry_header}reason = \"Demo rules are judged elsewhere.\"\n"),
+        );
+        let result = check(&tmp);
+        assert_eq!(result.findings, vec![]);
+        assert_eq!(result.entries[0].tier, Some(FindingTier::Must));
+
+        write(&config, entry_header);
+        let err = run(
+            &CheckDeparturesArgs {
+                feature: FEATURE.into(),
+            },
+            tmp.path(),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(err, PrimitiveError::InvalidDisabledRule { index: 0, .. }),
+            "{err:?}"
+        );
+    }
+
     #[test]
     fn findings_are_in_line_order_whatever_found_them() {
         // An unknown rule is found after the structural problems, yet its

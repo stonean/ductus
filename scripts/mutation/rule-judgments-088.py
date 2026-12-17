@@ -147,15 +147,15 @@ MUTATIONS = [
     (
         'M19 write-analysis lists a narrowed rule unjudged',
         'src/primitives/write_analysis.rs',
-        '    let standing = rule_verdicts::standing(repo, feature_dir, &universe.files);\n',
-        '    let standing = rule_verdicts::standing(\n        std::path::Path::new("/nonexistent-088"),\n        feature_dir,\n        &universe.files,\n    );\n',
+        '        rule_verdicts::standing(repo, feature_dir, &universe.files, &universe.disabled_rules);\n',
+        '        rule_verdicts::standing(\n            std::path::Path::new("/nonexistent-088"),\n            feature_dir,\n            &universe.files,\n            &universe.disabled_rules,\n        );\n',
         'primitives::write_analysis::tests::after_one_rule_s_edit_judging_it_carries_the_rest_of_its_file',
     ),
     (
         'M20 the exec walker judges a changed file whole',
         'src/interpreter/payload.rs',
-        '        .map(|feature_dir| rule_verdicts::standing(repo, feature_dir, &digested));\n',
-        '        .map(|feature_dir| rule_verdicts::standing(Path::new("/nonexistent-088"), feature_dir, &digested));\n',
+        '        rule_verdicts::standing(repo, feature_dir, &digested, &loaded.disabled_rules)\n',
+        '        rule_verdicts::standing(\n            Path::new("/nonexistent-088"),\n            feature_dir,\n            &digested,\n            &loaded.disabled_rules,\n        )\n',
         'interpreter::tests::an_exec_step_asks_about_an_edited_rule_and_its_namer_alone',
     ),
     (
