@@ -1,5 +1,5 @@
 ---
-next-task: 21
+next-task: 22
 ---
 
 # 025 — Rule opt-out via `.ductus/config.toml` Tasks
@@ -113,3 +113,10 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] 016: the `applicable-rules-consistency-check` scenario names the disabled file's skip (AC10) and the disabled rule's (AC17)
 
 - **Done when**: `check-review-gate` finds 025's cross-spec impact discharged, and each signpost names its owner's changed surface. Starts after task 18, since the signposts point at what it documents.
+
+## 21. Disposition: the plan template's Affected Files comment understates what reads the table
+
+- [ ] The finding: `framework/templates/spec/plan.md`'s Affected Files comment calls the table a "planning aid only". But `compute-review-scope` adds each path in a row's first cell to a spec's first-review scope (066's data model, `compute-review-scope`, `plan-affected`), and commit attribution gives such a path to the one open spec whose plan lists it (083's AC17). So a bare file name there becomes an entry that is no path, as 025's plan held until `03ad656a1`
+- [ ] Dispose of it: fix it as a chore, editing the template comment with the rule it aligns to (§template-rule-alignment) and running `framework-checks.yml`'s steps; or defer it, with the owner's agreement, to the spec that owns `plan-affected`
+
+- **Done when**: The template comment states that `compute-review-scope` and commit attribution read the table's first cells as repo-relative paths, or the finding is deferred to a named spec's work. Found while planning 025 (2026-12-17). It is independent of tasks 14 to 20.
