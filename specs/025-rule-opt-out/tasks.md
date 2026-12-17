@@ -107,7 +107,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 20. Cross-spec impact: signposts in the ten owners back-linking 025
 
-- [ ] 022 and 082: their AC10 signposts extended to name this change; the data models of 022, 066, 080 and 082 name their new fields
+- [ ] 022 and 082: their AC10 signposts extended to name this change; the data models of 022, 066, 080 and 082 name their new fields, and 082's says a rule absent from `reusable`, `judge` and `rejudge` is current only when `disabled-rules` does not name it
 - [ ] 066, 050, 020, 080, 073 and 081: one signpost each, naming the change to the owner's surface
 - [ ] 008: item 6 of the Verification phrasing in its data model, and a signpost
 - [ ] 016: the `applicable-rules-consistency-check` scenario names the disabled file's skip (AC10) and the disabled rule's (AC17)

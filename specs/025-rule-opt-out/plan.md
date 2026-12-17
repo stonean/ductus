@@ -162,7 +162,7 @@ No such script exists (`git ls-files scripts` lists none). The spec body Affecte
 | `runtime/src/primitives/rule_verdicts.rs` | edit | `load_universe` leaves disabled files and rules out; `standing` reads the toggled rules (AC19) |
 | `runtime/src/primitives/write_analysis.rs` | edit | Writes `disabled-rules` |
 | `runtime/src/primitives/write_review.rs` | edit | Refuses a finding under a disabled rule; writes `disabled-rules` and `disabled-rule-files` on a spec's record, a cut-short run's as a union |
-| The other primitives that rewrite `review.md`'s frontmatter (`invalidate_review.rs`, `prune_review.rs`, `relocate_audit_records.rs`, and any other a grep of the writers finds) | edit, if needed | Keep `disabled-rules` and `disabled-rule-files` as they stand |
+| `runtime/src/primitives/invalidate_review.rs`, `runtime/src/primitives/prune_review.rs`, `runtime/src/primitives/relocate_audit_records.rs` | edit, if needed | These rewrite `review.md`'s frontmatter, as may any other primitive a grep of the writers finds: each keeps `disabled-rules` and `disabled-rule-files` as they stand |
 | `runtime/src/primitives/compute_review_scope.rs` | edit | The re-enabled set from the record at `HEAD`, a legacy record's from the config at its `reviewed-against`; its scope, `re-enabled`, `review-owed` and `owed-at` |
 | `runtime/src/primitives/check_review_gate.rs` | edit | The review-owed message names the re-enabled rules and files |
 | `runtime/src/primitives/check_departures.rs` | edit | Tests: a disabled rule's departure entry raises no finding, and a malformed rule entry halts |
@@ -185,7 +185,7 @@ No such script exists (`git ls-files scripts` lists none). The spec body Affecte
 
 - The `[[review.disabled-rules]]` entry, `rule` and `reason`, in this spec's body (AC22) and `docs/configuration.md`.
 - `analysis.md`'s `disabled-rules` and `review.md`'s `disabled-rules` and `disabled-rule-files`: in 066's data model, under `write-analysis` and `write-review`, and in the constitution's record tables (050).
-- The toggle comparison of stored verdicts: in 082's data model.
+- The toggle comparison of stored verdicts: in 082's data model. Its `discover-rule-files` section also changes: a rule absent from `reusable`, `judge` and `rejudge` is current and did not fire only when `disabled-rules` does not name it.
 - `compute-review-scope`'s `re-enabled`, and `check-review-gate`'s message: in 066's data model.
 - `discover-rule-files`' `disabled-rules`, and the `disabled-rules` the exec requests carry: in 022's data model.
 - The dashboard's `disabled-rules` and the status line: in 080's data model.
