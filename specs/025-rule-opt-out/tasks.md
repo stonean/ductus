@@ -1,5 +1,5 @@
 ---
-next-task: 24
+next-task: 25
 ---
 
 # 025 — Rule opt-out via `.ductus/config.toml` Tasks
@@ -130,8 +130,15 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 23. Disposition out-of-spec finding: check-review-gate passes the review-owed check with guidance when compute-review-scope halts on a malformed configuration entry
 
-- [ ] `runtime/src/primitives/check_review_gate.rs` — `review_half_block` maps every `compute-review-scope` error to passing guidance, the form 066 gives a window it could not read. A malformed `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry, or `[review] commit-tag`, halts `/ductus:review` and `/ductus:analyze` (`CFG-ENV-008`), yet lets the gate pass its review-owed check with that guidance. So with a re-enable owed, AC23's hold is skipped while the entry stays malformed. A probe on task 17's commit `ac9d0044a` confirmed it: a re-enabled file with a malformed rule entry beside it reached the analyze check. The guidance is surfaced, since implement shows a passing gate's guidance before the `done` transition, and only a malformed entry reaches it (found by task 17's review, 2026-12-17)
-
-Handoff, 2026-12-18: the disposition is the operator's and has not been asked. By the groom decision tree's step 3, 066's spec, whose plan claims `check_review_gate.rs` as 025's does, passes "a window that could not be read" with guidance, which as written takes in a configuration error too, while 025's AC23 requires the hold. The agent's recommendation, not yet put to the operator: defer to a new task on 025 that makes the gate block, rather than pass with guidance, when `compute-review-scope` halts on a configuration error (`CFG-ENV-008`). AGENTS.md lands a change to a shared runtime surface in the spec that requires it; 025 is `in-progress`, so nothing reopens, and 066's 025 signpost then names the change. The alternatives: defer to 066, which reopens it for a review and an analysis; or waive it, since only a malformed entry reaches it and `/ductus:review` and `/ductus:analyze` halt on that entry themselves.
+- [x] `runtime/src/primitives/check_review_gate.rs` — `review_half_block` maps every `compute-review-scope` error to passing guidance, the form 066 gives a window it could not read. A malformed `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry, or `[review] commit-tag`, halts `/ductus:review` and `/ductus:analyze` (`CFG-ENV-008`), yet lets the gate pass its review-owed check with that guidance. So with a re-enable owed, AC23's hold is skipped while the entry stays malformed. A probe on task 17's commit `ac9d0044a` confirmed it: a re-enabled file with a malformed rule entry beside it reached the analyze check. The guidance is surfaced, since implement shows a passing gate's guidance before the `done` transition, and only a malformed entry reaches it (found by task 17's review, 2026-12-17). The pass came from 079 (`9129d914c`), whose plan gives it to a window that cannot be read; AC23 requires the hold and `CFG-ENV-008` the fail-fast, so the fix lands in 025, which reopens nothing — deferred to task 24 (the agent's recommendation, adopted by the operator, 2026-12-18)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 24. AC23: the gate halts on a configuration error compute-review-scope stops on
+
+- [ ] `review_half_block` in `runtime/src/primitives/check_review_gate.rs` returns each configuration error `compute-review-scope` raises from the working tree's configuration as the gate's own error, naming the setting (`CFG-ENV-008`), as the gate already halts on a malformed `[artifacts] read-size-bytes`; every other error still passes with guidance, as 079's plan decides for a window that cannot be read (the agent's recommendation, adopted by the operator, 2026-12-18)
+- [ ] Tests, both directions: a malformed `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry, a malformed `[review] commit-tag`, and a configuration that does not parse each halt the gate; a window outside a repository still passes with guidance
+- [ ] `check-review-gate`'s compiled description and `run`'s `# Errors` doc comment name the halt; 025's plan records the decision; 066's 025 signpost names the change; a prose-claim sweep by meaning for any artifact saying the gate passes on every scope error
+- [ ] `scripts/mutation/disabled-rules-025.py` entries from M88 for the new code, each mutant killed
+
+- **Done when**: `check-review-gate` halts, naming the setting, on each configuration error `compute-review-scope` raises, and still passes with guidance on a window it cannot read, each proven by a test that fails without its behavior.
