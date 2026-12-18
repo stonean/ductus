@@ -50,6 +50,12 @@ configuration, as `/ductus:review` and `/ductus:analyze` halt on it, and still
 passes with guidance on a window it cannot read (`check_review_gate.rs`'
 `review_half_block` and `malformed_setting`; `CFG-ENV-008`).
 
+From M97, AC23 on a run cut short over a record at `HEAD` whose disabled set
+cannot be read: `to_record` carries that record's `reason`, and the report's
+Summary, generated or supplied, names the set unknown rather than reading as a
+complete union (`re_enabled.rs`, `write_review.rs`' `unknown_disabled_summary`;
+`QUAL-CLAIM-001`).
+
 Run with `python3 scripts/mutation/run.py scripts/mutation/disabled-rules-025.py
 [ID ...]`; see run.py for the format. This file is data, read with
 ast.literal_eval: keep every value a literal. An id is never reused: a
@@ -733,5 +739,26 @@ MUTATIONS = [
         '            render_paths(&named)',
         '            named.join(", ")',
         'primitives::check_review_gate::tests::a_review_owed_for_a_re_enable_names_what_is_judged_again',
+    ),
+    (
+        'M97 a run cut short drops the reason the record at HEAD names its set unknown',
+        'src/primitives/re_enabled.rs',
+        '            reason = before.reason;\n',
+        '',
+        'primitives::write_review::tests::a_cut_short_run_names_an_unknown_earlier_set_in_its_summary',
+    ),
+    (
+        'M98 a generated Summary leaves out an unknown earlier disabled set',
+        'src/primitives/write_review.rs',
+        "    if let Some(unknown) = unknown_disabled_summary(record.disabled.as_ref()) {\n        summary.push(' ');\n        summary.push_str(&unknown);\n    }\n",
+        '',
+        'primitives::write_review::tests::a_cut_short_run_names_an_unknown_earlier_set_in_its_summary',
+    ),
+    (
+        'M99 a supplied Summary leaves out an unknown earlier disabled set',
+        'src/primitives/write_review.rs',
+        '        if let Some(unknown) = unknown_disabled_summary(record.disabled.as_ref()) {\n            let _ = write!(summary, "\\n\\n{unknown}");\n        }\n',
+        '',
+        'primitives::write_review::tests::a_cut_short_run_names_an_unknown_earlier_set_in_its_summary',
     ),
 ]

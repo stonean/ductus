@@ -25,8 +25,10 @@ for arg in "$@"; do
       sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
       echo
       echo "Usage: $(basename "$0")"
-      echo "  Exits 0 when every spec and scenario file passes shape checks."
+      echo "  Exits 0 when every spec and scenario file passes shape checks,"
+      echo "  printing how many it examined."
       echo "  Exits 1 when any file fails (errors printed to stdout)."
+      echo "  Exits 2 when it examined no file, never read as a pass (QUAL-CLAIM-001)."
       exit 0
       ;;
     *) echo "Unknown argument: $arg" >&2; exit 2 ;;
@@ -53,13 +55,17 @@ shopt -s nullglob
 FEATURE_DIR_RE='^(([0-9][0-9][0-9]|[1-9][0-9][0-9][0-9]+)|[a-z0-9]+(-[a-z0-9]+)*\.[1-9][0-9]*)-'
 
 errors=0
+examined=0
 files=(
   "$ROOT"/specs/*-*/spec.md
   "$ROOT"/specs/*-*/spec-and-plan.md
   "$ROOT"/specs/*-*/scenarios/*.md
 )
 
-for f in "${files[@]}"; do
+# `${files[@]+...}`: under `set -u`, bash before 4.4 (macOS's /bin/bash 3.2)
+# reads an empty array as unbound, which would end an empty run with that
+# error in place of the examined-nothing check below.
+for f in ${files[@]+"${files[@]}"}; do
   [ -f "$f" ] || continue
   rel="${f#"$ROOT"/}"
 
@@ -71,6 +77,7 @@ for f in "${files[@]}"; do
   if ! grep -Eq "$FEATURE_DIR_RE" < <(printf '%s' "$feature_dir"); then
     continue
   fi
+  examined=$((examined + 1))
 
   # Check 1: frontmatter delimited block at top.
   first_line="$(head -n 1 "$f")"
@@ -125,7 +132,16 @@ for f in "${files[@]}"; do
   fi
 done
 
+# A run that examined nothing is no pass: a glob matching nothing and a
+# filter dropping every candidate would otherwise exit 0 silently, exactly as
+# a clean corpus does (QUAL-CLAIM-001).
+if [ "$examined" -eq 0 ]; then
+  echo "lint-frontmatter: examined no spec or scenario file under specs/" >&2
+  exit 2
+fi
 if [ "$errors" -gt 0 ]; then
+  echo "lint-frontmatter: $errors error(s) in $examined spec and scenario file(s) examined"
   exit 1
 fi
+echo "lint-frontmatter: $examined spec and scenario file(s) examined"
 exit 0

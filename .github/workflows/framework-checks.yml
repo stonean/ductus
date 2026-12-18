@@ -164,8 +164,13 @@ jobs:
           bash scripts/lint-tool-coverage.sh
           bash scripts/tests/test-lint-tool-coverage.sh
 
+      # The lint's test runs beside it and shows it fails on a malformed file
+      # and on a subject it could not examine, never passing vacuously
+      # (QUAL-CLAIM-001).
       - name: (e) Frontmatter integrity
-        run: bash scripts/lint-frontmatter.sh
+        run: |
+          bash scripts/lint-frontmatter.sh
+          bash scripts/tests/test-lint-frontmatter.sh
 
       - name: (g) Rule filename suffix lint
         run: bash scripts/lint-rule-filenames.sh

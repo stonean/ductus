@@ -2266,13 +2266,27 @@ fn render_report(
     format!("{fm}\n\n{}\n", sections.join("\n\n"))
 }
 
+/// The Summary's sentence for a run cut short over a record at `HEAD` whose
+/// disabled set cannot be read ([`re_enabled::to_record`]'s `reason`): the
+/// record then names only the sets this run judged under, which the report
+/// says rather than reading as a complete union (`QUAL-CLAIM-001`). `None`
+/// otherwise, the project's record included.
+fn unknown_disabled_summary(disabled: Option<&Recorded>) -> Option<String> {
+    let reason = disabled?.reason.as_deref()?;
+    Some(format!(
+        "The run was cut short over a record at `HEAD` where {reason}: this record names only the rule files and rules this run judged under, so a later re-enable of a file that earlier run had disabled owes no review."
+    ))
+}
+
 /// The report's Summary: the caller's, when it supplied one, else the
 /// generated count line. Either is followed by the loop's account when the run
 /// passed its rounds, so the record names each exempt and each waived round
 /// whoever wrote the Summary (spec 078 AC2; 066's scenario
 /// `a-supplied-summary-carries-the-loops-account`), then by the window's
-/// commit counts (spec 083), and by the criteria sentence when the run judged
-/// criteria (066 task 27); the generated line also names its excluded paths
+/// commit counts (spec 083), the paths it owes and no review can read (spec
+/// 083, AC31), the unknown disabled set of a run cut short
+/// ([`unknown_disabled_summary`], spec 025), and the criteria sentence when the
+/// run judged criteria (066 task 27); the generated line also names its excluded paths
 /// before the counts. Each follows a space on the generated line, and is a
 /// paragraph of its own after a supplied Summary, whose last line may be a
 /// code fence, a table row or a list item that text joined to it would break.
@@ -2291,6 +2305,9 @@ fn report_summary(
         let _ = write!(summary, "\n\n{}", commits_summary(record.window.commits));
         if let Some(unreadable) = unreadable_summary(&record.window.unreadable) {
             let _ = write!(summary, "\n\n{unreadable}");
+        }
+        if let Some(unknown) = unknown_disabled_summary(record.disabled.as_ref()) {
+            let _ = write!(summary, "\n\n{unknown}");
         }
         if let Some(criteria) = record.criteria {
             let _ = write!(summary, "\n\n{}", criteria_summary(criteria));
@@ -2322,6 +2339,10 @@ fn report_summary(
     if let Some(unreadable) = unreadable_summary(&record.window.unreadable) {
         summary.push(' ');
         summary.push_str(&unreadable);
+    }
+    if let Some(unknown) = unknown_disabled_summary(record.disabled.as_ref()) {
+        summary.push(' ');
+        summary.push_str(&unknown);
     }
     if let Some(criteria) = record.criteria {
         summary.push(' ');
@@ -9312,6 +9333,43 @@ mod tests {
         run(&last, tmp.path()).unwrap();
         assert_eq!(record_of(&tmp).budget_stop, Some(true));
         assert_eq!(disabled_of(&tmp), union);
+    }
+
+    /// A run cut short over a record at `HEAD` from before the field whose
+    /// `reviewed-against` the repository does not hold names, in its Summary,
+    /// generated or supplied, that the earlier run's disabled set is unknown, since
+    /// its union then names only what this run judged under (`QUAL-CLAIM-001`). A
+    /// finished run over the same record, and a cut-short run over a record naming
+    /// its sets, say nothing of it.
+    #[test]
+    fn a_cut_short_run_names_an_unknown_earlier_set_in_its_summary() {
+        let unheld = "reviewed-against: 0000000000000000000000000000000000000001\n";
+        let note = "so the rule files its run had disabled are unknown: this record names only";
+        let mut skipped = base_args("001-x");
+        skipped.skipped_passes = vec!["security".into()];
+
+        let tmp = committed_record(unheld);
+        run(&skipped, tmp.path()).unwrap();
+        let report = review_md(&tmp, "001-x");
+        assert!(report.contains(note), "{report}");
+        assert!(
+            report.contains("does not hold its `reviewed-against`"),
+            "{report}"
+        );
+
+        let tmp = committed_record(unheld);
+        let mut supplied = skipped.clone();
+        supplied.summary = Some("Read the scope whole".into());
+        run(&supplied, tmp.path()).unwrap();
+        assert!(review_md(&tmp, "001-x").contains(note));
+
+        let tmp = committed_record(unheld);
+        run(&base_args("001-x"), tmp.path()).unwrap();
+        assert!(!review_md(&tmp, "001-x").contains(note));
+
+        let tmp = committed_record("disabled-rule-files: []\n");
+        run(&skipped, tmp.path()).unwrap();
+        assert!(!review_md(&tmp, "001-x").contains(note));
     }
 
     /// A cut-short run's union reads a record at `HEAD` from before the field as

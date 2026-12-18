@@ -182,7 +182,10 @@ pub(crate) fn since(
 /// first write (the agent's recommendation, adopted by the operator,
 /// 2026-12-17). `record_rel` is the record's path from the project root. A
 /// project no repository holds has no record at `HEAD`, as `ProjectRepository::discover`
-/// names its no-repository case, and an unborn branch none either.
+/// names its no-repository case, and an unborn branch none either. `reason` is
+/// the record at `HEAD`'s when what its run had disabled cannot be read, so the
+/// union names only what this run judged under and the report says so
+/// (`QUAL-CLAIM-001`); `None` on a run not cut short.
 ///
 /// # Errors
 ///
@@ -196,6 +199,7 @@ pub(crate) fn to_record(
 ) -> Result<Recorded> {
     let mut files = current.files.clone();
     let mut rules = current.rules.clone();
+    let mut reason = None;
     if cut_short && let Ok(project) = ProjectRepository::discover(repo) {
         let head = match project.repository.head() {
             Ok(head) => Some(head.peel_to_commit()?.tree()?),
@@ -209,6 +213,7 @@ pub(crate) fn to_record(
             let before = recorded(&project, &record)?;
             files.extend(before.files);
             rules.extend(before.rules);
+            reason = before.reason;
         }
     }
     files.sort();
@@ -218,6 +223,6 @@ pub(crate) fn to_record(
     Ok(Recorded {
         files,
         rules,
-        reason: None,
+        reason,
     })
 }
