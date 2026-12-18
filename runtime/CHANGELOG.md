@@ -2,13 +2,23 @@
 
 All notable changes to the `ductus` deterministic runtime are recorded here. The runtime ships in lockstep with the framework per [§runtime-boundary](../framework/constitution.md#runtime-boundary); release tags use the `ductus-v<MAJOR>.<MINOR>.<PATCH>` scheme (was `gvrn-v*` before 0.28.0, and `runtime-v*` before 0.2.0 — see those entries below). Entries below 0.28.0 name the runtime `gvrn` because that is what was published under those tags.
 
-## [Unreleased]
+## [0.69.0] — 2026-12-18
 
-Spec 025's per-rule opt-out, with breaking changes: 2 of the 7 entries below are
-marked BREAKING, under Changed. By `BE-COMPAT-001`, breaking within major version
-zero: `write-review` refuses a finding under a
-disabled rule where it recorded one, `check-review-gate` halts with an error
-where it passed, and a re-enabled rule or rule file owes a review, so
+A minor release with breaking changes: 2 of the 10 entries below are marked
+BREAKING, under Changed, and the paragraph after this one classifies each change
+to the runtime's contract by `BE-COMPAT-001`. A project can disable one rule, as
+it could a whole rule file, with a `[[review.disabled-rules]]` entry and its
+reason: neither a review nor an analysis judges the rule, and a spec whose last
+review ran with a rule or rule file since re-enabled owes a review of its code
+against it (spec 025). The lockfile moves 5 dependencies, `rmcp` to 3.16.0 and
+`zip` to 9.10.0 among them, and the toolchain stays Rust 1.100.1, with the MSRV
+still 1.89. The entries for a cut-short review's Summary, the constitution and
+plan template, and the lockfile were added with this release; the others were
+written as their changes landed.
+
+Breaking within major version zero by `BE-COMPAT-001`: `write-review` refuses a
+finding under a disabled rule where it recorded one, `check-review-gate` halts
+with an error where it passed, and a re-enabled rule or rule file owes a review, so
 `compute-review-scope`'s `owed-at` and `ownership` and the gate's `review-owed`
 change on a `done` spec though no field is retyped; `ReviewBlock` and
 `AnalyzeBlock` gain `disabled-rules`. Otherwise additive: one configuration
@@ -60,6 +70,14 @@ result, request and record fields.
   AC23).** A passing gate's guidance now says so when the last review's
   `re-enabled` block carries only a `reason`: what that review ran with
   disabled could not be read.
+- **A review's Summary says when an earlier run's disabled set is unknown (spec
+  025, AC23).** A run that records the union with the record at `HEAD`, as the
+  re-enable entry above describes, names only what it judged under itself when
+  that record predates `disabled-rule-files` and its configuration cannot be
+  read, as when the repository does not hold its `reviewed-against`.
+  `write-review` now gives that reason in the report's Summary, generated or
+  supplied, and says that a later re-enable of a file the earlier run had
+  disabled owes no review. No record field is added for it.
 
 ### Changed
 
@@ -79,6 +97,27 @@ result, request and record fields.
   `[artifacts] read-size-bytes` already was, where the review-owed check passed
   with guidance and skipped the re-enable's hold. Every other error, an
   unreadable history among them, still passes with guidance (spec 079).
+- **The constitution lets a project disable one rule, and the plan template says
+  what reads its Affected Files table (spec 025, AC22 and task 21).** §rules'
+  Filename suffix lets a project disable a whole rule file or one rule from
+  both commands' judging, with a mandatory reason, never from citation checks,
+  where it named a whole file alone, and §text-first-artifacts' record tables
+  list `disabled-rules` for both audit records and `disabled-rule-files` for the
+  review's. `framework/templates/spec/plan.md`'s comment called the table a
+  planning aid only; it now says that each path in a row's first cell joins the
+  spec's first review and can give the spec a commit that touches no spec
+  directory, so each file is named by its own repo-relative path. Adopters
+  receive the text on their next `/ductus` run.
+- **Lockfile, net from 0.68.0 to the release head: 5 dependencies change
+  version, none is added or removed, and no advisory is open.** Counted as the
+  `[[package]]` name and version pairs of `runtime/Cargo.lock` at
+  `ductus-v0.68.0` against the release commit (`git diff ductus-v0.68.0 HEAD --
+  runtime/Cargo.lock`), the crate's own version aside; the lockfile keeps 265
+  package entries. `rmcp` and `rmcp-macros` move to 3.16.0, `zip` to 9.10.0,
+  which takes the `windows-sys` 0.101.0 already locked for 0.61.2, `cc` to
+  1.15.0 and `block-buffer` to 0.12.3, each the highest compatible with Rust
+  1.89. The manifest changes only the crate's own version.
+  `scripts/check-runtime-currency.sh` scanned 265 crates and found no advisory.
 
 ## [0.68.0] — 2026-12-16
 
