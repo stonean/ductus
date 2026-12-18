@@ -11,7 +11,7 @@ section: "The review record"
 ## Behavior
 
 - **The loop's account follows the Summary whoever wrote it.** When the run passes `fix-rounds`, `write-review` appends the account it renders today — the rounds run, the re-reads finished, the rounds diff-checked, each exempt round, each waived one and each un-re-read one without a waiver, and a budget stop — to a Summary the caller supplies, as a paragraph of its own, as it appends it after a space to the one it generates.
-- **A run that passes no `fix-rounds` appends no loop account** to a supplied Summary. The paragraphs every record carries still follow it, each its own paragraph: the window's commits, any path the window gives the spec that no review can read, and, when the run passes `criteria`, the criteria it judged.
+- **A run that passes no `fix-rounds` appends no loop account** to a supplied Summary. The paragraphs every record carries still follow it, each its own paragraph: the window's commits, any path the window gives the spec that no review can read, when a run cut short cannot read what the record at `HEAD` had disabled, that the set is unknown (spec 025), and, when the run passes `criteria`, the criteria it judged.
 
 ## Edge Cases
 
