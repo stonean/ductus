@@ -33,7 +33,7 @@ use crate::primitives::{
 use crate::schema::paths;
 use crate::schema::primitives::{
     ConstitutionOutcome, CriterionVerdict, CriterionVerdictRecord, DecisionOutcome, DecisionRef,
-    DispositionOutcome, Dispositions, FixRound, FixRoundCheck, ListsForm, ReReadOutcome,
+    DispositionOutcome, Dispositions, FixRound, FixRoundCheck, ListsForm, ReEnabled, ReReadOutcome,
     RecordFreshness, ReviewFinding, ReviewObservation, RoundWaiver, WriteReviewArgs,
     WriteReviewResult,
 };
@@ -325,35 +325,38 @@ fn refuse_a_finding_under_a_disabled_rule(
 }
 
 /// The run's loop record ([`loop_record_of`]) and the disabled sets its record
-/// names ([`disabled_record`]), which the loop's budget stop makes a union.
+/// names ([`disabled_record`]), which the loop's budget stop, or a re-enable's
+/// code left unread in `window`, makes a union.
 fn loop_and_disabled(
     args: &WriteReviewArgs,
     (subject, root): (ReviewSubject<'_>, &str),
     repo: &Path,
-    current: &discover_rule_files::Disabled,
+    (current, window): (&discover_rule_files::Disabled, &ScopeWindow),
 ) -> Result<(Option<LoopRecord>, Option<Recorded>)> {
     let loop_record = loop_record_of(args, repo)?;
-    let disabled = disabled_record(args, (subject, root), repo, current, loop_record.as_ref())?;
+    let keeps = window.re_enable_unread || loop_record.as_ref().is_some_and(|r| r.budget_stop);
+    let disabled = disabled_record(args, (subject, root), repo, current, keeps)?;
     Ok((loop_record, disabled))
 }
 
 /// The disabled sets a spec's record names (spec 025, AC23), through
 /// [`re_enabled::to_record`]: the run is cut short when it recorded a skipped
-/// pass or its loop a budget stop, as `compute-review-scope` reads a record.
-/// `None` for the project's record, which names none: AC23 binds a spec.
+/// pass or its loop a budget stop, as `compute-review-scope` reads a record, and
+/// it keeps what the record at `HEAD` names, `keeps`, too when it left a code
+/// entry unread while a re-enable is owed. `None` for the project's record,
+/// which names none: AC23 binds a spec.
 fn disabled_record(
     args: &WriteReviewArgs,
     (subject, root): (ReviewSubject<'_>, &str),
     repo: &Path,
     current: &discover_rule_files::Disabled,
-    loop_record: Option<&LoopRecord>,
+    keeps: bool,
 ) -> Result<Option<Recorded>> {
     if subject.feature().is_none() {
         return Ok(None);
     }
-    let cut_short =
-        !args.skipped_passes.is_empty() || loop_record.is_some_and(|record| record.budget_stop);
-    re_enabled::to_record(repo, &subject.record_rel(root), current, cut_short).map(Some)
+    let union = !args.skipped_passes.is_empty() || keeps;
+    re_enabled::to_record(repo, &subject.record_rel(root), current, union).map(Some)
 }
 
 /// Refuse a violation's disposition that is fixed or waived, or a deferral
@@ -697,7 +700,8 @@ fn run_between(
     let dispositions = count_dispositions(&args.observations);
     one_outcome_per_key(&args.observations, &deduped)?;
     let decisions = recorded_decisions(&feature_dir, args, repo, &deduped, &sorted.holding())?;
-    let (loop_record, disabled) = loop_and_disabled(args, (subject, &root), repo, &disabled)?;
+    let (loop_record, disabled) =
+        loop_and_disabled(args, (subject, &root), repo, (&disabled, &window))?;
     let open_findings = open_findings(
         must.iter().chain(should.iter()).map(|f| f.file.as_str()),
         &args.observations,
@@ -1045,7 +1049,8 @@ fn resolve_scope(
     };
     // The record is what the run writes, not what it read, so a run's two writes state
     // one denominator.
-    let own_record = subject.record_rel(&paths::Paths::load(repo)?.specs_root);
+    let specs_root = paths::Paths::load(repo)?.specs_root;
+    let own_record = subject.record_rel(&specs_root);
     let entries: BTreeSet<String> = result
         .scope
         .into_iter()
@@ -1055,12 +1060,19 @@ fn resolve_scope(
     let run_scope = RunScope::of(entries.iter().cloned(), &result.plan_affected);
     refuse_outcomes_outside_the_scope(args, &run_scope, false)?;
     moved_scope::refuse_a_moved_scope(&args.reviewed_against, repo, &entries)?;
+    // A re-enabled rule judges the spec's code, so a run leaving any of it unread has not
+    // read it against that rule (spec 025, AC23).
+    let re_enable_unread = result.re_enabled.as_ref().is_some_and(ReEnabled::owes)
+        && args.unread.iter().flatten().any(|entry| {
+            entries.contains(entry) && !crate::primitives::is_project_artifact(entry, &specs_root)
+        });
     Ok((
         u32::try_from(entries.len()).unwrap_or(u32::MAX),
         result.excluded,
         ScopeWindow {
             commits: result.commits,
             unreadable: result.unreadable,
+            re_enable_unread,
         },
     ))
 }
@@ -1110,6 +1122,8 @@ fn resolve_project_scope(
         ScopeWindow {
             commits: Some(scope.commits),
             unreadable: scope.unreadable.into_iter().map(|path| path.name).collect(),
+            // The project record names no disabled set (spec 025, AC23).
+            re_enable_unread: false,
         },
     ))
 }
@@ -1838,6 +1852,11 @@ struct ScopeWindow {
     commits: Option<WindowCommits>,
     /// Each path the window owes the review and no review can read (spec 083, AC31).
     unreadable: Vec<String>,
+    /// The run's `unread` names a code entry of its scope while the scope's `re-enabled`
+    /// owes a review, so the run has not read the spec's code against the re-enabled
+    /// rules and its record keeps what the record at `HEAD` names disabled (spec 025,
+    /// AC23; the agent's recommendation, adopted by the operator, 2026-12-17).
+    re_enable_unread: bool,
 }
 
 /// The criteria step's verdicts as the record keeps them (066 task 27).

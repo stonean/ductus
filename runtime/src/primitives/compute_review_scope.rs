@@ -555,7 +555,7 @@ fn reads_beyond_the_window(
         recorded_run(&project.repository, head_tree, &git_path)?.is_none_or(|run| run.cut_short);
     let record = record_at(&project.repository, head_tree, &git_path)?;
     let block = re_enabled::since(project, repo, record.as_ref())?;
-    let mut reads = BTreeSet::new();
+    let mut reads: BTreeSet<String> = BTreeSet::new();
     let ownership = if first {
         Some(first_review_reads(
             project,
@@ -567,14 +567,18 @@ fn reads_beyond_the_window(
         ))
     } else if block.as_ref().is_some_and(ReEnabled::owes) {
         let mut dropped = excluded.clone();
-        Some(first_review_reads(
+        let owned = first_review_reads(
             project,
             repo,
             (specs_root, feature),
             (plan_affected, deleted),
             (&mut reads, &mut dropped),
             (working, left_out),
-        ))
+        );
+        // A re-enabled rule judges code, so the spec's own artifacts, an analysis's
+        // subject (spec 081), are not read for it.
+        reads.retain(|path| !is_project_artifact(path, specs_root));
+        Some(owned)
     } else {
         None
     };
@@ -7733,12 +7737,9 @@ mod tests {
             (&block.rule_files, &block.rules, &block.reason),
             (&vec!["security-backend.md".to_string()], &Vec::new(), &None)
         );
-        // The spec's code as a first review reads it, held for the re-enable alone.
-        assert!(
-            block.paths.contains(&"src/a.rs".to_string()),
-            "{:?}",
-            block.paths
-        );
+        // The spec's code as a first review reads it, held for the re-enable alone: the
+        // seed's `src/old.rs` and `src/a.rs`, and none of its own artifacts.
+        assert_eq!(block.paths, ["src/a.rs", "src/old.rs"]);
         assert!(block.paths.iter().all(|path| has(&scope, path)));
         assert!(!scope.excluded.contains("src/a.rs"));
         assert!(
@@ -7823,6 +7824,54 @@ mod tests {
             block.paths
         );
         assert_eq!(scope.owed_by, vec!["src/b.rs".to_string()]);
+    }
+
+    /// A finished run that leaves a code entry of its scope unread while a re-enable is
+    /// owed has not read the spec's code against the re-enabled rules, so its record keeps
+    /// what the record at `HEAD` names and the review stays owed once it is committed; one
+    /// leaving only an artifact unread, or nothing, clears it (spec 025, AC23; the agent's
+    /// recommendation, adopted by the operator, 2026-12-17).
+    #[test]
+    fn a_run_leaving_a_re_enables_code_unread_keeps_the_debt() {
+        let review = |tmp: &tempfile::TempDir, repo: &Repository, unread: &[&str]| {
+            let scope = x(tmp);
+            crate::primitives::write_review::run(
+                &crate::schema::primitives::WriteReviewArgs {
+                    feature: Some("001-x".into()),
+                    reviewed_at: "2026-11-02T00:00:00Z".into(),
+                    reviewed_against: scope.head.clone(),
+                    diff_base: scope.diff_base.clone(),
+                    examined: Some(0),
+                    unread: Some(unread.iter().map(|entry| (*entry).to_string()).collect()),
+                    ..Default::default()
+                },
+                tmp.path(),
+            )
+            .unwrap();
+            commit_all(repo, "review(001): again");
+            x(tmp)
+        };
+        let fields = "disabled-rule-files:\n  - security-backend.md\n";
+        let (tmp, repo, _) = reviewed_under(fields, &["security-backend.md"], &[]);
+        configure(&tmp, &[], &[]);
+        assert!(has(&x(&tmp), ".ductus/config.toml"));
+        let after = review(&tmp, &repo, &["src/a.rs"]);
+        assert!(after.review_owed, "{after:?}");
+        assert_eq!(
+            after.re_enabled.map(|block| block.rule_files),
+            Some(vec!["security-backend.md".to_string()])
+        );
+
+        let (tmp, repo, _) = reviewed_under(fields, &["security-backend.md"], &[]);
+        configure(&tmp, &[], &[]);
+        let after = review(&tmp, &repo, &[".ductus/config.toml"]);
+        assert_eq!(after.re_enabled, None, "{after:?}");
+
+        let (tmp, repo, _) = reviewed_under(fields, &["security-backend.md"], &[]);
+        configure(&tmp, &[], &[]);
+        let after = review(&tmp, &repo, &[]);
+        assert_eq!(after.re_enabled, None, "{after:?}");
+        assert!(!after.review_owed, "{after:?}");
     }
 
     /// A rule re-enabled alone owes a review under its own ID; one whose file is

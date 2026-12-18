@@ -31,7 +31,8 @@ line (`dashboard.rs`, `pipeline_view.rs`).
 
 From M44, AC23: a spec's review record names the rule files and rules its run
 had disabled, `[]` when no file is, the project's none, and a run cut short by
-a skipped pass or a budget stop the union with the record at `HEAD`
+a skipped pass or a budget stop, or leaving a code entry unread while a
+re-enable is owed, the union with the record at `HEAD`
 (`write_review.rs`, `re_enabled.rs`' `to_record`); `compute-review-scope`
 reads what the record at `HEAD` names, a record from before the field from
 the configuration at its `reviewed-against`, naming a failed read in
@@ -40,7 +41,8 @@ configuration judges again (`discover_rule_files.rs`' `judged_again`), which
 owes a review, now on a `done` spec, and joins the spec's code to the scope
 after `owed_by` (`compute_review_scope.rs`); the gate names it
 (`check_review_gate.rs`); every review request carries it
-(`interpreter/payload.rs`); and `invalidate-review` keeps the sets.
+(`interpreter/payload.rs`); and `invalidate-review`, `prune-review`,
+`relocate-audit-records` and `rewrite-decision` keep the sets.
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/disabled-rules-025.py
 [ID ...]`; see run.py for the format. This file is data, read with
@@ -463,22 +465,22 @@ MUTATIONS = [
     (
         'M59 a budget stop does not cut a run short',
         'src/primitives/write_review.rs',
-        '        !args.skipped_passes.is_empty() || loop_record.is_some_and(|record| record.budget_stop);',
-        '        !args.skipped_passes.is_empty() || loop_record.is_some_and(|_| false);',
+        '    let keeps = window.re_enable_unread || loop_record.as_ref().is_some_and(|r| r.budget_stop);',
+        '    let keeps = window.re_enable_unread || loop_record.as_ref().is_some_and(|_| false);',
         'write_review::tests::a_cut_short_run_names_the_union_with_the_record_at_head',
     ),
     (
         'M60 a skipped pass does not cut a run short',
         'src/primitives/write_review.rs',
-        '        !args.skipped_passes.is_empty() || loop_record.is_some_and(|record| record.budget_stop);',
-        '        loop_record.is_some_and(|record| record.budget_stop);',
+        '    let union = !args.skipped_passes.is_empty() || keeps;',
+        '    let union = keeps;',
         'write_review::tests::a_cut_short_run_names_the_union_with_the_record_at_head',
     ),
     (
         'M61 the project record names the disabled sets',
         'src/primitives/write_review.rs',
-        '    if subject.feature().is_none() {\n        return Ok(None);\n    }\n    let cut_short =',
-        '    let cut_short =',
+        '    if subject.feature().is_none() {\n        return Ok(None);\n    }\n    let union =',
+        '    let union =',
         'write_review::project_record::a_project_review_records_the_unclaimed_commit_in_the_spec_roots_record',
     ),
     (
@@ -620,5 +622,47 @@ MUTATIONS = [
         '            let before = recorded(&project, &record)?;\n            files.extend(before.files);',
         '            let before = recorded(&project, &record)?;\n            files.extend(record.disabled_rule_files.clone().unwrap_or_default());\n            let _ = before.files;',
         'write_review::tests::a_cut_short_run_over_a_record_from_before_the_field_keeps_what_it_owes',
+    ),
+    (
+        'M82 a re-enable reads the spec own artifacts as code',
+        'src/primitives/compute_review_scope.rs',
+        '        reads.retain(|path| !is_project_artifact(path, specs_root));\n',
+        '',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M83 a prune drops the disabled sets',
+        'src/primitives/prune_review.rs',
+        "        .filter(|(at, _)| !removed.contains(at))",
+        "        .filter(|(at, line)| !removed.contains(at) && !line.starts_with(\"disabled-\"))",
+        'prune_review::tests::an_apply_leaves_the_disabled_sets_as_they_stand',
+    ),
+    (
+        'M84 a relocation drops the disabled sets the artifact holds',
+        'src/primitives/relocate_audit_records.rs',
+        '            let block_key = legacy_alias(entry.key).unwrap_or(entry.key);',
+        '            if entry.key.starts_with("disabled-") {\n                continue;\n            }\n            let block_key = legacy_alias(entry.key).unwrap_or(entry.key);',
+        'relocate_audit_records::tests::a_merge_keeps_the_disabled_sets_as_they_stand',
+    ),
+    (
+        'M85 a decision rewrite drops the disabled sets',
+        'src/primitives/rewrite_decision.rs',
+        '        if !dropped.contains(&at) {\n            spliced.push_str(line);',
+        '        if !dropped.contains(&at) && !line.starts_with("disabled-") {\n            spliced.push_str(line);',
+        'rewrite_decision::tests::a_rewrite_leaves_the_disabled_sets_as_they_stand',
+    ),
+    (
+        'M86 a run leaving a re-enable code unread clears the debt',
+        'src/primitives/write_review.rs',
+        '    let keeps = window.re_enable_unread || loop_record.as_ref().is_some_and(|r| r.budget_stop);',
+        '    let keeps = loop_record.as_ref().is_some_and(|r| r.budget_stop);',
+        'compute_review_scope::tests::a_run_leaving_a_re_enables_code_unread_keeps_the_debt',
+    ),
+    (
+        'M87 an artifact left unread keeps a re-enable debt',
+        'src/primitives/write_review.rs',
+        '            entries.contains(entry) && !crate::primitives::is_project_artifact(entry, &specs_root)',
+        '            entries.contains(entry)',
+        'compute_review_scope::tests::a_run_leaving_a_re_enables_code_unread_keeps_the_debt',
     ),
 ]

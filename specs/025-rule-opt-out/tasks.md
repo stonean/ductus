@@ -1,5 +1,5 @@
 ---
-next-task: 23
+next-task: 24
 ---
 
 # 025 — Rule opt-out via `.ductus/config.toml` Tasks
@@ -111,6 +111,7 @@ Tasks derived from the [plan](plan.md). Complete in order.
 - [ ] 066, 050, 020, 080, 073 and 081: one signpost each, naming the change to the owner's surface
 - [ ] 008: item 6 of the Verification phrasing in its data model, and a signpost
 - [ ] 016: the `applicable-rules-consistency-check` scenario names the disabled file's skip (AC10) and the disabled rule's (AC17)
+- [ ] 066's data model beyond the new fields, each passage stating what task 17 changed: `owed-at` reads `now` on a `done` spec when a re-enable owes the review; `ownership` is present on a later review a re-enable makes read the spec's code, not on a first review alone; `unreadable` names what a re-enable's ownership read gives the spec; the **Size** paragraph's list file holds `re-enabled`; `write-review`'s record carries `disabled-rules` and `disabled-rule-files`, and writes their union with the record at `HEAD` on a run cut short or one leaving a code entry unread while a re-enable is owed. 086's plan, **Not examined**, says `ownership` is absent on a later review: corrected by tense to name the later review a re-enable owes, pointing at 025 (086's ticked AC6, which says what a first review adds, still holds; found by task 17's sweep, 2026-12-17)
 
 - **Done when**: `check-review-gate` finds 025's cross-spec impact discharged, and each signpost names its owner's changed surface. Starts after task 18, since the signposts point at what it documents.
 
@@ -124,5 +125,11 @@ Tasks derived from the [plan](plan.md). Complete in order.
 ## 22. Disposition out-of-spec finding: shellcheck 0.12.0 reports SC2337 on 131 `printf | grep -q` pipes in 27 scripts
 
 - [ ] `.github/workflows/framework-checks.yml` step (j), Shell static analysis — shellcheck 0.12.0, the version installed here, adds SC2337: under `pipefail`, `grep -q`'s early exit can fail its pipe on the writer's SIGPIPE. It reports 131 sites in 27 files under `scripts/`: 9 sites in 8 files of `scripts/audit/`, 13 in `scripts/check-runtime-currency.sh`, 2 in `scripts/lint-frontmatter.sh`, and 107 in 17 files of `scripts/tests/`, 24 of them in `test-install.sh`. Every finding is SC2337. The step passed in CI on `b231ca6ec`, so the runner's shellcheck predates the rule, and the step fails there once GitHub's image moves. Found running landing step 2 for task 14 (2026-12-17); no file task 14 changed is among them
+
+- **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task
+
+## 23. Disposition out-of-spec finding: check-review-gate passes the review-owed check with guidance when compute-review-scope halts on a malformed configuration entry
+
+- [ ] `runtime/src/primitives/check_review_gate.rs` — `review_half_block` maps every `compute-review-scope` error to passing guidance, the form 066 gives a window it could not read. A malformed `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry, or `[review] commit-tag`, halts `/ductus:review` and `/ductus:analyze` (`CFG-ENV-008`), yet lets the gate pass its review-owed check with that guidance. So with a re-enable owed, AC23's hold is skipped while the entry stays malformed. A probe on task 17's commit `ac9d0044a` confirmed it: a re-enabled file with a malformed rule entry beside it reached the analyze check. The guidance is surfaced, since implement shows a passing gate's guidance before the `done` transition, and only a malformed entry reaches it (found by task 17's review, 2026-12-17)
 
 - **Done when**: the finding is fixed, deferred, or waived, with a waiver's reason written on the task

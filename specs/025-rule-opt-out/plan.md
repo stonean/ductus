@@ -130,6 +130,7 @@ This covers AC12 and AC20. Routing a case is the judge's reasoning, so the runti
   - They hold every resolvable entry, whatever the stack, because the writer is given no selection.
   - Every primitive that rewrites `review.md`'s frontmatter keeps both fields as they stand. A rewrite that dropped `disabled-rule-files` would silently turn the record into a legacy one.
   - A run cut short, with a skipped pass or a budget stop (`recorded_run`'s `cut_short` in `compute_review_scope.rs`), records the union of these sets and those the record at `HEAD` names, the record its own replaces once committed, read as `compute-review-scope` reads it. Not the record on disk: at a fix-round loop's last write, where a budget stop is known, that is the run's own first write, which names only the current sets (the agent's recommendation, adopted by the operator, 2026-12-17). So a restricted run that skipped a re-enabled rule's pass never clears the debt. Its next review is a first review in any case (spec 079, AC5 and AC6).
+  - A finished run whose `unread` names a code entry of its scope, one not among the project's artifacts, while `re-enabled` owes a review records the union too, since it has not read the spec's code against the re-enabled rules: any such entry, not only one of `re-enabled.paths`, because a first review's scope and the window hold the spec's code too (the agent's recommendation, adopted by the operator, 2026-12-17). An unread changed path otherwise owes no review of its own (spec 081), so without this a run could clear the debt by naming the code it did not read.
   - The project record carries neither field. AC23 binds a spec, and no gate holds the project record.
 - **What was disabled.** `compute-review-scope` reads the sets from the record at `HEAD`, as `recorded_run` reads that record.
   - `ReviewBlock` defaults `disabled-rules` to none, because no rule could be disabled before the field existed.
@@ -139,12 +140,12 @@ This covers AC12 and AC20. Routing a case is the judge's reasoning, so the runti
   - `ReviewScope` and the result gain `re-enabled`, and `owes_a_review` reads it.
   - `owed-at` is `before-done` below `done`, and `now` on a `done` spec, because 084's `owed-at` classifies a review owed for code as `now` whatever the spec's status (the agent's recommendation, adopted by the operator, 2026-12-17). `owed-at` labels when the review runs and changes nothing else: on a `done` spec, `review-owed` is `true` either way, so `/ductus:review`, targeted or with `--all`, reviews it (084's scenario `review-owed-on-a-done-spec`).
   - `check-review-gate`'s review-owed message names the re-enabled rules and files beside the paths and criteria.
-- **Scope.** The spec's code scope joins `scope`: what `first_review_reads` adds on a first review, the plan's entries plus the files its attributed commits changed (`spec_ownership::of_spec_or_why`).
+- **Scope.** The spec's code scope joins `scope`: what `first_review_reads` adds on a first review, the plan's entries plus the files its attributed commits changed (`spec_ownership::of_spec_or_why`), less the project's artifacts, which a rule does not judge (spec 081).
   - `re-enabled` names `rules`, `rule-files`, and `paths`, the entries the scope holds for them alone.
   - The passes judge those paths only in the pass each re-enabled rule or file belongs to (`review_pass_for_rule_file`), and only against those rules (the agent's recommendation, adopted by the operator, 2026-12-17). Every other entry is read as usual.
   - The exec walker keeps `scope-files` the same in every pass, because it is the requests' cache-stable prefix (022's data model, `performReview`). Instead every pass's request names `re-enabled`, and a pass whose own files hold no re-enabled rule skips `re-enabled.paths`. The subagent brief names the block.
   - `write-review` accepts outcomes on those paths, since the scope holds them, and a path left unread goes to `unread`.
-- **Cleared.** The record the review writes names the current sets. Once it is committed, the next scope finds nothing re-enabled, just as a review clears `review-owed` once its record is committed.
+- **Cleared.** The record a finished review writes names the current sets, unless it left a code entry unread (**Record** above). Once it is committed, the next scope finds nothing re-enabled, just as a review clears `review-owed` once its record is committed.
 
 ### `scripts/lint-ductus-toml.sh` — out of scope
 
