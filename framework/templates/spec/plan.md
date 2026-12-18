@@ -30,10 +30,14 @@ Alternative considered: Valkey-only — rejected because sessions would be lost 
 
 ## Affected Files
 
-<!-- Planning aid only — `/{project}:implement` derives the runtime write boundary
-     from `git diff` against the spec dir's first commit. List files you expect
-     to create or modify so reviewers can sanity-check scope. The list does not
-     need to be exhaustive; implement-time additions surface naturally. Example:
+<!-- `/{project}:implement` derives the runtime write boundary from `git diff`
+     against the spec dir's first commit, not from this table. Each backticked
+     path in a row's first cell is read all the same: it joins
+     `/{project}:review`'s scope on the spec's first review, and a commit that
+     touches no spec directory gives a path it changed to this spec while it is
+     the one spec below `done` whose plan lists it. Name each file you expect
+     to create or modify as its own repo-relative path. The list does not need
+     to be exhaustive; implement-time additions surface naturally. Example:
 
 | File | Action | Purpose |
 | --- | --- | --- |
