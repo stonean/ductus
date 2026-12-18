@@ -991,10 +991,12 @@ mod tests {
         assert!(!body.contains("## 1."));
     }
 
-    /// A reset keeps the counter, so the next append continues past every
-    /// number the reset removed; a file with none yields task 1 as AC13 says.
+    /// A reset writes a counter past every task number it removes (6, after
+    /// tasks 1 and 5), which a second reset leaves standing, so the next append
+    /// continues past them; a reset of a file holding no task writes none, the
+    /// state in which AC13's next append is task 1.
     #[test]
-    fn a_reset_keeps_the_counter_and_a_file_without_one_gains_none() {
+    fn a_reset_writes_a_counter_past_its_tasks_once_and_a_taskless_file_gains_none() {
         let tasks = "# T\n\n## 1. Spent\n\n- [x] a\n\n## 5. Spent\n\n- [x] b\n";
         let (_tmp, repo) = write_repo(tasks, Some("done"));
         run(&args(true, false, true), &repo).unwrap();
