@@ -149,7 +149,7 @@ MUTATIONS = [
     (
         'M19 an un-re-read round no longer holds done',
         'src/primitives/check_review_gate.rs',
-        '    if let Some(blocked) = fix_round_block(review, rel_dir, project) {\n        return Err(blocked);\n    }',
+        '    if let Some(blocked) = fix_round_block(review, rel_dir, project) {\n        return Ok(Err(blocked));\n    }',
         '    let _ = fix_round_block;',
         'check_review_gate::tests::an_un_re_read_round_without_a_waiver_holds_done check_review_gate::tests::fewer_waivers_than_un_re_read_rounds_block_whatever_else_the_record_says',
     ),

@@ -44,6 +44,12 @@ after `owed_by` (`compute_review_scope.rs`); the gate names it
 (`interpreter/payload.rs`); and `invalidate-review`, `prune-review`,
 `relocate-audit-records` and `rewrite-decision` keep the sets.
 
+From M88, AC23 beside a malformed setting: `check-review-gate` halts on each
+configuration error `compute-review-scope` raises from the working tree's
+configuration, as `/ductus:review` and `/ductus:analyze` halt on it, and still
+passes with guidance on a window it cannot read (`check_review_gate.rs`'
+`review_half_block` and `malformed_setting`; `CFG-ENV-008`).
+
 Run with `python3 scripts/mutation/run.py scripts/mutation/disabled-rules-025.py
 [ID ...]`; see run.py for the format. This file is data, read with
 ast.literal_eval: keep every value a literal. An id is never reused: a
@@ -664,5 +670,54 @@ MUTATIONS = [
         '            entries.contains(entry) && !crate::primitives::is_project_artifact(entry, &specs_root)',
         '            entries.contains(entry)',
         'compute_review_scope::tests::a_run_leaving_a_re_enables_code_unread_keeps_the_debt',
+    ),
+    (
+        'M88 the gate passes with guidance on a malformed setting',
+        'src/primitives/check_review_gate.rs',
+        '        Err(error) if malformed_setting(&error) => Err(error),\n',
+        '',
+        'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
+    ),
+    (
+        'M89 the gate halts on a window it cannot read',
+        'src/primitives/check_review_gate.rs',
+        '        Err(error) if malformed_setting(&error) => Err(error),',
+        '        Err(error) => Err(error),',
+        'primitives::check_review_gate::tests::a_passing_gate_says_when_it_could_not_tell_whether_a_review_is_owed',
+    ),
+    (
+        'M90 the gate passes on a configuration of the wrong type',
+        'src/primitives/check_review_gate.rs',
+        '        PrimitiveError::Toml { .. }\n            | PrimitiveError::InvalidDisabledRule { .. }',
+        '        PrimitiveError::InvalidDisabledRule { .. }',
+        'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
+    ),
+    (
+        'M91 the gate passes on a malformed disabled rule',
+        'src/primitives/check_review_gate.rs',
+        '            | PrimitiveError::InvalidDisabledRule { .. }\n',
+        '',
+        'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
+    ),
+    (
+        'M92 the gate passes on a malformed disabled rule file',
+        'src/primitives/check_review_gate.rs',
+        '            | PrimitiveError::InvalidDisabledRuleFile { .. }\n',
+        '',
+        'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
+    ),
+    (
+        'M93 the gate passes on a malformed exempt path',
+        'src/primitives/check_review_gate.rs',
+        '            | PrimitiveError::InvalidExemptPath { .. }\n',
+        '',
+        'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
+    ),
+    (
+        'M94 the gate passes on a malformed commit tag',
+        'src/primitives/check_review_gate.rs',
+        '            | PrimitiveError::InvalidCommitTag { .. }\n',
+        '',
+        'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
     ),
 ]

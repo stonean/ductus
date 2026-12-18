@@ -136,9 +136,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 24. AC23: the gate halts on a configuration error compute-review-scope stops on
 
-- [ ] `review_half_block` in `runtime/src/primitives/check_review_gate.rs` returns each configuration error `compute-review-scope` raises from the working tree's configuration as the gate's own error, naming the setting (`CFG-ENV-008`), as the gate already halts on a malformed `[artifacts] read-size-bytes`; every other error still passes with guidance, as 079's plan decides for a window that cannot be read (the agent's recommendation, adopted by the operator, 2026-12-18)
-- [ ] Tests, both directions: a malformed `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry, a malformed `[review] commit-tag`, and a configuration that does not parse each halt the gate; a window outside a repository still passes with guidance
-- [ ] `check-review-gate`'s compiled description and `run`'s `# Errors` doc comment name the halt; 025's plan records the decision; 066's 025 signpost names the change; a prose-claim sweep by meaning for any artifact saying the gate passes on every scope error
-- [ ] `scripts/mutation/disabled-rules-025.py` entries from M88 for the new code, each mutant killed
+- [x] `review_half_block` in `runtime/src/primitives/check_review_gate.rs` returns each configuration error `compute-review-scope` raises from the working tree's configuration as the gate's own error, naming the setting (`CFG-ENV-008`), as the gate already halts on a malformed `[artifacts] read-size-bytes`; every other error still passes with guidance, as 079's plan decides for a window that cannot be read (the agent's recommendation, adopted by the operator, 2026-12-18)
+- [x] Tests, both directions: a malformed `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry, a malformed `[review] commit-tag`, and a configuration that does not parse each halt the gate; a window outside a repository still passes with guidance
+- [x] `check-review-gate`'s compiled description and `run`'s `# Errors` doc comment name the halt; 025's plan records the decision; 066's 025 signpost names the change; a prose-claim sweep by meaning for any artifact saying the gate passes on every scope error
+- [x] `scripts/mutation/disabled-rules-025.py` entries from M88 for the new code, each mutant killed
 
 - **Done when**: `check-review-gate` halts, naming the setting, on each configuration error `compute-review-scope` raises, and still passes with guidance on a window it cannot read, each proven by a test that fails without its behavior.

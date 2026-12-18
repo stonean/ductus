@@ -38,7 +38,11 @@ use crate::schema::primitives::{
 /// [`PrimitiveError::FeatureNotFound`] when the feature directory does
 /// not exist, [`PrimitiveError::Io`] when `spec.md` is unreadable or
 /// `npx` cannot be spawned, or [`PrimitiveError::Yaml`] for a malformed
-/// frontmatter block, and what `bounded_lists::place` returns:
+/// frontmatter block, the configuration error `compute-review-scope`
+/// halts on when the gate reads whether a review is owed (a configuration
+/// that does not parse, or a malformed `[[review.disabled-rules]]`,
+/// `[[review.disabled-rule-files]]` or `[[review.exempt-paths]]` entry or
+/// `[review] commit-tag`; `CFG-ENV-008`), and what `bounded_lists::place` returns:
 /// [`PrimitiveError::InvalidReadSize`] for a malformed `[artifacts]
 /// read-size-bytes`, or a list file that cannot be written. Every gate
 /// verdict — including every block reason [`ReviewGateBlock`] names — is a
@@ -249,7 +253,7 @@ pub(crate) fn run_with_lint(
         &feature_dir,
         &rel_dir,
         &project,
-    ) {
+    )? {
         Ok(unknown) => unknown,
         Err(blocked) => return Ok(blocked),
     };
@@ -295,9 +299,16 @@ pub(crate) fn run_with_lint(
 
 /// Gate checks 7 to 10: `review.md` with no `dispositions:` map, an outstanding
 /// review finding, a fix-round loop left open or a round unread, and a review the
-/// window owes. `Ok` holds why the window could not be read, when it could not: a gate
-/// blocking on its own inability to check is one people route around, so that passes
-/// and [`passing_notices`] says so.
+/// window owes. The inner `Ok` holds why the window could not be read, when it could
+/// not: a gate blocking on its own inability to check is one people route around, so
+/// that passes and [`passing_notices`] says so.
+///
+/// # Errors
+///
+/// A malformed setting the window's read halts on ([`malformed_setting`]), since
+/// the gate does not read past a configuration error `/ductus:review` and
+/// `/ductus:analyze` halt on, which would skip the review a re-enable owes
+/// (`CFG-ENV-008`; spec 025, AC23).
 fn review_half_block(
     review: &crate::schema::primitives::ReviewBlock,
     feature: &str,
@@ -305,7 +316,7 @@ fn review_half_block(
     feature_dir: &Path,
     rel_dir: &str,
     project: &str,
-) -> std::result::Result<Option<String>, Verdict> {
+) -> Result<std::result::Result<Option<String>, Verdict>> {
     let gating = review
         .must_violations
         .saturating_add(review.should_violations);
@@ -317,29 +328,54 @@ fn review_half_block(
         rel_dir,
         project,
     ) {
-        return Err(blocked);
+        return Ok(Err(blocked));
     }
     if let Some(blocked) = fix_round_block(review, rel_dir, project) {
-        return Err(blocked);
+        return Ok(Err(blocked));
     }
     // Read from the record, so a window that cannot be read does not pass it.
     if !review.open_findings.is_empty() {
-        return Err(review_owed_block(&review.open_findings, &[], None, project));
+        return Ok(Err(review_owed_block(
+            &review.open_findings,
+            &[],
+            None,
+            project,
+        )));
     }
     let window = crate::schema::primitives::ComputeReviewScopeArgs {
         feature: feature.to_string(),
         since: None,
     };
     match crate::primitives::compute_review_scope::compute(&window, repo) {
-        Ok(scope) if scope.review_owed => Err(review_owed_block(
+        Ok(scope) if scope.review_owed => Ok(Err(review_owed_block(
             &scope.owed_by,
             &scope.criteria_owing,
             scope.re_enabled.as_ref(),
             project,
-        )),
-        Ok(_) => Ok(None),
-        Err(error) => Ok(Some(error.to_string())),
+        ))),
+        Ok(_) => Ok(Ok(None)),
+        Err(error) if malformed_setting(&error) => Err(error),
+        Err(error) => Ok(Ok(Some(error.to_string()))),
     }
+}
+
+/// Whether `error` is a setting of the working tree's configuration that is
+/// present and malformed: a file that does not parse, or a malformed
+/// `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or
+/// `[[review.exempt-paths]]` entry or `[review] commit-tag`. Each halts
+/// `/ductus:review` and `/ductus:analyze`, and so the gate (`CFG-ENV-008`); a
+/// window that cannot be read is no such error, and passes with guidance (spec
+/// 079). Every `Toml` error `compute-review-scope` returns parses the working
+/// tree's configuration, since a walked commit's is read leniently (spec 081).
+fn malformed_setting(error: &PrimitiveError) -> bool {
+    matches!(
+        error,
+        PrimitiveError::Toml { .. }
+            | PrimitiveError::InvalidDisabledRule { .. }
+            | PrimitiveError::InvalidDisabledRuleFile { .. }
+            | PrimitiveError::InvalidExemptPath { .. }
+            | PrimitiveError::InvalidCommitTag { .. }
+    )
 }
 
 /// Gate checks 11 to 15: `analysis.md` unreadable, absent, failing or stale, then with
@@ -4325,6 +4361,85 @@ mod tests {
     fn a_re_enabled_rule_file_holds_done_until_a_review_is_committed() {
         let tmp = tempdir().unwrap();
         let repo = tmp.path();
+        let host = seed_reviewed_with_a_file_disabled(repo);
+        assert_ne!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
+
+        fs::write(repo.join(".ductus/config.toml"), host).unwrap();
+        let held = gate(repo);
+        assert_eq!(held.blocked_by, Some(ReviewGateBlock::ReviewOwed));
+        let message = held.message.unwrap();
+        assert!(
+            message.contains("judged again since: security-backend.md"),
+            "{message}"
+        );
+        assert!(!message.contains("what changed"), "{message}");
+
+        write_gate_review(repo, "2026-11-01T00:00:00Z");
+        assert_eq!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
+        git_commit_all(repo, "review(007): with the file judged");
+        assert_ne!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
+    }
+
+    /// A configuration the window's read halts on halts the gate too, naming the
+    /// setting, where a window it cannot read passes with guidance
+    /// (`a_passing_gate_says_when_it_could_not_tell_whether_a_review_is_owed`):
+    /// beside a re-enable, passing would skip the review AC23 holds `done` for
+    /// (`CFG-ENV-008`; spec 025, task 24). A disabled entry is read only when the
+    /// record at `HEAD` names something disabled, so the fixture's does.
+    #[test]
+    fn a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance() {
+        type Expected = fn(&PrimitiveError) -> bool;
+        let tmp = tempdir().unwrap();
+        let repo = tmp.path();
+        let host = seed_reviewed_with_a_file_disabled(repo);
+        let cases: [(&str, String, Expected); 5] = [
+            (
+                "a rule entry beside the re-enabled file",
+                format!("{host}\n[[review.disabled-rules]]\nrule = \"SEC-FIX-001\"\n"),
+                |error| matches!(error, PrimitiveError::InvalidDisabledRule { index: 0, .. }),
+            ),
+            (
+                "a file entry with too short a reason",
+                format!(
+                    "{host}\n[[review.disabled-rule-files]]\nfile = \"security-backend.md\"\n\
+                     reason = \"too short\"\n"
+                ),
+                |error| {
+                    matches!(
+                        error,
+                        PrimitiveError::InvalidDisabledRuleFile { index: 0, .. }
+                    )
+                },
+            ),
+            (
+                "an exempt-path entry with no reason",
+                format!("{host}\n[[review.exempt-paths]]\npath = \"docs/**\"\n"),
+                |error| matches!(error, PrimitiveError::InvalidExemptPath { index: 0, .. }),
+            ),
+            (
+                "a commit-tag with no {spec}",
+                format!("{host}\n[review]\ncommit-tag = \"spec\"\n"),
+                |error| matches!(error, PrimitiveError::InvalidCommitTag { .. }),
+            ),
+            (
+                "a key the code rule reads, of the wrong type",
+                format!("{host}\n[pinned]\nfiles = 3\n"),
+                |error| matches!(error, PrimitiveError::Toml { .. }),
+            ),
+        ];
+        for (case, config, expected) in cases {
+            fs::write(repo.join(".ductus/config.toml"), &config).unwrap();
+            match run_with_lint(&args(), repo, clean_lint) {
+                Err(error) => assert!(expected(&error), "{case}: {error:?}"),
+                Ok(verdict) => panic!("{case}: the gate did not halt: {verdict:?}"),
+            }
+        }
+    }
+
+    /// A spec at `in-progress` whose committed review and analysis ran with
+    /// `security-backend.md` disabled, the configuration on disk still disabling it;
+    /// returns the configuration's `[host]` table, which re-enables the file alone.
+    fn seed_reviewed_with_a_file_disabled(repo: &Path) -> &'static str {
         let host = "[host]\nproject = \"ductus\"\n";
         fs::create_dir_all(repo.join("specs/007-gate")).unwrap();
         fs::create_dir_all(repo.join("framework/rules")).unwrap();
@@ -4351,22 +4466,7 @@ mod tests {
         git_commit_all(repo, "review(007): and its analysis");
         set_gate_status(repo, "in-progress");
         git_commit_all(repo, "status(007): reopen");
-        assert_ne!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
-
-        fs::write(repo.join(".ductus/config.toml"), host).unwrap();
-        let held = gate(repo);
-        assert_eq!(held.blocked_by, Some(ReviewGateBlock::ReviewOwed));
-        let message = held.message.unwrap();
-        assert!(
-            message.contains("judged again since: security-backend.md"),
-            "{message}"
-        );
-        assert!(!message.contains("what changed"), "{message}");
-
-        write_gate_review(repo, "2026-11-01T00:00:00Z");
-        assert_eq!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
-        git_commit_all(repo, "review(007): with the file judged");
-        assert_ne!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
+        host
     }
 
     /// An unticked criterion holds `done` with its own block, named by label or

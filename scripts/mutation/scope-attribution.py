@@ -750,15 +750,15 @@ MUTATIONS = [
     (
         'M126 the gate does not read review-owed',
         'src/primitives/check_review_gate.rs',
-        '        Ok(scope) if scope.review_owed => Err(review_owed_block(\n            &scope.owed_by,\n            &scope.criteria_owing,\n            scope.re_enabled.as_ref(),\n            project,\n        )),\n',
+        '        Ok(scope) if scope.review_owed => Ok(Err(review_owed_block(\n            &scope.owed_by,\n            &scope.criteria_owing,\n            scope.re_enabled.as_ref(),\n            project,\n        ))),\n',
         '',
         'check_review_gate::tests::a_reopening_that_changed_code_takes_one_review_then_one_analysis',
     ),
     (
         'M127 a window that cannot be read reads as examined',
         'src/primitives/check_review_gate.rs',
-        '        Err(error) => Ok(Some(error.to_string())),\n',
-        '        Err(_) => Ok(None),\n',
+        '        Err(error) => Ok(Ok(Some(error.to_string()))),\n',
+        '        Err(_) => Ok(Ok(None)),\n',
         'check_review_gate::tests::a_passing_gate_says_when_it_could_not_tell_whether_a_review_is_owed',
     ),
     (
@@ -939,8 +939,8 @@ MUTATIONS = [
     (
         'M153 the gate passes a break left open',
         'src/primitives/check_review_gate.rs',
-        '    if !review.open_findings.is_empty() {\n        return Err(review_owed_block',
-        '    if false {\n        return Err(review_owed_block',
+        '    if !review.open_findings.is_empty() {\n        return Ok(Err(review_owed_block',
+        '    if false {\n        return Ok(Err(review_owed_block',
         'check_review_gate::tests::a_finding_left_open_blocks_and_names_its_file',
     ),
     (
