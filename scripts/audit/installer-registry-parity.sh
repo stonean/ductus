@@ -269,11 +269,11 @@ pi_seed_findings=0
 if grep -nE "^[[:space:]]*pi\)" "$INSTALLER" >/dev/null; then
   # The pi arm — from `pi)` to its `;;` — must not contain a `cat > … <<'JSON'`
   # settings write.
-  if awk '
+  if grep -q . < <(awk '
     /^[[:space:]]*pi\)/ { inpi = 1 }
     inpi && /cat > .*settings/ { print; exit }
     inpi && /;;/ { exit }
-  ' "$INSTALLER" | grep -q .; then
+  ' "$INSTALLER"); then
     emit "$INSTALLER (pi arm)" "pi arm seeds a settings file, but Pi has no permission-gating settings to seed" \
       "remove the heredoc from the pi arm of $INSTALLER"
     pi_seed_findings=1

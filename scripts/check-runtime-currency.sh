@@ -111,7 +111,7 @@ elif (cd "$runtime" && cargo update --dry-run --verbose) >"$tmp/update.out" 2>&1
     msrv_held=""
     while IFS= read -r line; do
       name=$(printf '%s\n' "$line" | sed -E 's/^[[:space:]]*Unchanged ([^ ]+) .*/\1/')
-      if printf '%s\n' "$line" | grep -q 'requires Rust'; then
+      if grep -q 'requires Rust' < <(printf '%s\n' "$line"); then
         msrv_held+="  $(printf '%s\n' "$line" | sed -E 's/^[[:space:]]+//')"$'\n'
       elif grep -qx -- "$name" "$tmp/direct.txt"; then
         majors+="  $(printf '%s\n' "$line" | sed -E 's/^[[:space:]]+//')"$'\n'
@@ -314,13 +314,13 @@ if want pins; then
 
       # Actions: `uses: owner/repo[/path]@ref # tag`. A local reusable
       # workflow (`./…`) is this repository's own file and has no upstream.
-      if printf '%s\n' "$text" | grep -qE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]'; then
+      if grep -qE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]' < <(printf '%s\n' "$text"); then
         ref=$(printf '%s\n' "$text" | sed -E 's/^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+([^[:space:]]+).*/\2/')
         case "$ref" in ./*) continue ;; esac
         sha=${ref##*@}
         repo=$(printf '%s\n' "${ref%@*}" | cut -d/ -f1-2)
         tag=$(printf '%s\n' "$text" | sed -nE 's/.*[[:space:]]#[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p')
-        if ! printf '%s\n' "$sha" | grep -qE '^[0-9a-f]{40}$'; then
+        if ! grep -qE '^[0-9a-f]{40}$' < <(printf '%s\n' "$sha"); then
           note_behind "$ref is not pinned to a commit SHA ($where)"
         elif [ -z "$tag" ]; then
           note_behind "$repo@$sha has no release tag in a comment to compare ($where)"
@@ -331,7 +331,7 @@ if want pins; then
       fi
 
       # taiki-e/install-action's `tool:` input: each tool as `name@version`.
-      if printf '%s\n' "$text" | grep -qE '^[[:space:]]*tool:[[:space:]]'; then
+      if grep -qE '^[[:space:]]*tool:[[:space:]]' < <(printf '%s\n' "$text"); then
         for item in $(printf '%s\n' "$text" | sed -E 's/^[[:space:]]*tool:[[:space:]]*//' | tr ',' ' '); do
           case "$item" in
             *@*) printf 'crate\t%s\t%s\t%s\n' "${item%@*}" "${item#*@}" "$where" >>"$tmp/tools.tsv" ;;
@@ -343,7 +343,7 @@ if want pins; then
 
       # `cargo install` must name an exact version; cargo verifies the crate
       # against the registry's checksum, and a published version never changes.
-      if printf '%s\n' "$text" | grep -qE '(^|[^[:alnum:]_-])cargo install[[:space:]]'; then
+      if grep -qE '(^|[^[:alnum:]_-])cargo install[[:space:]]' < <(printf '%s\n' "$text"); then
         name=$(printf '%s\n' "$text" |
           sed -E 's/.*cargo install[[:space:]]+((--[a-z-]+[[:space:]]+)*)([A-Za-z0-9_-]+).*/\3/')
         version=$(printf '%s\n' "$text" | sed -nE 's/.*[[:space:]]--version[[:space:]]+=?([0-9][^[:space:]]*).*/\1/p')
@@ -357,11 +357,11 @@ if want pins; then
 
       # `npm install -g` must name an exact version, `name@version`; a scoped
       # name's own leading `@` is not a version separator.
-      if printf '%s\n' "$text" | grep -qE '(^|[^[:alnum:]_-])npm install[[:space:]]+(-g|--global)[[:space:]]'; then
+      if grep -qE '(^|[^[:alnum:]_-])npm install[[:space:]]+(-g|--global)[[:space:]]' < <(printf '%s\n' "$text"); then
         spec=$(printf '%s\n' "$text" | sed -E 's/.*npm install[[:space:]]+(-g|--global)[[:space:]]+([^[:space:]]+).*/\2/')
         name=${spec%@*}
         version=${spec##*@}
-        if [ -n "$name" ] && [ "$name" != "$spec" ] && printf '%s\n' "$version" | grep -qE '^[0-9]'; then
+        if [ -n "$name" ] && [ "$name" != "$spec" ] && grep -qE '^[0-9]' < <(printf '%s\n' "$version"); then
           printf 'npm\t%s\t%s\t%s\n' "$name" "$version" "$where" >>"$tmp/tools.tsv"
         else
           note_behind "npm install -g $spec has no pinned version ($where)"
@@ -371,13 +371,13 @@ if want pins; then
 
       # pip installs only in hash-checking mode, from requirements that pin
       # `name==version --hash=sha256:…`.
-      if printf '%s\n' "$text" | grep -qE '(^|[^[:alnum:]_-])pip3? install[[:space:]]'; then
-        if ! printf '%s\n' "$text" | grep -q -- '--require-hashes'; then
+      if grep -qE '(^|[^[:alnum:]_-])pip3? install[[:space:]]' < <(printf '%s\n' "$text"); then
+        if ! grep -q -- '--require-hashes' < <(printf '%s\n' "$text"); then
           note_behind "pip install without --require-hashes ($where)"
         fi
         continue
       fi
-      if printf '%s\n' "$text" | grep -qE '[A-Za-z0-9_.-]+==[0-9][^[:space:]]*[[:space:]]+--hash=sha256:[0-9a-f]{64}'; then
+      if grep -qE '[A-Za-z0-9_.-]+==[0-9][^[:space:]]*[[:space:]]+--hash=sha256:[0-9a-f]{64}' < <(printf '%s\n' "$text"); then
         req=$(printf '%s\n' "$text" | grep -oE '[A-Za-z0-9_.-]+==[0-9][^[:space:]]*[[:space:]]+--hash' | head -1)
         req=${req%%[[:space:]]*}
         printf 'pypi\t%s\t%s\t%s\n' "${req%%==*}" "${req#*==}" "$where" >>"$tmp/tools.tsv"
@@ -386,20 +386,20 @@ if want pins; then
 
       # The adopter CI template's install step pins a ductus release by
       # version and by its x86_64 Linux archive's sha256.
-      if printf '%s\n' "$text" | grep -qE '^[[:space:]]*DUCTUS_VERSION:[[:space:]]'; then
+      if grep -qE '^[[:space:]]*DUCTUS_VERSION:[[:space:]]' < <(printf '%s\n' "$text"); then
         version=$(scalar_of DUCTUS_VERSION "$text")
         printf 'ductus-release\tductus\t%s\t%s\n' "$version" "$where" >>"$tmp/tools.tsv"
         printf '%s\t%s\t%s\n' "${where%%:*}" "$version" "$where" >>"$tmp/release-versions.tsv"
         continue
       fi
-      if printf '%s\n' "$text" | grep -qE '^[[:space:]]*DUCTUS_SHA256:[[:space:]]'; then
+      if grep -qE '^[[:space:]]*DUCTUS_SHA256:[[:space:]]' < <(printf '%s\n' "$text"); then
         hash=$(scalar_of DUCTUS_SHA256 "$text")
         printf '%s\t%s\n' "${where%%:*}" "$hash" >>"$tmp/release-hashes.tsv"
         continue
       fi
 
       # dtolnay/rust-toolchain's `toolchain:` input moves with the toolchain file.
-      if printf '%s\n' "$text" | grep -qE '^[[:space:]]*toolchain:[[:space:]]'; then
+      if grep -qE '^[[:space:]]*toolchain:[[:space:]]' < <(printf '%s\n' "$text"); then
         version=$(scalar_of toolchain "$text")
         printf 'toolchain\trust\t%s\t%s\n' "$version" "$where" >>"$tmp/tools.tsv"
         continue

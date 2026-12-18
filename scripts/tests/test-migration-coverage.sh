@@ -116,7 +116,7 @@ expect() {
     if [ -n "$out" ]; then fail "$1: want no finding: $out"; else pass "$1"; fi
     return
   fi
-  if printf '%s' "$out" | grep -qE -- "$3"; then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
+  if grep -qE -- "$3" < <(printf '%s' "$out"); then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
 }
 
 echo "Running migration-coverage tests..."
@@ -126,7 +126,7 @@ entry "$dir" alpha 0.60.0; commit "$dir"
 entry "$dir" beta 0.60.0; commit "$dir"
 run_check "$dir"
 expect "A: entries added in sort order pass" 0 ""
-if printf '%s' "$err" | grep -q '10d examined: 2 entries, 1 earlier-added pairs compared, 2 commits read'; then
+if grep -q '10d examined: 2 entries, 1 earlier-added pairs compared, 2 commits read' < <(printf '%s' "$err"); then
   pass "A: the coverage line states what was examined"
 else
   fail "A: coverage line missing or wrong: $err"
@@ -249,7 +249,7 @@ commit "$dir"
 run_check "$dir"
 expect "J: an entry with no target_paths does not stop the entries after it" 1 \
   "entry 'later' claims 'framework/there.md' was removed but it still exists"
-if printf '%s' "$err" | grep -q '10d examined: 2 entries'; then
+if grep -q '10d examined: 2 entries' < <(printf '%s' "$err"); then
   pass "J: 10d still runs after it"
 else
   fail "J: 10d did not run: $err"
@@ -272,12 +272,12 @@ expect "K: an entry past its sunset_after fails, naming it" 1 \
   "entry 'overdue' is past its sunset_after 0.10.0 \(version 0.59.0\)"
 expect "K: an entry whose sunset_after equals the version fails" 1 \
   "entry 'at-version' is past its sunset_after 0.59.0"
-if printf '%s' "$out" | grep -q "'ahead'"; then
+if grep -q "'ahead'" < <(printf '%s' "$out"); then
   fail "K: an entry whose sunset_after is still ahead was reported: $out"
 else
   pass "K: an entry whose sunset_after is still ahead passes"
 fi
-if printf '%s' "$err" | grep -q '10e examined: 3 entries with a sunset_after compared with version 0.59.0'; then
+if grep -q '10e examined: 3 entries with a sunset_after compared with version 0.59.0' < <(printf '%s' "$err"); then
   pass "K: the coverage line states what 10e compared"
 else
   fail "K: 10e coverage line missing or wrong: $err"
@@ -293,7 +293,7 @@ run_check "$dir"
 expect "L: a version that is no release fails" 1 "version holds 'main', not a MAJOR.MINOR.PATCH release"
 expect "L: that finding names the version file and its remedy" 1 \
   "^migration-coverage \| version \| version holds 'main'[^|]*\| write the release"
-if printf '%s' "$out" | grep -q 'archive it'; then
+if grep -q 'archive it' < <(printf '%s' "$out"); then
   fail "L: a malformed version was given the archival remedy: $out"
 else
   pass "L: a malformed version is not given the archival remedy"
@@ -334,12 +334,12 @@ expect "M: an archived framework/ target path that still exists fails" 1 \
   "archived entry 'stale-one' claims 'framework/workflows/kept.md' was removed but it still exists"
 expect "M: an archived entry with no Target paths line fails" 1 \
   "archived entry 'no-paths-line' has no \*\*Target paths:\*\* line"
-if printf '%s' "$out" | grep -qE "'clean-one'|'not-archived'"; then
+if grep -qE "'clean-one'|'not-archived'" < <(printf '%s' "$out"); then
   fail "M: a clean archived entry, or a heading outside the section, was reported: $out"
 else
   pass "M: an archived entry whose paths are gone passes, and only the section is read"
 fi
-if printf '%s' "$err" | grep -q '10b examined: 3 archived entries in CHANGELOG.md'; then
+if grep -q '10b examined: 3 archived entries in CHANGELOG.md' < <(printf '%s' "$err"); then
   pass "M: the coverage line counts the archived entries"
 else
   fail "M: 10b archived coverage line missing or wrong: $err"
@@ -378,12 +378,12 @@ commit "$dir"
 run_check "$dir"
 expect "O: an id two entries share fails, naming it" 1 \
   "^migration-coverage \| framework/migrations.toml \| \[\[migrations\]\] id 'alpha' names 2 entries"
-if printf '%s' "$out" | grep -q "'beta'"; then
+if grep -q "'beta'" < <(printf '%s' "$out"); then
   fail "O: an id one entry holds was reported: $out"
 else
   pass "O: an id one entry holds passes"
 fi
-if printf '%s' "$err" | grep -q '10f examined: 3 entries, 2 distinct ids'; then
+if grep -q '10f examined: 3 entries, 2 distinct ids' < <(printf '%s' "$err"); then
   pass "O: the coverage line counts entries and distinct ids"
 else
   fail "O: 10f coverage line missing or wrong: $err"
@@ -395,7 +395,7 @@ commit "$dir"
 run_check "$dir"
 expect "P: a sunset_after that is no release fails, naming the entry" 1 \
   "entry 'bad-sunset' has sunset_after 'soon', not a MAJOR.MINOR.PATCH release[^|]*\| set the entry's sunset_after"
-if printf '%s' "$out" | grep -q 'archive it'; then
+if grep -q 'archive it' < <(printf '%s' "$out"); then
   fail "P: a malformed sunset_after was given the archival remedy: $out"
 else
   pass "P: a malformed sunset_after is not given the archival remedy"
@@ -408,7 +408,7 @@ commit "$dir"
 run_check "$dir"
 expect "Q: a procedure file no entry names fails, naming it" 1 \
   "^migration-coverage \| framework/migrations/orphan.md \| orphan procedure file"
-if printf '%s' "$out" | grep -q 'alpha.md'; then
+if grep -q 'alpha.md' < <(printf '%s' "$out"); then
   fail "Q: the procedure file an entry names was reported: $out"
 else
   pass "Q: the procedure file an entry names passes"
@@ -441,7 +441,7 @@ commit "$dir"
 run_check "$dir"
 expect "T: a parse that prints, then raises, fails rather than using the partial list" 1 \
   "10a's parse did not finish: the registered procedure files could not be read"
-if printf '%s' "$out" | grep -q 'orphan procedure file'; then
+if grep -q 'orphan procedure file' < <(printf '%s' "$out"); then
   fail "T: the partial list was used as complete: $out"
 else
   pass "T: no orphan is reported from a partial list"

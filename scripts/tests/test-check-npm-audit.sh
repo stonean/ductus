@@ -81,7 +81,7 @@ run() {
   got=$?
   if [ "$got" -ne "$2" ]; then
     fail "$1: exit $got, expected $2: $out"
-  elif [ -n "${5-}" ] && ! printf '%s' "$out" | grep -qF -- "$5"; then
+  elif [ -n "${5-}" ] && ! grep -qF -- "$5" < <(printf '%s' "$out"); then
     fail "$1: output lacks '$5': $out"
   else
     pass "$1"

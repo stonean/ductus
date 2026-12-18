@@ -191,7 +191,7 @@ if [ -n "$retired_start" ]; then
   else
     while IFS= read -r retired_entry; do
       [ -n "${retired_entry:-}" ] || continue
-      if printf '%s\n' "$canonical_allow" | grep -qxF "$retired_entry"; then
+      if grep -qxF "$retired_entry" < <(printf '%s\n' "$canonical_allow"); then
         emit "$CLAUDE:$retired_start" \
           "\`$retired_entry\` is listed as retired AND is still a canonical allow entry — merge-permissions would remove it and re-add it on every run, so it refuses the call outright (ConflictingRevoke) and \`/ductus:configure\` fails for every adopter" \
           "delete it from the canonical \`permissions.allow\` set in the same edit that retires it; an entry belongs to exactly one of the two lists"

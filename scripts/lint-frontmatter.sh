@@ -68,7 +68,7 @@ for f in "${files[@]}"; do
   # direction and CI reports on a directory no corpus reader can see.
   feature_dir="${rel#*/}"
   feature_dir="${feature_dir%%/*}"
-  if ! printf '%s' "$feature_dir" | grep -Eq "$FEATURE_DIR_RE"; then
+  if ! grep -Eq "$FEATURE_DIR_RE" < <(printf '%s' "$feature_dir"); then
     continue
   fi
 
@@ -100,7 +100,7 @@ for f in "${files[@]}"; do
   fi
 
   # Check 3: dependencies field, if present, is a list (inline or block).
-  if printf '%s\n' "$fm" | grep -q '^dependencies:'; then
+  if grep -q '^dependencies:' < <(printf '%s\n' "$fm"); then
     deps_line="$(printf '%s\n' "$fm" | grep '^dependencies:' | head -n 1)"
     rest="${deps_line#dependencies:}"
     rest="${rest# }"

@@ -87,28 +87,28 @@ printf 'The tool takes `new-flag` and weighs 159,969 bytes.\nIt still keeps `kep
 rm "$R/docs/extra.md"
 run "$R" HEAD
 
-if [ "$code" -eq 0 ] && printf '%s\n' "$out" | grep -qF '== old-flag: 1 hit(s)' \
-  && printf '%s\n' "$out" | grep -qF 'specs/001-alpha/spec.md:6:'; then
+if [ "$code" -eq 0 ] && grep -qF '== old-flag: 1 hit(s)' < <(printf '%s\n' "$out") \
+  && grep -qF 'specs/001-alpha/spec.md:6:' < <(printf '%s\n' "$out"); then
   pass "A: a removed literal another target still holds is listed with its hit"
 else
   fail "A: old-flag not listed with its specs/001-alpha hit (exit $code): $out"
 fi
-if printf '%s\n' "$out" | grep -qF '== outside-only'; then
+if grep -qF '== outside-only' < <(printf '%s\n' "$out"); then
   fail "B: outside-only, held only in notes/, was listed: $out"
 else
   pass "B: a literal held only outside the live-artifact set is not listed"
 fi
-if printf '%s\n' "$out" | grep -qF '== kept-name'; then
+if grep -qF '== kept-name' < <(printf '%s\n' "$out"); then
   fail "C: kept-name, kept on both sides of an edited line, was listed: $out"
 else
   pass "C: a literal an edited line keeps on both sides is not examined"
 fi
-if printf '%s\n' "$out" | grep -qF '== 137,600'; then
+if grep -qF '== 137,600' < <(printf '%s\n' "$out"); then
   fail "D: 137,600, held nowhere after the edit, was listed: $out"
 else
   pass "D: a removed literal held nowhere is not listed"
 fi
-if printf '%s\n' "$out" | grep -qF 'examined 3 literal(s) removed since HEAD over 2 target(s); 1 still found'; then
+if grep -qF 'examined 3 literal(s) removed since HEAD over 2 target(s); 1 still found' < <(printf '%s\n' "$out"); then
   pass "E: exactly old-flag, 137,600 and outside-only are examined; the year and the sha's digits are not literals"
 else
   fail "E: expected 3 removed literals over 2 targets, 1 still found: $out"
@@ -122,7 +122,7 @@ else
   fail "F: no BASE exited $code: $out"
 fi
 run "$R" no-such-ref
-if [ "$code" -eq 2 ] && printf '%s\n' "$out" | grep -qF 'does not resolve'; then
+if [ "$code" -eq 2 ] && grep -qF 'does not resolve' < <(printf '%s\n' "$out"); then
   pass "F: a BASE that does not resolve exits 2"
 else
   fail "F: an unresolved BASE exited $code: $out"
@@ -131,7 +131,7 @@ N="$WORK/r2"
 make_repo "$N"
 printf '# Agents\n\nNo marked set here.\n' > "$N/AGENTS.md"
 run "$N" HEAD
-if [ "$code" -eq 2 ] && printf '%s\n' "$out" | grep -qF 'names no live-artifact set'; then
+if [ "$code" -eq 2 ] && grep -qF 'names no live-artifact set' < <(printf '%s\n' "$out"); then
   pass "F: an AGENTS.md naming no live-artifact set exits 2, never an empty pass"
 else
   fail "F: a markerless AGENTS.md exited $code: $out"
@@ -148,7 +148,7 @@ printf -- '---\nstatus: draft\ndependencies: []\nfolds-into: 001-alpha\n---\n\nI
 # shellcheck disable=SC2016
 printf 'The tool takes `new-flag`.\n' > "$B/docs/guide.md"
 run "$B" HEAD
-if [ "$code" -eq 0 ] && printf '%s\n' "$out" | grep -qF 'specs/proj-1111.1-work/spec.md:'; then
+if [ "$code" -eq 0 ] && grep -qF 'specs/proj-1111.1-work/spec.md:' < <(printf '%s\n' "$out"); then
   pass "G: a spec under a letter-leading branch-scoped directory is searched"
 else
   fail "G: the branch-scoped spec's old-flag was not listed (exit $code): $out"

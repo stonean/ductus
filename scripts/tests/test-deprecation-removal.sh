@@ -148,7 +148,7 @@ unreadable() {
 
 # counted PATTERN — the last run's coverage line matches PATTERN.
 counted() {
-  if printf '%s' "$err" | grep -qE -- "$1"; then pass "coverage: $err"; else fail "coverage, want /$1/: $err"; fi
+  if grep -qE -- "$1" < <(printf '%s' "$err"); then pass "coverage: $err"; else fail "coverage, want /$1/: $err"; fi
 }
 
 # rule LABEL [ID] — one rule file holding one rule whose label paragraph is LABEL.
@@ -175,7 +175,7 @@ expect() {
     if [ -n "$out" ]; then fail "$1: want no finding: $out"; else pass "$1"; fi
     return
   fi
-  if printf '%s' "$out" | grep -qE -- "$3"; then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
+  if grep -qE -- "$3" < <(printf '%s' "$out"); then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
 }
 
 # settle — every finding the last run printed must match a pattern an expect
@@ -193,7 +193,7 @@ settle() {
       matched=0
       while IFS= read -r p; do
         [ -n "$p" ] || continue
-        if printf '%s' "$finding" | grep -qE -- "$p"; then matched=1; break; fi
+        if grep -qE -- "$p" < <(printf '%s' "$finding"); then matched=1; break; fi
       done << EOF
 $patterns
 EOF
@@ -212,7 +212,7 @@ real_err="$(bash "$FAMILY" 2>&1 > /dev/null)"
 real_code=$?
 set -e
 if [ "$real_code" -eq 0 ] \
-  && printf '%s' "$real_err" | grep -qE 'rule file\(s\) examined; (no deprecation label|[0-9]+ deprecation label\(s\) found)'; then
+  && grep -qE 'rule file\(s\) examined; (no deprecation label|[0-9]+ deprecation label\(s\) found)' < <(printf '%s' "$real_err"); then
   pass "exit 0 and a coverage line: $real_err"
 else
   fail "exit $real_code, stderr: $real_err"
@@ -326,7 +326,7 @@ echo "K. two labels in two files are both read and counted"
 run_family "$(make_tree two-files 0.62.0 "$(rule "$(label 0.60.0 0.62.0)")" "$(rule "$(label 0.60.0 0.62.0)" SEC-AUTH-002)")"
 expect "the first file's label" 1 'fixture-backend.md:7 [|] BE-AUTH-009'
 expect "the second file's label" 1 'fixture-cross.md:7 [|] SEC-AUTH-002'
-if printf '%s' "$err" | grep -q '2 of 2 rule file(s) examined; 2 deprecation label(s) found, 2 compared'; then
+if grep -q '2 of 2 rule file(s) examined; 2 deprecation label(s) found, 2 compared' < <(printf '%s' "$err"); then
   pass "both counted: $err"
 else
   fail "counts: $err"
@@ -335,7 +335,7 @@ fi
 echo "L. no label passes and says there was nothing to compare"
 run_family "$(make_tree no-label 0.62.0 "$(rule 'Nothing is deprecated here.')")"
 expect "no finding" 0 ""
-if printf '%s' "$err" | grep -q 'no deprecation label, so nothing to compare with version 0.62.0'; then pass "the distinct coverage line"; else fail "stderr: $err"; fi
+if grep -q 'no deprecation label, so nothing to compare with version 0.62.0' < <(printf '%s' "$err"); then pass "the distinct coverage line"; else fail "stderr: $err"; fi
 
 echo "M. a missing, unreadable or malformed version fails"
 run_family "$(make_tree no-version '' "$(rule "$(label 0.60.0 0.62.0)")")"
@@ -343,7 +343,7 @@ expect "no version file" 1 '^deprecation-removal [|] version [|] missing'
 counted 'nothing compared: version is missing'
 run_family "$(make_tree short-version 0.62 "$(rule "$(label 0.60.0 0.62.0)")")"
 expect "version 0.62" 1 "first line '0.62' is not MAJOR.MINOR.PATCH"
-if printf '%s' "$err" | grep -q 'nothing compared'; then pass "a coverage line on the early exit"; else fail "stderr: $err"; fi
+if grep -q 'nothing compared' < <(printf '%s' "$err"); then pass "a coverage line on the early exit"; else fail "stderr: $err"; fi
 run_family "$(make_tree long-version 0.62.0.1 "$(rule "$(label 0.60.0 0.62.0)")")"
 expect "version 0.62.0.1" 1 "first line '0.62.0.1' is not MAJOR.MINOR.PATCH"
 counted 'nothing compared: version is not MAJOR.MINOR.PATCH'
@@ -380,7 +380,7 @@ d="$(make_tree unreadable 0.62.0 "$(rule "$(label 0.60.0 0.62.0)")" "$(rule 'Not
 rm "$d/framework/rules/fixture-backend.md"
 run_family "$d"
 expect "a tracked file deleted from the working tree" 1 'fixture-backend.md [|] tracked but missing or unreadable'
-if printf '%s' "$err" | grep -q '1 of 2 rule file(s) examined'; then pass "counted as not examined: $err"; else fail "stderr: $err"; fi
+if grep -q '1 of 2 rule file(s) examined' < <(printf '%s' "$err"); then pass "counted as not examined: $err"; else fail "stderr: $err"; fi
 d="$(make_tree unreadable-mode 0.62.0 "$(rule "$(label 0.60.0 0.62.0)")" "$(rule 'Nothing is deprecated here.' SEC-AUTH-002)")"
 if unreadable "$d/framework/rules/fixture-backend.md"; then
   run_family "$d"

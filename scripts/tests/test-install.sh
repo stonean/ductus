@@ -158,8 +158,8 @@ STUB_LOCATION="$TAG_URL/ductus-v99.0.0" run a-default
 if [ "$rc" -eq 0 ] && fetched a-default "$LATEST" \
   && fetched a-default "/ductus-v99.0.0/framework/bootstrap/ductus.md" \
   && [ -f "$WORK/a-default/.claude/commands/ductus.md" ] \
-  && out a-default | grep -qF "from latest release ductus-v99.0.0" \
-  && out a-default | grep -qF "now run '/ductus <project-name>'"; then
+  && grep -qF "from latest release ductus-v99.0.0" < <(out a-default) \
+  && grep -qF "now run '/ductus <project-name>'" < <(out a-default); then
   pass "A: the default resolves the latest release's tag and fetches it"
 else
   fail "A: default resolution (rc=$rc): $(out a-default)"
@@ -169,7 +169,7 @@ fi
 STUB_LOCATION="$TAG_URL/ductus-v99.0.0" run b-main --ref=main
 if [ "$rc" -eq 0 ] && fetched b-main "/main/framework/bootstrap/ductus.md" \
   && ! fetched b-main "$LATEST" \
-  && out b-main | grep -qF "'/ductus --ref=main <project-name>'"; then
+  && grep -qF "'/ductus --ref=main <project-name>'" < <(out b-main); then
   pass "B: --ref=main fetches main and names /ductus --ref=main"
 else
   fail "B: --ref=main (rc=$rc): $(out b-main)"
@@ -178,7 +178,7 @@ fi
 # C. --ref=<tag> fetches that tag.
 run c-tag --ref=ductus-v99.1.2
 if [ "$rc" -eq 0 ] && fetched c-tag "/ductus-v99.1.2/framework/bootstrap/ductus.md" \
-  && out c-tag | grep -qF "'/ductus --ref=ductus-v99.1.2 <project-name>'"; then
+  && grep -qF "'/ductus --ref=ductus-v99.1.2 <project-name>'" < <(out c-tag); then
   pass "C: --ref=<tag> fetches the tag and names /ductus --ref=<tag>"
 else
   fail "C: --ref=<tag> (rc=$rc): $(out c-tag)"
@@ -203,7 +203,7 @@ fi
 # F. --ref=latest is the default spelled out, and is named in the next command.
 STUB_LOCATION="$TAG_URL/ductus-v99.0.0" run f-latest --ref=latest
 if [ "$rc" -eq 0 ] && fetched f-latest "/ductus-v99.0.0/framework/bootstrap/ductus.md" \
-  && out f-latest | grep -qF "'/ductus --ref=latest <project-name>'"; then
+  && grep -qF "'/ductus --ref=latest <project-name>'" < <(out f-latest); then
   pass "F: --ref=latest resolves the latest release"
 else
   fail "F: --ref=latest (rc=$rc): $(out f-latest)"
@@ -228,7 +228,7 @@ fi
 # I. no Location: halt, name what came back, write nothing, never fetch main.
 STUB_LOCATION="" run i-no-location
 if [ "$rc" -ne 0 ] && wrote_nothing i-no-location \
-  && out i-no-location | grep -qF "no Location header" \
+  && grep -qF "no Location header" < <(out i-no-location) \
   && ! fetched i-no-location "/main/"; then
   pass "I: a missing Location halts and writes nothing"
 else
@@ -238,7 +238,7 @@ fi
 # J. a tag outside the ductus-v scheme: halt, write nothing.
 STUB_LOCATION="$TAG_URL/v9.0.0" run j-bad-scheme
 if [ "$rc" -ne 0 ] && wrote_nothing j-bad-scheme \
-  && out j-bad-scheme | grep -qF "$TAG_URL/v9.0.0" \
+  && grep -qF "$TAG_URL/v9.0.0" < <(out j-bad-scheme) \
   && ! fetched j-bad-scheme "/main/"; then
   pass "J: a latest release outside ductus-v halts and writes nothing"
 else
@@ -249,7 +249,7 @@ fi
 STUB_LATEST_FAIL=1 run k-unreachable
 if [ "$rc" -ne 0 ] && wrote_nothing k-unreachable \
   && [ "$(requests k-unreachable)" -eq 1 ] \
-  && out k-unreachable | grep -qF "does not fall back to main"; then
+  && grep -qF "does not fall back to main" < <(out k-unreachable); then
   pass "K: an unreachable latest release halts without falling back to main"
 else
   fail "K: unreachable latest (rc=$rc): $(out k-unreachable)"
@@ -258,8 +258,8 @@ fi
 # L. the latest release below the floor: the pre-publication message.
 STUB_LOCATION="$TAG_URL/ductus-v0.54.2" run l-latest-below
 if [ "$rc" -ne 0 ] && wrote_nothing l-latest-below \
-  && out l-latest-below | grep -qF "may still be publishing" \
-  && out l-latest-below | grep -qF "ductus-v$FLOOR"; then
+  && grep -qF "may still be publishing" < <(out l-latest-below) \
+  && grep -qF "ductus-v$FLOOR" < <(out l-latest-below); then
   pass "L: a latest release below the floor halts with the pre-publication message"
 else
   fail "L: latest below the floor (rc=$rc): $(out l-latest-below)"
@@ -269,8 +269,8 @@ fi
 # below the floor gets the pre-publication message, never the named-tag one.
 STUB_LOCATION="$TAG_URL/ductus-v0.54.2" run l2-latest-ref-below --ref=latest
 if [ "$rc" -ne 0 ] && wrote_nothing l2-latest-ref-below \
-  && out l2-latest-ref-below | grep -qF "may still be publishing" \
-  && ! out l2-latest-ref-below | grep -qF "(from --ref)"; then
+  && grep -qF "may still be publishing" < <(out l2-latest-ref-below) \
+  && ! grep -qF "(from --ref)" < <(out l2-latest-ref-below); then
   pass "L2: --ref=latest below the floor halts with the pre-publication message"
 else
   fail "L2: --ref=latest below the floor (rc=$rc): $(out l2-latest-ref-below)"
@@ -280,7 +280,7 @@ fi
 run m-named-below --ref=ductus-v0.54.2
 if [ "$rc" -ne 0 ] && wrote_nothing m-named-below \
   && [ "$(requests m-named-below)" -eq 0 ] \
-  && out m-named-below | grep -qF "ductus-v0.54.2 (from --ref) is older than ductus-v$FLOOR"; then
+  && grep -qF "ductus-v0.54.2 (from --ref) is older than ductus-v$FLOOR" < <(out m-named-below); then
   pass "M: a named tag below the floor halts before any fetch"
 else
   fail "M: named tag below the floor (rc=$rc): $(out m-named-below)"
@@ -289,7 +289,7 @@ fi
 # N. a named tag that does not exist: its bootstrap 404s.
 STUB_MISSING_REF=ductus-v99.9.9 run n-missing --ref=ductus-v99.9.9
 if [ "$rc" -ne 0 ] && wrote_nothing n-missing \
-  && out n-missing | grep -qF "tag ductus-v99.9.9 does not exist"; then
+  && grep -qF "tag ductus-v99.9.9 does not exist" < <(out n-missing); then
   pass "N: a nonexistent tag halts as 'does not exist' and writes nothing"
 else
   fail "N: nonexistent tag (rc=$rc): $(out n-missing)"
@@ -298,7 +298,7 @@ fi
 # O. an empty value: halt before any network call.
 run o-empty --ref=
 if [ "$rc" -ne 0 ] && wrote_nothing o-empty && [ "$(requests o-empty)" -eq 0 ] \
-  && out o-empty | grep -qF 'invalid --ref ""'; then
+  && grep -qF 'invalid --ref ""' < <(out o-empty); then
   pass "O: --ref= halts before any network call"
 else
   fail "O: empty value (rc=$rc): $(out o-empty)"
@@ -307,7 +307,7 @@ fi
 # P. an unknown value: halt before any network call.
 run p-unknown --ref=v1.2.3
 if [ "$rc" -ne 0 ] && wrote_nothing p-unknown && [ "$(requests p-unknown)" -eq 0 ] \
-  && out p-unknown | grep -qF 'invalid --ref "v1.2.3"'; then
+  && grep -qF 'invalid --ref "v1.2.3"' < <(out p-unknown); then
   pass "P: an unknown value halts before any network call"
 else
   fail "P: unknown value (rc=$rc): $(out p-unknown)"
@@ -316,7 +316,7 @@ fi
 # Q. a repeated --ref: halt naming every value.
 run q-repeated --ref=main claude --ref=ductus-v99.0.0
 if [ "$rc" -ne 0 ] && wrote_nothing q-repeated && [ "$(requests q-repeated)" -eq 0 ] \
-  && out q-repeated | grep -qF '"main", "ductus-v99.0.0"'; then
+  && grep -qF '"main", "ductus-v99.0.0"' < <(out q-repeated); then
   pass "Q: a repeated --ref halts naming every value"
 else
   fail "Q: repeated --ref (rc=$rc): $(out q-repeated)"
@@ -324,7 +324,7 @@ fi
 
 # R. an unknown flag halts.
 run r-flag --frob
-if [ "$rc" -ne 0 ] && wrote_nothing r-flag && out r-flag | grep -qF "unknown flag '--frob'"; then
+if [ "$rc" -ne 0 ] && wrote_nothing r-flag && grep -qF "unknown flag '--frob'" < <(out r-flag); then
   pass "R: an unknown flag halts"
 else
   fail "R: unknown flag (rc=$rc): $(out r-flag)"
@@ -337,8 +337,8 @@ STUB_LOCATION="https://github.com/fork/ductus/releases/tag/ductus-v99.0.0" \
 if [ "$rc" -eq 0 ] && fetched s-fork "https://github.com/fork/ductus/releases/latest" \
   && fetched s-fork "https://raw.githubusercontent.com/fork/ductus/ductus-v99.0.0/framework/bootstrap/ductus.md" \
   && ! fetched s-fork "stonean/ductus" \
-  && out s-fork | grep -qF "source repository is fork/ductus (from DUCTUS_REPO)" \
-  && out s-fork | grep -qF "start your agent with DUCTUS_REPO=fork/ductus exported"; then
+  && grep -qF "source repository is fork/ductus (from DUCTUS_REPO)" < <(out s-fork) \
+  && grep -qF "start your agent with DUCTUS_REPO=fork/ductus exported" < <(out s-fork); then
   pass "S: DUCTUS_REPO sends every fetch to the fork, announces it, and says to export it"
 else
   fail "S: DUCTUS_REPO fork (rc=$rc): $(out s-fork)"
@@ -347,8 +347,8 @@ fi
 # T. an empty DUCTUS_REPO is the canonical origin, and nothing is announced.
 STUB_LOCATION="$TAG_URL/ductus-v99.0.0" DUCTUS_REPO="" run t-empty
 if [ "$rc" -eq 0 ] && fetched t-empty "$LATEST" \
-  && ! out t-empty | grep -qF "source repository is" \
-  && ! out t-empty | grep -qF "DUCTUS_REPO="; then
+  && ! grep -qF "source repository is" < <(out t-empty) \
+  && ! grep -qF "DUCTUS_REPO=" < <(out t-empty); then
   pass "T: an empty DUCTUS_REPO is the canonical origin, unannounced"
 else
   fail "T: empty DUCTUS_REPO (rc=$rc): $(out t-empty)"
@@ -387,7 +387,7 @@ fi
 for key in opencode auggie antigravity agy bogus; do
   run "w-$key" --ref=main "$key"
   if [ "$rc" -ne 0 ] && wrote_nothing "w-$key" \
-    && out "w-$key" | grep -qF "unknown agent '$key' (expected: claude or pi)"; then
+    && grep -qF "unknown agent '$key' (expected: claude or pi)" < <(out "w-$key"); then
     pass "W: agent key '$key' halts naming claude and pi, writing nothing"
   else
     fail "W: agent key '$key' (rc=$rc): $(out "w-$key")"
@@ -420,7 +420,7 @@ for value in "myfork" "a/b/c" "fork/.." "fo rk/ductus"; do
   y=$((y + 1))
   DUCTUS_REPO="$value" run "y-$y" --ref=main
   if [ "$rc" -ne 0 ] && wrote_nothing "y-$y" && [ "$(requests "y-$y")" -eq 0 ] \
-    && out "y-$y" | grep -qF "invalid DUCTUS_REPO \"$value\""; then
+    && grep -qF "invalid DUCTUS_REPO \"$value\"" < <(out "y-$y"); then
     pass "Y: DUCTUS_REPO \"$value\" halts naming it before any network call"
   else
     fail "Y: DUCTUS_REPO \"$value\" (rc=$rc): $(out "y-$y")"

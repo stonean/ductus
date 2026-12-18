@@ -133,7 +133,7 @@ if [ "$REGISTERED_OK" = 1 ]; then
         ;;
     esac
     [ -e "$f" ] || continue
-    if ! printf '%s\n' "$REGISTERED" | grep -qxF -- "$f"; then
+    if ! grep -qxF -- "$f" < <(printf '%s\n' "$REGISTERED"); then
       emit "$f" "orphan procedure file (no [[migrations]] entry references it)" \
         "add a [[migrations]] entry with procedure_file = \"$f\", or delete the file"
     fi
@@ -161,7 +161,7 @@ while IFS=$'\037' read -r id pf tps; do
   # adopter's /ductus on an id that is not a slug or a procedure_file that is
   # not exactly framework/migrations/{id}.md, the path 10c's rule states, so
   # each is a finding here instead (027's AC19; 079 task 50).
-  if ! printf '%s\n' "$id" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+  if ! grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' < <(printf '%s\n' "$id"); then
     emit "$REGISTRY" "[[migrations]] entry '$id' has an id that is not a slug (lowercase letters and digits with single hyphens between)" \
       "rename the entry and its procedure file to a slug"
     continue

@@ -66,7 +66,7 @@ expect() {
     if [ -n "$out" ]; then fail "$1: want no finding: $out"; else pass "$1"; fi
     return
   fi
-  if printf '%s' "$out" | grep -qE -- "$3"; then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
+  if grep -qE -- "$3" < <(printf '%s' "$out"); then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
 }
 
 echo "Running host-namespace-parity tests..."

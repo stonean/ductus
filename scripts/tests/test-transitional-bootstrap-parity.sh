@@ -56,7 +56,7 @@ run_family() {
 
 # expect LABEL CODE SUBSTRING — checks the last run.
 expect() {
-  if [ "$code" -eq "$2" ] && printf '%s\n' "$out" | grep -qF -- "$3"; then
+  if [ "$code" -eq "$2" ] && grep -qF -- "$3" < <(printf '%s\n' "$out"); then
     pass "$1"
   else
     fail "$1 — exit $code, wanted $2 and '$3' in: $out"

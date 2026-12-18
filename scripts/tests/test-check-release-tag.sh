@@ -68,7 +68,7 @@ if [ "$code" -eq 0 ]; then pass "exit 0"; else fail "A: exit $code: $out"; fi
 echo "B. a tag naming another version"
 new_tree b $'0.60.0\n'
 run_check ductus-v0.60.1
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "tag 'ductus-v0.60.1' does not name version 0.60.0"; then
+if [ "$code" -eq 1 ] && grep -q "tag 'ductus-v0.60.1' does not name version 0.60.0" < <(printf '%s' "$out"); then
   pass "exit 1 naming both"
 else
   fail "B: exit $code: $out"
@@ -82,7 +82,7 @@ if [ "$code" -eq 1 ]; then pass "exit 1"; else fail "C: exit $code: $out"; fi
 echo "D. a missing version"
 new_tree d -
 run_check ductus-v0.60.0
-if [ "$code" -eq 2 ] && printf '%s' "$out" | grep -q 'not found'; then
+if [ "$code" -eq 2 ] && grep -q 'not found' < <(printf '%s' "$out"); then
   pass "exit 2"
 else
   fail "D: exit $code: $out"
@@ -91,7 +91,7 @@ fi
 echo "E. an empty version"
 new_tree e $' \n'
 run_check ductus-v
-if [ "$code" -eq 2 ] && printf '%s' "$out" | grep -q 'empty'; then
+if [ "$code" -eq 2 ] && grep -q 'empty' < <(printf '%s' "$out"); then
   pass "exit 2"
 else
   fail "E: exit $code: $out"
@@ -105,7 +105,7 @@ if [ "$code" -eq 2 ]; then pass "exit 2"; else fail "F: exit $code: $out"; fi
 echo "G. an entry under [Unreleased]"
 new_tree g '0.60.0' $'# Changelog\n\n## [Unreleased]\n\nProse.\n\n### Added\n\n- a pending entry\n\n## [0.59.11] — 2026-10-17\n\n- shipped\n'
 run_check ductus-v0.60.0
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "2 entry line(s) sit above its newest version heading '## \[0.59.11\] — 2026-10-17'"; then
+if [ "$code" -eq 1 ] && grep -q "2 entry line(s) sit above its newest version heading '## \[0.59.11\] — 2026-10-17'" < <(printf '%s' "$out"); then
   pass "exit 1 counting the entry and its heading"
 else
   fail "G: exit $code: $out"
@@ -119,7 +119,7 @@ if [ "$code" -eq 0 ]; then pass "exit 0"; else fail "H: exit $code: $out"; fi
 echo "I. a missing changelog"
 new_tree i '0.60.0' -
 run_check ductus-v0.60.0
-if [ "$code" -eq 2 ] && printf '%s' "$out" | grep -q 'CHANGELOG.md: not found'; then
+if [ "$code" -eq 2 ] && grep -q 'CHANGELOG.md: not found' < <(printf '%s' "$out"); then
   pass "exit 2"
 else
   fail "I: exit $code: $out"
@@ -128,7 +128,7 @@ fi
 echo "J. an entry under an unbracketed Unreleased heading"
 new_tree j '0.60.0' $'# Changelog\n\n## Unreleased\n\n### Changed\n\n- a pending entry\n\n## [0.59.11] — 2026-10-17\n\n- shipped\n'
 run_check ductus-v0.60.0
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "2 entry line(s) sit above its newest version heading '## \[0.59.11\] — 2026-10-17'"; then
+if [ "$code" -eq 1 ] && grep -q "2 entry line(s) sit above its newest version heading '## \[0.59.11\] — 2026-10-17'" < <(printf '%s' "$out"); then
   pass "exit 1 counting the entry and its heading"
 else
   fail "J: exit $code: $out"
@@ -137,7 +137,7 @@ fi
 echo "K. an entry in a changelog with no version heading"
 new_tree k '0.60.0' $'# Changelog\n\n- an entry\n'
 run_check ductus-v0.60.0
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "1 entry line(s) sit in it, and it has no version heading"; then
+if [ "$code" -eq 1 ] && grep -q "1 entry line(s) sit in it, and it has no version heading" < <(printf '%s' "$out"); then
   pass "exit 1"
 else
   fail "K: exit $code: $out"

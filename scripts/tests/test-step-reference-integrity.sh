@@ -82,7 +82,7 @@ echo "A. inline form"
 dir="$(make_tree inline)"
 run_family "$dir"
 inline_out="$out"
-if [ "$code" = 1 ] && printf '%s' "$out" | grep -q 'cmd.md:5 references step 9'; then
+if [ "$code" = 1 ] && grep -q 'cmd.md:5 references step 9' < <(printf '%s' "$out"); then
   pass "an unresolved reference is reported"
 else
   fail "inline form: exit $code, output: $out"
@@ -113,8 +113,8 @@ echo "C. a missing list file"
 dir="$(make_tree missing)"
 stub "$dir" '{"form":"file","lists-file":".ductus/results/check-step-references/all-specs/absent.json","findings-count":1,"examined-count":1,"with-steps-count":1,"not-a-procedure-count":0,"skipped-count":0,"references-out-of-subject":0}'
 run_family "$dir"
-if [ "$code" = 1 ] && printf '%s' "$out" | grep -q '(precondition)' \
-  && printf '%s' "$out" | grep -q 'so no step reference was checked'; then
+if [ "$code" = 1 ] && grep -q '(precondition)' < <(printf '%s' "$out") \
+  && grep -q 'so no step reference was checked' < <(printf '%s' "$out"); then
   pass "an unreadable list file is a precondition finding"
 else
   fail "missing list file: exit $code, output: $out"
@@ -126,8 +126,8 @@ mkdir -p "$dir/.ductus/results"
 printf '{"findings": [], "examined": ["x"], "with-steps": [], "not-a-procedure": [], "skipped": []}\n' > "$dir/.ductus/results/partial.json"
 stub "$dir" '{"form":"file","lists-file":".ductus/results/partial.json","findings-count":0,"examined-count":1,"with-steps-count":0,"not-a-procedure-count":0,"skipped-count":0,"references-out-of-subject":0}'
 run_family "$dir"
-if [ "$code" = 1 ] && printf '%s' "$out" | grep -q '(precondition)' \
-  && printf '%s' "$out" | grep -q 'holds no reachability list'; then
+if [ "$code" = 1 ] && grep -q '(precondition)' < <(printf '%s' "$out") \
+  && grep -q 'holds no reachability list' < <(printf '%s' "$out"); then
   pass "a list file missing a list is a precondition finding"
 else
   fail "list file lacking a list: exit $code, output: $out"
@@ -142,8 +142,8 @@ sed -i.bak 's|^2\. Two\.|2. Two, per **§Reached** in `.ductus/reference/cmd.md`
 printf '%s\n' '# Cmd reference' '' '## Reached' '' 'See §Through.' '' '## Through' '' 'Text.' '' '## Orphan' '' 'Text.' > "$dir/framework/reference/cmd.md"
 run_family "$dir"
 inline_out="$out"
-if [ "$code" = 1 ] && printf '%s' "$out" | grep -q '`## Orphan` is reached by no step' \
-  && ! printf '%s' "$out" | grep -q 'Through'; then
+if [ "$code" = 1 ] && grep -q '`## Orphan` is reached by no step' < <(printf '%s' "$out") \
+  && ! grep -q 'Through' < <(printf '%s' "$out"); then
   pass "an unreached section is reported, and one reached through a reached section is not"
 else
   fail "unreached section: exit $code, output: $out"

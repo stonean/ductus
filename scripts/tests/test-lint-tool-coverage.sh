@@ -52,7 +52,7 @@ POINTER='> **For agent runtimes**: see §runtime-host-integration.'
 echo "A. the committed tree"
 case_dir="$REPO_ROOT"
 run_lint
-if [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q 'command file(s) examined'; then
+if [ "$code" -eq 0 ] && grep -q 'command file(s) examined' < <(printf '%s' "$out"); then
   pass "exit 0 with a count line"
 else
   fail "A: exit $code: $out"
@@ -65,8 +65,8 @@ printf '# x\n\n1. Invoke `read-spec`.\n' > "$case_dir/framework/commands/x.md"
 # pointer must not excuse another's.
 printf '# y\n\n%s\n\n1. Invoke `read-spec`.\n' "$POINTER" > "$case_dir/framework/commands/y.md"
 run_lint
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "framework/commands/x.md: names runtime tool 'read-spec'" \
-  && ! printf '%s' "$out" | grep -q "framework/commands/y.md:"; then
+if [ "$code" -eq 1 ] && grep -q "framework/commands/x.md: names runtime tool 'read-spec'" < <(printf '%s' "$out") \
+  && ! grep -q "framework/commands/y.md:" < <(printf '%s' "$out"); then
   pass "exit 1 naming the file and the tool, and only that file"
 else
   fail "B: exit $code: $out"
@@ -75,7 +75,7 @@ fi
 echo "C. the same command with the pointer"
 printf '# x\n\n%s\n\n1. Invoke `read-spec`.\n' "$POINTER" > "$case_dir/framework/commands/x.md"
 run_lint
-if [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q '2 command file(s) examined, 2 naming a runtime tool, 2 of them carrying the pointer'; then
+if [ "$code" -eq 0 ] && grep -q '2 command file(s) examined, 2 naming a runtime tool, 2 of them carrying the pointer' < <(printf '%s' "$out"); then
   pass "exit 0, counted"
 else
   fail "C: exit $code: $out"
@@ -85,7 +85,7 @@ echo "D. a command naming no tool"
 new_tree d
 printf '# help\n\nNo tools here.\n' > "$case_dir/framework/commands/help.md"
 run_lint
-if [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q '1 command file(s) examined, 0 naming a runtime tool'; then
+if [ "$code" -eq 0 ] && grep -q '1 command file(s) examined, 0 naming a runtime tool' < <(printf '%s' "$out"); then
   pass "exit 0 with no pointer required"
 else
   fail "D: exit $code: $out"
@@ -95,7 +95,7 @@ echo "E. a cli-only name"
 new_tree e
 printf '# audit\n\n1. Invoke `run-generator`.\n' > "$case_dir/framework/commands/audit.md"
 run_lint
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "names runtime tool 'run-generator'"; then
+if [ "$code" -eq 1 ] && grep -q "names runtime tool 'run-generator'" < <(printf '%s' "$out"); then
   pass "exit 1: the cli-only name is a tool"
 else
   fail "E: exit $code: $out"
@@ -106,7 +106,7 @@ new_tree f
 printf '# only comments\n\n' > "$case_dir/framework/runtime-tools.txt"
 printf '# x\n\n1. Invoke `read-spec`.\n' > "$case_dir/framework/commands/x.md"
 run_lint
-if [ "$code" -eq 2 ] && printf '%s' "$out" | grep -q 'nothing to examine'; then
+if [ "$code" -eq 2 ] && grep -q 'nothing to examine' < <(printf '%s' "$out"); then
   pass "exit 2"
 else
   fail "F: exit $code: $out"
@@ -116,7 +116,7 @@ echo "G. a missing manifest"
 new_tree g
 rm "$case_dir/framework/runtime-tools.txt"
 run_lint
-if [ "$code" -eq 2 ] && printf '%s' "$out" | grep -q 'Manifest not found'; then
+if [ "$code" -eq 2 ] && grep -q 'Manifest not found' < <(printf '%s' "$out"); then
   pass "exit 2"
 else
   fail "G: exit $code: $out"
@@ -125,7 +125,7 @@ fi
 echo "H. no command file"
 new_tree h
 run_lint
-if [ "$code" -eq 2 ] && printf '%s' "$out" | grep -q 'No framework/commands/\*.md file found'; then
+if [ "$code" -eq 2 ] && grep -q 'No framework/commands/\*.md file found' < <(printf '%s' "$out"); then
   pass "exit 2"
 else
   fail "H: exit $code: $out"

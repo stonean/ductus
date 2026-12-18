@@ -100,7 +100,7 @@ family() {
   dir="$(make_tree "$script" inline)"
   run_family "$script" "$dir"
   inline_out="$out"
-  if [ "$code" = 1 ] && printf '%s' "$out" | grep -q "$expect"; then
+  if [ "$code" = 1 ] && grep -q "$expect" < <(printf '%s' "$out"); then
     pass "the defect is reported"
   else
     fail "$label inline form: exit $code, output: $out"
@@ -130,8 +130,8 @@ family() {
   dir="$(make_tree "$script" missing)"
   stub "$dir" "$missing_stub"
   run_family "$script" "$dir"
-  if [ "$code" = 1 ] && printf '%s' "$out" | grep -q '(precondition)' \
-    && printf '%s' "$out" | grep -q 'moved its lists to a file that could not be read'; then
+  if [ "$code" = 1 ] && grep -q '(precondition)' < <(printf '%s' "$out") \
+    && grep -q 'moved its lists to a file that could not be read' < <(printf '%s' "$out"); then
     pass "an unreadable list file is a precondition finding"
   else
     fail "$label missing list file: exit $code, output: $out"
@@ -143,8 +143,8 @@ family() {
   printf '%s\n' "$lacking_body" > "$dir/.ductus/results/partial.json"
   stub "$dir" "$lacking_stub"
   run_family "$script" "$dir"
-  if [ "$code" = 1 ] && printf '%s' "$out" | grep -q '(precondition)' \
-    && printf '%s' "$out" | grep -q 'it holds no'; then
+  if [ "$code" = 1 ] && grep -q '(precondition)' < <(printf '%s' "$out") \
+    && grep -q 'it holds no' < <(printf '%s' "$out"); then
     pass "a list file missing a list is a precondition finding"
   else
     fail "$label list file lacking a list: exit $code, output: $out"
@@ -156,8 +156,8 @@ family() {
   printf '[1, 2]\n' > "$dir/.ductus/results/partial.json"
   stub "$dir" "$lacking_stub"
   run_family "$script" "$dir"
-  if [ "$code" = 1 ] && printf '%s' "$out" | grep -q '(precondition)' \
-    && ! printf '%s' "$out" | grep -q 'Traceback'; then
+  if [ "$code" = 1 ] && grep -q '(precondition)' < <(printf '%s' "$out") \
+    && ! grep -q 'Traceback' < <(printf '%s' "$out"); then
     pass "a list file holding an array is a precondition finding"
   else
     fail "$label list file holding an array: exit $code, output: $out"
@@ -177,7 +177,7 @@ printf -- '---\nstatus: draft\ndependencies: []\nfolds-into: 001-seq\n---\n\n# W
   > "$dir/specs/proj-1111.1-work/spec.md"
 (cd "$dir" && git add -- specs > /dev/null 2>&1)
 run_family shipped-anchor-resolution "$dir"
-if [ "$code" = 1 ] && printf '%s' "$out" | grep -qF 'specs/proj-1111.1-work/spec.md'; then
+if [ "$code" = 1 ] && grep -qF 'specs/proj-1111.1-work/spec.md' < <(printf '%s' "$out"); then
   pass "a spec under a letter-leading branch-scoped directory is read"
 else
   fail "Family 39 branch-scoped spec: exit $code, output: $out"

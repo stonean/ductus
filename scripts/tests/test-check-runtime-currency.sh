@@ -198,7 +198,7 @@ probe() {
 
 # expect <label> <exit-code> <substring> checks the last probe's result.
 expect() {
-  if [ "$code" -eq "$2" ] && printf '%s\n' "$out" | grep -qF -- "$3"; then
+  if [ "$code" -eq "$2" ] && grep -qF -- "$3" < <(printf '%s\n' "$out"); then
     pass "$1"
   else
     fail "$1 — exit $code, wanted $2 and '$3' in: $out"
@@ -248,11 +248,11 @@ expect "L: a toolchain input off rust-toolchain.toml is behind" 1 \
 
 probe m-github 'stub/curl.tsv|/install-action\/releases\/latest/d'
 expect "M: a failed GitHub lookup is not examined" 2 "pins: NOT EXAMINED — 1 of"
-if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "M: a failed lookup still printed current"; fi
+if grep -q 'pins: current' < <(printf '%s\n' "$out"); then fail "M: a failed lookup still printed current"; fi
 
 probe n-registry 'stub/curl.tsv|/cargo-audit/d'
 expect "N: a failed registry lookup is not examined" 2 "cargo-audit 0.22.2"
-if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "N: a failed lookup still printed current"; fi
+if grep -q 'pins: current' < <(printf '%s\n' "$out"); then fail "N: a failed lookup still printed current"; fi
 
 case_dir="$WORK/o-empty"
 mkdir -p "$case_dir/runtime"
@@ -281,8 +281,8 @@ probe u-stepkey 'stub/api-repos_actions_upload-artifact_releases_latest.json|s|v
 expect "U: a step-key uses: is read too" 1 "actions/upload-artifact pins v4.6.2, latest release is v7.0.2"
 
 log="$WORK/a-control/stub/calls.log"
-if [ -s "$log" ] && ! grep -v -e '--connect-timeout' "$log" | grep -q . &&
-  ! grep -v -e '--max-time' "$log" | grep -q .; then
+if [ -s "$log" ] && ! grep -q . < <(grep -v -e '--connect-timeout' "$log") &&
+  ! grep -q . < <(grep -v -e '--max-time' "$log"); then
   pass "V: every lookup carries a connect timeout and a total timeout"
 else
   fail "V: a lookup ran without a timeout, or none ran: $(cat "$log" 2>/dev/null)"
@@ -319,7 +319,7 @@ expect "Z: a toolchain ahead of the latest stable is current" 0 "toolchain: curr
 # identifies itself by this repository's URL, never by a person (AGENTS.md).
 ua_flag='-A ductus check-runtime-currency (https://github.com/stonean/ductus)'
 ua_logs=("$WORK/a-control/stub/calls.log" "$WORK/y-equal/stub/calls.log")
-if [ -s "${ua_logs[0]}" ] && [ -s "${ua_logs[1]}" ] && ! cat "${ua_logs[@]}" | grep -v -F -e "$ua_flag" | grep -q .; then
+if [ -s "${ua_logs[0]}" ] && [ -s "${ua_logs[1]}" ] && ! grep -q . < <(cat "${ua_logs[@]}" | grep -v -F -e "$ua_flag"); then
   pass "AM: every lookup carries the repository's User-Agent"
 else
   fail "AM: a lookup ran without the User-Agent, or none ran: $(cat "${ua_logs[@]}" 2>/dev/null)"
@@ -340,9 +340,9 @@ expect "AC: with GH_TOKEN set, a fixture matching upstream is current" 0 "pins: 
 api_calls=$(grep -F 'https://api.github.com/' "$case_dir/stub/calls.log" || true)
 if [ -z "$api_calls" ]; then
   fail "AC: no GitHub API call ran, so nothing was checked"
-elif printf '%s\n' "$api_calls" | grep -q -E '(^| )(-[A-Za-z]*L[A-Za-z]*|--location(-trusted)?)( |$)'; then
+elif grep -q -E '(^| )(-[A-Za-z]*L[A-Za-z]*|--location(-trusted)?)( |$)' < <(printf '%s\n' "$api_calls"); then
   fail "AC: a GitHub API call follows redirects with the token: $api_calls"
-elif printf '%s\n' "$api_calls" | grep -v -q -F -e '-H @'; then
+elif grep -v -q -F -e '-H @' < <(printf '%s\n' "$api_calls"); then
   fail "AC: a GitHub API call carries no token header file: $api_calls"
 elif grep -q -F stub-token-ac "$case_dir/stub/calls.log"; then
   fail "AC: the token appears in curl's arguments"
@@ -352,7 +352,7 @@ fi
 
 probe ad-redirect 'stub/api-repos_actions_setup-node_releases_latest.json|s|.*|{"message":"Moved Permanently","url":"https://api.github.com/repositories/1/releases/latest"}|'
 expect "AD: a redirect's answer is not examined" 2 "could not read the tag's commit or the latest release from GitHub"
-if printf '%s\n' "$out" | grep -q 'pins: current'; then fail "AD: a redirect's answer still printed current"; fi
+if grep -q 'pins: current' < <(printf '%s\n' "$out"); then fail "AD: a redirect's answer still printed current"; fi
 
 # A stubbed `cargo`, on its own PATH entry so no other case sees it.
 #

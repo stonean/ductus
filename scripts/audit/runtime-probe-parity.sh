@@ -88,7 +88,7 @@ check_agent() {
   shift
   registry_row "$key" || return
   for probe in "$@"; do
-    if ! printf '%s\n' "$ROW" | grep -qF -- "$probe"; then
+    if ! grep -qF -- "$probe" < <(printf '%s\n' "$ROW"); then
       emit "$DUCTUS (agent $key)" \
         "the settings_template seed grants the CLI but does not seed the store probe '$probe'" \
         "add '$probe' to the '$key' settings_template in the §Agent Registry table"

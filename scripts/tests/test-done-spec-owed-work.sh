@@ -79,7 +79,7 @@ expect() {
   if [ "$code" -ne "$2" ]; then fail "$1: exit $code, want $2: $out"; return; fi
   if [ -z "$3" ]; then
     if [ -n "$out" ]; then fail "$1: want no finding: $out"; else pass "$1"; fi
-  elif printf '%s' "$out" | grep -qE -- "$3"; then pass "$1"
+  elif grep -qE -- "$3" < <(printf '%s' "$out"); then pass "$1"
   else fail "$1: nothing matched /$3/: $out"; fi
 }
 
@@ -126,7 +126,7 @@ run_template() {
 
 # step NAME VERDICT STEP — the last run_template recorded STEP as VERDICT.
 step() {
-  if printf '%s\n' "$out" | grep -qE "^$2 ductus-generators\.yml :: $3( |$)"; then pass "$1"
+  if grep -qE "^$2 ductus-generators\.yml :: $3( |$)" < <(printf '%s\n' "$out"); then pass "$1"
   else fail "$1: want $2 for '$3': $out"; fi
 }
 
@@ -160,7 +160,7 @@ step "H: the same passes under warn" PASS "No code is left unreviewed"
 logged "H: with a warning naming the path" '^::warning::no committed review covers src/a\.rs$'
 
 # The checkout step's own `with:` block, so a `fetch-depth: 0` elsewhere cannot pass it.
-if grep -A3 -E 'uses: actions/checkout@' "$REPO_ROOT/framework/templates/ci/adopter-generators.yml" | grep -qE '^ +fetch-depth: 0$'; then
+if grep -qE '^ +fetch-depth: 0$' < <(grep -A3 -E 'uses: actions/checkout@' "$REPO_ROOT/framework/templates/ci/adopter-generators.yml"); then
   pass "I: the template's checkout fetches full history"
 else
   fail "I: the template's checkout fetches full history: no fetch-depth: 0 in the checkout step of framework/templates/ci/adopter-generators.yml"

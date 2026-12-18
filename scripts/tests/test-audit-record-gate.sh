@@ -104,9 +104,9 @@ run_gate() {
 # verdict NAME VERDICT — the last run recorded the gate step as VERDICT, so it
 # ran: a skipped step is neither.
 verdict() {
-  if printf '%s\n' "$out" | grep -qE "^SKIP ductus-generators\.yml :: $STEP( |$)"; then
+  if grep -qE "^SKIP ductus-generators\.yml :: $STEP( |$)" < <(printf '%s\n' "$out"); then
     fail "$1: the step was skipped: $out"
-  elif printf '%s\n' "$out" | grep -qE "^$2 ductus-generators\.yml :: $STEP( |$)"; then
+  elif grep -qE "^$2 ductus-generators\.yml :: $STEP( |$)" < <(printf '%s\n' "$out"); then
     pass "$1"
   else
     fail "$1: want $2 for '$STEP': $out"

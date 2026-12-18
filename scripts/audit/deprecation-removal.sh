@@ -64,7 +64,7 @@ if [ ! -r "$VERSION_FILE" ]; then
   exit "$drift"
 fi
 current=$(head -n 1 "$VERSION_FILE" | tr -d '[:space:]')
-if ! printf '%s' "$current" | grep -qE "$SEMVER_RE"; then
+if ! grep -qE "$SEMVER_RE" < <(printf '%s' "$current"); then
   emit "$VERSION_FILE" "first line '$current' is not MAJOR.MINOR.PATCH, so no removal target can be compared with it" \
     "write one MAJOR.MINOR.PATCH line (Family 20)"
   coverage "nothing compared: $VERSION_FILE is not MAJOR.MINOR.PATCH"

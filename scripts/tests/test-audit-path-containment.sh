@@ -177,7 +177,7 @@ run_family_err() {
 
 # expect_err NAME PATTERN — the last run_family_err's stderr matches PATTERN.
 expect_err() {
-  if printf '%s' "$err" | grep -qE -- "$2"; then pass "$1"; else fail "$1: stderr did not match /$2/: $err"; fi
+  if grep -qE -- "$2" < <(printf '%s' "$err"); then pass "$1"; else fail "$1: stderr did not match /$2/: $err"; fi
 }
 
 # expect NAME CODE PATTERN — the last run exited CODE and its findings match
@@ -188,13 +188,13 @@ expect() {
     if [ -n "$out" ]; then fail "$1: want no finding: $out"; else pass "$1"; fi
     return
   fi
-  if printf '%s' "$out" | grep -qE -- "$3"; then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
+  if grep -qE -- "$3" < <(printf '%s' "$out"); then pass "$1"; else fail "$1: no finding matched /$3/: $out"; fi
 }
 
 # expect_absent NAME PATTERN — no finding of the last run matches PATTERN: the
 # finding the family would make had it reached the outside path.
 expect_absent() {
-  if printf '%s' "$out" | grep -qE -- "$2"; then fail "$1: reached it, /$2/ matched: $out"; else pass "$1"; fi
+  if grep -qE -- "$2" < <(printf '%s' "$out"); then fail "$1: reached it, /$2/ matched: $out"; else pass "$1"; fi
 }
 
 echo "Running audit path-containment tests..."

@@ -237,7 +237,7 @@ if [ -z "$baseline" ]; then
   emit "$BASELINE_FILE" \
     "the analyze-record baseline is missing or unreadable — the backlog of ${backlog} could not be held against anything" \
     "restore the file with a single integer: the current backlog count this family must not exceed"
-elif ! printf '%s' "$baseline" | grep -qE '^[0-9]+$'; then
+elif ! grep -qE '^[0-9]+$' < <(printf '%s' "$baseline"); then
   emit "$BASELINE_FILE" \
     "the analyze-record baseline '$baseline' is not a bare integer — the backlog of ${backlog} could not be held against it" \
     "reduce the file to one line containing the current backlog count"

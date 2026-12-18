@@ -40,7 +40,7 @@ else
 fi
 
 # C. claude regression — per-tool block still present
-if mcp_block "$CLAUDE" | grep -qF -- '- `mcp__ductus__read-spec`'; then
+if grep -qF -- '- `mcp__ductus__read-spec`' < <(mcp_block "$CLAUDE"); then
   pass "C: claude.md per-tool block intact"
 else
   fail "C: claude.md per-tool block missing or changed"

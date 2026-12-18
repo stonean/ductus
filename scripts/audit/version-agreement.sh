@@ -55,7 +55,7 @@ fi
 # read for its first line, and the shape check below reports the rest.
 pin=$(head -n 1 "$VERSION_FILE" | tr -d '[:space:]')
 
-if ! printf '%s' "$pin" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' < <(printf '%s' "$pin"); then
   emit "$VERSION_FILE" "value '$pin' is not a bare MAJOR.MINOR.PATCH SemVer" \
     "write exactly one line of the form 0.28.0 — no 'v' prefix, no pre-release suffix"
   exit "$drift"

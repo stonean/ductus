@@ -222,7 +222,7 @@ while IFS= read -r hit; do
   name="${hit#*:}"
   name="${name#.ductus/reference/}"
   name="${name%.md}"
-  if ! printf '%s\n' "$allowed_pointers" | grep -qxF -- "$name"; then
+  if ! grep -qxF -- "$name" < <(printf '%s\n' "$allowed_pointers"); then
     emit "$file" \
       "names .ductus/reference/$name.md, which no Shared Files row installs — the pointer names a file /ductus never ships" \
       "point it at an installed reference (.ductus/reference/<command>.md), or add the | \`framework/reference/$name.md\` | \`.ductus/reference/$name.md\` | row and its source"
