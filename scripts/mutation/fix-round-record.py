@@ -177,15 +177,15 @@ MUTATIONS = [
     (
         'M23 a record with the loop fields is reported as lacking them',
         'src/primitives/check_review_gate.rs',
-        '            review.not_re_read.is_some(),\n            owed_unknown.as_deref(),',
-        '            false,\n            owed_unknown.as_deref(),',
+        '            review.not_re_read.is_some(),\n            owed_unknown.as_ref(),',
+        '            false,\n            owed_unknown.as_ref(),',
         'check_review_gate::tests::a_record_without_the_loop_fields_passes_and_says_so',
     ),
     (
         'M24 the fix-round check runs before the outstanding-findings check',
         'src/primitives/check_review_gate.rs',
         '    let gating = review\n        .must_violations\n',
-        '    if let Some(blocked) = fix_round_block(review, rel_dir, project) {\n        return Err(blocked);\n    }\n    let gating = review\n        .must_violations\n',
+        '    if let Some(blocked) = fix_round_block(review, rel_dir, project) {\n        return Ok(Err(blocked));\n    }\n    let gating = review\n        .must_violations\n',
         'check_review_gate::tests::an_outstanding_should_is_reported_before_an_un_re_read_round',
     ),
     (

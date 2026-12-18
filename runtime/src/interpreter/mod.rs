@@ -10,8 +10,9 @@
 //!   for the merge policy.
 //! - Emits an `llm-request` envelope and reads a matching
 //!   `llm-response` from stdin (`Step::Extension`). An `assessSpecQuality`
-//!   step emits one per loaded rule of its tier, each carrying one rule
-//!   (spec 060), and an `askClarifyQuestion` step one per open question;
+//!   step emits one per loaded, judged rule of its tier whose stored verdict
+//!   is not current, each carrying one rule (spec 060; `payload::load_rules`
+//!   drops a disabled rule, `split_reused` a current one), and an `askClarifyQuestion` step one per open question;
 //!   every other extension step emits exactly one.
 //! - Blocks on a confirmation gate: emits a `gate-confirm` envelope and
 //!   reads a `gate-response` back. A denied gate is a clean `complete`
@@ -972,10 +973,11 @@ impl<'a, R: BufRead, W: Write> Walker<'a, R, W> {
         )
     }
 
-    /// `/analyze` steps 11 and 12: ask the host about each loaded rule of
-    /// the step's tier, one `assessSpecQuality` request per rule, so every
-    /// rule is asked about once and in the tier its own Statement carries
-    /// (spec 060). The step's prose selects the tier; each request carries
+    /// `/analyze` steps 11 and 12: ask the host about each loaded, judged rule
+    /// of the step's tier whose stored verdict is not current, one
+    /// `assessSpecQuality` request per rule, so each is asked about once and in
+    /// the tier its own Statement carries (spec 060; `payload::load_rules`
+    /// drops a disabled rule, `split_reused` a current one). The step's prose selects the tier; each request carries
     /// the rule's, and the basenames of the rule files the walk loaded, so
     /// the host can evaluate a load-conditioned yield.
     ///
@@ -2626,8 +2628,8 @@ mod tests {
         for request in &named {
             assert_eq!(request["request"]["re-enabled"], serde_json::json!(block));
         }
-        // Read back from the result's list file, the block stays out of the legacy
-        // context tail, so only the typed field carries it to each pass.
+        // A block named in RESTORED_LISTS (read back from the list file) still
+        // reaches each pass through the typed `re-enabled` field.
         context.insert(
             payload::RESTORED_LISTS.into(),
             serde_json::json!([payload::RE_ENABLED_KEY]),

@@ -610,8 +610,8 @@ fn summary(data: &ViewData<'_>) -> Vec<Item> {
     items
 }
 
-/// The config items: the disabled rule files and the unknown config keys,
-/// each when it applies, each collapsing to its count past the bound.
+/// The config items: the disabled rule files, the disabled rules and the
+/// unknown config keys, each when it applies, each collapsing to its count past the bound.
 fn config_items(data: &ViewData<'_>) -> Vec<Item> {
     let cut = |line: String, cut: Cut, collapsed: String| Item {
         line,

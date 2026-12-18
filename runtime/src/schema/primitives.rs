@@ -199,14 +199,20 @@ pub struct ReviewBlock {
     pub criteria_verdicts: Option<Vec<CriterionVerdictRecord>>,
     /// The rule IDs `[[review.disabled-rules]]` stood down when the run was
     /// recorded, sorted (spec 025, AC23). Empty when none, every record from
-    /// before the field among them, since no rule could be disabled then.
+    /// before the field among them, since no rule could be disabled then. A run
+    /// that recorded a skipped pass or a budget stop, or left a code entry
+    /// unread while a re-enable is owed, records the union with the set the
+    /// record at HEAD named, so it never clears a re-enabled rule's owed review
+    /// (`re_enabled::to_record`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disabled_rules: Vec<String>,
     /// The rule-file basenames `[[review.disabled-rule-files]]` stood down when
     /// the run was recorded, sorted (spec 025, AC23). A spec's record always
     /// states it, an empty list when none, so `None` marks a record written
     /// before the field, whose set `compute-review-scope` reads from the
-    /// configuration at its `reviewed-against`. The project record has none.
+    /// configuration at its `reviewed-against`. The project record has none. A
+    /// run cut short, as for `disabled-rules`, records the union with the set
+    /// the record at HEAD named (`re_enabled::to_record`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disabled_rule_files: Option<Vec<String>>,
 }
@@ -1427,8 +1433,10 @@ pub enum OwedAt {
     /// does not reopen a `done` spec owes nothing while it is `done`, and its next
     /// reopening's review judges them (spec 084).
     NextReopening,
-    /// A `done` spec owing a review for code, or holding what only a review clears,
-    /// which is owed whatever its status and without a reopen (spec 084).
+    /// A `done` spec owing a review for code or for a rule or rule file
+    /// re-enabled since its last review (spec 025, AC23), or holding what only a
+    /// review clears, which is owed whatever its status and without a reopen
+    /// (spec 084).
     Now,
 }
 
@@ -1618,9 +1626,10 @@ pub struct ReEnabled {
     /// which reads every entry in every pass.
     pub paths: Vec<String>,
     /// Why what the record names disabled could not be read whole: a record
-    /// from before the field whose `reviewed-against` the repository lacks, or
-    /// whose configuration there does not parse, or a rule file that could not
-    /// be read. Absent when every read succeeded (`QUAL-CLAIM-001`).
+    /// from before the field whose `reviewed-against` is absent, names no
+    /// commit or is not held by the repository, or whose configuration there
+    /// does not parse, or a rule file that could not be read. Absent when every
+    /// read succeeded (`QUAL-CLAIM-001`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
 }
@@ -8464,8 +8473,10 @@ pub enum ReviewGateBlock {
     /// unaffected.
     FixRoundLoopOpen,
     /// `compute-review-scope` reads `review-owed`: the spec's code changed since
-    /// the last review, its record holds what only a review clears, or a
-    /// criterion no review judged met stands (specs 066, 079 and 081).
+    /// the last review, its record holds what only a review clears, a criterion
+    /// no review judged met stands (specs 066, 079 and 081), or a rule file or
+    /// rule its last review ran with disabled is judged again since (spec 025,
+    /// AC23).
     /// A changed scenario or data model owes an analysis, not a review. Ordered
     /// after every other review check and ahead of the analyze checks, since
     /// `review.md` is one of an analysis's subjects, so an analysis run before an
@@ -8551,7 +8562,9 @@ impl Default for RecordFreshness {
 
 /// Result for `check-review-gate`. A blocked gate is a domain outcome — the
 /// host halts with `message` and does not propose the in-progress → done
-/// transition; it is never an operational error. Inline up to `[artifacts]
+/// transition; it is never an operational error. A configuration setting
+/// `compute-review-scope` halts on, malformed, halts the gate with an error
+/// naming it, not a block (spec 025, AC23). Inline up to `[artifacts]
 /// read-size-bytes`, and past it with `violations`, `cross-spec-impact` and
 /// `analyze-stale-paths` in the file `lists-file` names (spec 080, AC7).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

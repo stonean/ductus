@@ -175,7 +175,7 @@ pub(crate) fn run_with_lint(
     if let Some(blocked) = spec_question_block(body, &rel_dir, &project) {
         return Ok(blocked);
     }
-    if let Some(blocked) = scenario_question_block(&feature_dir, repo, &args.feature)? {
+    if let Some(blocked) = scenario_question_block(&feature_dir, &args.feature, &project) {
         return Ok(blocked);
     }
     // Then no box is left unchecked: a spec with work owed is no candidate for `done`,
@@ -285,7 +285,7 @@ pub(crate) fn run_with_lint(
         guidance: passing_notices(
             &freshness,
             review.not_re_read.is_some(),
-            owed_unknown.as_deref(),
+            owed_unknown.as_ref(),
         ),
         violations: vec![],
         // Carried onto the pass, not just onto a block: a discharged
@@ -299,9 +299,10 @@ pub(crate) fn run_with_lint(
 
 /// Gate checks 7 to 10: `review.md` with no `dispositions:` map, an outstanding
 /// review finding, a fix-round loop left open or a round unread, and a review the
-/// window owes. The inner `Ok` holds why the window could not be read, when it could
-/// not: a gate blocking on its own inability to check is one people route around, so
-/// that passes and [`passing_notices`] says so.
+/// window owes. The inner `Ok` holds what could not be read, when something could not:
+/// the window, or what the last review ran with disabled (spec 025, AC23). A gate
+/// blocking on its own inability to check is one people route around, so that passes
+/// and [`passing_notices`] says so.
 ///
 /// # Errors
 ///
@@ -316,7 +317,7 @@ fn review_half_block(
     feature_dir: &Path,
     rel_dir: &str,
     project: &str,
-) -> Result<std::result::Result<Option<String>, Verdict>> {
+) -> Result<std::result::Result<Option<Unexamined>, Verdict>> {
     let gating = review
         .must_violations
         .saturating_add(review.should_violations);
@@ -353,10 +354,24 @@ fn review_half_block(
             scope.re_enabled.as_ref(),
             project,
         ))),
-        Ok(_) => Ok(Ok(None)),
+        Ok(scope) => Ok(Ok(scope
+            .re_enabled
+            .and_then(|block| block.reason)
+            .map(Unexamined::Disabled))),
         Err(error) if malformed_setting(&error) => Err(error),
-        Err(error) => Ok(Ok(Some(error.to_string()))),
+        Err(error) => Ok(Ok(Some(Unexamined::Window(error.to_string())))),
     }
+}
+
+/// What the review half could not read though it holds nothing, which a passing
+/// gate's guidance names ([`passing_notices`]).
+enum Unexamined {
+    /// The window, so whether a review is owed is unknown (spec 079).
+    Window(String),
+    /// What the last review ran with disabled, so whether a rule or rule file
+    /// re-enabled since owes a review is unknown: `compute-review-scope`'s
+    /// `re-enabled` block carries only its `reason` (spec 025, AC23).
+    Disabled(String),
 }
 
 /// Whether `error` is a setting of the working tree's configuration that is
@@ -465,7 +480,7 @@ fn review_owed_block(
             .collect();
         owing.push(format!(
             "the spec's code against what the last one ran with disabled and is judged again since: {}",
-            named.join(", ")
+            render_paths(&named)
         ));
     }
     let owed = if owing.is_empty() {
@@ -777,14 +792,19 @@ fn fix_round_block(
 fn passing_notices(
     analyze: &RecordFreshness,
     fix_rounds_recorded: bool,
-    owed_unknown: Option<&str>,
+    owed_unknown: Option<&Unexamined>,
 ) -> Option<String> {
     let mut notices: Vec<String> = Vec::new();
-    if let Some(reason) = owed_unknown {
-        notices.push(format!(
+    match owed_unknown {
+        Some(Unexamined::Window(reason)) => notices.push(format!(
             "Whether a review is owed could not be determined ({reason}), so what changed since \
              the last review was not examined."
-        ));
+        )),
+        Some(Unexamined::Disabled(reason)) => notices.push(format!(
+            "What the last review ran with disabled could not be read ({reason}), so whether a \
+             rule or rule file re-enabled since owes a review was not examined."
+        )),
+        None => {}
     }
     if let RecordFreshness::Undeterminable { reason } = analyze {
         notices.push(format!(
@@ -896,11 +916,12 @@ fn analyze_gate_block(
     })
 }
 
-/// Render a path list for an operator-facing message: the first three, comma
-/// separated, plus `(+N more)` when the set is larger.
+/// Render a list of paths or names for an operator-facing message: the first
+/// three, comma separated, plus `(+N more)` when the set is larger.
 ///
-/// One implementation for the two messages that name paths — the review-owed
-/// block and the analyze-staleness block. The two staleness blocks it first
+/// One implementation for every message that names a list — the review-owed
+/// block's paths and re-enabled rules and files, the analyze-staleness block's
+/// paths and the unjudged-rules block's IDs. The two staleness blocks it first
 /// served had drifted into copies of the same six lines, which is how the cap
 /// silently becomes three in one message and five in another.
 fn render_paths<'a>(paths: impl IntoIterator<Item = &'a String>) -> String {
@@ -1574,11 +1595,7 @@ fn spec_question_block(body: &str, rel_dir: &str, project: &str) -> Option<Verdi
 ///
 /// Reads through `read-spec`'s collector rather than re-deriving the list,
 /// so the gate blocks on exactly the questions the user was shown.
-fn scenario_question_block(
-    feature_dir: &Path,
-    repo: &Path,
-    feature: &str,
-) -> Result<Option<Verdict>> {
+fn scenario_question_block(feature_dir: &Path, feature: &str, project: &str) -> Option<Verdict> {
     let scan = read_spec::collect_scenario_open_questions(feature_dir);
     let questions = scan.questions;
     if questions.is_empty() {
@@ -1587,11 +1604,10 @@ fn scenario_question_block(
         // its own inability to read. It is reported by `read-spec` and by
         // `check-artifacts`' skipped list instead, so the pass is still
         // distinguishable from a fully-examined one.
-        return Ok(None);
+        return None;
     }
     let scenarios = read_spec::scenario_names(&questions);
-    let project = Host::load(repo)?.project;
-    Ok(Some(Verdict {
+    Some(Verdict {
         passed: false,
         blocked_by: Some(ReviewGateBlock::ScenarioOpenQuestions),
         message: Some(format!(
@@ -1608,7 +1624,7 @@ fn scenario_question_block(
         violations: vec![],
         cross_spec_impact: vec![],
         analyze_stale_paths: None,
-    }))
+    })
 }
 
 #[cfg(test)]
@@ -4337,6 +4353,17 @@ mod tests {
             "{message}"
         );
         assert!(!message.contains("what changed"), "{message}");
+        let many = crate::schema::primitives::ReEnabled {
+            rules: (1..=5).map(|n| format!("QUAL-FIX-00{n}")).collect(),
+            ..Default::default()
+        };
+        let message = review_owed_block(&[], &[], Some(&many), "ductus")
+            .message
+            .unwrap();
+        assert!(
+            message.contains("QUAL-FIX-001, QUAL-FIX-002, QUAL-FIX-003 (+2 more) —"),
+            "{message}"
+        );
         let message = review_owed_block(&["src/a.rs".to_string()], &[], Some(&block), "ductus")
             .message
             .unwrap();
@@ -4432,6 +4459,43 @@ mod tests {
             match run_with_lint(&args(), repo, clean_lint) {
                 Err(error) => assert!(expected(&error), "{case}: {error:?}"),
                 Ok(verdict) => panic!("{case}: the gate did not halt: {verdict:?}"),
+            }
+        }
+    }
+
+    /// A passing gate names what the last review ran with disabled when that could not be
+    /// read, as it names a window it could not read: a record from before the field whose
+    /// `reviewed-against` the repository lacks yields a `re-enabled` block holding only a
+    /// `reason`, which owes nothing by itself (QUAL-CLAIM-001; spec 025, AC23). A record
+    /// stating the field passes with no such notice.
+    #[test]
+    fn a_passing_gate_names_what_it_could_not_read_of_the_last_review_s_disabled_sets() {
+        let notice = "What the last review ran with disabled could not be read";
+        for legacy in [false, true] {
+            let tmp = tempdir().unwrap();
+            let repo = tmp.path();
+            fs::create_dir_all(repo.join("specs/007-gate")).unwrap();
+            fs::write(repo.join(".govern.toml"), "[host]\nproject = \"ductus\"\n").unwrap();
+            fs::write(
+                repo.join("specs/007-gate/spec.md"),
+                "---\nstatus: in-progress\ndependencies: []\n---\n\n# 007 — Gate\n",
+            )
+            .unwrap();
+            write_gate_review(repo, "2026-10-01T00:00:00Z");
+            if legacy {
+                let record = repo.join("specs/007-gate/review.md");
+                let text = fs::read_to_string(&record).unwrap();
+                assert!(text.contains("disabled-rule-files: []\n"), "{text}");
+                fs::write(&record, text.replace("disabled-rule-files: []\n", "")).unwrap();
+            }
+            write_gate_analysis(repo, "2026-10-01T00:00:00Z");
+            git_commit_all(repo, "review(007): and its analysis");
+            let result = gate(repo);
+            assert!(result.passed, "{result:?}");
+            let guidance = result.guidance.unwrap_or_default();
+            assert_eq!(guidance.contains(notice), legacy, "{guidance}");
+            if legacy {
+                assert!(guidance.contains("abc123"), "{guidance}");
             }
         }
     }

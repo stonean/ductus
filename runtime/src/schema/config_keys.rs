@@ -88,8 +88,8 @@ const SECTIONS: &[Section] = &[
     Section::keys("artifacts", &["read-size-bytes"]),
     // `tech-stack-verified`: `/{project}:review` by hand (spec 020).
     // `re-reads-off`: each caller of `fix_rounds::re_reads_off` (spec 078).
-    // `disabled-rule-files`: `discover-rule-files` and `dashboard` (spec 025).
-    // `disabled-rules`: `discover-rule-files` (spec 025, AC11).
+    // `disabled-rule-files` and `disabled-rules`: `discover_rule_files::disabled_set`, the
+    // one derivation every reader calls, and `dashboard` (spec 025, AC11, AC18).
     // `unreviewed-push`: `check-unreviewed-code` (spec 084).
     // `exempt-paths`: `compute-review-scope` and `check-unreviewed-code`
     // (spec 081, AC16).
@@ -461,6 +461,8 @@ mod tests {
              [review]\ntech-stack-verified = true\nre-reads-off = \"r\"\nunreviewed-push = \"warn\"\n\
              commit-tag = \"{kind}({spec}){message}\"\n\
              [[review.disabled-rule-files]]\nfile = \"a.md\"\nreason = \"r\"\n\
+             [[review.disabled-rules]]\nrule = \"A-B-001\"\nreason = \"r\"\n\
+             [[review.exempt-paths]]\npath = \"p/\"\nreason = \"r\"\n\
              [runtime]\npath = \"bin\"\n\
              [constitutions.acme]\nrepo = \"https://x/y\"\npath = \"../g\"\ndescription = \"d\"\n\
              [services.api]\nrepo = \"https://x/z\"\npath = \"../api\"\ndescription = \"d\"\n",

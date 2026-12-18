@@ -757,7 +757,7 @@ MUTATIONS = [
     (
         'M127 a window that cannot be read reads as examined',
         'src/primitives/check_review_gate.rs',
-        '        Err(error) => Ok(Ok(Some(error.to_string()))),\n',
+        '        Err(error) => Ok(Ok(Some(Unexamined::Window(error.to_string())))),\n',
         '        Err(_) => Ok(Ok(None)),\n',
         'check_review_gate::tests::a_passing_gate_says_when_it_could_not_tell_whether_a_review_is_owed',
     ),
@@ -1429,8 +1429,8 @@ MUTATIONS = [
     (
         'M224 the unchecked-box check runs ahead of the scenario questions',
         'src/primitives/check_review_gate.rs',
-        '    if let Some(blocked) = scenario_question_block(&feature_dir, repo, &args.feature)? {\n        return Ok(blocked);\n    }\n',
-        '    if let Some(blocked) = unchecked_task_block(&feature_dir, &rel_dir)? {\n        return Ok(blocked);\n    }\n    if let Some(blocked) = scenario_question_block(&feature_dir, repo, &args.feature)? {\n        return Ok(blocked);\n    }\n',
+        '    if let Some(blocked) = scenario_question_block(&feature_dir, &args.feature, &project) {\n        return Ok(blocked);\n    }\n',
+        '    if let Some(blocked) = unchecked_task_block(&feature_dir, &rel_dir)? {\n        return Ok(blocked);\n    }\n    if let Some(blocked) = scenario_question_block(&feature_dir, &args.feature, &project) {\n        return Ok(blocked);\n    }\n',
         'check_review_gate::tests::an_unchecked_box_blocks_wherever_it_sits',
     ),
     (

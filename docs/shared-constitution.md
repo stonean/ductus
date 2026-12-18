@@ -85,7 +85,8 @@ $ ductus resolve-constitutions
   "path":"../governance","document":"../governance/constitution.md",
   "description":"Acme engineering house rules","outcome":"loaded",
   "bytes":57,"over-limit":false}],"skipped":[],"examined":1,
-  "duplicate-paths":[],"threshold":{"bytes":50000,"source":"default"}}
+  "duplicate-paths":[],"threshold":{"bytes":50000,"source":"default"},
+  "parts":[],"parts-count":0,"form":"inline"}
 ```
 
 `examined` is the count of registered entries; anything in `skipped` carries the reason it did not resolve. Each loaded document carries its `bytes` against `[artifacts] read-size-bytes`, the `threshold`, and a `warning` naming its own repository as the fix when it is over. `/target` reports the same at the start of a session, and never blocks on the size.

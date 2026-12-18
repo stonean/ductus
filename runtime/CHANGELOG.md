@@ -4,6 +4,82 @@ All notable changes to the `ductus` deterministic runtime are recorded here. The
 
 ## [Unreleased]
 
+Spec 025's per-rule opt-out, with breaking changes: 2 of the 7 entries below are
+marked BREAKING, under Changed. By `BE-COMPAT-001`, breaking within major version
+zero: `write-review` refuses a finding under a
+disabled rule where it recorded one, `check-review-gate` halts with an error
+where it passed, and a re-enabled rule or rule file owes a review, so
+`compute-review-scope`'s `owed-at` and `ownership` and the gate's `review-owed`
+change on a `done` spec though no field is retyped; `ReviewBlock` and
+`AnalyzeBlock` gain `disabled-rules`. Otherwise additive: one configuration
+key, one error that only a project writing the key can meet, and optional
+result, request and record fields.
+
+### Added
+
+- **`[[review.disabled-rules]]` (spec 025, AC11 to AC16).** Each entry's
+  `rule`, an exact rule ID, and `reason` disable that rule for review and
+  analysis; a category prefix is unknown. One derivation, shared by
+  `discover-rule-files` and every reader, names each entry's notice in config
+  order after the files left to analysis (`disabled-rule`, `duplicate`,
+  `unknown`, `no-op`), and a malformed entry halts the reader with
+  `InvalidDisabledRule`, naming its index and field (`CFG-ENV-008`), which
+  `ductus exec` maps to `ConfigUnreadable`. `discover-rule-files` gains
+  `disabled-rules` and `disabled-rules-count`, absent when none, the list
+  moving to `lists-file` past the read size; `rule-files` still lists every
+  rule.
+- **An analysis judges no disabled rule (spec 025, AC11, AC17, AC19, AC21).**
+  `write-analysis` records `disabled-rules` in `analysis.md`, derived and never
+  the caller's, refuses a verdict for a disabled rule and drops its stored one;
+  a rule toggled since the record, and each rule naming one, is judged again
+  (`Stale`), and a disable alone is no `rule-files-changed`. The
+  `assessSpecQuality` request carries `disabled-rules` beside
+  `loaded-rule-files`, absent when none.
+- **The review request and `/status` name the disabled rules (spec 025, AC12,
+  AC18).** The `performReview` request carries `disabled-rules` after
+  `loaded-rule-files`, absent when none. `dashboard` carries each entry's rule
+  with its count under `config`, moved to `lists-file` past the read size, and
+  `render-status` shows `Disabled rules: N (config) — IDs` after the disabled
+  files' line, collapsed under its own cut.
+- **A re-enabled rule or rule file owes a review (spec 025, AC23).**
+  `write-review` records `disabled-rule-files` (always, `[]` when none) and
+  `disabled-rules` (when non-empty) on a spec's record; a run cut short, by a
+  skipped pass or a budget stop, or one whose `unread` names a code entry of
+  its scope while a re-enable is owed, writes the union with the record at
+  `HEAD`, so naming the code unread clears nothing. `compute-review-scope`
+  reads a re-enable from the record at `HEAD` against the configuration
+  committed at its `reviewed-against` (a record from before the field takes its
+  files from there), puts the spec's code in the scope as a first review reads
+  it, owes a review on a `done` spec, and gains `re-enabled` with `paths`,
+  the code held for the re-enable alone, moved to `lists-file` past the read
+  size. The `performReview` request carries `re-enabled`;
+  `check-review-gate`'s `review-owed` message names the re-enabled rule files
+  and rules; `invalidate-review`, `prune-review`, `relocate-audit-records` and
+  `rewrite-decision` keep both fields.
+- **`check-review-gate` names a re-enable it could not read (spec 025,
+  AC23).** A passing gate's guidance now says so when the last review's
+  `re-enabled` block carries only a `reason`: what that review ran with
+  disabled could not be read.
+
+### Changed
+
+- **BREAKING: `write-review` refuses a finding under a disabled rule (spec 025,
+  AC11, AC12).** A finding whose rule a `[[review.disabled-rules]]` entry
+  disables, or that only files a `[[review.disabled-rule-files]]` entry
+  disables define, is refused with nothing written, naming `findings[{idx}].rule`;
+  a rule an enabled file also defines, and a file that cannot be read, claim
+  nothing. A malformed entry halts the write as it halts the review. A call
+  that recorded such a finding is now refused.
+- **BREAKING: `check-review-gate` halts on a malformed setting where a window it
+  cannot read still passes (spec 025, AC23; spec 066).** A malformed
+  `[[review.disabled-rules]]`, `[[review.disabled-rule-files]]` or
+  `[[review.exempt-paths]]` entry, `[review] commit-tag`, or a key the code rule
+  reads of the wrong type, which stops `compute-review-scope`, is returned as
+  the gate's own error naming the setting (`CFG-ENV-008`), as a malformed
+  `[artifacts] read-size-bytes` already was, where the review-owed check passed
+  with guidance and skipped the re-enable's hold. Every other error, an
+  unreadable history among them, still passes with guidance (spec 079).
+
 ## [0.68.0] — 2026-12-16
 
 A minor release with breaking changes: 22 of the 60 entries below are marked

@@ -34,8 +34,8 @@ MUTATIONS = [
     (
         "M3 a body question reads after the scenarios' questions",
         'src/primitives/check_review_gate.rs',
-        '    if let Some(blocked) = spec_question_block(body, &rel_dir, &project) {\n        return Ok(blocked);\n    }\n    if let Some(blocked) = scenario_question_block(&feature_dir, repo, &args.feature)? {\n        return Ok(blocked);\n    }\n',
-        '    if let Some(blocked) = scenario_question_block(&feature_dir, repo, &args.feature)? {\n        return Ok(blocked);\n    }\n    if let Some(blocked) = spec_question_block(body, &rel_dir, &project) {\n        return Ok(blocked);\n    }\n',
+        '    if let Some(blocked) = spec_question_block(body, &rel_dir, &project) {\n        return Ok(blocked);\n    }\n    if let Some(blocked) = scenario_question_block(&feature_dir, &args.feature, &project) {\n        return Ok(blocked);\n    }\n',
+        '    if let Some(blocked) = scenario_question_block(&feature_dir, &args.feature, &project) {\n        return Ok(blocked);\n    }\n    if let Some(blocked) = spec_question_block(body, &rel_dir, &project) {\n        return Ok(blocked);\n    }\n',
         'primitives::check_review_gate::tests::a_body_question_reads_after_the_lint_and_before_scenarios_and_records',
     ),
     (

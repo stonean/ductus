@@ -80,7 +80,8 @@ pub struct AssessSpecQualityRequest {
     /// Rule whose Verification clause is being assessed.
     pub rule: AssessSpecQualityRule,
     /// Basenames of the rule files the walk loaded, in its `rule-files`
-    /// order; a listed file it could not read is absent. A Verification's
+    /// order; a listed file it could not read, or one a
+    /// `[[review.disabled-rule-files]]` entry disables, is absent. A Verification's
     /// "where `{file}` is also loaded" yield holds only when `{file}` is
     /// listed here, so the host applies it
     /// from the files it loaded (spec 060, scenario
@@ -387,8 +388,8 @@ pub struct LoadedReviewRuleFile {
 ///
 /// `scope-files` is identical across every pass of a run, so it leads the
 /// payload as the cache-stable prefix; `rule-files` and `pass` vary per pass
-/// and trail it, then `loaded-rule-files` and `passes-run`, which are the
-/// same for every pass.
+/// and trail it, then `loaded-rule-files`, `disabled-rules`, `re-enabled` and
+/// `passes-run`, which are the same for every pass.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub struct PerformReviewRequest {

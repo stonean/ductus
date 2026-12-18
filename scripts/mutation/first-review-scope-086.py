@@ -5,7 +5,7 @@ spec changed that is still on disk and inside the project, taking it out of
 `excluded`, beside each plan entry (`first_review_reads`), asking
 `spec_ownership::of_spec_or_why` (`runtime/src/primitives/spec_ownership.rs`);
 a history it cannot read whole adds no such file, and the result's
-`ownership` says so, absent on a later review.
+`ownership` says so, absent on a later review but one a re-enabled rule or rule file makes read the spec's code (spec 025, AC23).
 
 Run with `python3 scripts/mutation/run.py scripts/mutation/first-review-scope-086.py
 [ID ...]`; see run.py for the format. This file is data, read with

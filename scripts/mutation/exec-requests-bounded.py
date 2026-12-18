@@ -470,4 +470,18 @@ MUTATIONS = [
         '    if fits(repo, &value).unwrap_or(true) {\n        return Ok(value);\n    }\n    let Value::Object(map) = &mut value else {',
         'interpreter::payload::tests::a_malformed_read_size_halts_a_write_code_request',
     ),
+    (
+        'M65 a performReview request keeps its disabled rules inline past the read size',
+        'src/interpreter/payload.rs',
+        '            "loaded-rule-files",\n            "disabled-rules",\n            "passes-run",',
+        '            "loaded-rule-files",\n            "passes-run",',
+        'interpreter::payload::tests::perform_review_past_the_bound_moves_its_lists_and_its_legacy_tail',
+    ),
+    (
+        'M66 an assessSpecQuality request keeps its disabled rules inline past the read size',
+        'src/interpreter/payload.rs',
+        '        &["loaded-rule-files", "disabled-rules"],',
+        '        &["loaded-rule-files"],',
+        'interpreter::payload::tests::assess_spec_quality_past_the_bound_moves_its_loaded_rule_files',
+    ),
 ]

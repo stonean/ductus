@@ -12,7 +12,7 @@
 //! [`analyze_subjects::freshness_of`](crate::primitives::analyze_subjects)
 //! is for the completion gate and `/{project}:review`'s `analyze` row.
 //!
-//! A stored verdict is current while five things hold (082's plan names the
+//! A stored verdict is current while six things hold (082's plan names the
 //! first four, *A stored verdict is current while four things match*):
 //!
 //! 1. the design subjects, `spec.md`, `plan.md`, `data-model.md` and each
@@ -32,7 +32,9 @@
 //!    and, while a file is judged whole, it names no ID that no loaded rule
 //!    defines and the framework does not ship, which that file may have held
 //!    (spec 088);
-//! 5. the rule was judged: the record's `unjudged-rules` does not list it.
+//! 5. the rule was judged: the record's `unjudged-rules` does not list it;
+//! 6. neither the rule nor a rule it names was toggled since the record, by
+//!    `[[review.disabled-rules]]` (spec 025, AC19, [`standing`]).
 //!
 //! A rule that did not fire has no verdict to be current, so a current rule is
 //! one of four things, [`Currency`]: not fired, fired (with its verdict),
@@ -902,8 +904,9 @@ mod tests {
     use std::fs;
     use tempfile::{TempDir, tempdir};
 
-    /// [`super::standing`] with no rule disabled, as each test here but those
-    /// of spec 025's toggles calls it.
+    /// [`super::standing`] with no rule disabled, as every test here calls it.
+    /// The toggles are tested through `discover-rule-files`, in
+    /// `discover_rule_files.rs`.
     fn standing(project: &Path, feature_dir: &Path, files: &[LoadedRuleFile]) -> Standing {
         super::standing(project, feature_dir, files, &[])
     }

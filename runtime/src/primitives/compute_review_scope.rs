@@ -225,7 +225,9 @@ impl WindowCommits {
 /// clone's history cannot place the window or a fold's commits, the errors
 /// [`CodeRule::working_tree`] returns for the working tree's configuration, and
 /// the error `criterion_verdicts::owing_in` returns for a `spec.md` it cannot
-/// read.
+/// read, and the errors `re_enabled::since` returns: a malformed disabled-rule
+/// or disabled-rule-file entry once the record names something disabled, an
+/// unlistable rule-file directory, and a configuration that does not parse.
 pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ReviewScope> {
     let layout = paths::Paths::load(repo)?;
     super::validate_feature_argument(repo, &layout.specs_root, &args.feature)?;

@@ -47,8 +47,9 @@ use crate::schema::severity::RuleSeverity;
 /// selectable surface — listing `"cross"` is rejected.
 const VALID_SURFACES: &[&str] = &["backend", "frontend"];
 
-/// Minimum trimmed length (Unicode codepoints) of a disabled-rule-file
-/// `reason`. Mirrors the review contract's audit-trail requirement.
+/// Minimum trimmed length (Unicode codepoints) of the `reason` of any
+/// audit-trail entry in `.ductus/config.toml`: a disabled file or rule, an
+/// exempt path, and `[review] re-reads-off`.
 pub(crate) const MIN_REASON_LEN: usize = 16;
 
 /// Suffix classification of a rule file.

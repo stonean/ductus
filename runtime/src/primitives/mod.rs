@@ -3504,11 +3504,10 @@ pub(crate) fn iter_bullets(content: &str) -> impl Iterator<Item = (usize, String
 ///
 /// The hazard is in the data rather than the display: TOML multi-line strings
 /// and YAML block scalars both make an embedded newline reachable, and one
-/// newline turns a single-line notice into two. Shared by the
-/// disabled-rule-file notice, the shared-constitution `description`, and
-/// `append-question`'s comparison key, which builds its case-folding on top of
-/// this rather than beside it — three copies of one `split_whitespace` chain
-/// had accumulated before they were collapsed here.
+/// newline turns a single-line notice into two. Shared by every notice
+/// that renders operator-authored free text on one line, the shared-constitution
+/// `description`, and `append-question`'s comparison key, which builds its
+/// case-folding on top of this rather than beside it.
 pub(crate) fn collapse_whitespace(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }

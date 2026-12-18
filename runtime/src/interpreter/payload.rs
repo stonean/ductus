@@ -101,8 +101,10 @@ pub enum PayloadError {
         reason: String,
     },
     /// The project config or a session file a builder reads (the spec root,
-    /// the host's command layout) exists but cannot be read or parsed, or its
-    /// `[paths] specs-root` is invalid, or the spec root it names exists and
+    /// the host's command layout) exists but cannot be read or parsed, holds a
+    /// malformed `[[review.disabled-rules]]` or `[[review.disabled-rule-files]]`
+    /// entry, or its `[paths] specs-root` is invalid, or the spec root it
+    /// names exists and
     /// cannot be listed. The walk halts, naming the file or the root, rather
     /// than building a request from a default (`CFG-ENV-008`) or from no
     /// feature (`QUAL-CLAIM-001`).
@@ -5976,14 +5978,19 @@ mod tests {
             .map(|i| Value::String(format!("rules-file-{i}.md")))
             .collect();
         ctx.insert(LOADED_RULE_FILES_KEY.into(), Value::Array(names));
+        let disabled: Vec<Value> = (0..30)
+            .map(|i| Value::String(format!("TS-RULE-{i:03}")))
+            .collect();
+        ctx.insert(DISABLED_RULES_KEY.into(), Value::Array(disabled));
         set_read_size(tmp.path(), "1000");
         let value = build_assess_spec_quality_request(&ctx, tmp.path()).unwrap();
         assert!(value.get("loaded-rule-files").is_none());
         assert_eq!(value["loaded-rule-files-count"], 100);
-        assert_eq!(
-            request_lists(tmp.path(), &value)["loaded-rule-files"][99],
-            "rules-file-99.md"
-        );
+        assert!(value.get("disabled-rules").is_none(), "{value}");
+        assert_eq!(value["disabled-rules-count"], 30);
+        let moved = request_lists(tmp.path(), &value);
+        assert_eq!(moved["loaded-rule-files"][99], "rules-file-99.md");
+        assert_eq!(moved["disabled-rules"][29], "TS-RULE-029");
     }
 
     #[test]
@@ -5997,10 +6004,16 @@ mod tests {
             PASSES_RUN_KEY.into(),
             serde_json::json!(["security", "quality"]),
         );
+        ctx.insert(
+            DISABLED_RULES_KEY.into(),
+            serde_json::json!(["TS-RULE-001", "TS-RULE-002"]),
+        );
         set_read_size(tmp.path(), "1000");
         let value =
             build_perform_review_request(&ctx, tmp.path(), "Run the **quality** pass").unwrap();
         assert_eq!(value["content-form"], "path");
+        assert!(value.get("disabled-rules").is_none(), "{value}");
+        assert_eq!(value["disabled-rules-count"], 2);
         assert!(value.get("notices").is_none() && value.get("selected").is_none());
         assert!(value["legacy-context-count"].as_u64().unwrap() >= 2);
         assert_eq!(value["scope-files-count"], 1);
@@ -6011,6 +6024,7 @@ mod tests {
         assert_eq!(value["pass"], "quality");
         let moved = request_lists(tmp.path(), &value);
         assert_eq!(moved["scope-files"][0]["path"], "src/big.rs");
+        assert_eq!(moved["disabled-rules"][1], "TS-RULE-002");
         assert_eq!(
             moved["legacy-context"]["notices"].as_array().unwrap().len(),
             60

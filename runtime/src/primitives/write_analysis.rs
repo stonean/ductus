@@ -190,6 +190,8 @@ fn refuse_while_implementation_is_open(
 /// - [`PrimitiveError::ChangedSinceRead`] when `analysis.md` changed, appeared
 ///   or went after this call read it: nothing is written, and the caller re-runs
 ///   the write (`BE-TXN-002`, `BE-TXN-004`).
+/// - [`PrimitiveError::InvalidDisabledRule`] and [`PrimitiveError::InvalidDisabledRuleFile`]
+///   for a malformed `[[review.disabled-rules]]` or `[[review.disabled-rule-files]]` entry.
 /// - The rule-assessment refusals of `derive_rule_fields`, each before any
 ///   write: a verdict naming no assessable rule, a `finding` with no message or
 ///   in a tier its rule cannot fail in, a tier count below its `finding`
@@ -889,8 +891,10 @@ fn check_new_verdicts(
 /// the tier each verdict stored, the one the finding was counted in, not the
 /// rule's current text. Reused findings are the host's to count, and the exec
 /// tally does. Also the errors of [`rule_verdicts::load_universe`]: a project
-/// config that does not parse, and a rule directory that cannot be listed,
-/// which writes no record. A prior record whose rule fields alone do not
+/// config that does not parse, a malformed `[[review.disabled-rules]]` or
+/// `[[review.disabled-rule-files]]` entry
+/// ([`PrimitiveError::InvalidDisabledRule`], [`PrimitiveError::InvalidDisabledRuleFile`]),
+/// and a rule directory that cannot be listed, which writes no record. A prior record whose rule fields alone do not
 /// parse is no error: it reads as `record-unreadable`, every rule is judged,
 /// and the record is overwritten.
 fn derive_rule_fields(

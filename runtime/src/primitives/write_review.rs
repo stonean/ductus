@@ -582,6 +582,13 @@ fn validate_new_waivers(args: &WriteReviewArgs) -> Result<()> {
 /// - [`PrimitiveError::InvalidArgument`] for the project record, written with no `feature`:
 ///   on `criteria` or `scenario` when either is given, and on `seed` when a seed is asked
 ///   for with any other argument (spec 084).
+/// - [`PrimitiveError::InvalidArgument`] on `findings[idx].rule` for a finding under a rule
+///   no review judges (spec 025, AC11).
+/// - [`PrimitiveError::InvalidDisabledRule`], [`PrimitiveError::InvalidDisabledRuleFile`]
+///   and [`PrimitiveError::Toml`] for a malformed `[[review.disabled-rules]]` or
+///   `[[review.disabled-rule-files]]` entry or a config that does not parse, and
+///   [`PrimitiveError::Git`] when a cut-short run's `HEAD`, or its record at `HEAD`, cannot
+///   be read.
 /// - [`PrimitiveError::FeatureNotFound`] when the feature has no `spec.md`.
 /// - [`PrimitiveError::MissingFrontmatter`] when `spec.md` has no frontmatter
 ///   block, and [`PrimitiveError::UnclosedFrontmatter`] when the block in
@@ -1061,11 +1068,14 @@ fn resolve_scope(
     refuse_outcomes_outside_the_scope(args, &run_scope, false)?;
     moved_scope::refuse_a_moved_scope(&args.reviewed_against, repo, &entries)?;
     // A re-enabled rule judges the spec's code, so a run leaving any of it unread has not
-    // read it against that rule (spec 025, AC23).
+    // read it against that rule (spec 025, AC23). `refuse_unread_outside_the_scope` has
+    // already refused every `unread` entry the scope does not hold.
     let re_enable_unread = result.re_enabled.as_ref().is_some_and(ReEnabled::owes)
-        && args.unread.iter().flatten().any(|entry| {
-            entries.contains(entry) && !crate::primitives::is_project_artifact(entry, &specs_root)
-        });
+        && args
+            .unread
+            .iter()
+            .flatten()
+            .any(|entry| !crate::primitives::is_project_artifact(entry, &specs_root));
     Ok((
         u32::try_from(entries.len()).unwrap_or(u32::MAX),
         result.excluded,

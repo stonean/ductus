@@ -73,7 +73,8 @@ pub fn run(args: &DashboardArgs, repo: &Path) -> Result<DashboardResult> {
 /// `session-notices`, `session-unreadable` or `specs-unread` moves with them,
 /// its count inline, since nothing else bounds an unparseable session file's
 /// entry or an undecodable directory's,
-/// and so does `config`'s `unknown-keys`, a line per unknown config key,
+/// and so do `config`'s `disabled-rule-files`, `disabled-rules` and
+/// `unknown-keys`, a line per entry or unknown config key,
 /// under `config` in the file with its count inline (022 task 32).
 pub(crate) fn run_as(
     _args: &DashboardArgs,
@@ -1717,6 +1718,10 @@ reason = "Deferred until v2 perf budget lands."
                 &["review", "disabled-rule-files"],
                 fields_of::<DisabledRuleFile>()
             ),
+            [] as [String; 0]
+        );
+        assert_eq!(
+            unrecognized(&["review", "disabled-rules"], fields_of::<DisabledRule>()),
             [] as [String; 0]
         );
     }

@@ -667,8 +667,8 @@ MUTATIONS = [
     (
         'M87 an artifact left unread keeps a re-enable debt',
         'src/primitives/write_review.rs',
-        '            entries.contains(entry) && !crate::primitives::is_project_artifact(entry, &specs_root)',
-        '            entries.contains(entry)',
+        '            .any(|entry| !crate::primitives::is_project_artifact(entry, &specs_root));',
+        '            .next().is_some();',
         'compute_review_scope::tests::a_run_leaving_a_re_enables_code_unread_keeps_the_debt',
     ),
     (
@@ -719,5 +719,19 @@ MUTATIONS = [
         '            | PrimitiveError::InvalidCommitTag { .. }\n',
         '',
         'primitives::check_review_gate::tests::a_malformed_setting_halts_the_gate_rather_than_passing_with_guidance',
+    ),
+    (
+        'M95 a passing gate drops what it could not read of the last review\'s disabled sets',
+        'src/primitives/check_review_gate.rs',
+        '            .and_then(|block| block.reason)\n            .map(Unexamined::Disabled))),',
+        '            .and_then(|block| block.reason)\n            .and(None::<Unexamined>))),',
+        'primitives::check_review_gate::tests::a_passing_gate_names_what_it_could_not_read_of_the_last_review_s_disabled_sets',
+    ),
+    (
+        'M96 the review-owed message names every re-enabled rule uncapped',
+        'src/primitives/check_review_gate.rs',
+        '            render_paths(&named)',
+        '            named.join(", ")',
+        'primitives::check_review_gate::tests::a_review_owed_for_a_re_enable_names_what_is_judged_again',
     ),
 ]
