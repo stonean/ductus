@@ -48,6 +48,8 @@ The runtime primitives that record a spec's two audits — `/{project}:review` i
 > **Signpost:** [089 — The pipeline's own cost is stated and bounded](../089-the-pipeline-s-own-cost-is-stated-and-bounded/spec.md) moved the analyze reference's account of the two constitution reasons `write-analysis` adds itself, `constitution-unresolved` and `constitution-registry-unreadable`, into `write-analysis`' description. No behavior changed.
 >
 > **Signpost:** [051 — Branch-scoped spec numbering](../051-branch-scoped-spec-numbering/spec.md)'s task 40 reads a sequential slug holding a `.`, so a cross-spec-impact entry such as `050-x/../../elsewhere` parses as a feature name. The gate now screens an entry holding a `..` itself and reports it `target-missing`, never read, as it did when the parse refused it. [plan.md](plan.md) states it.
+>
+> **Signpost:** [025 — Rule opt-out](../025-rule-opt-out/spec.md) added record fields and a cause of an owed review. `analysis.md` records `disabled-rules` (AC19), and `review.md` records `disabled-rules` and `disabled-rule-files` (AC23). `compute-review-scope` returns `re-enabled`, a rule or rule file the record at `HEAD` names disabled that the configuration judges again, which owes a review whatever the window holds, and `check-review-gate`'s review-owed hold names it (AC23).
 
 ## Motivation
 

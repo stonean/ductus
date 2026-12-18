@@ -59,6 +59,8 @@ Arguments: none.
 | `rule-files-count` | integer | Entries in `rule-files`, with `rules`, in either form |
 | `disabled` | list of strings | Under `all`, each selected file the disabled entries stand down, in directory order, none of whose rules is in `verdicts`; absent without `all`, and past the read size in the file `lists-file` names (spec 025, AC10) |
 | `disabled-count` | integer | Under `all`, entries in `disabled`, in either form |
+| `disabled-rules` | list of strings | In either mode, each rule a `[[review.disabled-rules]]` entry stands down among the files the call judges, sorted; absent when none, and past the read size in the file `lists-file` names. `rule-files` still lists each, and under `all` no `verdicts` list holds one (spec 025, AC11) |
+| `disabled-rules-count` | integer | Entries in `disabled-rules`, in either form; absent at zero |
 | `unreadable` | list of `{file, reason}` | Each file that could not be read, never dropped; absent when empty, with `unreadable-count` beside it, absent at zero, and past the read size in the file `lists-file` names |
 | `form`, `lists-file` | | As *Bounded results* below gives them, on every call: `notices` is bounded with `rules` and without (022 task 32) |
 
@@ -72,7 +74,7 @@ One model (`runtime/src/primitives/pipeline_view.rs`), rendered as markdown (`re
 2. **Table.** The columns are Feature, Status, Plan, Tasks, Data-model, Scenarios, Dependencies and Next Action, one row per spec in directory order.
    - *Markdown:* a pipe table, with the target's Feature cell in bold.
    - *Text:* each column padded to its widest cell, columns separated by two spaces, with no pipes, separator row or emphasis. Every row starts with a two-character gutter: `→` and a space on the target's row, two spaces on every other row.
-3. **Summary.** One item per line, each starting with its label, in this order: `Counts:`, `Unread specs:`, `Blocked:`, `Recovery:`, `Scenario questions:`, `Folds:`, `Tags:`, `Disabled rule files:`, `Unknown config keys:`, `Unreviewed code:`, then the reopenings line and `Inbox:`.
+3. **Summary.** One item per line, each starting with its label, in this order: `Counts:`, `Unread specs:`, `Blocked:`, `Recovery:`, `Scenario questions:`, `Folds:`, `Tags:`, `Disabled rule files:`, `Disabled rules:`, `Unknown config keys:`, `Unreviewed code:`, then the reopenings line and `Inbox:`.
    - The reopenings line keeps the form spec 079 gave it, `Reopenings since {date}: …` or `Reopenings: ? …`.
    - `Unreviewed code:`, the reopenings line and `Inbox:` render on every run, and `Counts:` whenever a spec exists; the others render when they apply.
    - `Unread specs: {n} feature directory name(s) not UTF-8, never read — {name}, {name}` names each feature directory whose name is not UTF-8, lossily, in no row (022 task 79).
@@ -88,7 +90,7 @@ One model (`runtime/src/primitives/pipeline_view.rs`), rendered as markdown (`re
 3. with no row left, `Next actions:` keeps the most leading names that fit, in group order. A group cut short ends `, … {n} more`, a group with none left reads `{next-action}: {n} spec(s)`, and the block ends with an indented `{n} of {total} spec(s) not shown — …` line;
 4. each of these collapses in turn, and after each the rows, then the names, are fitted again:
    - the References block, to `References: {n} spec(s) not shown — …`;
-   - `Disabled rule files:` and `Unknown config keys:`, each to its count and config file;
+   - `Disabled rule files:`, `Disabled rules:` and `Unknown config keys:`, each to its count and config file;
    - `Tags:`, `Folds:`, `Recovery:` and `Blocked:`, each to its count;
    - the scenario-question lines, to one indented `{n} question line(s) not shown — …` line under their header;
    - the out-of-set statuses in `Counts:`, to one `{n} spec(s) in {m} other status(es)` part;

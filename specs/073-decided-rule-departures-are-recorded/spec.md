@@ -14,6 +14,8 @@ A spec states once that it deliberately departs from a rule, and both `/{project
 > *deferred* names routing it to other work. Whether a gating
 > analyze finding can be waived stays this spec's question; 076 lets one be
 > deferred, releasing `done` only for work on another spec.
+>
+> **Signpost:** [025 — Rule opt-out](../025-rule-opt-out/spec.md) changed `check-departures` and what a departure waives. `check-departures` halts on a malformed `[[review.disabled-rules]]` entry (AC13), and a departure entry for a disabled rule raises no finding and records no `waived` verdict while the rule is disabled, then waives it again, unedited, once the rule is re-enabled (AC21).
 
 ## Motivation
 

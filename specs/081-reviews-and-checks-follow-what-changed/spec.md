@@ -37,6 +37,8 @@ Specs reached `done` slowly because reviews and checks were owed for changes out
 > **Signpost:** [066 — Audit Records and the Completion Gate](../066-audit-records-and-the-completion-gate/spec.md)'s scenario `criteria-are-verified-in-review` owes a review while `spec.md` holds an unticked criterion, or a ticked one whose current text the last review did not judge met, whatever the window holds, so a window of artifacts alone can owe one; AC1 and AC8 say so.
 >
 > **Signpost:** [083 — Commit attribution](../083-commit-attribution/spec.md) states whose change a commit is, whole: this spec's criteria state no attribution rule, and the scopes they read follow 083's.
+>
+> **Signpost:** [025 — Rule opt-out](../025-rule-opt-out/spec.md) adds a cause of an owed review: a rule or rule file a spec's last review ran with disabled that the configuration judges again since owes a review of the spec's code against it, whatever the window holds, and `review-owed` reads it (AC23).
 
 ## Edge Cases
 

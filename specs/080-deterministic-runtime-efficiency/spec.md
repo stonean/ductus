@@ -16,6 +16,8 @@ next-criterion: 30
 What a `ductus` slash command costs in an agent session — wall-clock time, model tokens, and the size of the tool results the agent reads — and the work of moving what the model did, where the runtime can do it, into the runtime. Every command is reviewed here; `/{project}:status` is the first case.
 
 > **Signpost:** spec 084 ([084 — Reopen for owed code, review every code change](../084-reopen-for-owed-code-review-every-code-change/spec.md)) adds the `Unreviewed code:` line to the view's summary and, past the read size, cuts a not-examined one last, to its path count; the data model's Bound and the plan's *Bound (AC24)* name it.
+>
+> **Signpost:** [025 — Rule opt-out](../025-rule-opt-out/spec.md) adds the `Disabled rules:` line to the view's summary, after `Disabled rule files:`, and it collapses to its count and config file right after that line does (AC18).
 
 ## Motivation
 
