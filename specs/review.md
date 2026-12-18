@@ -1,13 +1,13 @@
 ---
 spec: project
-last-run: 2026-12-18T18:41:10Z
-reviewed-against: 91a3147437b4ad379121d867d03a843c2d67a497
-diff-base: 23bb6a75478910e021a51224b741af7b1bcc4e0d
+last-run: 2026-12-18T19:16:37Z
+reviewed-against: 2e34ee710e1d800255c06259780fd0fbe9aeda13
+diff-base: 29d2b2d893f6c8df480aa4a8c457d28c237a8c31
 must-violations: 0
 should-violations: 0
 low-confidence: 0
-examined: 1
-scope: 1
+examined: 7
+scope: 7
 unread: []
 excluded: 0
 contract-breaks: 0
@@ -21,7 +21,7 @@ blocking: false
 dispositions:
   fixed: 1
   deferred: 0
-  waived: 0
+  waived: 3
   undispositioned: 0
 decisions:
   - key: "other: scripts/analyze/detect.py `run` and scripts/analyze/split.py now carry the same check (a `selected` that is not a list is Unreadable) and the same `[s if \"/\" in s else f\"{rules_dir}/{s}\" for s in selected]` expansion; a shared helper in analyze_lib.py would hold the discover-rule-files `selected` contract once. The two messages already agree on the phrase `no selected list`, which cases AY and the new detect case both match. — `scripts/analyze/detect.py`"
@@ -54,17 +54,32 @@ decisions:
     reason: "published release notes stay as written (AGENTS.md, beside the live-artifact set): the [0.55.0] section is that release's published record, and the helper it leaves out changes no behavior, so what the section tells an adopter holds"
     decided-at: 2026-12-16T20:48:00Z
     decided-by: rule
+  - key: "other: the note that the earlier run's disabled set is unknown exists only in the report's Summary, which the next review regenerates whole; no frontmatter field carries `re_enabled::to_record`'s `reason` — `runtime/src/primitives/write_review.rs`"
+    outcome: waived
+    reason: the operator chose the Summary over a record field (2026-12-18), as 025's plan records; and no debt is lost by it, since a run that takes the union is either cut short, so its next review is a first review that reads the spec's code against every current rule, or left a code entry unread, which keeps its next window's start
+    decided-at: 2026-12-18T19:16:37Z
+    decided-by: rule
+  - key: "other: no CI run fails when `scripts/lint-frontmatter.sh`'s `${files[@]+\"${files[@]}\"}` guard is removed, since it matters only under bash before 4.4 and CI's Ubuntu runs bash 5 — `scripts/lint-frontmatter.sh`"
+    outcome: waived
+    reason: no workflow runs a bash before 4.4; under macOS's bash 3.2, where contributors and the audit's check-zero run the lint, case D of scripts/tests/test-lint-frontmatter.sh fails without the guard, as it did before the guard was added
+    decided-at: 2026-12-18T19:16:37Z
+    decided-by: rule
+  - key: "perf: framework-checks step (e) runs the whole-corpus lint twice, once directly and once as its test's control case A, about 5 s of the job — `.github/workflows/framework-checks.yml`"
+    outcome: waived
+    reason: the control case runs the lint over the real tree as scripts/tests/test-lint-tool-coverage.sh's does beside step (d), so the test run alone still shows the corpus passes; the repeat costs about 5 s of one job
+    decided-at: 2026-12-18T19:16:37Z
+    decided-by: rule
 ---
 
 # Review — project
 
 ## Summary
 
-Project review of the code no spec claims after 23bb6a75 (window-start from check-unreviewed-code), reviewed against 91a31474: one path, runtime/src/primitives/prune_tasks.rs, changed by 91a31474 (the chore that names the reset-counter test for what it asserts, inbox item 4). The five passes ran in one subagent, which read the scope file whole (77,972 of 77,972 bytes) and each of the five loaded rule files whole (configuration-cross.md, quality-cross.md, security-backend.md, security-cross.md, security-frontend.md: 233,270 bytes, all read); seven rule files are judged by analysis alone and were not loaded. No finding. One observation, fixed by the rule in the run: read_status's doc comment listed three readers where check_artifact_size.rs and interpreter/stops.rs also call it in production; it now states the function's errors instead of an enumeration of callers. The host checked the fixed comment against the function body; fmt and clippy pass.
+Project review of the code no spec claims after 29d2b2d8 (window-start from check-unreviewed-code), reviewed against 2e34ee71: the seven files 9b80e586 changed, which fixes two of the three low-confidence QUAL-CLAIM-001 findings 025's review left standing at 7249e6a3 and records the third's waiver. The five passes ran in three parts, each reading the five loaded rule files whole (233,270 bytes) and its own files whole: re_enabled.rs (8,736 bytes) and write_review.rs lines 1 to 4593 (193,496 bytes); write_review.rs lines 4594 to 9423 (209,011 bytes); and descriptions.rs (219,110 bytes, its 35 lines past 2,000 characters through fold), framework-checks.yml, lint-frontmatter.sh, disabled-rules-025.py and test-lint-frontmatter.sh (78,166 bytes). Seven rule files are judged by analysis alone and were not loaded. No finding. Of four observations, one was fixed in the run, the Summary sentence that called every record keeping HEAD's disabled sets a cut-short run's, and three were waived by the rule. A part's item on specs/021-runtime-boundary/plan.md, outside this scope, is recorded nowhere here and is fixed in that plan instead. The fix was checked with fmt, clippy, the 241 write_review and re_enabled tests, and mutants M97 to M99 of disabled-rules-025, each killed.
 
 1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-4 of 35 commits in the window left a path to no spec.
+1 of 2 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
@@ -88,7 +103,10 @@ Project review of the code no spec claims after 23bb6a75 (window-start from chec
 
 ## Observations
 
-- convention: the `read_status` doc comment names the `--reset` gate, the `all` walk and `prune-plan` as its readers, while `check_artifact_size.rs` and `interpreter/stops.rs` call it in production too; a stale doc comment — `runtime/src/primitives/prune_tasks.rs` — **fixed** (decided by the rule)
+- other: the note that the earlier run's disabled set is unknown exists only in the report's Summary, which the next review regenerates whole; no frontmatter field carries `re_enabled::to_record`'s `reason` — `runtime/src/primitives/write_review.rs` — **waived**: the operator chose the Summary over a record field (2026-12-18), as 025's plan records; and no debt is lost by it, since a run that takes the union is either cut short, so its next review is a first review that reads the spec's code against every current rule, or left a code entry unread, which keeps its next window's start (decided by the rule)
+- other: `unknown_disabled_summary` opened "The run was cut short" for every record that keeps the sets of the one at `HEAD`, a finished run that left a code entry unread while a re-enable is owed among them, which is not cut short; and said "a file that earlier run had disabled" — `runtime/src/primitives/write_review.rs` — **fixed** (decided by the rule)
+- other: no CI run fails when `scripts/lint-frontmatter.sh`'s `${files[@]+"${files[@]}"}` guard is removed, since it matters only under bash before 4.4 and CI's Ubuntu runs bash 5 — `scripts/lint-frontmatter.sh` — **waived**: no workflow runs a bash before 4.4; under macOS's bash 3.2, where contributors and the audit's check-zero run the lint, case D of scripts/tests/test-lint-frontmatter.sh fails without the guard, as it did before the guard was added (decided by the rule)
+- perf: framework-checks step (e) runs the whole-corpus lint twice, once directly and once as its test's control case A, about 5 s of the job — `.github/workflows/framework-checks.yml` — **waived**: the control case runs the lint over the real tree as scripts/tests/test-lint-tool-coverage.sh's does beside step (d), so the test run alone still shows the corpus passes; the repeat costs about 5 s of one job (decided by the rule)
 
 ## Skipped passes
 

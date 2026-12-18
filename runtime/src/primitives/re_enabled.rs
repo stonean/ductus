@@ -185,7 +185,7 @@ pub(crate) fn since(
 /// names its no-repository case, and an unborn branch none either. `reason` is
 /// the record at `HEAD`'s when what its run had disabled cannot be read, so the
 /// union names only what this run judged under and the report says so
-/// (`QUAL-CLAIM-001`); `None` on a run not cut short.
+/// (`QUAL-CLAIM-001`); `None` when the record at `HEAD` is not read.
 ///
 /// # Errors
 ///

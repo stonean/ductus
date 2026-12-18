@@ -2266,15 +2266,15 @@ fn render_report(
     format!("{fm}\n\n{}\n", sections.join("\n\n"))
 }
 
-/// The Summary's sentence for a run cut short over a record at `HEAD` whose
-/// disabled set cannot be read ([`re_enabled::to_record`]'s `reason`): the
-/// record then names only the sets this run judged under, which the report
-/// says rather than reading as a complete union (`QUAL-CLAIM-001`). `None`
-/// otherwise, the project's record included.
+/// The Summary's sentence for a record that would keep the disabled sets of the
+/// one at `HEAD`, whose own cannot be read ([`re_enabled::to_record`]'s
+/// `reason`): it then names only the sets this run judged under, which the
+/// report says rather than reading as a complete union (`QUAL-CLAIM-001`).
+/// `None` otherwise, the project's record included.
 fn unknown_disabled_summary(disabled: Option<&Recorded>) -> Option<String> {
     let reason = disabled?.reason.as_deref()?;
     Some(format!(
-        "The run was cut short over a record at `HEAD` where {reason}: this record names only the rule files and rules this run judged under, so a later re-enable of a file that earlier run had disabled owes no review."
+        "This record would keep what the record at `HEAD` names disabled, but {reason}: it names only the rule files and rules this run judged under, so a later re-enable of a file the earlier run had disabled owes no review."
     ))
 }
 
@@ -2284,7 +2284,7 @@ fn unknown_disabled_summary(disabled: Option<&Recorded>) -> Option<String> {
 /// whoever wrote the Summary (spec 078 AC2; 066's scenario
 /// `a-supplied-summary-carries-the-loops-account`), then by the window's
 /// commit counts (spec 083), the paths it owes and no review can read (spec
-/// 083, AC31), the unknown disabled set of a run cut short
+/// 083, AC31), the unknown disabled set of the record at `HEAD`
 /// ([`unknown_disabled_summary`], spec 025), and the criteria sentence when the
 /// run judged criteria (066 task 27); the generated line also names its excluded paths
 /// before the counts. Each follows a space on the generated line, and is a
@@ -9344,7 +9344,7 @@ mod tests {
     #[test]
     fn a_cut_short_run_names_an_unknown_earlier_set_in_its_summary() {
         let unheld = "reviewed-against: 0000000000000000000000000000000000000001\n";
-        let note = "so the rule files its run had disabled are unknown: this record names only";
+        let note = "so the rule files its run had disabled are unknown: it names only";
         let mut skipped = base_args("001-x");
         skipped.skipped_passes = vec!["security".into()];
 
