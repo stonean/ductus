@@ -29,6 +29,19 @@ rules (`interpreter/payload.rs`); and the dashboard carries them, moved to
 the list file past the read size, for the status view's `Disabled rules:`
 line (`dashboard.rs`, `pipeline_view.rs`).
 
+From M44, AC23: a spec's review record names the rule files and rules its run
+had disabled, `[]` when no file is, the project's none, and a run cut short by
+a skipped pass or a budget stop the union with the record at `HEAD`
+(`write_review.rs`, `re_enabled.rs`' `to_record`); `compute-review-scope`
+reads what the record at `HEAD` names, a record from before the field from
+the configuration at its `reviewed-against`, naming a failed read in
+`reason` (`re_enabled.rs`' `recorded` and `since`), and what of it the
+configuration judges again (`discover_rule_files.rs`' `judged_again`), which
+owes a review, now on a `done` spec, and joins the spec's code to the scope
+after `owed_by` (`compute_review_scope.rs`); the gate names it
+(`check_review_gate.rs`); every review request carries it
+(`interpreter/payload.rs`); and `invalidate-review` keeps the sets.
+
 Run with `python3 scripts/mutation/run.py scripts/mutation/disabled-rules-025.py
 [ID ...]`; see run.py for the format. This file is data, read with
 ast.literal_eval: keep every value a literal. An id is never reused: a
@@ -297,7 +310,7 @@ MUTATIONS = [
         'M37 write-review refuses nothing under a disabled rule',
         'src/primitives/write_review.rs',
         '    refuse_a_finding_under_a_disabled_rule(args, repo)\n',
-        '    let _ = repo;\n    Ok(())\n',
+        '    discover_rule_files::disabled_set(repo)\n',
         'write_review::tests::a_finding_under_a_disabled_rule_is_refused_and_one_beside_it_recorded',
     ),
     (
@@ -341,5 +354,271 @@ MUTATIONS = [
         '    if config.present && !disabled_rules.is_empty() {',
         '    if false && !disabled_rules.is_empty() {',
         'pipeline_view::tests::the_disabled_rules_line_names_the_ids_and_collapses_to_its_count',
+    ),
+    (
+        'M44 a record stating disabled-rule-files is read as one from before the field',
+        'src/primitives/re_enabled.rs',
+        '    if let Some(files) = &record.disabled_rule_files {',
+        '    if let Some(files) = &None::<Vec<String>> {',
+        'compute_review_scope::tests::a_record_from_before_the_field_reads_the_configuration_it_ran_under',
+    ),
+    (
+        'M45 a record from before the field names no file its configuration disabled',
+        'src/primitives/re_enabled.rs',
+        '        .filter_map(|entry| reasoned_entry(entry, "file").ok())\n',
+        '        .filter_map(|entry| reasoned_entry(entry, "file").ok())\n        .take(0)\n',
+        'compute_review_scope::tests::a_record_from_before_the_field_reads_the_configuration_it_ran_under',
+    ),
+    (
+        'M46 a reviewed-against the repository lacks reads as nothing disabled',
+        'src/primitives/re_enabled.rs',
+        '            return Ok(unknown(format!(\n                "the repository does not hold its `reviewed-against` {shown}"\n            )));',
+        '            return Ok(Recorded::default());',
+        'compute_review_scope::tests::a_legacy_read_that_fails_is_named_and_owes_nothing_by_itself',
+    ),
+    (
+        'M47 a configuration that does not parse there reads as nothing disabled',
+        'src/primitives/re_enabled.rs',
+        '        return Ok(unknown(format!("{name} does not parse at {shown}")));',
+        '        let _ = name;\n        return Ok(Recorded::default());',
+        'compute_review_scope::tests::a_legacy_read_that_fails_is_named_and_owes_nothing_by_itself',
+    ),
+    (
+        'M48 a rule file that could not be read is not named',
+        'src/primitives/re_enabled.rs',
+        '        if !unread.is_empty() {',
+        '        if false && !unread.is_empty() {',
+        'compute_review_scope::tests::a_rule_file_that_cannot_be_read_is_named_in_the_reason',
+    ),
+    (
+        'M49 a re-enable is returned only with a reason',
+        'src/primitives/re_enabled.rs',
+        '    Ok((block.owes() || block.reason.is_some()).then_some(block))',
+        '    Ok(block.reason.is_some().then_some(block))',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M50 a record naming no run names what it had disabled',
+        'src/primitives/re_enabled.rs',
+        '    let Some(record) = record.filter(|record| record.last_run.is_some()) else {',
+        '    let Some(record) = record else {',
+        'compute_review_scope::tests::a_record_naming_no_run_names_nothing_re_enabled',
+    ),
+    (
+        'M51 a file the directory no longer holds reads as judged again',
+        'src/primitives/discover_rule_files.rs',
+        '            .filter(|file| all.contains(file) && !self.files.contains(file))',
+        '            .filter(|file| !self.files.contains(file))',
+        'compute_review_scope::tests::what_no_run_judges_now_is_not_re_enabled',
+    ),
+    (
+        'M52 a file an entry still disables reads as judged again',
+        'src/primitives/discover_rule_files.rs',
+        '            .filter(|file| all.contains(file) && !self.files.contains(file))',
+        '            .filter(|file| all.contains(file))',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M53 a rule its own entry still disables reads as judged again',
+        'src/primitives/discover_rule_files.rs',
+        '                !self.disables_rule(rule)\n                    && defined',
+        '                defined',
+        'compute_review_scope::tests::what_no_run_judges_now_is_not_re_enabled',
+    ),
+    (
+        'M54 a rule only disabled files define reads as judged again',
+        'src/primitives/discover_rule_files.rs',
+        '                        by.iter().any(|file| !self.files.iter().any(|d| d == file))\n',
+        '                        !by.is_empty()\n',
+        'compute_review_scope::tests::what_no_run_judges_now_is_not_re_enabled',
+    ),
+    (
+        'M55 a rule of a re-enabled file is named under its own ID too',
+        'src/primitives/discover_rule_files.rs',
+        '                            && !by.iter().any(|file| again.iter().any(|a| a == file))\n',
+        '',
+        'compute_review_scope::tests::a_rule_whose_file_is_also_re_enabled_is_counted_under_the_file',
+    ),
+    (
+        'M56 a rule no file defines reads as judged again',
+        'src/primitives/discover_rule_files.rs',
+        '                    && defined.get(rule.as_str()).is_some_and(|by| {',
+        '                    && defined.get(rule.as_str()).is_none_or(|by| {',
+        'compute_review_scope::tests::what_no_run_judges_now_is_not_re_enabled',
+    ),
+    (
+        'M57 a run cut short names only what is disabled now',
+        'src/primitives/re_enabled.rs',
+        '    if cut_short && let Ok(project) = ProjectRepository::discover(repo) {',
+        '    if false && cut_short && let Ok(project) = ProjectRepository::discover(repo) {',
+        'write_review::tests::a_cut_short_run_names_the_union_with_the_record_at_head',
+    ),
+    (
+        'M58 a finished run names the union with the record at HEAD too',
+        'src/primitives/re_enabled.rs',
+        '    if cut_short && let Ok(project) = ProjectRepository::discover(repo) {',
+        '    if let Ok(project) = ProjectRepository::discover(repo) {',
+        'write_review::tests::a_cut_short_run_names_the_union_with_the_record_at_head',
+    ),
+    (
+        'M59 a budget stop does not cut a run short',
+        'src/primitives/write_review.rs',
+        '        !args.skipped_passes.is_empty() || loop_record.is_some_and(|record| record.budget_stop);',
+        '        !args.skipped_passes.is_empty() || loop_record.is_some_and(|_| false);',
+        'write_review::tests::a_cut_short_run_names_the_union_with_the_record_at_head',
+    ),
+    (
+        'M60 a skipped pass does not cut a run short',
+        'src/primitives/write_review.rs',
+        '        !args.skipped_passes.is_empty() || loop_record.is_some_and(|record| record.budget_stop);',
+        '        loop_record.is_some_and(|record| record.budget_stop);',
+        'write_review::tests::a_cut_short_run_names_the_union_with_the_record_at_head',
+    ),
+    (
+        'M61 the project record names the disabled sets',
+        'src/primitives/write_review.rs',
+        '    if subject.feature().is_none() {\n        return Ok(None);\n    }\n    let cut_short =',
+        '    let cut_short =',
+        'write_review::project_record::a_project_review_records_the_unclaimed_commit_in_the_spec_roots_record',
+    ),
+    (
+        'M62 nothing disabled writes no disabled-rule-files',
+        'src/primitives/write_review.rs',
+        '        let _ = writeln!(fm, "disabled-rule-files: []");',
+        '',
+        'write_review::tests::a_specs_record_names_what_its_run_had_disabled',
+    ),
+    (
+        'M63 a disabled rule is never written',
+        'src/primitives/write_review.rs',
+        '    if !disabled.rules.is_empty() {\n        let _ = writeln!(fm, "disabled-rules:");',
+        '    if false {\n        let _ = writeln!(fm, "disabled-rules:");',
+        'write_review::tests::a_specs_record_names_what_its_run_had_disabled',
+    ),
+    (
+        'M64 a re-enable owes no review',
+        'src/primitives/compute_review_scope.rs',
+        '        || re_enabled.is_some_and(ReEnabled::owes)\n',
+        '',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M65 a re-enable on a done spec waits for its next reopening',
+        'src/primitives/compute_review_scope.rs',
+        '        && !re_enabled.is_some_and(ReEnabled::owes)\n',
+        '',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M66 a re-enable reads none of the spec code on a later review',
+        'src/primitives/compute_review_scope.rs',
+        '    } else if block.as_ref().is_some_and(ReEnabled::owes) {',
+        '    } else if false && block.as_ref().is_some_and(ReEnabled::owes) {',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M67 the code a re-enable reads is named as changed',
+        'src/primitives/compute_review_scope.rs',
+        '            (&mut reads, &mut dropped),',
+        '            (scope, excluded),',
+        'compute_review_scope::tests::a_re_enabled_rule_file_owes_a_review_until_one_is_committed',
+    ),
+    (
+        'M68 the code a re-enable reads stays excluded',
+        'src/primitives/compute_review_scope.rs',
+        '        for path in &block.paths {\n            excluded.remove(path);\n',
+        '        for path in &block.paths {\n',
+        'compute_review_scope::tests::a_re_enables_code_leaves_excluded_and_names_only_what_nothing_else_holds',
+    ),
+    (
+        'M69 a path the scope holds already is named in paths',
+        'src/primitives/compute_review_scope.rs',
+        '            .filter(|path| !scope.contains(path))\n            .collect();',
+        '            .collect();',
+        'compute_review_scope::tests::a_re_enables_code_leaves_excluded_and_names_only_what_nothing_else_holds',
+    ),
+    (
+        'M70 the gate names no re-enabled rule',
+        'src/primitives/check_review_gate.rs',
+        '    if let Some(block) = re_enabled.filter(|block| block.owes()) {',
+        '    if let Some(block) = re_enabled.filter(|_| false) {',
+        'check_review_gate::tests::a_review_owed_for_a_re_enable_names_what_is_judged_again',
+    ),
+    (
+        'M71 a block naming only a reason is named in the gate',
+        'src/primitives/check_review_gate.rs',
+        '    if let Some(block) = re_enabled.filter(|block| block.owes()) {',
+        '    if let Some(block) = re_enabled {',
+        'check_review_gate::tests::a_review_owed_for_a_re_enable_names_what_is_judged_again',
+    ),
+    (
+        'M72 the gate is given no re-enabled block',
+        'src/primitives/check_review_gate.rs',
+        '            scope.re_enabled.as_ref(),',
+        '            None,',
+        'check_review_gate::tests::a_re_enabled_rule_file_holds_done_until_a_review_is_committed',
+    ),
+    (
+        'M73 the result carries no re-enabled block',
+        'src/primitives/compute_review_scope.rs',
+        '        re_enabled: scope.re_enabled.clone(),',
+        '        re_enabled: None,',
+        'compute_review_scope::tests::a_re_enabled_block_past_the_read_size_is_in_the_list_file',
+    ),
+    (
+        'M74 the list file holds no re-enabled block',
+        'src/primitives/compute_review_scope.rs',
+        '        object.insert("re-enabled".into(), serde_json::json!(block));',
+        '        let _ = (object, block);',
+        'compute_review_scope::tests::a_re_enabled_block_past_the_read_size_is_in_the_list_file',
+    ),
+    (
+        'M75 past the read size re-enabled stays inline',
+        'src/primitives/compute_review_scope.rs',
+        '        result.re_enabled = None;\n',
+        '',
+        'compute_review_scope::tests::a_re_enabled_block_past_the_read_size_is_in_the_list_file',
+    ),
+    (
+        'M76 the review request names no re-enabled block',
+        'src/interpreter/payload.rs',
+        '            .and_then(|block| serde_json::from_value(block.clone()).ok()),',
+        '            .and_then(|_| None),',
+        'interpreter::tests::every_review_request_names_the_re_enabled_block',
+    ),
+    (
+        'M77 a malformed entry is read past when the record names something disabled',
+        'src/primitives/re_enabled.rs',
+        '        let current = discover_rule_files::disabled_set(repo)?;',
+        '        let current = discover_rule_files::disabled_set(repo).unwrap_or_default();',
+        'compute_review_scope::tests::a_malformed_entry_halts_a_re_enable_read',
+    ),
+    (
+        'M78 the configuration is read when the record names nothing disabled',
+        'src/primitives/re_enabled.rs',
+        '    if !recorded.files.is_empty() || !recorded.rules.is_empty() {',
+        '    if true {',
+        'compute_review_scope::tests::a_malformed_entry_halts_a_re_enable_read',
+    ),
+    (
+        'M79 a rule re-enabled alone owes nothing',
+        'src/schema/primitives.rs',
+        '        !self.rules.is_empty() || !self.rule_files.is_empty()',
+        '        !self.rule_files.is_empty()',
+        'compute_review_scope::tests::a_rule_whose_file_is_also_re_enabled_is_counted_under_the_file',
+    ),
+    (
+        'M80 an invalidation drops what its run had disabled',
+        'src/primitives/invalidate_review.rs',
+        '        "captured-issues",\n',
+        '        "disabled-rule-files",\n',
+        'invalidate_review::tests::the_disabled_sets_are_kept_as_they_stand',
+    ),
+    (
+        'M81 a cut-short run reads a record at HEAD from before the field as naming nothing',
+        'src/primitives/re_enabled.rs',
+        '            let before = recorded(&project, &record)?;\n            files.extend(before.files);',
+        '            let before = recorded(&project, &record)?;\n            files.extend(record.disabled_rule_files.clone().unwrap_or_default());\n            let _ = before.files;',
+        'write_review::tests::a_cut_short_run_over_a_record_from_before_the_field_keeps_what_it_owes',
     ),
 ]

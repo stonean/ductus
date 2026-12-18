@@ -24,15 +24,15 @@ MUTATIONS = [
     (
         'M1 a run that stopped early still ends the first review',
         'src/primitives/compute_review_scope.rs',
-        '        .is_none_or(|run| run.cut_short)\n',
-        '        .is_none_or(|_run| false)\n',
+        '?.is_none_or(|run| run.cut_short);\n',
+        '?.is_none_or(|_run| false);\n',
         'primitives::compute_review_scope::tests::a_run_that_stopped_early_leaves_the_next_review_a_first_review',
     ),
     (
         'M2 every recorded run leaves the next review a first review',
         'src/primitives/compute_review_scope.rs',
-        '        .is_none_or(|run| run.cut_short)\n',
-        '        .is_none_or(|_run| true)\n',
+        '?.is_none_or(|run| run.cut_short);\n',
+        '?.is_none_or(|_run| true);\n',
         'primitives::compute_review_scope::tests::a_finished_run_leaves_the_next_review_a_later_one primitives::compute_review_scope::tests::an_unchanged_plan_entry_stays_only_on_the_first_review',
     ),
     (

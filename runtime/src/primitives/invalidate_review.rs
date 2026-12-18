@@ -297,6 +297,35 @@ mod tests {
         );
     }
 
+    /// What the invalidated run had disabled stays as it stands, a list of each kind or
+    /// `[]`: no review scalar, it names what the configuration stood down, which the next
+    /// run's union with the record at `HEAD` reads (spec 025, AC23).
+    #[test]
+    fn the_disabled_sets_are_kept_as_they_stand() {
+        for fields in [
+            "disabled-rule-files:\n  - quality-cross.md\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\n",
+            "disabled-rule-files: []\n",
+        ] {
+            let tmp = tempfile::tempdir().unwrap();
+            write_spec(tmp.path(), "050-alpha", SPEC);
+            fs::write(
+                tmp.path().join("specs/050-alpha/review.md"),
+                format!(
+                    "---\nspec: 050-alpha\nlast-run: 2026-08-01T00:00:00Z\nmust-violations: 0\n\
+                     {fields}blocking: false\n---\n\n# Review — 050-alpha\n"
+                ),
+            )
+            .unwrap();
+            run(&args("050-alpha"), tmp.path()).unwrap();
+            let record = review_md(tmp.path());
+            assert!(record.contains("last-run: null"), "{record}");
+            assert!(
+                record.contains(&format!("spec: 050-alpha\n{fields}")),
+                "{record}"
+            );
+        }
+    }
+
     /// The invalidated run's disposition counts go with its other counts: a
     /// record reading `last-run: null` cannot state outcomes of a run it says
     /// never happened. Its stored decisions stay — like waivers, they are an

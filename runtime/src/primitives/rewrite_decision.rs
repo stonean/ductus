@@ -915,6 +915,22 @@ mod tests {
         );
     }
 
+    /// A rewrite that lists a file open leaves the disabled sets after `skipped-passes`
+    /// as they stand (spec 025, AC23).
+    #[test]
+    fn a_rewrite_leaves_the_disabled_sets_as_they_stand() {
+        let head = HEAD.replace("skipped-passes: []\n", "skipped-passes: []\ndisabled-rule-files:\n  - quality-cross.md\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\n");
+        let tmp = project(&record_with(&head, &entries()));
+        let mut call_args = args(A, deferred("specs/001-x/tasks.md", Some("1")));
+        call_args.real_bug = true;
+        call(&call_args, tmp.path()).unwrap();
+        let after = read(tmp.path());
+        assert!(
+            after.contains("open-findings:\n  - src/a.rs\nskipped-passes: []\ndisabled-rule-files:\n  - quality-cross.md\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\n"),
+            "{after}"
+        );
+    }
+
     /// A list already there gains the file where it sorts, and one it already names is
     /// left as it is.
     #[test]

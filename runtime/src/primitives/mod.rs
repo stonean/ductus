@@ -82,6 +82,7 @@ pub mod prune_plan;
 pub mod prune_project;
 pub mod prune_review;
 pub mod prune_tasks;
+pub mod re_enabled;
 pub mod read_deprecation_labels;
 pub mod read_re_read;
 pub mod read_section;

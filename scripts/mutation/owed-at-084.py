@@ -24,15 +24,15 @@ MUTATIONS = [
     (
         'M2 code owed under a done spec waits for its next reopening',
         'src/primitives/compute_review_scope.rs',
-        '    } else if owed_by.is_empty() && run.is_some_and(|run| !holds_done_until_reviewed(run)) {\n',
-        '    } else if run.is_some_and(|run| !holds_done_until_reviewed(run)) {\n',
+        '    } else if owed_by.is_empty()\n        && !re_enabled.is_some_and(ReEnabled::owes)\n',
+        '    } else if !re_enabled.is_some_and(ReEnabled::owes)\n',
         'primitives::compute_review_scope::tests::owed_at_says_when_the_owed_review_runs',
     ),
     (
         'M3 an absent or held record waits for its next reopening',
         'src/primitives/compute_review_scope.rs',
-        '    } else if owed_by.is_empty() && run.is_some_and(|run| !holds_done_until_reviewed(run)) {\n',
-        '    } else if owed_by.is_empty() {\n',
+        '        && !re_enabled.is_some_and(ReEnabled::owes)\n        && run.is_some_and(|run| !holds_done_until_reviewed(run))\n',
+        '        && !re_enabled.is_some_and(ReEnabled::owes)\n',
         'primitives::compute_review_scope::tests::owed_at_says_when_the_owed_review_runs',
     ),
     (
@@ -45,8 +45,8 @@ MUTATIONS = [
     (
         'M5 owed-at is present though no review is owed',
         'src/primitives/compute_review_scope.rs',
-        '    let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, &owed_by));\n',
-        '    let owed_at = Some(owed_at(is_done(&feature_dir), run, &owed_by));\n',
+        '    let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, owing));',
+        '    let owed_at = Some(owed_at(is_done(&feature_dir), run, owing));',
         'primitives::compute_review_scope::tests::owed_at_is_absent_unless_a_review_is_owed_and_inline_in_either_form',
     ),
     (

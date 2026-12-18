@@ -96,8 +96,8 @@ MUTATIONS = [
     (
         'M12 review-owed ignores the criteria',
         'src/primitives/compute_review_scope.rs',
-        '    run.is_none_or(holds_done_until_reviewed) || !owed_by.is_empty() || !criteria_owing.is_empty()\n',
-        '    run.is_none_or(holds_done_until_reviewed) || !owed_by.is_empty()\n',
+        '        || re_enabled.is_some_and(ReEnabled::owes)\n        || !criteria_owing.is_empty()\n',
+        '        || re_enabled.is_some_and(ReEnabled::owes)\n',
         'primitives::compute_review_scope::tests::an_artifact_only_window_owes_a_review_while_a_criterion_is_unjudged primitives::check_review_gate::tests::a_criterion_no_review_judged_owes_a_review_and_is_named',
     ),
     (
@@ -110,8 +110,8 @@ MUTATIONS = [
     (
         "M14 the gate's review-owed block names no criterion",
         'src/primitives/check_review_gate.rs',
-        '        (true, false) => criteria,\n',
-        '        (true, false) => String::new(),\n',
+        '    if !criteria_owing.is_empty() {\n        owing.push(format!(',
+        '    if !owed_by.is_empty() && !criteria_owing.is_empty() {\n        owing.push(format!(',
         'primitives::check_review_gate::tests::a_criterion_no_review_judged_owes_a_review_and_is_named',
     ),
     (
@@ -201,8 +201,8 @@ MUTATIONS = [
     (
         'M27 a review owed for paths and criteria names only the paths',
         'src/primitives/check_review_gate.rs',
-        '            "what changed since the last one or what it left open: {}; and {criteria}",\n',
-        '            "what changed since the last one or what it left open: {}",\n',
+        '    if !criteria_owing.is_empty() {\n        owing.push(format!(',
+        '    if owed_by.is_empty() && !criteria_owing.is_empty() {\n        owing.push(format!(',
         'primitives::check_review_gate::tests::a_review_owed_for_paths_and_criteria_names_both',
     ),
     (

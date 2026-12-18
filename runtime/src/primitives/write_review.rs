@@ -24,6 +24,7 @@ use crate::primitives::compute_review_scope::{RunScope, WindowCommits};
 use crate::primitives::criterion_verdicts;
 use crate::primitives::decisions::{self, RawDecision};
 use crate::primitives::departures::Attribution;
+use crate::primitives::re_enabled::{self, Recorded};
 use crate::primitives::review_subject::ReviewSubject;
 use crate::primitives::{
     PrimitiveError, Result, StoredAnchor, WaiverPaths, analyze_subjects, discover_rule_files,
@@ -282,12 +283,13 @@ fn round_list(rounds: &[usize]) -> String {
 /// Every refusal that reads only the arguments, the subject and the project
 /// configuration, made before the record is read: malformed arguments, what
 /// only a spec's record holds on the project's, and a finding under a
-/// disabled rule.
+/// disabled rule. Returns what the configuration disables, which a spec's
+/// record names (spec 025, AC23).
 fn refuse_before_reading(
     args: &WriteReviewArgs,
     subject: ReviewSubject<'_>,
     repo: &Path,
-) -> Result<()> {
+) -> Result<discover_rule_files::Disabled> {
     validate_arguments(args)?;
     refuse_what_only_a_spec_has(args, subject)?;
     refuse_a_finding_under_a_disabled_rule(args, repo)
@@ -299,8 +301,12 @@ fn refuse_before_reading(
 /// skip such a rule, so a finding under one judges what the project stood
 /// down, whatever the passes returned. Nothing is written. The derivation is
 /// the one every reader of the entries shares, so a malformed entry halts the
-/// write as it halts the review (`CFG-ENV-008`).
-fn refuse_a_finding_under_a_disabled_rule(args: &WriteReviewArgs, repo: &Path) -> Result<()> {
+/// write as it halts the review (`CFG-ENV-008`), and it is returned for the
+/// record to name (AC23).
+fn refuse_a_finding_under_a_disabled_rule(
+    args: &WriteReviewArgs,
+    repo: &Path,
+) -> Result<discover_rule_files::Disabled> {
     let disabled = discover_rule_files::disabled_set(repo)?;
     let only_in_disabled_files = disabled.defined_only_by_disabled_files(repo);
     for (idx, finding) in args.findings.iter().enumerate() {
@@ -315,7 +321,39 @@ fn refuse_a_finding_under_a_disabled_rule(args: &WriteReviewArgs, repo: &Path) -
             });
         }
     }
-    Ok(())
+    Ok(disabled)
+}
+
+/// The run's loop record ([`loop_record_of`]) and the disabled sets its record
+/// names ([`disabled_record`]), which the loop's budget stop makes a union.
+fn loop_and_disabled(
+    args: &WriteReviewArgs,
+    (subject, root): (ReviewSubject<'_>, &str),
+    repo: &Path,
+    current: &discover_rule_files::Disabled,
+) -> Result<(Option<LoopRecord>, Option<Recorded>)> {
+    let loop_record = loop_record_of(args, repo)?;
+    let disabled = disabled_record(args, (subject, root), repo, current, loop_record.as_ref())?;
+    Ok((loop_record, disabled))
+}
+
+/// The disabled sets a spec's record names (spec 025, AC23), through
+/// [`re_enabled::to_record`]: the run is cut short when it recorded a skipped
+/// pass or its loop a budget stop, as `compute-review-scope` reads a record.
+/// `None` for the project's record, which names none: AC23 binds a spec.
+fn disabled_record(
+    args: &WriteReviewArgs,
+    (subject, root): (ReviewSubject<'_>, &str),
+    repo: &Path,
+    current: &discover_rule_files::Disabled,
+    loop_record: Option<&LoopRecord>,
+) -> Result<Option<Recorded>> {
+    if subject.feature().is_none() {
+        return Ok(None);
+    }
+    let cut_short =
+        !args.skipped_passes.is_empty() || loop_record.is_some_and(|record| record.budget_stop);
+    re_enabled::to_record(repo, &subject.record_rel(root), current, cut_short).map(Some)
 }
 
 /// Refuse a violation's disposition that is fixed or waived, or a deferral
@@ -598,7 +636,7 @@ fn run_between(
     // scope and the list files' key all come from it (spec 084). `feature_dir`
     // is where the record lives, the spec root for the project's.
     let (subject, feature_dir) = ReviewSubject::resolve(args.feature.as_deref(), repo, &root)?;
-    refuse_before_reading(args, subject, repo)?;
+    let disabled = refuse_before_reading(args, subject, repo)?;
     let record = record_snapshot(repo, &root, subject).inspect(|_| after_snapshot())?;
     refuse_while_implementation_is_open(args, &root, subject, &feature_dir)?;
     // The denominator `examined` is a claim against — see `resolve_scope`.
@@ -616,10 +654,8 @@ fn run_between(
     let sorted = sort_findings(&deduped, args, repo, (&root, subject))?;
     let (must, should, low, waived) = (&sorted.must, &sorted.should, &sorted.low, &sorted.waived);
 
-    let must_n = u32::try_from(must.len()).unwrap_or(u32::MAX);
-    let should_n = u32::try_from(should.len()).unwrap_or(u32::MAX);
-    let low_n = u32::try_from(low.len()).unwrap_or(u32::MAX);
-    let waived_n = u32::try_from(waived.len()).unwrap_or(u32::MAX);
+    let [must_n, should_n, low_n, waived_n] =
+        [must, should, low, waived].map(|list| u32::try_from(list.len()).unwrap_or(u32::MAX));
 
     // Read and validate every input before the write: a malformed spec
     // (missing frontmatter, YAML parse failure) must halt before review.md
@@ -661,7 +697,7 @@ fn run_between(
     let dispositions = count_dispositions(&args.observations);
     one_outcome_per_key(&args.observations, &deduped)?;
     let decisions = recorded_decisions(&feature_dir, args, repo, &deduped, &sorted.holding())?;
-    let loop_record = loop_record_of(args, repo)?;
+    let (loop_record, disabled) = loop_and_disabled(args, (subject, &root), repo, &disabled)?;
     let open_findings = open_findings(
         must.iter().chain(should.iter()).map(|f| f.file.as_str()),
         &args.observations,
@@ -688,6 +724,7 @@ fn run_between(
             open_findings: &open_findings,
             criteria: criteria.as_ref(),
             window: &window,
+            disabled,
         },
         contracts.as_ref(),
     );
@@ -1789,6 +1826,9 @@ struct Record<'a> {
     criteria: Option<&'a CriteriaRecord>,
     /// What the window says beside the scope, which the Summary states.
     window: &'a ScopeWindow,
+    /// The rule files and rules the record names disabled; `None` on the
+    /// project's record, which names none ([`disabled_record`]).
+    disabled: Option<Recorded>,
 }
 
 /// What a run's window says beside its scope ([`resolve_scope`]).
@@ -2031,6 +2071,31 @@ fn render_unread(fm: &mut String, unread: Option<&Vec<String>>) {
     }
 }
 
+/// The disabled sets a spec's record names (spec 025, AC23):
+/// `disabled-rule-files` always, `[]` when none, since its absence marks a
+/// record from before the field; `disabled-rules` only when one is disabled,
+/// since no rule could be disabled before the field. The project's record
+/// names neither.
+fn render_disabled(fm: &mut String, disabled: Option<&Recorded>) {
+    let Some(disabled) = disabled else {
+        return;
+    };
+    if disabled.files.is_empty() {
+        let _ = writeln!(fm, "disabled-rule-files: []");
+    } else {
+        let _ = writeln!(fm, "disabled-rule-files:");
+        for file in &disabled.files {
+            let _ = writeln!(fm, "  - {}", yaml_string(file));
+        }
+    }
+    if !disabled.rules.is_empty() {
+        let _ = writeln!(fm, "disabled-rules:");
+        for rule in &disabled.rules {
+            let _ = writeln!(fm, "  - {}", yaml_string(rule));
+        }
+    }
+}
+
 /// The `open-findings` list, absent when the record leaves nothing open.
 fn render_open_findings(fm: &mut String, open_findings: &[String]) {
     if !open_findings.is_empty() {
@@ -2091,6 +2156,7 @@ fn render_report(
     );
     render_open_findings(&mut fm, record.open_findings);
     let _ = writeln!(fm, "skipped-passes: [{}]", args.skipped_passes.join(", "));
+    render_disabled(&mut fm, record.disabled.as_ref());
     if args.loop_open {
         let _ = writeln!(fm, "fix-rounds-open: true");
     }
@@ -9101,6 +9167,162 @@ mod tests {
         assert!(
             two.ends_with("and are named here unread: `a`, `b`."),
             "{two}"
+        );
+    }
+
+    // -- The record names what its run had disabled (spec 025, AC23) ----------------
+
+    /// `tmp` holds a rule file defining `QUAL-FIX-001` and one defining `SEC-FIX-001`,
+    /// and a configuration disabling `files` and `rules`.
+    fn with_disabled(tmp: &TempDir, files: &[&str], rules: &[&str]) {
+        use crate::primitives::git_fixture::write;
+        write(
+            &tmp.path().join("framework/rules/quality-cross.md"),
+            "# Quality\n\n### QUAL-FIX-001\n\n> A test MUST fail without its behavior.\n",
+        );
+        write(
+            &tmp.path().join("framework/rules/security-backend.md"),
+            "# Security\n\n### SEC-FIX-001\n\n> A secret MUST NOT be logged.\n",
+        );
+        let reason = "reason = \"the project serves no such surface\"\n";
+        let config: String = files
+            .iter()
+            .map(|file| format!("[[review.disabled-rule-files]]\nfile = \"{file}\"\n{reason}"))
+            .chain(
+                rules
+                    .iter()
+                    .map(|rule| format!("[[review.disabled-rules]]\nrule = \"{rule}\"\n{reason}")),
+            )
+            .collect();
+        write(&tmp.path().join(".ductus/config.toml"), &config);
+    }
+
+    fn disabled_of(tmp: &TempDir) -> (Option<Vec<String>>, Vec<String>) {
+        let record = record_of(tmp);
+        (record.disabled_rule_files, record.disabled_rules)
+    }
+
+    fn names(items: &[&str]) -> Vec<String> {
+        items.iter().map(|item| (*item).to_string()).collect()
+    }
+
+    /// A spec's record names the rule files and rules its run had disabled, derived
+    /// from the configuration: `disabled-rule-files` always, `[]` when none, since its
+    /// absence marks a record from before the field, and `disabled-rules` only when
+    /// one is disabled.
+    #[test]
+    fn a_specs_record_names_what_its_run_had_disabled() {
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        with_disabled(&tmp, &[], &[]);
+        run(&base_args("001-x"), tmp.path()).unwrap();
+        let report = review_md(&tmp, "001-x");
+        assert!(report.contains("\ndisabled-rule-files: []\n"), "{report}");
+        assert!(!report.contains("disabled-rules"), "{report}");
+        assert_eq!(disabled_of(&tmp), (Some(Vec::new()), Vec::new()));
+
+        with_disabled(&tmp, &["security-backend.md"], &["QUAL-FIX-001"]);
+        run(&base_args("001-x"), tmp.path()).unwrap();
+        assert_eq!(
+            disabled_of(&tmp),
+            (
+                Some(names(&["security-backend.md"])),
+                names(&["QUAL-FIX-001"])
+            )
+        );
+    }
+
+    /// 001-x committed with the two rule files and nothing disabled, under a committed
+    /// record naming `fields`: the record a run's union reads at `HEAD`.
+    fn committed_record(fields: &str) -> TempDir {
+        use crate::primitives::git_fixture::{commit_all, write};
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        with_disabled(&tmp, &[], &[]);
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &format!(
+                "---\nspec: 001-x\nlast-run: 2026-01-01T00:00:00Z\nmust-violations: 0\nblocking: false\n{fields}---\n\n# Review — 001-x\n"
+            ),
+        );
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        commit_all(&repository, "review(001)");
+        tmp
+    }
+
+    /// A finished run names only what is disabled now. A run cut short, by a skipped
+    /// pass or a budget stop, names the union with what the record at `HEAD` names, so
+    /// a re-enabled rule whose pass it may have skipped still owes a review. A loop's
+    /// first write is not cut short, and its last write's union is with `HEAD`'s
+    /// record, not the first write on disk, which names only what is disabled now.
+    #[test]
+    fn a_cut_short_run_names_the_union_with_the_record_at_head() {
+        use ReReadOutcome::Findings;
+        let head =
+            "disabled-rule-files:\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\n";
+        let union = (
+            Some(names(&["security-backend.md"])),
+            names(&["QUAL-FIX-001"]),
+        );
+        let tmp = committed_record(head);
+        run(&base_args("001-x"), tmp.path()).unwrap();
+        assert_eq!(disabled_of(&tmp), (Some(Vec::new()), Vec::new()));
+
+        let tmp = committed_record(head);
+        let mut skipped = base_args("001-x");
+        skipped.skipped_passes = vec!["efficiency".into()];
+        run(&skipped, tmp.path()).unwrap();
+        assert_eq!(disabled_of(&tmp), union);
+
+        let tmp = committed_record(head);
+        let mut first = base_args("001-x");
+        first.loop_open = true;
+        run(&first, tmp.path()).unwrap();
+        assert_eq!(disabled_of(&tmp), (Some(Vec::new()), Vec::new()));
+        let mut last = base_args("001-x");
+        let re_read = |result| round(FixRoundCheck::ReRead, Some(result), None);
+        last.fix_rounds = Some(vec![re_read(Findings), re_read(Findings)]);
+        run(&last, tmp.path()).unwrap();
+        assert_eq!(record_of(&tmp).budget_stop, Some(true));
+        assert_eq!(disabled_of(&tmp), union);
+    }
+
+    /// A cut-short run's union reads a record at `HEAD` from before the field as
+    /// `compute-review-scope` does, from the configuration at its `reviewed-against`;
+    /// and the run's committed record still owes the review a re-enable does.
+    #[test]
+    fn a_cut_short_run_over_a_record_from_before_the_field_keeps_what_it_owes() {
+        use crate::primitives::git_fixture::{commit_all, write};
+        let tmp = spec_repo("001-x", "status: in-progress\ndependencies: []");
+        with_disabled(&tmp, &["security-backend.md"], &[]);
+        let repository = git2::Repository::init(tmp.path()).unwrap();
+        let against = commit_all(&repository, "chore: seed").to_string();
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &format!(
+                "---\nspec: 001-x\nlast-run: 2026-01-01T00:00:00Z\nreviewed-against: {against}\nmust-violations: 0\nblocking: false\n---\n\n# Review — 001-x\n"
+            ),
+        );
+        with_disabled(&tmp, &[], &[]);
+        commit_all(&repository, "review(001)");
+        let mut skipped = base_args("001-x");
+        skipped.skipped_passes = vec!["security".into()];
+        run(&skipped, tmp.path()).unwrap();
+        assert_eq!(
+            disabled_of(&tmp),
+            (Some(names(&["security-backend.md"])), Vec::new())
+        );
+        commit_all(&repository, "review(001): cut short");
+        let scope = crate::primitives::compute_review_scope::compute(
+            &crate::schema::primitives::ComputeReviewScopeArgs {
+                feature: "001-x".into(),
+                since: None,
+            },
+            tmp.path(),
+        )
+        .unwrap();
+        assert!(scope.review_owed, "{scope:?}");
+        assert_eq!(
+            scope.re_enabled.map(|block| block.rule_files),
+            Some(names(&["security-backend.md"]))
         );
     }
 }

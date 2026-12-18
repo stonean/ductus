@@ -1155,6 +1155,19 @@ mod tests {
         assert_eq!(applied.size_after.bytes, pruned().len());
     }
 
+    /// A prune leaves the disabled sets as they stand: basenames and rule IDs, which it
+    /// reads as no file of the spec's (spec 025, AC23).
+    #[test]
+    fn an_apply_leaves_the_disabled_sets_as_they_stand() {
+        let with = |text: String| {
+            text.replacen("x-custom: kept\n", "x-custom: kept\ndisabled-rule-files:\n  - quality-cross.md\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\n", 1)
+        };
+        let tmp = project(&with(full_record()));
+        let applied = summary(&apply(&digest(tmp.path())), tmp.path()).unwrap();
+        assert!(applied.applied);
+        assert_eq!(read(tmp.path(), RECORD), with(pruned()));
+    }
+
     /// What a prune drops is what the spec's next unrestricted review drops: the same
     /// reading of a key's file, `:line` and all, and the same on-disk test, under which a
     /// dangling link is there (spec 086, AC2 and AC5).

@@ -176,15 +176,15 @@ MUTATIONS = [
     (
         'M38 an unchanged plan entry stays on every review',
         'src/primitives/compute_review_scope.rs',
-        '    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?\n        .is_none_or(|run| run.cut_short)\n',
-        '    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?.is_none_or(|run| run.cut_short) || diff_base.len() < 99\n',
+        '    let first =\n        recorded_run(&project.repository, head_tree, &git_path)?.is_none_or(|run| run.cut_short);\n',
+        '    let first = recorded_run(&project.repository, head_tree, &git_path)?.is_none_or(|run| run.cut_short) || !feature.is_empty();\n',
         'compute_review_scope::tests::an_unchanged_plan_entry_stays_only_on_the_first_review',
     ),
     (
         "M39 a run's own uncommitted record ends its first review",
         'src/primitives/compute_review_scope.rs',
-        '    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?\n        .is_none_or(|run| run.cut_short)\n',
-        '    let ownership = if !feature_dir.join(REVIEW_RECORD_FILE).exists()\n',
+        '    let first =\n        recorded_run(&project.repository, head_tree, &git_path)?.is_none_or(|run| run.cut_short);\n',
+        '    let first = !repo.join(specs_root).join(feature).join(REVIEW_RECORD_FILE).exists();\n',
         'compute_review_scope::tests::an_uncommitted_record_keeps_a_first_review_a_first_review',
     ),
     (
@@ -211,8 +211,8 @@ MUTATIONS = [
     (
         'M44 a spec with no record owes no review',
         'src/primitives/compute_review_scope.rs',
-        'run.is_none_or(holds_done_until_reviewed) || !owed_by.is_empty() || !criteria_owing.is_empty()',
-        'run.is_some_and(holds_done_until_reviewed) || !owed_by.is_empty() || !criteria_owing.is_empty()',
+        '    run.is_none_or(holds_done_until_reviewed)\n        || !owed_by.is_empty()',
+        '    run.is_some_and(holds_done_until_reviewed)\n        || !owed_by.is_empty()',
         'compute_review_scope::tests::a_review_is_owed_with_no_record_whatever_the_window_holds',
     ),
     (
@@ -330,8 +330,8 @@ MUTATIONS = [
     (
         'M62 a record naming no run ends a first review',
         'src/primitives/compute_review_scope.rs',
-        '    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?\n        .is_none_or(|run| run.cut_short)\n',
-        '    let ownership = if project.read_at_head(&record_rel)?.is_none()\n',
+        '    let first =\n        recorded_run(&project.repository, head_tree, &git_path)?.is_none_or(|run| run.cut_short);\n',
+        '    let first = project.read_at_head(record_rel)?.is_none();\n',
         'compute_review_scope::tests::a_record_with_no_run_is_a_first_review_and_owes_one',
     ),
     (
@@ -750,7 +750,7 @@ MUTATIONS = [
     (
         'M126 the gate does not read review-owed',
         'src/primitives/check_review_gate.rs',
-        '        Ok(scope) if scope.review_owed => Err(review_owed_block(\n            &scope.owed_by,\n            &scope.criteria_owing,\n            project,\n        )),\n',
+        '        Ok(scope) if scope.review_owed => Err(review_owed_block(\n            &scope.owed_by,\n            &scope.criteria_owing,\n            scope.re_enabled.as_ref(),\n            project,\n        )),\n',
         '',
         'check_review_gate::tests::a_reopening_that_changed_code_takes_one_review_then_one_analysis',
     ),

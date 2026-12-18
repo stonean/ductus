@@ -14,7 +14,9 @@
 //! A spec's **first review** is one whose record at `HEAD` names no finished
 //! run: none, or one that recorded a skipped pass or a budget stop, which left
 //! what it did not read unread. It alone keeps the plan's unchanged entries and
-//! reads each file the spec's attributed commits changed.
+//! reads each file the spec's attributed commits changed, but for a later review a
+//! rule or rule file re-enabled since the record at `HEAD` makes read the same code
+//! (spec 025, AC23).
 //!
 //! The review reads the working tree, so the files modified since the base are the
 //! diff from the base to the working tree, and with no review to start from an
@@ -46,6 +48,7 @@ use crate::primitives::code_rule::{CodeRule, CommitRules, LeftOut, PathClass};
 use crate::primitives::commit_attribution::{
     Attributor, CommitClaims, Share, SpecPlace, SpecShare, spec_place,
 };
+use crate::primitives::re_enabled;
 use crate::primitives::spec_ownership::{self, Ownership};
 use crate::primitives::{
     ChangedPaths, FeatureForm, PathBytes, PrimitiveError, ProjectRepository, REVIEW_RECORD_FILE,
@@ -55,7 +58,7 @@ use crate::primitives::{
 use crate::schema::paths;
 use crate::schema::primitives::{
     BaseSource, ComputeReviewScopeArgs, ComputeReviewScopeResult, Frontmatter, ListsForm, OwedAt,
-    OwnershipState, RecordFreshness, ReviewBlock,
+    OwnershipState, ReEnabled, RecordFreshness, ReviewBlock,
 };
 
 /// Execute the `compute-review-scope` primitive: [`compute`], returned inline
@@ -91,6 +94,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         ownership_reason: scope.ownership_reason.clone(),
         criteria_owing_count: scope.criteria_owing.len(),
         criteria_owing: scope.criteria_owing.clone(),
+        re_enabled: scope.re_enabled.clone(),
         unreadable_count: scope.unreadable.len(),
         unreadable: scope.unreadable.clone(),
         scope: Some(scope.scope.clone()),
@@ -111,6 +115,9 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         "exempt-paths": exempt_paths,
     });
     super::bounded_lists::add_unreadable(&mut lists, &scope.unreadable);
+    if let (Some(block), serde_json::Value::Object(object)) = (&scope.re_enabled, &mut lists) {
+        object.insert("re-enabled".into(), serde_json::json!(block));
+    }
     if let Some(file) =
         super::bounded_lists::place(repo, "compute-review-scope", &args.feature, &result, &lists)?
     {
@@ -123,6 +130,7 @@ pub fn run(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<ComputeReviewSc
         result.criteria_owing = Vec::new();
         result.unreadable = Vec::new();
         result.exempt_paths = None;
+        result.re_enabled = None;
         result.lists_file = Some(file);
     }
     Ok(result)
@@ -147,6 +155,8 @@ pub(crate) struct ReviewScope {
     pub(crate) owed_by: Vec<String>,
     /// See [`ComputeReviewScopeResult::criteria_owing`].
     pub(crate) criteria_owing: Vec<String>,
+    /// See [`ComputeReviewScopeResult::re_enabled`].
+    pub(crate) re_enabled: Option<ReEnabled>,
     /// See [`ComputeReviewScopeResult::unreadable`]: each path's name, in the order
     /// of its bytes.
     pub(crate) unreadable: Vec<String>,
@@ -290,20 +300,15 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     // review.
     let head_commit = repository.head()?.peel_to_commit()?;
     let head_tree = head_commit.tree()?;
-    let ownership = if recorded_run(repository, &head_tree, &project.to_git(&record_rel))?
-        .is_none_or(|run| run.cut_short)
-    {
-        Some(first_review_reads(
-            &project,
-            repo,
-            (&layout.specs_root, &args.feature),
-            (&plan_affected, &deleted),
-            (&mut scope, &mut excluded),
-            (&working, &mut left_out),
-        ))
-    } else {
-        None
-    };
+    let (ownership, re_enabled) = reads_beyond_the_window(
+        &project,
+        repo,
+        (&layout.specs_root, &args.feature, &record_rel),
+        &head_tree,
+        (&plan_affected, &deleted),
+        (&mut scope, &mut excluded),
+        (&working, &mut left_out),
+    )?;
 
     // What the record at `HEAD` leaves open is read again wherever the window starts,
     // or a re-run would clear a finding with its file unread, and so is what the record
@@ -328,8 +333,10 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
         left_open,
     );
     owed_by.extend(unreadable.iter().cloned());
-    // Taken after `owed_by`, so only a change or an open finding owes a review.
+    // Taken after `owed_by`, so only a change or an open finding owes a review, and
+    // the code a re-enabled rule reads is not named as changed (spec 025, AC23).
     join_unread(&unread, &plan_affected, repo, (&mut scope, &mut excluded));
+    let re_enabled = re_enabled.join(&mut scope, &mut excluded);
     let record = load_review_record(&feature_dir);
     let run = record
         .as_present()
@@ -337,8 +344,9 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
     // A stale digest no longer holds the record: a changed contract owes an
     // analysis, and a review only for code (spec 081) or a criterion (066 task 27).
     let criteria_owing = super::criterion_verdicts::owing_in(repo, &rel_dir, record.as_present())?;
-    let review_owed = owes_a_review(run, &owed_by, &criteria_owing);
-    let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, &owed_by));
+    let owing = (owed_by.as_slice(), re_enabled.as_ref());
+    let review_owed = owes_a_review(run, owing, &criteria_owing);
+    let owed_at = review_owed.then(|| owed_at(is_done(&feature_dir), run, owing));
     // A path the record leaves open or unread was held in scope: it is read, not left out.
     left_out.forget(|path| scope.contains(path));
     left_out.prefer(&working, &layout.specs_root);
@@ -351,6 +359,7 @@ pub(crate) fn compute(args: &ComputeReviewScopeArgs, repo: &Path) -> Result<Revi
         owed_at,
         owed_by,
         criteria_owing,
+        re_enabled,
         unreadable,
         scope: scope.into_iter().collect(),
         modified_since,
@@ -481,7 +490,9 @@ fn leave_out(
 /// changed, anywhere in `HEAD`'s history, still on disk and inside the project, whoever
 /// else changed it, so the files a first review reads are derived rather than kept by
 /// hand. A history that cannot be read whole, as in a shallow clone, adds no such file,
-/// and the returned `ownership` says why (`QUAL-CLAIM-001`).
+/// and the returned `ownership` says why (`QUAL-CLAIM-001`). A later review that a
+/// re-enabled rule or rule file owes reads the same, into a scope of its own
+/// ([`reads_beyond_the_window`]).
 fn first_review_reads(
     project: &ProjectRepository,
     repo: &Path,
@@ -514,6 +525,92 @@ fn first_review_reads(
     }
     let (state, reason) = ownership.state();
     (state, reason, unreadable)
+}
+
+/// What a first review's ownership read returns: whether the spec's files could be
+/// told, why not, and the owned paths no review can read ([`first_review_reads`]).
+type FirstReads = (OwnershipState, Option<String>, BTreeSet<PathBytes>);
+
+/// What the record at `HEAD`, at `record_rel`, makes a review read beyond its window:
+/// on a first review, one whose record names no finished run, the spec's code, which
+/// joins `scope` here ([`first_review_reads`]); and what of the rule files and rules
+/// that record names disabled is judged again since (spec 025, AC23). On a later review
+/// a re-enable reads the same code, into a scope of its own, which [`ReEnabledReads::join`]
+/// adds after `owed_by` is taken, so the code is not named as changed.
+///
+/// # Errors
+///
+/// As [`recorded_run`], [`record_at`] and [`re_enabled::since`].
+fn reads_beyond_the_window(
+    project: &ProjectRepository,
+    repo: &Path,
+    (specs_root, feature, record_rel): (&str, &str, &str),
+    head_tree: &Tree<'_>,
+    (plan_affected, deleted): (&[String], &BTreeSet<String>),
+    (scope, excluded): (&mut BTreeSet<String>, &mut BTreeSet<String>),
+    (working, left_out): (&CodeRule, &mut LeftOut),
+) -> Result<(Option<FirstReads>, ReEnabledReads)> {
+    let git_path = project.to_git(record_rel);
+    let first =
+        recorded_run(&project.repository, head_tree, &git_path)?.is_none_or(|run| run.cut_short);
+    let record = record_at(&project.repository, head_tree, &git_path)?;
+    let block = re_enabled::since(project, repo, record.as_ref())?;
+    let mut reads = BTreeSet::new();
+    let ownership = if first {
+        Some(first_review_reads(
+            project,
+            repo,
+            (specs_root, feature),
+            (plan_affected, deleted),
+            (scope, excluded),
+            (working, left_out),
+        ))
+    } else if block.as_ref().is_some_and(ReEnabled::owes) {
+        let mut dropped = excluded.clone();
+        Some(first_review_reads(
+            project,
+            repo,
+            (specs_root, feature),
+            (plan_affected, deleted),
+            (&mut reads, &mut dropped),
+            (working, left_out),
+        ))
+    } else {
+        None
+    };
+    Ok((ownership, ReEnabledReads { block, reads }))
+}
+
+/// A re-enable's block and the code it reads on a later review, kept apart from the
+/// scope until `owed_by` is taken ([`reads_beyond_the_window`]).
+struct ReEnabledReads {
+    /// See [`ComputeReviewScopeResult::re_enabled`].
+    block: Option<ReEnabled>,
+    /// The spec's code as a first review reads it; empty on a first review, whose
+    /// scope already holds it, and when nothing is re-enabled.
+    reads: BTreeSet<String>,
+}
+
+impl ReEnabledReads {
+    /// The block, its `paths` each entry of the code read that `scope` does not hold
+    /// already, which joins `scope` and leaves `excluded`.
+    fn join(
+        self,
+        scope: &mut BTreeSet<String>,
+        excluded: &mut BTreeSet<String>,
+    ) -> Option<ReEnabled> {
+        let mut block = self.block?;
+        block.paths = self
+            .reads
+            .into_iter()
+            .filter(|path| !scope.contains(path))
+            .collect();
+        for path in &block.paths {
+            excluded.remove(path);
+            scope.insert(path.clone());
+        }
+        Some(block)
+    }
 }
 
 /// The paths of `modified_since` the working tree reports not found, or under a
@@ -571,21 +668,37 @@ fn owed_unreadable(
 }
 
 /// Whether a review is owed: no run recorded, or one holding what only a review
-/// clears, a path that owes one, or a criterion no review judged met with its
-/// current text (066 task 27).
-fn owes_a_review(run: Option<&ReviewBlock>, owed_by: &[String], criteria_owing: &[String]) -> bool {
-    run.is_none_or(holds_done_until_reviewed) || !owed_by.is_empty() || !criteria_owing.is_empty()
+/// clears, a path that owes one, a rule or rule file re-enabled since the record at
+/// `HEAD` ran (spec 025, AC23), or a criterion no review judged met with its current
+/// text (066 task 27).
+fn owes_a_review(
+    run: Option<&ReviewBlock>,
+    (owed_by, re_enabled): (&[String], Option<&ReEnabled>),
+    criteria_owing: &[String],
+) -> bool {
+    run.is_none_or(holds_done_until_reviewed)
+        || !owed_by.is_empty()
+        || re_enabled.is_some_and(ReEnabled::owes)
+        || !criteria_owing.is_empty()
 }
 
 /// When a review [`owes_a_review`] found owed runs (084 scenario
 /// `review-owed-on-a-done-spec`): before `done` below it, and on a `done` spec at its
 /// next reopening when the owing criteria alone owe it, since an edit that does not
-/// reopen a `done` spec owes nothing while it is `done`, and now when a path owes it or
-/// the record is absent or holds what only a review clears.
-fn owed_at(done: bool, run: Option<&ReviewBlock>, owed_by: &[String]) -> OwedAt {
+/// reopen a `done` spec owes nothing while it is `done`, and now when a path or a
+/// re-enabled rule or rule file owes it, as code does whatever the spec's status (spec
+/// 025, AC23), or the record is absent or holds what only a review clears.
+fn owed_at(
+    done: bool,
+    run: Option<&ReviewBlock>,
+    (owed_by, re_enabled): (&[String], Option<&ReEnabled>),
+) -> OwedAt {
     if !done {
         OwedAt::BeforeDone
-    } else if owed_by.is_empty() && run.is_some_and(|run| !holds_done_until_reviewed(run)) {
+    } else if owed_by.is_empty()
+        && !re_enabled.is_some_and(ReEnabled::owes)
+        && run.is_some_and(|run| !holds_done_until_reviewed(run))
+    {
         OwedAt::NextReopening
     } else {
         OwedAt::Now
@@ -7534,5 +7647,385 @@ mod tests {
             lists["unreadable"],
             serde_json::json!(["src/early\u{FFFD}.rs"])
         );
+    }
+
+    // -- A re-enabled rule or rule file owes a review (spec 025, AC23) ----------------
+
+    const SECURITY_RULES: &str =
+        "# Security\n\n### SEC-FIX-001\n\n> A secret MUST NOT be logged.\n";
+    const QUALITY_RULES: &str = "# Quality\n\n### QUAL-FIX-001\n\n> A test MUST fail without its behavior.\n\n\
+                                 ### QUAL-FIX-002\n\n> A name SHOULD say what it holds.\n";
+
+    /// `.ductus/config.toml` disabling `files` and `rules`, each entry's reason long
+    /// enough to stand.
+    fn disabling(files: &[&str], rules: &[&str]) -> String {
+        let reason = "reason = \"the project serves no such surface\"\n\n";
+        files
+            .iter()
+            .map(|file| format!("[[review.disabled-rule-files]]\nfile = \"{file}\"\n{reason}"))
+            .chain(
+                rules
+                    .iter()
+                    .map(|rule| format!("[[review.disabled-rules]]\nrule = \"{rule}\"\n{reason}")),
+            )
+            .collect()
+    }
+
+    fn configure(tmp: &tempfile::TempDir, files: &[&str], rules: &[&str]) {
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            &disabling(files, rules),
+        );
+    }
+
+    /// 001-x in progress with two rule files, the configuration disabling `files` and
+    /// `rules`, its code `src/a.rs` committed, and a clean review record stating `fields`
+    /// committed after it, `reviewed-against` the code's commit. Returns that commit.
+    fn reviewed_under(
+        fields: &str,
+        files: &[&str],
+        rules: &[&str],
+    ) -> (tempfile::TempDir, Repository, String) {
+        let (tmp, repo, _) = two_specs(&[], &[]);
+        write(
+            &tmp.path().join("framework/rules/security-backend.md"),
+            SECURITY_RULES,
+        );
+        write(
+            &tmp.path().join("framework/rules/quality-cross.md"),
+            QUALITY_RULES,
+        );
+        configure(&tmp, files, rules);
+        commit_all(&repo, "chore: rules");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
+        let against = head_sha(&repo);
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &record_against(&against, fields),
+        );
+        commit_all(&repo, "review(001)");
+        (tmp, repo, against)
+    }
+
+    /// A rule file the last review ran with disabled owes a review once re-enabled:
+    /// before `done` on an `in-progress` spec and now on a `done` one. The spec's code
+    /// joins the scope for it, and is named in `paths` but not as changed. The debt
+    /// clears once a review's committed record names what is disabled now.
+    #[test]
+    fn a_re_enabled_rule_file_owes_a_review_until_one_is_committed() {
+        let (tmp, repo, _) = reviewed_under(
+            "disabled-rule-files:\n  - security-backend.md\n",
+            &["security-backend.md"],
+            &[],
+        );
+        let scope = x(&tmp);
+        assert!(!scope.review_owed, "{scope:?}");
+        assert_eq!(scope.re_enabled, None);
+        assert!(!has(&scope, "src/a.rs"), "{:?}", scope.scope);
+        assert_eq!(scope.ownership, None);
+
+        configure(&tmp, &[], &[]);
+        let scope = x(&tmp);
+        assert!(scope.review_owed, "{scope:?}");
+        assert_eq!(scope.owed_at, Some(OwedAt::BeforeDone));
+        let block = scope.re_enabled.clone().unwrap();
+        assert_eq!(
+            (&block.rule_files, &block.rules, &block.reason),
+            (&vec!["security-backend.md".to_string()], &Vec::new(), &None)
+        );
+        // The spec's code as a first review reads it, held for the re-enable alone.
+        assert!(
+            block.paths.contains(&"src/a.rs".to_string()),
+            "{:?}",
+            block.paths
+        );
+        assert!(block.paths.iter().all(|path| has(&scope, path)));
+        assert!(!scope.excluded.contains("src/a.rs"));
+        assert!(
+            scope.owed_by.is_empty(),
+            "the code a re-enable reads is not named as changed: {:?}",
+            scope.owed_by
+        );
+        assert_eq!(scope.ownership, Some(OwnershipState::Examined));
+
+        write(&tmp.path().join("specs/001-x/spec.md"), &spec("done"));
+        let scope = x(&tmp);
+        assert!(scope.review_owed);
+        assert_eq!(scope.owed_at, Some(OwedAt::Now));
+
+        write(
+            &tmp.path().join("specs/001-x/spec.md"),
+            &spec("in-progress"),
+        );
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &record_against(&head_sha(&repo), "disabled-rule-files: []\n"),
+        );
+        commit_all(&repo, "review(001): with the file judged");
+        let scope = x(&tmp);
+        assert_eq!(scope.re_enabled, None);
+        assert!(!scope.review_owed, "{scope:?}");
+        assert!(!has(&scope, "src/a.rs"), "{:?}", scope.scope);
+    }
+
+    /// A record naming no run, such as one an invalidation left, names nothing re-enabled,
+    /// whatever sets it still states: the review it owes is a first review, which reads
+    /// the spec's code in every pass.
+    #[test]
+    fn a_record_naming_no_run_names_nothing_re_enabled() {
+        let (tmp, repo, _) = reviewed_under(
+            "disabled-rule-files:\n  - security-backend.md\n",
+            &["security-backend.md"],
+            &[],
+        );
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &record("disabled-rule-files:\n  - security-backend.md\n", "null"),
+        );
+        commit_all(&repo, "review(001): invalidated");
+        configure(&tmp, &[], &[]);
+        let scope = x(&tmp);
+        assert!(scope.review_owed, "{scope:?}");
+        assert_eq!(scope.re_enabled, None);
+        assert!(has(&scope, "src/a.rs"), "{:?}", scope.scope);
+    }
+
+    /// The code a re-enable reads joins the scope and leaves `excluded`, here a path the
+    /// spec owns that another spec's commit changed in the window; `paths` names only
+    /// what nothing else holds in scope, so a path the window changed is named as changed
+    /// and not in `paths`.
+    #[test]
+    fn a_re_enables_code_leaves_excluded_and_names_only_what_nothing_else_holds() {
+        let (tmp, repo, _) = reviewed_under(
+            "disabled-rule-files:\n  - security-backend.md\n",
+            &["security-backend.md"],
+            &[],
+        );
+        change_with_tick(&tmp, &repo, "002-y", "src/a.rs", "feat(002): shares a");
+        change_with_tick(&tmp, &repo, "001-x", "src/b.rs", "feat(001): more");
+        let scope = x(&tmp);
+        assert!(scope.excluded.contains("src/a.rs"), "{:?}", scope.excluded);
+        assert!(has(&scope, "src/b.rs"), "{:?}", scope.scope);
+
+        configure(&tmp, &[], &[]);
+        let scope = x(&tmp);
+        let block = scope.re_enabled.clone().unwrap();
+        assert!(has(&scope, "src/a.rs"), "{:?}", scope.scope);
+        assert!(!scope.excluded.contains("src/a.rs"), "{:?}", scope.excluded);
+        assert!(
+            block.paths.contains(&"src/a.rs".to_string()),
+            "{:?}",
+            block.paths
+        );
+        assert!(
+            !block.paths.contains(&"src/b.rs".to_string()),
+            "{:?}",
+            block.paths
+        );
+        assert_eq!(scope.owed_by, vec!["src/b.rs".to_string()]);
+    }
+
+    /// A rule re-enabled alone owes a review under its own ID; one whose file is
+    /// re-enabled with it is counted under the file.
+    #[test]
+    fn a_rule_whose_file_is_also_re_enabled_is_counted_under_the_file() {
+        let (tmp, _, _) = reviewed_under(
+            "disabled-rule-files: []\ndisabled-rules:\n  - QUAL-FIX-001\n",
+            &[],
+            &["QUAL-FIX-001"],
+        );
+        assert_eq!(x(&tmp).re_enabled, None);
+        configure(&tmp, &[], &[]);
+        let block = x(&tmp).re_enabled.unwrap();
+        assert_eq!(
+            (block.rule_files, block.rules),
+            (Vec::<String>::new(), vec!["QUAL-FIX-001".to_string()])
+        );
+
+        let (tmp, _, _) = reviewed_under(
+            "disabled-rule-files:\n  - quality-cross.md\ndisabled-rules:\n  - QUAL-FIX-001\n",
+            &["quality-cross.md"],
+            &[],
+        );
+        configure(&tmp, &[], &[]);
+        let block = x(&tmp).re_enabled.unwrap();
+        assert_eq!(
+            (block.rule_files, block.rules),
+            (vec!["quality-cross.md".to_string()], Vec::<String>::new())
+        );
+    }
+
+    /// A recorded rule nothing judges now, its own entry gone but its file disabled or
+    /// its entry kept, and a recorded file or rule the rule-file directory no longer
+    /// holds, are judged by no run, so none owes a review.
+    #[test]
+    fn what_no_run_judges_now_is_not_re_enabled() {
+        let (tmp, _, _) = reviewed_under(
+            "disabled-rule-files:\n  - gone-cross.md\ndisabled-rules:\n  - GONE-FIX-001\n  - QUAL-FIX-001\n",
+            &[],
+            &["QUAL-FIX-001"],
+        );
+        assert_eq!(x(&tmp).re_enabled, None);
+        configure(&tmp, &["quality-cross.md"], &[]);
+        let scope = x(&tmp);
+        assert_eq!(scope.re_enabled, None, "{scope:?}");
+        assert!(!scope.review_owed);
+        configure(&tmp, &[], &["QUAL-FIX-001"]);
+        assert_eq!(x(&tmp).re_enabled, None);
+        configure(&tmp, &[], &[]);
+        let block = x(&tmp).re_enabled.unwrap();
+        assert_eq!(
+            (block.rule_files, block.rules),
+            (Vec::<String>::new(), vec!["QUAL-FIX-001".to_string()])
+        );
+    }
+
+    /// A record from before `disabled-rule-files` existed takes its files from the
+    /// configuration committed at its `reviewed-against`; one stating the field, `[]`
+    /// included, reads nothing more, whatever that configuration said.
+    #[test]
+    fn a_record_from_before_the_field_reads_the_configuration_it_ran_under() {
+        let (tmp, _, _) = reviewed_under("", &["security-backend.md"], &[]);
+        assert_eq!(x(&tmp).re_enabled, None);
+        configure(&tmp, &[], &[]);
+        let scope = x(&tmp);
+        assert!(scope.review_owed, "{scope:?}");
+        let block = scope.re_enabled.unwrap();
+        assert_eq!(block.rule_files, vec!["security-backend.md".to_string()]);
+        assert_eq!(block.reason, None);
+
+        let (tmp, _, _) =
+            reviewed_under("disabled-rule-files: []\n", &["security-backend.md"], &[]);
+        configure(&tmp, &[], &[]);
+        let scope = x(&tmp);
+        assert_eq!(scope.re_enabled, None);
+        assert!(!scope.review_owed, "{scope:?}");
+    }
+
+    /// A record from before the field whose `reviewed-against` the repository lacks, or
+    /// whose configuration there does not parse, names no file, and `reason` says which,
+    /// so the read is never taken for nothing disabled; the reason alone owes nothing.
+    #[test]
+    fn a_legacy_read_that_fails_is_named_and_owes_nothing_by_itself() {
+        let missing = "0123456789abcdef0123456789abcdef01234567";
+        let (tmp, repo, _) = two_specs(&[], &[]);
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &record_against(missing, ""),
+        );
+        commit_all(&repo, "review(001)");
+        let scope = x(&tmp);
+        assert!(!scope.review_owed, "{scope:?}");
+        let block = scope.re_enabled.unwrap();
+        assert!(!block.owes());
+        assert!(
+            block
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.contains(&format!(
+                    "the repository does not hold its `reviewed-against` {missing}"
+                ))),
+            "{block:?}"
+        );
+
+        let (tmp, repo, _) = two_specs(&[], &[]);
+        write(&tmp.path().join(".ductus/config.toml"), "[review\n");
+        change_with_tick(&tmp, &repo, "001-x", "src/a.rs", "feat(001): the code");
+        let against = head_sha(&repo);
+        write(&tmp.path().join(".ductus/config.toml"), "");
+        write(
+            &tmp.path().join("specs/001-x/review.md"),
+            &record_against(&against, ""),
+        );
+        commit_all(&repo, "review(001)");
+        let block = x(&tmp).re_enabled.unwrap();
+        assert!(
+            block.reason.as_deref().is_some_and(|reason| reason
+                .contains(&format!(".ductus/config.toml does not parse at {against}"))),
+            "{block:?}"
+        );
+    }
+
+    /// A rule file that cannot be read while a recorded rule is looked for is named in
+    /// `reason`, since a rule it defines may be judged again.
+    #[test]
+    fn a_rule_file_that_cannot_be_read_is_named_in_the_reason() {
+        let (tmp, _, _) = reviewed_under(
+            "disabled-rule-files: []\ndisabled-rules:\n  - QUAL-FIX-001\n",
+            &[],
+            &["QUAL-FIX-001"],
+        );
+        fs::write(
+            tmp.path().join("framework/rules/broken-cross.md"),
+            b"\xff\xfe not UTF-8",
+        )
+        .unwrap();
+        configure(&tmp, &[], &[]);
+        let block = x(&tmp).re_enabled.unwrap();
+        assert_eq!(block.rules, vec!["QUAL-FIX-001".to_string()]);
+        assert!(
+            block.reason.as_deref().is_some_and(
+                |reason| reason.contains("rule file broken-cross.md could not be read")
+            ),
+            "{block:?}"
+        );
+    }
+
+    /// A malformed entry halts the call once the record at `HEAD` names something
+    /// disabled, as it halts a review (`CFG-ENV-008`); a record naming nothing reads
+    /// no entry.
+    #[test]
+    fn a_malformed_entry_halts_a_re_enable_read() {
+        let (tmp, _, _) = reviewed_under(
+            "disabled-rule-files:\n  - security-backend.md\n",
+            &["security-backend.md"],
+            &[],
+        );
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[[review.disabled-rules]]\nrule = \"QUAL-FIX-001\"\nreason = \"short\"\n",
+        );
+        let err = compute(&args("001-x", None), tmp.path()).unwrap_err();
+        assert!(
+            matches!(err, PrimitiveError::InvalidDisabledRule { index: 0, .. }),
+            "{err:?}"
+        );
+        let (tmp, _, _) = reviewed_under("disabled-rule-files: []\n", &[], &[]);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[[review.disabled-rules]]\nrule = \"QUAL-FIX-001\"\nreason = \"short\"\n",
+        );
+        assert!(compute(&args("001-x", None), tmp.path()).is_ok());
+    }
+
+    /// Past the read size the `re-enabled` block moves whole to the list file with the
+    /// other lists, absent inline.
+    #[test]
+    fn a_re_enabled_block_past_the_read_size_is_in_the_list_file() {
+        let (tmp, _, _) = reviewed_under(
+            "disabled-rule-files:\n  - security-backend.md\n",
+            &["security-backend.md"],
+            &[],
+        );
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 1000000\n",
+        );
+        let inline = run(&args("001-x", None), tmp.path()).unwrap();
+        let block = inline.re_enabled.clone().unwrap();
+        assert_eq!(block.rule_files, vec!["security-backend.md".to_string()]);
+        write(
+            &tmp.path().join(".ductus/config.toml"),
+            "[artifacts]\nread-size-bytes = 10\n",
+        );
+        let bounded = run(&args("001-x", None), tmp.path()).unwrap();
+        assert_eq!(bounded.form, ListsForm::File);
+        assert_eq!(bounded.re_enabled, None);
+        let file: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(tmp.path().join(bounded.lists_file.unwrap())).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(file["re-enabled"], serde_json::json!(block));
     }
 }

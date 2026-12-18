@@ -64,8 +64,8 @@ MUTATIONS = [
     (
         'M7 a later review reports ownership',
         'src/primitives/compute_review_scope.rs',
-        '            (&working, &mut left_out),\n        ))\n    } else {\n        None\n    };',
-        '            (&working, &mut left_out),\n        ))\n    } else {\n        Some((OwnershipState::Examined, None, BTreeSet::new()))\n    };',
+        '    } else {\n        None\n    };\n    Ok((ownership, ReEnabledReads { block, reads }))',
+        '    } else {\n        Some((OwnershipState::Examined, None, BTreeSet::new()))\n    };\n    Ok((ownership, ReEnabledReads { block, reads }))',
         'primitives::compute_review_scope::tests::a_first_review_reads_each_file_the_specs_commits_changed',
     ),
     (

@@ -411,6 +411,13 @@ pub struct PerformReviewRequest {
     /// covers it (spec 025, AC11 and AC12). Absent when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disabled_rules: Vec<String>,
+    /// What the spec's last review ran with disabled that is judged again
+    /// since, `compute-review-scope`'s `re-enabled`, the same in every pass
+    /// (spec 025, AC23): a pass whose `rule-files` hold a re-enabled file or
+    /// define a re-enabled rule reads `paths` against those rules alone, and
+    /// any other pass leaves `paths` unread. Absent when nothing is re-enabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub re_enabled: Option<crate::schema::primitives::ReEnabled>,
     /// The passes this run performs. A finding stays with the yielding rule
     /// when the owner's file is not in `loaded-rule-files` or its pass is not
     /// here. Empty when the walker names none.
@@ -1664,6 +1671,7 @@ mod tests {
                 pass: "security".into(),
             }],
             disabled_rules: vec![],
+            re_enabled: None,
             passes_run: vec!["security".into()],
             unexaminable: vec![],
             content_form: None,
@@ -1696,6 +1704,26 @@ mod tests {
         let value = serde_json::to_value(&disabled).unwrap();
         assert_eq!(value["disabled-rules"], serde_json::json!(["SEC-BE-014"]));
         assert_eq!(round_trip(&disabled), disabled);
+        // A re-enabled rule file is named in every pass, after the disabled
+        // rules (spec 025, AC23).
+        let re_enabled = PerformReviewRequest {
+            re_enabled: Some(crate::schema::primitives::ReEnabled {
+                rule_files: vec!["security-backend.md".into()],
+                paths: vec!["runtime/src/main.rs".into()],
+                ..crate::schema::primitives::ReEnabled::default()
+            }),
+            ..disabled.clone()
+        };
+        let value = serde_json::to_value(&re_enabled).unwrap();
+        assert_eq!(
+            value["re-enabled"],
+            serde_json::json!({
+                "rules": [],
+                "rule-files": ["security-backend.md"],
+                "paths": ["runtime/src/main.rs"],
+            })
+        );
+        assert_eq!(round_trip(&re_enabled), re_enabled);
 
         let response = PerformReviewResponse {
             findings: vec![ReviewFinding {

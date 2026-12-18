@@ -324,7 +324,7 @@ fn review_half_block(
     }
     // Read from the record, so a window that cannot be read does not pass it.
     if !review.open_findings.is_empty() {
-        return Err(review_owed_block(&review.open_findings, &[], project));
+        return Err(review_owed_block(&review.open_findings, &[], None, project));
     }
     let window = crate::schema::primitives::ComputeReviewScopeArgs {
         feature: feature.to_string(),
@@ -334,6 +334,7 @@ fn review_half_block(
         Ok(scope) if scope.review_owed => Err(review_owed_block(
             &scope.owed_by,
             &scope.criteria_owing,
+            scope.re_enabled.as_ref(),
             project,
         )),
         Ok(_) => Ok(None),
@@ -397,22 +398,44 @@ fn analyze_half_block(
 /// commit holding a finished review's record, so a review just run clears this once
 /// that record is committed. An acceptance criterion no review judged met with its
 /// current text owes one whatever the window holds, and is named beside the paths
-/// (066 task 27).
-fn review_owed_block(owed_by: &[String], criteria_owing: &[String], project: &str) -> Verdict {
-    let criteria = format!(
-        "the acceptance criteria no review judged met with their current text: {}",
-        criteria_owing.join(", ")
+/// (066 task 27), as is each rule file and rule the last review ran with disabled
+/// that is judged again since (spec 025, AC23).
+fn review_owed_block(
+    owed_by: &[String],
+    criteria_owing: &[String],
+    re_enabled: Option<&crate::schema::primitives::ReEnabled>,
+    project: &str,
+) -> Verdict {
+    let changed = format!(
+        "what changed since the last one or what it left open: {}",
+        render_paths(owed_by)
     );
-    let owed = match (owed_by.is_empty(), criteria_owing.is_empty()) {
-        (true, false) => criteria,
-        (false, false) => format!(
-            "what changed since the last one or what it left open: {}; and {criteria}",
-            render_paths(owed_by)
-        ),
-        _ => format!(
-            "what changed since the last one or what it left open: {}",
-            render_paths(owed_by)
-        ),
+    let mut owing = Vec::new();
+    if !owed_by.is_empty() {
+        owing.push(changed.clone());
+    }
+    if !criteria_owing.is_empty() {
+        owing.push(format!(
+            "the acceptance criteria no review judged met with their current text: {}",
+            criteria_owing.join(", ")
+        ));
+    }
+    if let Some(block) = re_enabled.filter(|block| block.owes()) {
+        let named: Vec<String> = block
+            .rule_files
+            .iter()
+            .chain(&block.rules)
+            .map(|name| crate::primitives::flatten_line(name))
+            .collect();
+        owing.push(format!(
+            "the spec's code against what the last one ran with disabled and is judged again since: {}",
+            named.join(", ")
+        ));
+    }
+    let owed = if owing.is_empty() {
+        changed
+    } else {
+        owing.join("; and ")
     };
     Verdict {
         passed: false,
@@ -4241,7 +4264,12 @@ mod tests {
     /// names both, the paths first (066 task 27).
     #[test]
     fn a_review_owed_for_paths_and_criteria_names_both() {
-        let verdict = review_owed_block(&["src/a.rs".to_string()], &["AC2".to_string()], "ductus");
+        let verdict = review_owed_block(
+            &["src/a.rs".to_string()],
+            &["AC2".to_string()],
+            None,
+            "ductus",
+        );
         let message = verdict.message.unwrap();
         assert!(
             message.contains(
@@ -4250,6 +4278,95 @@ mod tests {
             ),
             "{message}"
         );
+    }
+
+    /// A review owed for a re-enable alone names the re-enabled rule files and rules,
+    /// files first, and no changed path; beside paths it follows them; and a block
+    /// naming only a reason owes nothing, so it names nothing (spec 025, AC23).
+    #[test]
+    fn a_review_owed_for_a_re_enable_names_what_is_judged_again() {
+        let block = crate::schema::primitives::ReEnabled {
+            rules: vec!["QUAL-FIX-001".into()],
+            rule_files: vec!["security-backend.md".into()],
+            ..Default::default()
+        };
+        let message = review_owed_block(&[], &[], Some(&block), "ductus")
+            .message
+            .unwrap();
+        assert!(
+            message.contains(
+                "a review is owed for the spec's code against what the last one ran with \
+                 disabled and is judged again since: security-backend.md, QUAL-FIX-001 —"
+            ),
+            "{message}"
+        );
+        assert!(!message.contains("what changed"), "{message}");
+        let message = review_owed_block(&["src/a.rs".to_string()], &[], Some(&block), "ductus")
+            .message
+            .unwrap();
+        assert!(
+            message.contains("left open: src/a.rs; and the spec's code against"),
+            "{message}"
+        );
+        let reason = crate::schema::primitives::ReEnabled {
+            reason: Some("the repository does not hold it".into()),
+            ..Default::default()
+        };
+        let message = review_owed_block(&["src/a.rs".to_string()], &[], Some(&reason), "ductus")
+            .message
+            .unwrap();
+        assert!(!message.contains("judged again"), "{message}");
+    }
+
+    /// A rule file the last review ran with disabled holds the spec out of `done` as
+    /// review-owed once it is re-enabled, though no code changed, until a review's
+    /// committed record names what is disabled now (spec 025, AC23).
+    #[test]
+    fn a_re_enabled_rule_file_holds_done_until_a_review_is_committed() {
+        let tmp = tempdir().unwrap();
+        let repo = tmp.path();
+        let host = "[host]\nproject = \"ductus\"\n";
+        fs::create_dir_all(repo.join("specs/007-gate")).unwrap();
+        fs::create_dir_all(repo.join("framework/rules")).unwrap();
+        fs::create_dir_all(repo.join(".ductus")).unwrap();
+        fs::write(
+            repo.join("framework/rules/security-backend.md"),
+            "# Security\n\n### SEC-FIX-001\n\n> A secret MUST NOT be logged.\n",
+        )
+        .unwrap();
+        fs::write(
+            repo.join(".ductus/config.toml"),
+            format!(
+                "{host}\n[[review.disabled-rule-files]]\nfile = \"security-backend.md\"\n\
+                 reason = \"the project serves no such surface\"\n"
+            ),
+        )
+        .unwrap();
+        fs::write(
+            repo.join("specs/007-gate/spec.md"),
+            "---\nstatus: done\ndependencies: []\n---\n\n# 007 — Gate\n",
+        )
+        .unwrap();
+        write_records(repo, "2026-10-01T00:00:00Z");
+        git_commit_all(repo, "review(007): and its analysis");
+        set_gate_status(repo, "in-progress");
+        git_commit_all(repo, "status(007): reopen");
+        assert_ne!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
+
+        fs::write(repo.join(".ductus/config.toml"), host).unwrap();
+        let held = gate(repo);
+        assert_eq!(held.blocked_by, Some(ReviewGateBlock::ReviewOwed));
+        let message = held.message.unwrap();
+        assert!(
+            message.contains("judged again since: security-backend.md"),
+            "{message}"
+        );
+        assert!(!message.contains("what changed"), "{message}");
+
+        write_gate_review(repo, "2026-11-01T00:00:00Z");
+        assert_eq!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
+        git_commit_all(repo, "review(007): with the file judged");
+        assert_ne!(gate(repo).blocked_by, Some(ReviewGateBlock::ReviewOwed));
     }
 
     /// An unticked criterion holds `done` with its own block, named by label or

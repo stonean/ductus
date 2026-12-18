@@ -2567,6 +2567,79 @@ mod tests {
         }
     }
 
+    /// Every pass's request names the scope's `re-enabled` block, the same in each, under
+    /// the key `compute-review-scope`'s result leaves it in the walker's context; a walk
+    /// whose scope has none names none (spec 025, AC23).
+    #[test]
+    fn every_review_request_names_the_re_enabled_block() {
+        let block = crate::schema::primitives::ReEnabled {
+            rule_files: vec!["security-backend.md".into()],
+            paths: vec!["runtime/src/main.rs".into()],
+            ..Default::default()
+        };
+        let result = serde_json::to_value(crate::schema::primitives::ComputeReviewScopeResult {
+            re_enabled: Some(block.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        let step = |n: u32| Step::Extension {
+            number: StepNumber(vec![n]),
+            identifier: "performReview".into(),
+            prose: String::new(),
+            location: loc(),
+        };
+        let procedure = Procedure {
+            command: "review".into(),
+            steps: vec![step(1), step(2), step(3)],
+        };
+        let walk = |context: Map<String, Value>| {
+            let responses = concat!(
+                "{\"type\":\"llm-response\",\"request-id\":\"req-1\",\"response\":{\"findings\":[]}}\n",
+                "{\"type\":\"llm-response\",\"request-id\":\"req-2\",\"response\":{\"findings\":[]}}\n",
+                "{\"type\":\"llm-response\",\"request-id\":\"req-3\",\"response\":{\"findings\":[]}}\n",
+            );
+            let mut reader = Cursor::new(responses.to_string());
+            let mut writer: Vec<u8> = Vec::new();
+            let mut walker = Walker::new(
+                &procedure,
+                fixture_repo(),
+                context,
+                &mut reader,
+                &mut writer,
+            )
+            .unwrap();
+            assert_eq!(walker.run().unwrap(), WalkOutcome::Complete);
+            std::str::from_utf8(&writer)
+                .unwrap()
+                .lines()
+                .map(|line| serde_json::from_str::<Value>(line).unwrap())
+                .filter(|line| line["type"] == "llm-request")
+                .collect::<Vec<Value>>()
+        };
+        let mut context = Map::new();
+        context.insert(
+            payload::RE_ENABLED_KEY.into(),
+            result[payload::RE_ENABLED_KEY].clone(),
+        );
+        let named = walk(context.clone());
+        assert_eq!(named.len(), 3);
+        for request in &named {
+            assert_eq!(request["request"]["re-enabled"], serde_json::json!(block));
+        }
+        // Read back from the result's list file, the block stays out of the legacy
+        // context tail, so only the typed field carries it to each pass.
+        context.insert(
+            payload::RESTORED_LISTS.into(),
+            serde_json::json!([payload::RE_ENABLED_KEY]),
+        );
+        for request in walk(context) {
+            assert_eq!(request["request"]["re-enabled"], serde_json::json!(block));
+        }
+        for request in walk(Map::new()) {
+            assert!(request["request"].get("re-enabled").is_none(), "{request}");
+        }
+    }
+
     #[test]
     fn perform_review_findings_flow_into_write_review() {
         // Two pass steps then a write-review step: each pass's findings

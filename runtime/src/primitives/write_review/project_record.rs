@@ -110,7 +110,9 @@ fn a_project_review_records_the_unclaimed_commit_in_the_spec_roots_record() {
     assert!(text.contains(&format!("\ndiff-base: {added}\n")));
     assert!(text.contains("\n# Review — project\n"));
     assert!(text.contains("1 of 1 commits in the window left a path to no spec."));
-    for absent in ["reviewed-digest", "criteria-", "scenario:"] {
+    // `disabled-` too: AC23 binds a spec, so the project record names neither of
+    // the disabled sets a spec's does, not even `disabled-rule-files: []` (spec 025).
+    for absent in ["reviewed-digest", "criteria-", "scenario:", "disabled-"] {
         assert!(
             !text.contains(absent),
             "the project record states no {absent}"

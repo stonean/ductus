@@ -197,6 +197,18 @@ pub struct ReviewBlock {
     /// judged none, so a criterion ticked before the field has no verdict.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub criteria_verdicts: Option<Vec<CriterionVerdictRecord>>,
+    /// The rule IDs `[[review.disabled-rules]]` stood down when the run was
+    /// recorded, sorted (spec 025, AC23). Empty when none, every record from
+    /// before the field among them, since no rule could be disabled then.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_rules: Vec<String>,
+    /// The rule-file basenames `[[review.disabled-rule-files]]` stood down when
+    /// the run was recorded, sorted (spec 025, AC23). A spec's record always
+    /// states it, an empty list when none, so `None` marks a record written
+    /// before the field, whose set `compute-review-scope` reads from the
+    /// configuration at its `reviewed-against`. The project record has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disabled_rule_files: Option<Vec<String>>,
 }
 
 /// One criterion a review judged met, as its record keeps it (spec 066):
@@ -1512,8 +1524,10 @@ pub struct ComputeReviewScopeResult {
     /// the files a commit attributed to the spec changed could be told, which
     /// then join the scope (spec 086, AC6): `examined`, or `not-examined`, as in
     /// a shallow clone, when the scope holds the plan's entries without them and
-    /// `ownership-reason` says why. Inline in either form,
-    /// and absent on a later review.
+    /// `ownership-reason` says why. A later review states it too when a rule or
+    /// rule file re-enabled since makes it read the spec's code (`re-enabled`,
+    /// spec 025, AC23). Inline in either form, and absent on any other later
+    /// review.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ownership: Option<OwnershipState>,
     /// Why ownership was not examined, present only then.
@@ -1522,8 +1536,9 @@ pub struct ComputeReviewScopeResult {
     /// Entries in `unreadable`, in either form; absent when zero.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub unreadable_count: usize,
-    /// Each path the window, a fold or a first review gives the spec that its
-    /// review owes and cannot read (spec 083, AC31): one whose name is not UTF-8,
+    /// Each path the window, a fold, or a first review or a re-enable (spec 025,
+    /// AC23) gives the spec that its review owes and cannot read (spec 083,
+    /// AC31): one whose name is not UTF-8,
     /// by its lossy spelling, which no reader opens, and of a commit a spec
     /// directory whose name is not UTF-8 claims, one outside the spec's own
     /// directory, whose owner no reader can tell. None is in `scope`, and each
@@ -1541,6 +1556,12 @@ pub struct ComputeReviewScopeResult {
     /// order. Absent when none, and in the file form.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub criteria_owing: Vec<String>,
+    /// What the record at `HEAD` names disabled that the configuration no
+    /// longer disables (spec 025, AC23), which owes a review whatever the
+    /// window holds. Absent when nothing is re-enabled and every read
+    /// succeeded, and in the file form, where the list file holds it whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub re_enabled: Option<ReEnabled>,
     /// The review scope, by the rule `compute-review-scope`'s description states
     /// (`ductus compute-review-scope --help`). Absent in the file form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1571,9 +1592,45 @@ pub struct ComputeReviewScopeResult {
     /// In the file form, the file holding the lists whole, from the project
     /// root: a JSON object with `diff-base`, `scope`, `modified-since`,
     /// `plan-affected`, `deleted`, `excluded`, `criteria-owing` and `exempt-paths`,
-    /// and `unreadable` when `unreadable-count` is above zero, one entry per line.
+    /// `unreadable` when `unreadable-count` is above zero, and `re-enabled` when
+    /// the result has one, one entry per line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lists_file: Option<String>,
+}
+
+/// What a spec's last review ran with disabled that is judged again since
+/// (spec 025, AC23): `compute-review-scope`'s `re-enabled`, and the block every
+/// `performReview` request names.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub struct ReEnabled {
+    /// Each rule ID the record names disabled that a judged file defines and no
+    /// entry disables now, sorted; a rule a re-enabled file defines is counted
+    /// under the file instead.
+    pub rules: Vec<String>,
+    /// Each rule-file basename the record names disabled that the rule-file
+    /// directory holds and no entry disables now, sorted.
+    pub rule_files: Vec<String>,
+    /// The scope entries held for the re-enable alone, sorted: the spec's code,
+    /// as a first review reads it, that the scope held for nothing else. A
+    /// review judges these only in the pass each re-enabled rule or file
+    /// belongs to, and only against those rules. Empty on a first review,
+    /// which reads every entry in every pass.
+    pub paths: Vec<String>,
+    /// Why what the record names disabled could not be read whole: a record
+    /// from before the field whose `reviewed-against` the repository lacks, or
+    /// whose configuration there does not parse, or a rule file that could not
+    /// be read. Absent when every read succeeded (`QUAL-CLAIM-001`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl ReEnabled {
+    /// Whether a rule or rule file is re-enabled, which owes a review.
+    #[must_use]
+    pub fn owes(&self) -> bool {
+        !self.rules.is_empty() || !self.rule_files.is_empty()
+    }
 }
 
 /// Where a review's window starts (spec 079, AC5; spec 084, AC7).

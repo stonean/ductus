@@ -74,15 +74,15 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 17. AC23 in the runtime: a re-enabled rule or rule file owes a review
 
-- [ ] `ReviewBlock` gains `disabled-rules` and `disabled-rule-files`. `write-review` writes them on a spec's record from the derivation: `disabled-rule-files` always, as `[]` when empty; `disabled-rules` only when non-empty. A cut-short run writes the union with the record it replaces. The project record carries neither
-- [ ] Every other primitive that rewrites `review.md`'s frontmatter, found by a grep of the writers (`invalidate-review`, `prune-review` and `relocate-audit-records` among them), keeps both fields as they stand, each proven by a test
-- [ ] `compute-review-scope` reads the sets from the record at `HEAD`. A record with no `disabled-rule-files` takes them from the config at its `reviewed-against`, through `code_rule::config_in`, leniently; `re-enabled`'s `reason` names a read that failed
-- [ ] A non-empty re-enabled set owes a review. `re-enabled` (`rules`, `rule-files`, `paths`, `reason`) joins `ReviewScope` and the result, bounded like its other lists. `owes_a_review` reads it, and `owed-at` is `now` on a `done` spec
-- [ ] The spec's code scope joins `scope` as `first_review_reads` derives it; `re-enabled.paths` lists the entries the scope holds for the re-enable alone
-- [ ] `check-review-gate`'s review-owed message names the re-enabled rules and files
-- [ ] Every `performReview` request names `re-enabled`, with `scope-files` kept the same in every pass as the cache-stable prefix
-- [ ] Tests: a re-enable owes a review before `done` on an `in-progress` spec, and now on a `done` one, and the review's committed record clears it; a rule whose file is re-enabled counts under the file; a legacy record reads its files from the config at `reviewed-against`, and a commit the repository lacks is named in `reason`; a cut-short run does not clear the debt; a run with nothing disabled writes `disabled-rule-files: []` and triggers no legacy read; the project record names no set; every review request names `re-enabled`
-- [ ] Descriptions: `write-review`, `compute-review-scope`, `check-review-gate`; mutation-list entries, each mutant killed
+- [x] `ReviewBlock` gains `disabled-rules` and `disabled-rule-files`. `write-review` writes them on a spec's record from the derivation: `disabled-rule-files` always, as `[]` when empty; `disabled-rules` only when non-empty. A cut-short run writes the union with the record at `HEAD`. The project record carries neither
+- [x] Every other primitive that rewrites `review.md`'s frontmatter, found by a grep of the writers (`invalidate-review`, `prune-review` and `relocate-audit-records` among them), keeps both fields as they stand, each proven by a test
+- [x] `compute-review-scope` reads the sets from the record at `HEAD`. A record with no `disabled-rule-files` takes them from the config at its `reviewed-against`, through `code_rule::config_in`, leniently; `re-enabled`'s `reason` names a read that failed
+- [x] A non-empty re-enabled set owes a review. `re-enabled` (`rules`, `rule-files`, `paths`, `reason`) joins `ReviewScope` and the result, bounded like its other lists. `owes_a_review` reads it, and `owed-at` is `now` on a `done` spec
+- [x] The spec's code scope joins `scope` as `first_review_reads` derives it; `re-enabled.paths` lists the entries the scope holds for the re-enable alone
+- [x] `check-review-gate`'s review-owed message names the re-enabled rules and files
+- [x] Every `performReview` request names `re-enabled`, with `scope-files` kept the same in every pass as the cache-stable prefix
+- [x] Tests: a re-enable owes a review before `done` on an `in-progress` spec, and now on a `done` one, and the review's committed record clears it; a rule whose file is re-enabled counts under the file; a legacy record reads its files from the config at `reviewed-against`, and a commit the repository lacks is named in `reason`; a cut-short run does not clear the debt; a run with nothing disabled writes `disabled-rule-files: []` and triggers no legacy read; the project record names no set; every review request names `re-enabled`
+- [x] Descriptions: `write-review`, `compute-review-scope`, `check-review-gate`; mutation-list entries, each mutant killed
 
 - **Done when**: A spec whose last review ran with a rule or rule file since re-enabled is held out of `done` as review-owed. It stays held until a review that reads its code scope in that rule's pass is committed. Each case above is proven by a test that fails without its behavior. Starts after task 14.
 

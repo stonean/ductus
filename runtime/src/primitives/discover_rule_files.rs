@@ -985,6 +985,70 @@ impl Disabled {
         inside.retain(|id| !outside.contains(id));
         inside
     }
+
+    /// Of `files` and `rules`, the rule-file basenames and rule IDs a review's
+    /// record names disabled, what this derivation judges again (spec 025,
+    /// AC23): each file the rule-file directory under `repo` still holds that
+    /// no entry disables, and each rule a file no entry disables defines that
+    /// no entry disables and no such re-enabled file defines, since a rule a
+    /// re-enabled file defines is counted under the file. Both sorted. A file
+    /// or rule the directory no longer holds is judged by no one, so neither
+    /// is named. The files are read only when `rules` names a rule; the third
+    /// list names each that could not be read, since a rule it defines was not
+    /// looked for (`QUAL-CLAIM-001`).
+    ///
+    /// # Errors
+    ///
+    /// [`PrimitiveError::Io`] when the directory cannot be listed.
+    pub(crate) fn judged_again(
+        &self,
+        repo: &Path,
+        files: &[String],
+        rules: &[String],
+    ) -> Result<(Vec<String>, Vec<String>, Vec<String>)> {
+        if self.rules_dir.is_empty() || (files.is_empty() && rules.is_empty()) {
+            return Ok((Vec::new(), Vec::new(), Vec::new()));
+        }
+        let dir = repo.join(&self.rules_dir);
+        let all = list_rule_files(&dir)?;
+        let mut again: Vec<String> = files
+            .iter()
+            .filter(|file| all.contains(file) && !self.files.contains(file))
+            .cloned()
+            .collect();
+        again.sort();
+        again.dedup();
+        if rules.is_empty() {
+            return Ok((again, Vec::new(), Vec::new()));
+        }
+        let mut defined: std::collections::BTreeMap<String, Vec<&str>> =
+            std::collections::BTreeMap::new();
+        let mut unread = Vec::new();
+        for name in &all {
+            match read_text(&dir.join(name)) {
+                Ok(text) => {
+                    for section in parse_rule_sections(&text) {
+                        defined.entry(section.id).or_default().push(name);
+                    }
+                }
+                Err(_) => unread.push(name.clone()),
+            }
+        }
+        let mut rules_again: Vec<String> = rules
+            .iter()
+            .filter(|rule| {
+                !self.disables_rule(rule)
+                    && defined.get(rule.as_str()).is_some_and(|by| {
+                        by.iter().any(|file| !self.files.iter().any(|d| d == file))
+                            && !by.iter().any(|file| again.iter().any(|a| a == file))
+                    })
+            })
+            .cloned()
+            .collect();
+        rules_again.sort();
+        rules_again.dedup();
+        Ok((again, rules_again, unread))
+    }
 }
 
 /// The one derivation of what an analysis does not judge, over `all`, the

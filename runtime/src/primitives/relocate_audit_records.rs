@@ -631,6 +631,32 @@ mod tests {
         assert!(!spec.contains("analyze:"), "{spec}");
     }
 
+    /// The disabled sets an existing `review.md` names survive the merge as they stand:
+    /// no spec block carries them, so nothing overrides them (spec 025, AC23).
+    #[test]
+    fn a_merge_keeps_the_disabled_sets_as_they_stand() {
+        let tmp = repo(SPEC);
+        let dir = tmp.path().join("specs/001-x");
+        fs::write(
+            dir.join("review.md"),
+            "---\nspec: 001-x\nlast-run: 2026-08-01T00:00:00Z\ndisabled-rule-files:\n  - quality-cross.md\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\nmust-violations: 0\n---\n\n# Review — 001-x\n",
+        )
+        .unwrap();
+        run(&args(), tmp.path()).unwrap();
+        let review = fs::read_to_string(dir.join("review.md")).unwrap();
+        assert!(review.contains("disabled-rule-files:\n  - quality-cross.md\n  - security-backend.md\ndisabled-rules:\n  - QUAL-FIX-001\n"), "{review}");
+        let (fm, _) = split_frontmatter(&review, Path::new("review.md")).unwrap();
+        let record: crate::schema::primitives::ReviewBlock = serde_norway::from_str(fm).unwrap();
+        assert_eq!(
+            record.disabled_rule_files,
+            Some(vec![
+                "quality-cross.md".into(),
+                "security-backend.md".into()
+            ])
+        );
+        assert_eq!(record.disabled_rules, vec!["QUAL-FIX-001".to_string()]);
+    }
+
     /// The pair `reviewed-at` / `last-run` is one instant spelled twice, so a
     /// disagreement across it is named under the key the artifact used.
     ///

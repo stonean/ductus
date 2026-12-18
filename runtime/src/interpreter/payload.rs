@@ -507,7 +507,8 @@ pub(crate) fn passes_run(procedure: &crate::schema::procedure::Procedure) -> Vec
 /// [`review_pass_for_rule_file`] maps to that pass; `loaded-rule-files` names
 /// every loaded file with its pass, `disabled-rules` the rules
 /// `discover-rule-files` named disabled, absent when none (spec 025, AC12),
-/// and `passes-run` the passes this walk
+/// `re-enabled` the block `compute-review-scope` returned, absent when none
+/// (AC23), and `passes-run` the passes this walk
 /// runs, which is what the security pass needs to apply a rule's
 /// **Not flagged:** routing: a load condition is judged against the loaded
 /// names, and a finding stays with the yielding rule when the owner's file is
@@ -558,6 +559,12 @@ fn build_perform_review_request(
         pass,
         loaded_rule_files,
         disabled_rules: string_array(context, DISABLED_RULES_KEY),
+        // The scope's own block, the same in every pass. One that does not
+        // deserialize leaves each pass reading `paths` in full, which reads
+        // more than the re-enable needs and misses nothing.
+        re_enabled: context
+            .get(RE_ENABLED_KEY)
+            .and_then(|block| serde_json::from_value(block.clone()).ok()),
         passes_run,
         unexaminable,
         content_form: None,
@@ -1735,6 +1742,10 @@ pub(crate) const LOADED_RULE_FILES_KEY: &str = "loaded-rule-files";
 /// rules `[[review.disabled-rules]]` stands down ([`LoadedRules::disabled_rules`]),
 /// removed with the rule (spec 025, AC12).
 pub(crate) const DISABLED_RULES_KEY: &str = "disabled-rules";
+
+/// The context key holding `compute-review-scope`'s `re-enabled` block, which
+/// every `performReview` request names (spec 025, AC23).
+pub(crate) const RE_ENABLED_KEY: &str = "re-enabled";
 
 /// Build the `assessSpecQuality` request for one rule's Verification read
 /// (`/ductus:analyze` steps 11–12). Typed fields sourced from the walker
