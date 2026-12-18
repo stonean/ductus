@@ -251,7 +251,7 @@ Each rule has an **ID** (permanent), a **Statement** (a block quote with RFC 211
 
 #### Filename suffix
 
-Every rule file MUST end in `-backend.md` (backend stacks), `-frontend.md` (frontend stacks), or `-cross.md` (all stacks), with no hardcoded allowlist; `/{project}:review` selects by it, and `/{project}:analyze` reads every file regardless of stack; a file with any other suffix loads for every stack with a warning, never silently skipped. A project may exclude a whole file from both commands' judging, with a mandatory reason, never from citation checks.
+Every rule file MUST end in `-backend.md` (backend stacks), `-frontend.md` (frontend stacks), or `-cross.md` (all stacks), with no hardcoded allowlist; `/{project}:review` selects by it, and `/{project}:analyze` reads every file regardless of stack; a file with any other suffix loads for every stack with a warning, never silently skipped. A project may disable a whole file or one rule from both commands' judging, with a mandatory reason, never from citation checks.
 
 #### Lifecycle
 
@@ -334,13 +334,13 @@ Required on **spec files**, **scenario files**, and the two **audit records** (`
 
 | Fields: type, required in bold |
 | --- |
-| **`spec`**: string; **`last-run`**: ISO-8601 UTC, nullable; `reviewed-against`, `diff-base`: sha; **`must-violations`**, **`should-violations`**, **`low-confidence`**: integer; `dispositions`: map of counts; `examined`, `scope`, `excluded`, `contract-breaks`, `fix-rounds`, `re-reads`, `diff-checked`, `not-re-read`, `criteria-judged`, `criteria-met`: integer; `reviewed-digest`: map of path → sha256; `fix-rounds-open`: boolean; **`blocking`**, `budget-stop`: boolean, derived; `skipped-passes`, `open-findings`, `reviewed-unreadable`, `unread`, `waivers`, `round-waivers`, `decisions`, `criteria-not-met`, `criteria-verdicts`: list |
+| **`spec`**: string; **`last-run`**: ISO-8601 UTC, nullable; `reviewed-against`, `diff-base`: sha; **`must-violations`**, **`should-violations`**, **`low-confidence`**: integer; `dispositions`: map of counts; `examined`, `scope`, `excluded`, `contract-breaks`, `fix-rounds`, `re-reads`, `diff-checked`, `not-re-read`, `criteria-judged`, `criteria-met`: integer; `reviewed-digest`: map of path → sha256; `fix-rounds-open`: boolean; **`blocking`**, `budget-stop`: boolean, derived; `skipped-passes`, `open-findings`, `reviewed-unreadable`, `unread`, `waivers`, `round-waivers`, `decisions`, `criteria-not-met`, `criteria-verdicts`, `disabled-rules`, `disabled-rule-files`: list |
 
 ##### Analyze record — `analysis.md`
 
 | Fields: type, required in bold |
 | --- |
-| **`spec`**: string; **`last-run`**: ISO-8601 UTC, nullable; `analyzed-against`: sha; `analyzed-digest`: map of path → sha256; `analyzed-unreadable`: list; **`hard-fail`**, **`blocking-findings`**, **`advisory`**, **`unexamined`**: integer; `unexamined-by-reason`: map of reason → integer; `rule-verdicts`: map of rule ID → verdict (`addressed`, `finding`, `waived`); `unjudged-rules`: list; `rule-digest`: map of rule file → sha256; `section-digest`: map of section → digest; `rules-judged`, `rules-carried`: integer; `dispositions`: map of counts; `decisions`: list; **`blocking`**: boolean, derived |
+| **`spec`**: string; **`last-run`**: ISO-8601 UTC, nullable; `analyzed-against`: sha; `analyzed-digest`: map of path → sha256; `analyzed-unreadable`: list; **`hard-fail`**, **`blocking-findings`**, **`advisory`**, **`unexamined`**: integer; `unexamined-by-reason`: map of reason → integer; `rule-verdicts`: map of rule ID → verdict (`addressed`, `finding`, `waived`); `unjudged-rules`, `disabled-rules`: list; `rule-digest`: map of rule file → sha256; `section-digest`: map of section → digest; `rules-judged`, `rules-carried`: integer; `dispositions`: map of counts; `decisions`: list; **`blocking`**: boolean, derived |
 
 #### Open-schema rule
 

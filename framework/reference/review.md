@@ -39,27 +39,20 @@ The numbered Instructions in the command file, `review.md`, are the procedure: t
    - anything else → unrecognized: loads for every stack, with a notice, in
      every non-error case
 
-   **Surface selection** reads `.ductus/config.toml` `[rules] surfaces` (see
-   **Inputs** in the command file):
+   **Surface selection** follows `[rules] surfaces` as **Inputs** in the
+   command file states it; unset, it falls back to the stack item 4 detected,
+   which the host passes to the primitive.
 
-   - **A valid list** keeps the listed surfaces' files plus every `*-cross.md`,
-     and _replaces_ the detected stack. The **empty list** means **cross-only**,
-     distinct from unset: the operator declares "no surface rules, only
-     cross-cutting ones," rather than asking to derive.
-   - **A degenerate value** — a member outside `{backend, frontend}`, `"cross"`
-     included, or a non-list — fails fast, per `CFG-ENV-008`. A valid member
-     does not rescue an invalid one.
-   - **Unset** falls back to the stack item 4 detected, which the host passes to
-     the primitive, keeping the matching surface and every `*-cross.md`.
-
-   The **disabled-rule-files filter** then reads
-   `[[review.disabled-rule-files]]` (see **Inputs** in the command file). An
-   entry's `file` naming a selected file removes it, with a notice carrying its
-   `reason`. One naming a file the selection left out or no file at all, or
-   repeating an earlier entry, changes nothing and gets a notice: a no-op entry
-   becomes load-bearing if the project's stack changes, and a renamed file is
-   not fatal. None is auto-pruned. A malformed entry halts the run before any
-   rule file is selected, and is not skipped: the operator fixes it.
+   The **disabled filters** then read `[[review.disabled-rule-files]]` and
+   `[[review.disabled-rules]]` (see **Inputs** in the command file). A file
+   entry naming a selected file removes it; a rule entry stands its rule down,
+   the rest of its file still loaded, and no pass judges it. Each entry's
+   notice carries its `reason`, or says it changed nothing: one naming a file
+   or rule the selection left out or none at all, or repeating an earlier
+   entry. A no-op entry becomes load-bearing if the project's stack changes,
+   and a renamed file or rule is not fatal. None is auto-pruned. A malformed
+   entry halts the run before any rule file is selected, and is not skipped:
+   the operator fixes it.
 
    The closing `loading rule files:` line names what was selected, so adopters
    can confirm it without parsing the report.
@@ -105,7 +98,7 @@ Run the five passes below. Dividing a wide scope among agents, follow each behav
 
 ### Passes in a subagent
 
-The passes read every loaded rule file and every in-scope file, which in the host's own context every later call of the session would read again. So a host that can start a subagent (Claude Code's Agent tool) runs steps 3 to 7.2 in one fresh subagent, and one that cannot (Pi) runs them itself. Brief it with the feature, the run's scope (`compute-review-scope`'s `scope`, or the file its `lists-file` names), the rule files step 2 loaded, any dimension-restricting flag, this section, **§Criteria step**, §Load rules (which maps each loaded rule file to its pass), the five pass sections below, the **Observations** rules under §Write `review.md` (what an observation is and how it is dispositioned), and the shapes `write-review` takes for `findings` and `observations`. It never tells the passes to leave out an issue `review.md`'s `decisions:` settles: a stored decision applies only to an observation that fires (step 9), and `process-decisions` expires one that does not fire on a file the run read. The subagent reads each rule file and each in-scope file whole, the remainder of any read a tool cut short included, and returns as its last message:
+The passes read every loaded rule file and every in-scope file, which in the host's own context every later call of the session would read again. So a host that can start a subagent (Claude Code's Agent tool) runs steps 3 to 7.2 in one fresh subagent, and one that cannot (Pi) runs them itself. Brief it with the feature, the run's scope (`compute-review-scope`'s `scope`, or the file its `lists-file` names) and its `re-enabled` block, the rule files step 2 loaded and its `disabled-rules`, any dimension-restricting flag, this section, **§Criteria step**, §Load rules (which maps each loaded rule file to its pass), the five pass sections below, the **Observations** rules under §Write `review.md` (what an observation is and how it is dispositioned), and the shapes `write-review` takes for `findings` and `observations`. It never tells the passes to leave out an issue `review.md`'s `decisions:` settles: a stored decision applies only to an observation that fires (step 9), and `process-decisions` expires one that does not fire on a file the run read. The subagent reads each rule file and each in-scope file whole, the remainder of any read a tool cut short included, and returns as its last message:
 
 - the findings and the observations as JSON in `write-review`'s shapes, each with the evidence that its trigger can occur in the project (the code path, configuration, history or deployment shape that reaches it), and the criterion verdicts in its `criteria` shape, with each criterion it could not judge and why;
 - apart from those, each finding and observation on a file the run's scope does not hold, marked as such: the passes read related files, so they can find an issue in another spec's code, and the write-review primitive refuses one (spec 086);
@@ -132,8 +125,12 @@ files this review loaded (the request's `loaded-rule-files`), so a
 frontend-only review keeps the frontend rule's finding. The finding stays with
 the yielding rule when the owner's file is not loaded (a file the project
 excludes from review included) or the owner's pass is not among the request's
-`passes-run`, so routing never leaves a defect reported by no rule. A clause
-that only narrows the rule's scope and names no owner sets the case aside, as
+`passes-run`, so routing never leaves a defect reported by no rule. So does a
+case a rule hands to an owner the request's `disabled-rules` names, wherever
+the handing rule's own Statement covers it (spec 025, AC12). A disable never
+narrows another rule: one requiring a practice a disabled rule establishes is
+judged on its whole Statement (AC20). A clause that only narrows the rule's
+scope and names no owner sets the case aside, as
 at analyze; a case only a spec can show routes nothing. A waiver recorded under
 the yielding rule's ID expires once the finding routes
 (**§Per-run waiver processing**), and one already recorded under the owner's
@@ -387,7 +384,8 @@ The window a review reads and the coverage counts it records, as `/{project}:rev
 
 - **`examined` counts the in-scope files the review actually read — a file you are confident about by other means is named, never counted.** Believing a file correct — a generated mirror of one you read, say — is not having read it. Count what you opened, and name the rest in the Summary with why you did not open it and what you relied on instead: _generated from a source read in full, generator re-run and reported in sync_ is a complete answer, _it is generated_ is not. Likewise say which parts of a too-large file you read, and name an in-scope path that no longer exists as absent.
 - **A spec's review window starts where its last review ended, whether or not the spec reopened since.** `compute-review-scope`'s description states each start, which `base-source` names. Do not narrow a wide window by overriding the base unless it is genuinely wider than the change under review, and record the base used and why in the Summary. On a spec with no review recorded, a fix committed before the reopen that records it lies outside the window and still joins the scope when a commit attributed to the spec made it, since a first review reads every file such a commit changed (spec 086, AC6); one a commit gives no spec is the project record's to review (spec 084), so no override is needed for it.
-- **A review reads its own spec's change, and the record names the rest.** Spec 083 states whose change a commit is, and `compute-review-scope`'s description with it: a spec reviews the paths a commit gives it, and code a commit gives no spec is reviewed under the project record (spec 084). Code is every path outside the project's artifacts, the spec root, `.ductus/`, `AGENTS.md` and `CLAUDE.md`, but for a file `/ductus` writes with `update` strategy that `[pinned] files` does not list and a path a `[[review.exempt-paths]]` entry names, each judged by the configuration of the commit that changed it (spec 081). So a change confined to the artifacts owes an analysis and no review, and one confined to the others owes neither, unless a criterion owes one (**§Criteria step**); the scope leaves an installer-written or exempt path out, into `excluded` (a deletion stays in `deleted`), and `installed-path-count` and `exempt-paths` count what it left out. A path whose name is not UTF-8, or whose owner a spec directory so named leaves unknown, is in `unreadable`, never in `scope`, and `write-review`'s Summary names it (083's AC31). `compute-review-scope`'s description holds the whole rule, and on `ownership: not-examined` the Summary names `ownership-reason`.
+- **A review reads its own spec's change, and the record names the rest.** Spec 083 states whose change a commit is, and `compute-review-scope`'s description with it: a spec reviews the paths a commit gives it, and code a commit gives no spec is reviewed under the project record (spec 084). Code is every path outside the project's artifacts, the spec root, `.ductus/`, `AGENTS.md` and `CLAUDE.md`, but for a file `/ductus` writes with `update` strategy that `[pinned] files` does not list and a path a `[[review.exempt-paths]]` entry names (spec 081). So a change confined to the artifacts owes an analysis and no review, and one confined to the others owes neither, unless a criterion owes one (**§Criteria step**). That description holds the whole rule, what the scope leaves out included; on `ownership: not-examined` the Summary names `ownership-reason`.
+- **A rule or rule file re-enabled since the last review owes a review of the spec's code against it**, whatever the window holds (spec 025, AC23). The record's `disabled-rules` and `disabled-rule-files` name what its run had disabled, and `compute-review-scope`'s `re-enabled` what is judged again since, its `paths` the code entries the scope holds for that alone, read as step 3 says; on a first review `paths` is empty. A code entry a pass owes and leaves unread keeps the debt (`write-review`'s description).
 - **`unread` names the scope entries the passes did not read.** Pass `[]` only when every entry was read: an entry opened in part, or one you are confident about by other means, is unread, as it is uncounted in `examined`.
 - **A review record written before the record gained its coverage and digest fields is unexamined, not clean.** Without `examined` and `scope`, a review that read nothing is byte-identical to one that read everything; without the durable-contract digest, a review that runs cannot tell which contracts changed since that record. Nothing backfills these fields: treat such a record as unread and re-run the review, which writes them truthfully only if the passes read the scope.
 - **A spec with no review recorded and no `in-progress` transition or `done` status in history derives an empty diff base, and the review's denominator collapses to zero.** On a first review scope resolution still returns the plan's affected files and the files the spec's commits changed, so the record reads as files examined over a scope of zero. Pass the current commit as the base: the window is then empty by construction, the scope holds what a first review reads beyond it, and numerator and denominator agree. The same answer fits a recorded transition whose base is simply old; measure both before choosing, and say in the Summary which base was passed and why.

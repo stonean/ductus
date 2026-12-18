@@ -88,12 +88,12 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 18. AC12, AC20, AC22 and AC23 in the framework: the commands, references and constitution state the per-rule opt-out
 
-- [ ] `framework/commands/review.md`: a `[[review.disabled-rules]]` Config bullet under Inputs, and steps that give the passes `disabled-rules` and the `re-enabled` block; `framework/reference/review.md`: item 5's selection, **Report a defect under its owner** (AC12, AC20), §Passes in a subagent, and §Window and coverage (AC23)
-- [ ] `framework/commands/analyze.md` steps 11, 12 and 14, and **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: a disabled rule is read and never judged; a hand-off to a disabled owner returns to the handing rule; a disable narrows no other rule
-- [ ] `framework/constitution.md`: the Filename suffix sentence (AC22), and the Analyze and Review record tables
-- [ ] `framework/bootstrap/ductus.md`: the `review.disabled-rules` key note. The commented entry landed with task 14, because `the_installer_documents_the_registry` fails while the registry holds a table the installer's block does not show
-- [ ] 025's body states the `[[review.disabled-rules]]` schema (AC22)
-- [ ] `scripts/gen-claude-commands.sh` re-run; each Layout-derived row of `framework/bootstrap/ductus.md` §Derived values walked, with its layout's impact noted in the commit
+- [x] `framework/commands/review.md`: a `[[review.disabled-rules]]` Config bullet under Inputs, and steps that give the passes `disabled-rules` and the `re-enabled` block; `framework/reference/review.md`: item 5's selection, **Report a defect under its owner** (AC12, AC20), §Passes in a subagent, and §Window and coverage (AC23)
+- [x] `framework/commands/analyze.md` steps 11, 12 and 14, and **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: a disabled rule is read and never judged; a hand-off to a disabled owner returns to the handing rule; a disable narrows no other rule
+- [x] `framework/constitution.md`: the Filename suffix sentence (AC22), and the Analyze and Review record tables
+- [x] `framework/bootstrap/ductus.md`: the `review.disabled-rules` key note. The commented entry landed with task 14, because `the_installer_documents_the_registry` fails while the registry holds a table the installer's block does not show
+- [x] 025's body states the `[[review.disabled-rules]]` schema (AC22)
+- [x] `scripts/gen-claude-commands.sh` re-run; each Layout-derived row of `framework/bootstrap/ductus.md` §Derived values walked, with its layout's impact noted in the commit
 
 - **Done when**: AC22 holds as written. Each command and reference states what tasks 14 to 17's runtime does. The generated command copies are in sync. Starts after tasks 14 to 17 land, since these artifacts state their behavior. The constitution edit also waits until no other session holds `framework/constitution.md` staged.
 

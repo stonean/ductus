@@ -111,7 +111,7 @@ This covers AC11, AC17, AC19 and AC21.
 This covers AC12 and AC20. Routing a case is the judge's reasoning, so the runtime carries the facts the judge needs and the references state the routing.
 
 - **Requests.** The exec walker's `assessSpecQuality` and `performReview` requests gain `disabled-rules` beside `loaded-rule-files`. An interactive host reads the same list from `discover-rule-files`.
-- **References.** `framework/reference/analyze.md`, where a yield is judged, and `framework/reference/review.md`'s **Report a defect under its owner** state two things:
+- **References.** `framework/commands/analyze.md` step 11, where a yield is judged, which **§Rules (blocking and advisory)** in `framework/reference/analyze.md` points at, and `framework/reference/review.md`'s **Report a defect under its owner** state two things:
   - When a rule hands a case to an owner that is disabled, by its own entry or its file's, the case is judged under the handing rule wherever the handing rule's Statement covers it. This extends review's existing rule for an owner whose file is not loaded.
   - A disable never narrows what another rule requires (AC20).
 - **Data model.** 008's data model extends item 6 of its Verification phrasing to say the same.
@@ -144,7 +144,7 @@ This covers AC12 and AC20. Routing a case is the judge's reasoning, so the runti
   - `re-enabled` names `rules`, `rule-files`, and `paths`, the entries the scope holds for them alone.
   - The passes judge those paths only in the pass each re-enabled rule or file belongs to (`review_pass_for_rule_file`), and only against those rules (the agent's recommendation, adopted by the operator, 2026-12-17). Every other entry is read as usual.
   - The exec walker keeps `scope-files` the same in every pass, because it is the requests' cache-stable prefix (022's data model, `performReview`). Instead every pass's request names `re-enabled`, and a pass whose own files hold no re-enabled rule skips `re-enabled.paths`. The subagent brief names the block.
-  - `write-review` accepts outcomes on those paths, since the scope holds them, and a path left unread goes to `unread`.
+  - `write-review` accepts outcomes on those paths, since the scope holds them, and a path a pass owes and leaves unread goes to `unread`. One no pass owes, as when the stack does not select the re-enabled file, does not, so that review's record clears the debt (**Known limitations**).
 - **Cleared.** The record a finished review writes names the current sets, unless it left a code entry unread (**Record** above). Once it is committed, the next scope finds nothing re-enabled, just as a review clears `review-owed` once its record is committed.
 
 ### `scripts/lint-ductus-toml.sh` — out of scope
@@ -171,7 +171,7 @@ No such script exists (`git ls-files scripts` lists none). The spec body Affecte
 | `runtime/src/interpreter/payload.rs`, `runtime/src/interpreter/mod.rs` | edit | `load_rules` leaves disabled files and rules out and carries their notices, which the walk emits; `assessSpecQuality` and `performReview` requests carry `disabled-rules`; every review request names `re-enabled` |
 | `runtime/src/schema/descriptions.rs`, `runtime/src/schema/primitives.rs`, `runtime/src/schema/config_keys.rs`, `runtime/src/primitives/mod.rs` | edit | The descriptions of `discover-rule-files`, `write-analysis`, `write-review`, `compute-review-scope`, `check-review-gate` and `dashboard`; the result, request and record fields; the `disabled-rules` registry entry; `InvalidDisabledRule` |
 | `scripts/mutation/disabled-rules-025.py`, `scripts/mutation/disabled-rule-files-in-analysis-025.py` | create, edit | Mutants for the per-rule code; the AC10 list re-anchored where the derivation moved |
-| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: what a disabled file or rule is read for, a hand-off to a disabled owner (AC12, AC20); steps 11 and 12 name the disabled rules; step 14 skips a disabled rule's citation |
+| `framework/commands/analyze.md`, `framework/reference/analyze.md` | edit | **§Rules (blocking and advisory)** in `framework/reference/analyze.md`: what a disabled file or rule is read for; steps 11 and 12: no disabled rule is judged, a hand-off to a disabled owner returns (AC12) and a disable narrows no other rule (AC20); step 14 skips a disabled rule's citation |
 | `framework/reference/review.md` | edit | Item 5's selection, **Report a defect under its owner** (AC12), §Passes in a subagent and §Window and coverage (AC23) |
 | `README.md`, `docs/rules.md`, `docs/configuration.md`, `docs/shared-constitution.md` | edit | The keys stand a file or a rule down from both commands' judging; `[[review.disabled-rules]]`' fields; the shared-constitution page's contrast with rule files |
 | `specs/025-rule-opt-out/spec.md` | edit | AC7's corrected text; the section-placement Resolved Question, now with two readers; `cross-spec-impact:`; AC22's schema in the body |
