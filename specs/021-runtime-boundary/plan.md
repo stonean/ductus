@@ -37,7 +37,7 @@ The workflow runs the framework's deterministic checks on every change. Its step
 | (b) generators and derived indexes clean | `ductus derive-dependencies`, `ductus derive-references` and `bash scripts/gen-help-tables.sh --dry-run`, each failing on a stale index |
 | (c) markdownlint | `npm ci`, then `npm audit signatures`, then `npx markdownlint-cli2` |
 | (d) tool-coverage lint | `bash scripts/lint-tool-coverage.sh`, then its test `bash scripts/tests/test-lint-tool-coverage.sh` |
-| (e) frontmatter integrity | `bash scripts/lint-frontmatter.sh` |
+| (e) frontmatter integrity | `bash scripts/lint-frontmatter.sh`, then its test `bash scripts/tests/test-lint-frontmatter.sh` |
 
 Workflow trigger is `pull_request`, with no `paths` filter. Push to `main` also triggers the workflow to catch direct commits.
 
@@ -69,6 +69,8 @@ The pointer is what replaced the per-step markdown-only fallbacks ([048](../048-
 - A `---` delimited block exists at the top of the file.
 - The `status:` field is one of `draft`, `clarified`, `planned`, `in-progress`, `done` (when present; scenario files don't have status).
 - The `dependencies:` field is present (when applicable) and parses as a bracketed list — verified by checking the line starts with `dependencies: [` and ends with `]`, or starts with `dependencies:` followed by a YAML block list on subsequent lines.
+
+It prints how many files it examined, and exits 1 on any failure and 2 when it examined none, so a run that judged nothing never reads as a pass (`QUAL-CLAIM-001`). `scripts/tests/test-lint-frontmatter.sh` shows it fails on each case it claims to catch.
 
 This is intentionally less rigorous than a real YAML parser would be — it catches the *shape* errors `/ductus:analyze`'s hard-fail tier would also flag, but cheaply. If false negatives become an issue in practice, the natural upgrade path is to swap the bash check for `yq` in CI; the lint's contract stays the same.
 
