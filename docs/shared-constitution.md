@@ -148,7 +148,7 @@ A checkout outside your project directory makes its import an **external** one. 
 
 The framework constitution is a **floor**, and where it is silent the more specific source wins. The order, its one exception and the explicit note that **nothing enforces it** are stated once, in [§governance-precedence](../framework/constitution.md#governance-sources-and-which-governs). Prose contradiction is not mechanically detectable; the order is the rule for whoever resolves a disagreement, not a check.
 
-There is also **no per-rule opt-out**. A shared constitution is imported whole, and prose carries no per-statement handle to disable. A project that will not accept one of its rules stops registering that constitution, or takes it up with the publisher. (This differs from rule *files*, which a project can stand down individually via `[[review.disabled-rule-files]]`.)
+There is also **no per-rule opt-out**. A shared constitution is imported whole, and prose carries no per-statement handle to disable. A project that will not accept one of its rules stops registering that constitution, or takes it up with the publisher. (This differs from rule files, where a project can stand down a whole file via `[[review.disabled-rule-files]]` or one rule via `[[review.disabled-rules]]`.)
 
 ## Resolution outcomes
 

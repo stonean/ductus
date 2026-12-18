@@ -10,7 +10,7 @@ section: "Follow-on scenarios"
 
 ## Behavior
 
-- One registry, `runtime/src/schema/config_keys.rs`, declares the keys each `ductus`-owned section recognizes: plain keys; the fields of each named entry under `[constitutions]` and `[services]`; the fields of each `[[review.disabled-rule-files]]` entry; and `[workflows]`, retired by 043, which recognizes none. A test fails when a reader reads a key the registry lacks.
+- One registry, `runtime/src/schema/config_keys.rs`, declares the keys each `ductus`-owned section recognizes: plain keys; the fields of each named entry under `[constitutions]` and `[services]`; the fields of each `[[review.disabled-rule-files]]`, `[[review.disabled-rules]]` and `[[review.exempt-paths]]` entry; and `[workflows]`, retired by 043, which recognizes none. A test fails when a reader reads a key the registry lacks.
 - `discover-rule-files` returns one notice per unknown key in `[rules]` and `[review]`, ahead of its other notices: `unknown config key: [rules] surface (.ductus/config.toml) — this version of ductus does not read it`.
 - `dashboard`'s `config` carries `unknown-keys`, every unknown key in the file's `ductus`-owned sections, and the view `render-status` renders from the same read adds a callout naming them and the file.
 - Every other runtime reader of the file writes the same report to stderr for the section it reads — prefixed with `ductus:` and naming the file by the path it read — once per process, and drops a write stderr cannot take rather than failing the run: `Host::load` (`[host]`), `Paths::load` (`[paths]`), `resolve-constitutions` (`[constitutions]`), `resolve-references` and `derive-references` (`[services]`), and `check-orphaned-references` (`[migrations]`).

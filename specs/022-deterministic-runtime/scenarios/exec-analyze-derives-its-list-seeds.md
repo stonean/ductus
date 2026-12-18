@@ -12,7 +12,7 @@ The parity fixtures did not show this, because `analyze-basic`'s session file se
 
 ## Behavior
 
-- **`rule-files`.** When the context carries none, exec binds every rule file in the project's rule-file directory. `/{project}:analyze` loads all of them whatever the project's surfaces, because citation resolution spans surfaces, so the surface filter `discover-rule-files` applies for review does not apply here; a file `[[review.disabled-rule-files]]` stands down stays in the seed for citation resolution, and the walk's rule load asks about none of its rules (025's AC10).
+- **`rule-files`.** When the context carries none, exec binds every rule file in the project's rule-file directory. `/{project}:analyze` loads all of them whatever the project's surfaces, because citation resolution spans surfaces, so the surface filter `discover-rule-files` applies for review does not apply here; a file `[[review.disabled-rule-files]]` stands down stays in the seed for citation resolution, and the walk's rule load asks about none of its rules (025's AC10), nor about a rule `[[review.disabled-rules]]` stands down (its AC11).
 - **`paths`.** When the context carries none, exec binds the feature directory's markdown files, the subject step 7 names.
 - **`project-files`.** When the context carries none, exec binds `true`, so the walk measures the project files (063's scenario `project-files-are-measured`).
 - **A seeded value wins.** A session or argument that supplies any of these is used as given, so the fixtures and their goldens do not move.

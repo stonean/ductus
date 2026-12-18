@@ -4,7 +4,7 @@ The deep reference for the rules `/review` holds code to and `/analyze` holds sp
 
 ## How a rule is enforced
 
-A spec says what a feature should do; the rules say what any code is held to regardless of feature — and before a spec can reach `done`, `/analyze` checks its spec and plan against every rule file your project has not stood down ([Which rules load](#which-rules-load)) and `/review` audits the implementation against each file whose header names it. Without them the review has taste and nothing else.
+A spec says what a feature should do; the rules say what any code is held to regardless of feature — and before a spec can reach `done`, `/analyze` checks its spec and plan against every rule your project has not stood down ([Which rules load](#which-rules-load)) and `/review` audits the implementation against each file whose header names it. Without them the review has taste and nothing else.
 
 They are plain markdown in your project's rule-file directory — the `rules/` directory under your spec root once scaffolded, or [`framework/rules/`](../framework/rules/) here in `ductus`'s own repo — and they are the **only** normative source a review may cite: `/review` is instructed not to invent criteria beyond these files and your `AGENTS.md`. That is what keeps two reviews of the same code from disagreeing, and what makes a finding arguable — every one quotes the rule it came from.
 
@@ -66,7 +66,7 @@ A rule file's **filename suffix** decides which projects load it, and there are 
 
 Set `[rules] surfaces` in `.ductus/config.toml` to declare your surfaces (`["backend"]`, `["backend", "frontend"]`, or `[]` for cross-only); leave it unset and `ductus` falls back to the stack it detects. A file with an unrecognized suffix loads for *every* stack and warns — the default is never a silent skip. Suffix and `surfaces` decide what `ductus` installs and what `/review` enforces, except that `/review` leaves out a file whose header names `/analyze` alone, which `/analyze` alone enforces; `/analyze` reads every rule file present, and a rule fires there only when a spec or plan meets its Verification trigger.
 
-To stand a rule file down without deleting it — a `-cross.md` file included — list it under `[[review.disabled-rule-files]]` with a mandatory `reason`. Neither `/review` nor `/analyze` then judges its rules, and both name the file and its reason as they run; `/analyze` still reads the file, so a spec that cites one of its rules is not told the rule does not exist. The reason is the audit trail, and it is why the opt-out is a config entry rather than a deletion.
+To stand a rule file down without deleting it — a `-cross.md` file included — list it under `[[review.disabled-rule-files]]` with a mandatory `reason`; to stand one rule down, whatever its tier, list its ID under `[[review.disabled-rules]]` the same way, and the rest of its file is judged. Neither `/review` nor `/analyze` then judges what the entry names, and both name each entry and its reason as they run; `/analyze` still reads the file, so a spec that cites a rule stood down is not told the rule does not exist. The reason is the audit trail, and it is why the opt-out is a config entry rather than a deletion. Removing an entry judges its rules again: each spec's next analysis judges them, and a spec whose last review ran with them stood down owes a review of its code against them, which a spec not yet `done` must have committed before it reaches `done`.
 
 ## Waivers
 

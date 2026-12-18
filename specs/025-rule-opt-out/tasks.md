@@ -99,9 +99,9 @@ Tasks derived from the [plan](plan.md). Complete in order.
 
 ## 19. The prose sweep: every live description of the opt-out names the rule entries
 
-- [ ] Sweep the constitution sentence by meaning through `framework/reference/review.md`, `framework/reference/analyze.md`, the commented config block in `framework/bootstrap/ductus.md`, `docs/`, and the 024, 025, 033 and 037 bodies; correct 037's and 088's Resolved Questions by tense
-- [ ] `README.md`, `docs/rules.md`, and `docs/shared-constitution.md`'s contrast between a shared constitution and rule files
-- [ ] `scripts/stale-literals.sh` run over the change, each remaining hit updated or its reason named
+- [x] Sweep the constitution sentence by meaning through `framework/reference/review.md`, `framework/reference/analyze.md`, the commented config block in `framework/bootstrap/ductus.md`, `docs/`, and the 024, 025, 033 and 037 bodies; correct 037's and 088's Resolved Questions by tense
+- [x] `README.md`, `docs/rules.md`, and `docs/shared-constitution.md`'s contrast between a shared constitution and rule files
+- [x] `scripts/stale-literals.sh` run over the change, each remaining hit updated or its reason named
 
 - **Done when**: No live artifact says that only a whole rule file can be disabled, or that a review or an analysis judges every rule of a file it loads. Starts after task 18.
 
