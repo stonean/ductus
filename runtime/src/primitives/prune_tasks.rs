@@ -532,9 +532,14 @@ fn reduce(feature: &str, args: &PruneTasksArgs, repo: &Path, root: &str) -> Resu
     })
 }
 
-/// Read the spec's frontmatter `status` — for the `--reset` gate and the
-/// `all` walk's per-spec line here, and for `prune-plan`'s preview and
-/// reopen trigger.
+/// Read the spec's frontmatter `status`.
+///
+/// # Errors
+///
+/// [`PrimitiveError::MissingSpecFile`] when the feature has no `spec.md`,
+/// [`PrimitiveError::StatusFieldMissing`] when its frontmatter names no
+/// `status`, and the error of a `spec.md` that cannot be read or whose
+/// frontmatter does not split or parse as YAML.
 pub(crate) fn read_status(feature_dir: &Path, root: &str, feature: &str) -> Result<String> {
     let spec_path = feature_dir.join("spec.md");
     if !spec_path.is_file() {

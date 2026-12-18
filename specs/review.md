@@ -1,8 +1,8 @@
 ---
 spec: project
-last-run: 2026-12-16T22:08:25Z
-reviewed-against: 33c1ecd62efbabeec9bedccf1ebf6cc06159bb26
-diff-base: a9810d391ac2d88b0eacd5e5436922fd01815720
+last-run: 2026-12-18T18:41:10Z
+reviewed-against: 91a3147437b4ad379121d867d03a843c2d67a497
+diff-base: 23bb6a75478910e021a51224b741af7b1bcc4e0d
 must-violations: 0
 should-violations: 0
 low-confidence: 0
@@ -12,14 +12,14 @@ unread: []
 excluded: 0
 contract-breaks: 0
 skipped-passes: []
-fix-rounds: 0
-re-reads: 0
+fix-rounds: 1
+re-reads: 1
 diff-checked: 0
 not-re-read: 0
 budget-stop: false
 blocking: false
 dispositions:
-  fixed: 0
+  fixed: 1
   deferred: 0
   waived: 0
   undispositioned: 0
@@ -60,15 +60,11 @@ decisions:
 
 ## Summary
 
-Reviewed the code no spec claims after the project record's window start `a9810d39` up to `33c1ecd6`: one commit naming no spec, `chore: the adopter CI template installs ductus 0.68.0`, and its one path, `framework/templates/ci/adopter-generators.yml`, read whole (examined 1 of 1, unread empty). One passes part ran all five passes over the five loaded rule files, read whole (233,270 bytes); `[rules] surfaces` is unset, and the seven rule files whose headers give them to analysis alone are not loaded. The part also read `specs/system.md` for the reuse pass, and `AGENTS.md`'s Gotchas and Boundaries.
+Project review of the code no spec claims after 23bb6a75 (window-start from check-unreviewed-code), reviewed against 91a31474: one path, runtime/src/primitives/prune_tasks.rs, changed by 91a31474 (the chore that names the reset-counter test for what it asserts, inbox item 4). The five passes ran in one subagent, which read the scope file whole (77,972 of 77,972 bytes) and each of the five loaded rule files whole (configuration-cross.md, quality-cross.md, security-backend.md, security-cross.md, security-frontend.md: 233,270 bytes, all read); seven rule files are judged by analysis alone and were not loaded. No finding. One observation, fixed by the rule in the run: read_status's doc comment listed three readers where check_artifact_size.rs and interpreter/stops.rs also call it in production; it now states the function's errors instead of an enumeration of callers. The host checked the fixed comment against the function body; fmt and clippy pass.
 
-The chore's claims hold against the release. `ductus-v0.68.0` is published (2026-12-16T21:49:41Z, neither a draft nor a prerelease), and its `ductus-x86_64-unknown-linux-gnu.tar.gz.sha256` sidecar publishes the digest the template now pins, `f793ee85…a0d8`. The archive, downloaded apart, matches it and holds the one member the step extracts. The diff moves only `DUCTUS_VERSION` and `DUCTUS_SHA256`, and no other 0.67.1 pin remains in the templates, `.github/`, `docs/` or `README.md`. The template's `actions/checkout` pin names v7.0.1's commit (`git ls-remote`). Its download step verifies the digest before it extracts or runs anything, over HTTPS at TLS 1.2 or later, within connect, transfer and step time bounds. The host ran `actionlint` on the template, which passes, and `scripts/check-runtime-currency.sh`, which reads the template's `DUCTUS_VERSION` and exits 0 with every pin current. The part could not run the Linux binary on its macOS host, so it read the step's `--version` comparison as shell logic. The release workflow's own acquisition check of that archive passed.
+1 fix round(s): 1 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
 
-No MUST or SHOULD, and no observation. The six stored decisions name files outside this window and are retained. The run fixed nothing.
-
-0 fix round(s): 0 re-read, 0 diff-checked, 0 exempt, 0 not re-read.
-
-1 of 1 commits in the window left a path to no spec.
+4 of 35 commits in the window left a path to no spec.
 
 ## MUST violations (blocking)
 
@@ -92,7 +88,7 @@ No MUST or SHOULD, and no observation. The six stored decisions name files outsi
 
 ## Observations
 
-*None.*
+- convention: the `read_status` doc comment names the `--reset` gate, the `all` walk and `prune-plan` as its readers, while `check_artifact_size.rs` and `interpreter/stops.rs` call it in production too; a stale doc comment — `runtime/src/primitives/prune_tasks.rs` — **fixed** (decided by the rule)
 
 ## Skipped passes
 
