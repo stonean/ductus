@@ -1,41 +1,41 @@
 ---
 spec: 085-the-audit-record-gate-reads-records-through-the-runtime
-last-run: 2026-11-26T16:46:44Z
-analyzed-against: a19e6ff2a7171041f75757195af7040859b98bb3
+last-run: 2026-12-18T18:15:53Z
+analyzed-against: 4c0bc3f45771b6b2e345c93dfe6a7134e1859dc9
 hard-fail: 0
 blocking-findings: 0
-advisory: 2
-unexamined: 3
+advisory: 1
+unexamined: 4
 analyzed-digest:
-  data-model.md: 3b98edd3a200e50faf9108076bbcbd1f85328eada87d1013ed5fe763b304c3d1
-  plan.md: 0ab50f1fd406885dc11c668c696c9e6aa06120743f35da48a7934648148a6b41
+  data-model.md: 7e471919d1385fe2729e5237e60145981d0a9c6377c01d72297bd1f4518d08f8
+  plan.md: ef105c9c2997b7b649e163f8e45d9d02c060e592f04c5db3c880f56c9c4f1f6f
   review.md: 37e16ae3dcbf108bd370e872f1157461b139cf50dbd40ccf1f58560f0a6efd7a
-  spec.md: d7a23e0379d76bf5810052707b228473c00d9a4f4672cccd0598ff44feab6303
-  tasks.md: b0406e5825d651381da08a5da938d30712eb940de4842805b9082f9ed1a0ea2c
+  spec.md: f069587c83da90778015ea9686c1632fe6ae5991c43eea14bc23f6c7995dae7c
+  tasks.md: f378678fba78b87a1766fd99d2abd29263fdab2f1ebcb811f02331030136b8b4
 unexamined-by-reason:
   never-existed: 1
-  root-absent: 1
+  root-absent: 2
   ships-to-adopter: 1
 rule-digest:
   accessibility-frontend.md: 20fb956e35bb749f061090adf631329bafe3e37662a4e47b0076b697784bbf50
   api-backend.md: 8e496f92a50b68b1ae8b1954e30a85dd142dc65d3b3882089f9c48560096d800
   concurrency-backend.md: 2650d82125bd67945fd327f7fb9f76c57ca10d165925733139afa3cd50562dd4
   configuration-cross.md: 050a5b8dd375fe4790f5d92753db27ae53ac730db1557cbee84b923b72499ca9
-  observability-backend.md: c36af8f004e95bafdb260d1a639ece53d64099855dfe6bd2e1754795d83be6b2
-  performance-backend.md: f14131dc59688f068afb1c239aa5a6031b163bfac1ec702f2d28df808e26b814
+  observability-backend.md: 5bcb2fd18edbec49ac4d007deff21dbe838f5868039a77f98b3c6f443131ee47
+  performance-backend.md: c3ef56bf285d3a2c368cf67f855951ab889dc9ee381bc5b9b10556beb55fa585
   performance-frontend.md: 892bcab669f003264587558fe8234c3efcdfd835e93b38c9eeb07060f1e9e037
-  quality-cross.md: fe166676f0783399c7c2fba6182c65784cd5c429b02d831911823cad1bf608a6
+  quality-cross.md: d43c791c0365f61ced787e152b9e4c68117040db196818846fa74041ecb220e2
   reliability-backend.md: 26c045df79b6a99319bd7dfa09490b4a2d5ac742eee70a6b3ad0235d49093d2a
-  security-backend.md: c9d90cf6bfa6e4f5492e6d1a49e073fbee467ba08c7788bf6c7224ae8bd5d411
+  security-backend.md: c5e47af7136d57ef11eb97eae2e0cdb64d1ca30751f542b4d399afb33df730f8
   security-cross.md: 26e287f06cdca2744d0972cbf7cf6a48f27d869526dd86c7c375ac4bdc0dadce
-  security-frontend.md: 9a200916d11a5597a6860d1538840bf7d9aa573bddce953a0bef604379d1451b
+  security-frontend.md: 688d1d86ece05da4ee067447d00f4f0e595e0111394ac77f9eefde8aa2402e46
 section-digest:
   "data-model.md": e3b0c44298fc1c14
   "data-model.md#085 — The audit-record gate reads records through the runtime Data Model": 2aa976ce4e426e8d
   "data-model.md#Arguments": 8a36000d9fe8ebef
   "data-model.md#Baseline file": e1b76c6f7d3d6e93
   "data-model.md#CLI report and exit status": 0d30193e1985b5e2
-  "data-model.md#Finding kinds": c69bbe049eca78d2
+  "data-model.md#Finding kinds": e90bbd1461d65b97
   "data-model.md#Result": 95aba80c27e08530
   "plan.md": e3b0c44298fc1c14
   "plan.md#085 — The audit-record gate reads records through the runtime Plan": 965a548016121e3e
@@ -47,14 +47,14 @@ section-digest:
   "plan.md#Records through the gate's loaders, with a probe for `blocking`": 6d0fe3921eb25306
   "plan.md#Technical Decisions": ad85a1d406c0b799
   "plan.md#Tests: the primitive and the step, each finding both ways": 4ce69ba5e6d495e0
-  "plan.md#The pin moves in the release that ships the primitive": f6f542a170328774
+  "plan.md#The pin moves in the release that ships the primitive": 7e8075f73f2afa38
   "plan.md#The report and the exit status": c5e6bdf94b538618
   "plan.md#The runtime reads the baseline file": 76017aa9b65f46a0
   "plan.md#The template's step runs the primitive": 39d25883e847ad37
   "plan.md#The walk is `check-owed-work`'s corpus form": 281bdae91326d5cf
-  "plan.md#Trade-offs": 44e97aa82d451ecc
+  "plan.md#Trade-offs": c3797ab1499f66ef
   "plan.md#What a run costs, and what it retires (089, AC4)": 2c80a18872a1f21b
-  "spec.md": 0b4c2952348ea9d6
+  "spec.md": e1c749eb6d07ee6e
   "spec.md#085 — The audit-record gate reads records through the runtime": 578550cac7539a6e
   "spec.md#Acceptance Criteria": 55faaa3634d853aa
   "spec.md#Applicable Rules": 082b62cdc15c500c
@@ -72,25 +72,21 @@ rule-verdicts:
   BE-INPUT-008: {verdict: addressed, cite: "plan.md#Records through the gate's loaders, with a probe for `blocking`"}
   BE-INPUT-011: {verdict: addressed, cite: "data-model.md#CLI report and exit status"}
   BE-PAYLOAD-001: {verdict: addressed, cite: "data-model.md#Result"}
-  QUAL-CLAIM-001: {verdict: addressed, cite: "plan.md#The report and the exit status"}
+  QUAL-CLAIM-001: {verdict: addressed, cite: "spec.md#Applicable Rules"}
   QUAL-DELEG-001: {verdict: addressed, cite: "plan.md#Trade-offs"}
-  QUAL-TEST-001: {verdict: addressed, cite: "plan.md#Tests: the primitive and the step, each finding both ways"}
   SEC-DEPS-001: {verdict: addressed, cite: "plan.md#The pin moves in the release that ships the primitive"}
+rules-judged: 307
+rules-carried: 0
 blocking: false
 dispositions:
-  fixed: 4
+  fixed: 3
   deferred: 0
-  waived: 2
+  waived: 1
   undispositioned: 0
 decisions:
   - key: "decision-reasons — Resolved Questions, 'A new spec, built for the next release': the reason against a task on 057 or 066 is the reopen and held close it would cause, not the result that option would deliver; unchanged."
     outcome: waived
     reason: stating the result a task on 057 or 066 would have delivered re-decides the operator's adoption of 2026-11-24, which the rule does not make; the build it chose is done, and 085's own criteria hold the reader's properties either home would have held
-    decided-at: 2026-11-26T16:46:44Z
-    decided-by: rule
-  - key: "orphaned-references — Orphaned reference: README.md:187 names .ductus/docs/, which does not exist"
-    outcome: waived
-    reason: README.md names `.ductus/docs/` as where spec 087 moves a project file's parts, a directory a project holds only once it moves one; the text, from 087's own commit, and the check's reading of it are spec 087's, in progress in another lane
     decided-at: 2026-11-26T16:46:44Z
     decided-by: rule
 ---
@@ -99,7 +95,7 @@ decisions:
 
 ## Summary
 
-0 hard-fail, 0 blocking, 2 advisory; not blocking. 3 unexamined target(s). Dispositions: 4 fixed, 0 deferred, 2 waived, 0 undispositioned.
+0 hard-fail, 0 blocking, 1 advisory; not blocking. 4 unexamined target(s). Dispositions: 3 fixed, 0 deferred, 1 waived, 0 undispositioned.
 
 ## Hard failures
 
@@ -111,8 +107,7 @@ decisions:
 
 ## Advisory findings
 
-- decision-reasons — Resolved Questions, 'A new spec, built for the next release': the reason against a task on 057 or 066 is the reopen and held close it would cause, not the result that option would deliver; unchanged. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/spec.md` — **waived**: stating the result a task on 057 or 066 would have delivered re-decides the operator's adoption of 2026-11-24, which the rule does not make; the build it chose is done, and 085's own criteria hold the reader's properties either home would have held (decided by the rule)
-- orphaned-references — Orphaned reference: README.md:187 names .ductus/docs/, which does not exist — `README.md` — **waived**: README.md names `.ductus/docs/` as where spec 087 moves a project file's parts, a directory a project holds only once it moves one; the text, from 087's own commit, and the check's reading of it are spec 087's, in progress in another lane (decided by the rule)
+- decision-reasons — Resolved Questions, 'A new spec': the rejection of a task on 057 or 066 rests on the reopen it would start ('would reopen it', 'would hold its close'), and of waiting for 084's bar on the release delay, without stating the result each option would have delivered. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/spec.md` — **waived**: stating the result a task on 057 or 066 would have delivered re-decides the operator's adoption of 2026-11-24, which the rule does not make; the build it chose is done, and 085's own criteria hold the reader's properties either home would have held (decided by the rule)
 
 ## Deferred to other specs
 
@@ -125,12 +120,11 @@ decisions:
 ## Unexamined targets
 
 - never-existed: 1
-- root-absent: 1
+- root-absent: 2
 - ships-to-adopter: 1
 
 ## Fixed in this run
 
-- grounding — Technical Decisions, 'Records through the gate's loaders': 'YAML's null spellings (null, Null, NULL, ~, an empty value) deserialize to None' states what the YAML library does as fact with no citation, test or assumption marker. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Technical Decisions, 'The walk is check-owed-work's corpus form': 'list_feature_dirs returns an empty list for a root read_dir cannot open' states current code behavior as fact; it names the symbol but cites no file or test. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md` — **fixed** (decided by the rule)
-- grounding — Cost, 'What it adds': 'Claude Code lists only its name in each session's deferred tools' is a claim about an external host stated as fact, with no source cited. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/spec.md` — **fixed** (decided by the rule)
-- grounding — Trade-offs, 'Where the reader is narrower': 'In an adopter that is specs/templates/, whose spec.md is a template' states what an adopter's spec root holds as fact with no cited source (the shipped template or a command naming that directory). — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Trade-offs, 'Where the reader is narrower': 'A CI checkout holds none' (no untracked spec) is stated as fact about CI with no citation or assumption marker. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — The pin moves in the release, 'Why the pin waits': 'DUCTUS_SHA256 is known only once the release's assets publish' and 'the tag waits on every spec being done' are stated as fact with no source cited. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md` — **fixed** (decided by the rule)
+- grounding — Trade-offs, 'Rejected: a JSON parse in the step': the claim that the step 'Done specs owe no work' parses check-owed-work's JSON with python cites no file or symbol. — `specs/085-the-audit-record-gate-reads-records-through-the-runtime/plan.md` — **fixed** (decided by the rule)

@@ -65,9 +65,9 @@ The primitive enumerates with `list_feature_dirs` and `list_untracked_specs` (`r
 
 ### The pin moves in the release that ships the primitive
 
-- **Why the pin waits.** The template's pinned runtime predates the primitive, and `DUCTUS_SHA256` is known only once the release's assets publish. So the pin moves in the release that ships the primitive, as it did for 084's two steps (the header of `scripts/tests/test-done-spec-owed-work.sh`).
+- **Why the pin waits.** The template's pinned runtime predates the primitive, and `DUCTUS_SHA256` is known only once the release's assets publish: `.github/workflows/runtime-release.yml` writes each archive's `.sha256` asset as it builds the release, and the comment above the template's step "Install the ductus runtime" takes the value from that asset. So the pin moves in the release that ships the primitive, as it did for 084's two steps (the header of `scripts/tests/test-done-spec-owed-work.sh`).
 - **What catches a stale pin.** `scripts/check-runtime-currency.sh` reports a pin behind the latest release.
-- **Not a task here.** No task of this spec waits on the tag, since the tag waits on every spec being `done`.
+- **Not a task here.** No task of this spec waits on the tag, since the tag waits on every spec being `done` (`AGENTS.md`, Workflow: "A version tag still waits for every spec to be `done`").
 
 ### Tests: the primitive and the step, each finding both ways
 
@@ -121,11 +121,11 @@ The measured figures go in the spec's body, where 089's Behavior puts them, besi
 
 - **Rejected: an optional `blocking` in the record types.** Making `ReviewBlock` and `AnalyzeBlock`'s `blocking` optional would carry absent-is-not-false into every reader. But it changes the shared types 066 owns and `check-review-gate`'s verdict on a record with no field, outside this spec. The probe reads the key's presence through the same `parse_record`, from the text the record was parsed from.
 - **Known limitation: the local gate reads an absent `blocking` as `false`.** So a hand-written record without the field passes the local gate and fails this CI step, which is where such a hand edit is caught, as before this spec.
-- **Rejected: a JSON parse in the step.** The template's step "Done specs owe no work" parses `check-owed-work`'s JSON with python. This step maps the CLI's report lines and takes its exit status, as the step "No code is left unreviewed" does, so all its logic lives in the runtime, where its tests are.
+- **Rejected: a JSON parse in the step.** The template's step "Done specs owe no work" parses `check-owed-work`'s JSON with python, in its `python3 -` heredoc (`framework/templates/ci/adopter-generators.yml`). This step maps the CLI's report lines and takes its exit status, as the step "No code is left unreviewed" does, so all its logic lives in the runtime, where its tests are.
 - **Rejected: a CLI-only primitive.** Principle 5 leaves off MCP only a primitive that runs a project command, writes outside the project, or writes a host's settings. This one does none of these.
 - **Where the reader is narrower than the step's** (`QUAL-DELEG-001`). It differs from the step's parse, read at `ea691221`, in four places:
   - A directory without a feature name is no longer read, because §numbering holds one membership rule. In an adopter that is `specs/templates/`, whose `spec.md` is a template, installed there from `framework/templates/spec/spec.md` by the table under "`ductus`-owned shared files (strategy: update)" in `framework/bootstrap/ductus.md`.
-  - An untracked spec is skipped, as `check-owed-work` skips one. A CI checkout holds none.
+  - An untracked spec is skipped, as `check-owed-work` skips one. A CI checkout holds none, since the template's `actions/checkout` step writes the pushed commit's tree, every file of which git tracks.
   - A quoted `"null"` `last-run` is a string, as the gate reads it, where the step's parse stripped the quotes.
   - A blank `last-run` stays a finding.
 - **Where it is stricter.** A `spec.md` whose frontmatter names no `status`, or does not parse as spec frontmatter (`frontmatter_status` reads it whole, so a list field holding a scalar is a finding), and a directory holding a link leaving the project are findings, and a spec root that cannot be listed is an error.
