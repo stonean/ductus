@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 dependencies: [020-code-review, 024-rule-loader]
 next-criterion: 24
 cross-spec-impact: [008-security-rules, 016-cross-cutting-rules, 020-code-review, 022-deterministic-runtime, 050-constitution, 066-audit-records-and-the-completion-gate, 073-decided-rule-departures-are-recorded, 080-deterministic-runtime-efficiency, 081-reviews-and-checks-follow-what-changed, 082-rule-assessments-converge-across-runs]
