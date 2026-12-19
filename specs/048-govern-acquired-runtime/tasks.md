@@ -6,10 +6,44 @@ next-task: 38
 
 Tasks derived from the [plan](plan.md). Complete in order.
 
-## Phase A — Follow-on scenarios
+<!-- Each task should be small enough to implement and verify independently.
+     Mark subtasks as they are completed. Every task MUST close with a
+     `- **Done when**: …` line stating its completion condition — the
+     tooling reads this exact form to confirm the task is fully specified.
 
-### 28. Record the 2026-10-29 review, analyze, and pass the completion gate
+     A task body may also carry working notes — what the next session needs
+     to resume it: the mechanics, the order, what is left on disk — placed
+     as §tasks-phase says. Write them as prose on the pending task they
+     concern, so they go when the task is pruned. Put an ordering constraint
+     on the task that must wait, never above the first task or under a
+     heading of its own, which outlive every task; and never write a note as
+     a checkbox, which would count toward the task's completion. Anything
+     that must outlast the task belongs in its durable home first.
 
-Handoff state, 2026-10-30. The review record is written (`0af1f01a`: three re-read rounds; the third round's findings routed to 051 task 35, which `ea859f7c` has since landed). `/ductus:analyze` then found 17 blocking findings against the rules as rewritten since the 2026-09-30 record; the owner decided each, and the fixes are the commit after `c8314288` whose subject names 048's analysis (spec and plan pointers, `{probe-timeout}`, the pin's grammar, a proxy value that does not parse refusing every fetch, `SSL_CERT_*` captured at startup, `--*-json` paths held to a staging directory, the hook's echoed version kept printable). That commit is `d4b75e66`, and its re-read found 1 MUST, 7 SHOULD and 10 NOTEs, recorded with recommended dispositions as task 30 (handed off by the owner, 2026-10-30, undecided). `/tmp/review-048/analysis_findings.py` drafted the analysis record's 39 findings and is scratch: re-derive them from `d4b75e66`'s message. Task 30 and task 29 are ticked, so nothing is owed beyond this review's record, `/ductus:analyze`'s re-check with `write-analysis` and its dispositions, and the completion gate verifying each criterion (AC9, AC15 and AC22 were edited); `BE-INPUT-016` stays blocking until 008 task 35 adds the forward-proxy clause.
+     Schedule no review, analysis or completion gate as a task: they run
+     once every box here is ticked, and refuse to record before then, so
+     what a spec owes them is prose on its pending task. Example:
 
-- **Done when**: review.md records the review with no outstanding MUST or SHOULD, analysis.md is current, and `check-review-gate` passes for 048
+## 1. Create sessions table migration
+
+- [ ] Write SQL migration for `sessions` table
+- [ ] Run migration and verify schema
+
+- **Done when**: the migration applies cleanly and `sessions` matches the data model.
+
+## 2. Implement session store
+
+Blocked on task 1: the store tests run against the migrated schema.
+
+- [ ] Create `shared/auth/session.go` with Create, Get, Delete methods
+- [ ] Write store integration tests against real PostgreSQL
+
+- **Done when**: all store methods are covered by passing integration tests.
+
+## 3. Update README link to migration guide
+
+- [ ] Edit `README.md` to point at the new path
+
+- **Done when**: the README link resolves to the new path.
+
+-->
