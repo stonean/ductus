@@ -41,54 +41,9 @@ dispositions:
   waived: 0
   undispositioned: 0
 decisions:
-  - key: "security: BE-API-013 counts expiring pre-signed URLs as single-use short-lived values; AWS documents them as reusable bearer tokens up to 7 days, and FE-STORAGE-003 forbids them — `framework/rules/security-backend.md`"
-    outcome: deferred
-    target: specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
   - key: "security: BE-API-013 allows a single-use token anywhere in a URL while FE-STORAGE-003 allows it only in a query parameter — `framework/rules/security-frontend.md`"
     outcome: deferred
     target: specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "security: BE-AUTHN-001's Verification names only OWASP's headline parameter minimums — `framework/rules/security-backend.md`"
-    outcome: deferred
-    target: specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "security: BE-API-015 flags a handshake-URL token that BE-API-013 may permit — `framework/rules/security-backend.md`"
-    outcome: deferred
-    target: specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: QUAL-GROUND-001 cedes configuration to CFG rules that do not cover a required key missing from a file or flag — `framework/rules/quality-cross.md`"
-    outcome: deferred
-    target: specs/017-derive-dont-ask/scenarios/required-config-values-from-any-source.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: configuration-cross.md's header names only analyze as enforcing it; which review pass applies the file is open — `framework/rules/configuration-cross.md`"
-    outcome: deferred
-    target: specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: 025's task 10 named only AC4 among the places that describe skip-and-warn — `specs/025-rule-opt-out/tasks.md`"
-    outcome: deferred
-    target: specs/025-rule-opt-out/tasks.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: 063's task 12 missed AC5, plan.md, README.md, the command sources and the tool description that still describe the fallback — `specs/063-oversized-artifacts-warn-with-a-fix/tasks.md`"
-    outcome: deferred
-    target: specs/063-oversized-artifacts-warn-with-a-fix/tasks.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: 033's task 10 names no acceptance criterion for the chosen mechanism to amend — `specs/033-rule-surface-setting/tasks.md`"
-    outcome: deferred
-    target: specs/033-rule-surface-setting/tasks.md
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: 019's task 1 did not cover a host reading config by hand on the markdown-only path — `specs/019-config-decisions/tasks.md`"
-    outcome: deferred
-    target: specs/019-config-decisions/tasks.md
     decided-at: 2026-10-20T00:34:28Z
     decided-by: andy@stone.dev
   - key: "other: FE-SEMHTML-001 and FE-ARIA-001 both forbid a div with role=button — `framework/rules/accessibility-frontend.md`"
@@ -119,41 +74,6 @@ decisions:
   - key: "other: BE-SCHEMA-001's SDL-versus-introspection split and BE-ERRENV-001's overlap with BE-ERR-002 — `framework/rules/api-backend.md`"
     outcome: waived
     reason: both splits are recorded as intended in 068; low
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: BE-AUTHN-010's factor list reads as closed — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: the sentence carries no obligation keyword and the Verification enforces MFA presence, the SMS-sole ban and no skip path, consistent with BE-AUTHN-021; whether push is acceptable is a substantive owner change
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: BE-DEPS-002 and BE-DEPS-006 Verifications ask for an update process their Statements do not name — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: no flag condition fires on its absence; adding it to the MUST or removing it changes scope, and no accuracy defect requires either
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: security-backend.md's header lists its categories in a different order from its sections — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: the category set matches; no artifact specifies the order, and the header matches 008's data-model table order
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: BE-COORD-001's Verification asks a plan to say whether a lock guards correctness or efficiency — `framework/rules/concurrency-backend.md`"
-    outcome: waived
-    reason: the Statement's MAY turns on that classification; the Verification asks for exactly the fact it needs
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: concurrency, observability, reliability, quality and configuration section titles are sentence case — `framework/rules/concurrency-backend.md`"
-    outcome: waived
-    reason: 017's and 036's data models record their files' category names in sentence case (017 task 38, an owner decision); 008's title-case bullet describes the security files
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: ticked task-1 items in 037, 038 and 039 say one RFC 2119 keyword, and 039's task 4 names an alert — `specs/039-reliability-backend-rules/tasks.md`"
-    outcome: waived
-    reason: "spent task history: each records what the task said when it was done, and rewriting it records a fiction"
-    decided-at: 2026-10-20T00:34:28Z
-    decided-by: andy@stone.dev
-  - key: "other: 008's first resolved question reasons from CI gating — `specs/008-security-rules/spec.md`"
-    outcome: waived
-    reason: a resolved question records the reasoning at the time; rewriting it records a fiction
     decided-at: 2026-10-20T00:34:28Z
     decided-by: andy@stone.dev
 ---

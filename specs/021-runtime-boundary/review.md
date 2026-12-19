@@ -146,36 +146,6 @@ dispositions:
   waived: 2
   undispositioned: 0
 decisions:
-  - key: "convention: a-status-commit-holds-only-the-transition's Behavior reads as requiring the bullet to say a transition staged alone is lost — `specs/050-constitution/scenarios/a-status-commit-holds-only-the-transition.md`"
-    outcome: waived
-    reason: the Behavior requires the bullet to state its condition, that the spec file holds nothing but the transition, and its reason, that the pre-commit hook restages the file whole; the bullet states both, and the loss of a transition staged alone is the scenario's own account of the incident
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: claude-md-import-syntax's shared-import bullet contrasts its rewrite with a removal the procedure no longer performs — `framework/migrations/claude-md-import-syntax.md`"
-    outcome: waived
-    reason: the bullet still guards against de-duplicating an import the adopter added by hand, which removal would drop if the registration were withdrawn; its sense does not depend on the constitution line
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: 017's plan and 072's Affected Files still name the old import form — `specs/017-derive-dont-ask/plan.md`"
-    outcome: waived
-    reason: each records that spec's own edit at the time, a decision record, not a claim about the tree today
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: a CLAUDE.md symlinked to AGENTS.md becomes a copy when constitution-import writes it by temporary file and rename — `framework/migrations/constitution-import.md`"
-    outcome: waived
-    reason: every bootstrap write of CLAUDE.md already does this, merge-managed-block's managed-block render on every run included, so the migration adds no new case; a symlinked CLAUDE.md is not a layout the framework supports
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: 022's constitution-excerpts-as-skill-resources says every CLAUDE.md carries the constitution import — `specs/022-deterministic-runtime/scenarios/constitution-excerpts-as-skill-resources.md`"
-    outcome: waived
-    reason: this change makes the premise true again, the template's third line being @.ductus/constitution.md; 022 is another session's and owes no edit
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: constitution-import accepts a four-space-indented line, misses a match behind a leading byte-order mark, and reports the @import form on a file unpinned after claude-md-import-syntax was skipped — `framework/migrations/constitution-import.md`"
-    outcome: waived
-    reason: "contrived inputs: claude-md-import-syntax treats indentation the same way, the template writes no byte-order mark, and an operator who unpins a file has the earlier migration's pinned warning in hand"
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
   - key: "convention: header line 5 of `scripts/lint-tool-coverage.sh` is over-long (131 characters) — `scripts/lint-tool-coverage.sh`"
     outcome: waived
     reason: "cosmetic: no loaded rule or lint sets a comment width, the file holds other lines past 100 characters, and the line came from a commit outside 021's change (`b79fb34d`)"

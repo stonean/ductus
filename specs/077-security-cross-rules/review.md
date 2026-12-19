@@ -105,11 +105,6 @@ decisions:
     reason: "An observation about the pipeline's own machinery made while reviewing framework work, not a defect of 077's rule file: the filter keeps every `*-cross.md` entry unconditionally by prose, `discover-rule-files` selects the file for each surface setting, and a test of the install is a change to spec 033's or 022's surface, not a fix here."
     decided-at: 2026-11-20T04:36:00Z
     decided-by: rule
-  - key: "other: 026's scenario family-40-deprecated-rules-are-removed-on-time says in the present tense that the changelog, docs/rules.md and 008's data-model.md 'repeat the promise' of the BE-AUTHN-009/-013 removal in 0.62.0, but docs/rules.md and 008's data-model.md no longer mention either ID now that both rules are removed; 067's scenario a-record-cites-a-removed-rule likewise says 077 'deprecates' them for removal in 0.62.0 — `specs/026-framework-self-audit/scenarios/family-40-deprecated-rules-are-removed-on-time.md`"
-    outcome: waived
-    reason: "a scenario's Context records the state that prompted it: 026's and 067's Context paragraphs describe the deprecation labels as they stood when each scenario was written, and neither scenario's Behavior or Edge Cases depends on the labels still existing"
-    decided-at: 2026-11-22T12:41:37Z
-    decided-by: rule
 ---
 
 # Review — 077-security-cross-rules

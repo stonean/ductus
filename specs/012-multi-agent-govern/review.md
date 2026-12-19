@@ -100,11 +100,6 @@ decisions:
     reason: "048's design: the project supplies its own binary, with the trust a repository hook already has"
     decided-at: 2026-11-18T20:46:33Z
     decided-by: rule
-  - key: "convention: AGENTS.md's Tech Stack omits the Python scripts and the Node harness, and Project Structure omits ductus-procedure.md, hooks/ and pi/ — `AGENTS.md`"
-    outcome: waived
-    reason: the pre-commit hook refuses a commit that grows AGENTS.md past its 50,000-byte one-read limit, and it stands at 49,979 bytes, so adding them needs a cut that is the owner's to choose
-    decided-at: 2026-11-18T20:46:33Z
-    decided-by: rule
   - key: "convention: task 12's unexercised Source resolution step 6 and archive abort message are named only in its closing commit — `specs/012-multi-agent-govern/tasks.md`"
     outcome: waived
     reason: task 12's own text (owner, 2026-11-11) asked the closing commit to name what no run could reach

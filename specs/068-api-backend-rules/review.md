@@ -61,11 +61,6 @@ dispositions:
   waived: 2
   undispositioned: 0
 decisions:
-  - key: "other: round 1's re-read NOTE, that BE-ERR-002's and BE-ERR-004's Not-flagged clauses hand ERRENV a changed code or an envelope \"for an HTTP API\", a term only api-backend.md's header narrows, so a reader of security-backend.md alone could route a GraphQL API's changed code to BE-ERRENV-002 — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: "068's Resolved Question on whether ERRENV reaches RPC protocols decided security-backend.md needs no edit: a yield can hand ERRENV only what ERRENV's own Statements cover, which api-backend.md's header now defines, and the file is 008's, outside this spec"
-    decided-at: 2026-11-08T22:28:33Z
-    decided-by: rule
   - key: "convention: `BE-REPR-003`'s Source holds a clause saying the MUST goes beyond RFC 7493 §2.2 on purpose, which `specs/008-security-rules/data-model.md` words Source as a citation and never an account, and the trailing citation reads loosely after a clause with commas — `framework/rules/api-backend.md`"
     outcome: waived
     reason: the owner decided on 2026-11-19 that the clause sits in the Source, since a Statement carries no reason (scenario `repr-003-bounded-numbers-and-patch-001-format-home`); the data model's Source wording is 008's, outside this spec, and the loose citation changes no requirement

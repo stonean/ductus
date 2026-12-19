@@ -372,11 +372,6 @@ decisions:
     reason: ductus exec stops a draft, clarified or done spec before step 1 (runtime/src/interpreter/mod.rs, 022 task 67), and on the host path the missing tasks.md's error names the file the plan writes, so the outcome differs from step 4's message only in wording; the order is implement's, which predates 080
     decided-at: 2026-12-16T18:01:04Z
     decided-by: rule
-  - key: "perf: the section clarify's step 6 reads, §Feature-targeted clarify, is the whole clarify gate (5,670 bytes), of which the cited question-resolution sub-procedure is item 1 (1,812 bytes), and its item 0 invokes `derive-dependencies` again after step 4 — `.ductus/reference/clarify.md`"
-    outcome: waived
-    reason: the section is the clarify gate as a whole, which the command's walk reaches from several steps; splitting it so step 6 reads item 1 alone, or dropping item 0 that step 4 runs, restructures 071's reference by judging which steps reach which items, not a chore
-    decided-at: 2026-12-16T18:01:04Z
-    decided-by: rule
   - key: "convention: the spec says `render-help`'s result is 6,236 characters on the fixture, where `research.md`'s table now records 6,011 — `specs/080-deterministic-runtime-efficiency/spec.md`"
     outcome: waived
     reason: a review writes spec.md only through its criterion marks (Scope Boundaries in framework/commands/review.md), so the figure is not corrected in this run; research.md's table, which the sentence cites, holds the current one

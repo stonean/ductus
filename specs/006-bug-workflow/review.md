@@ -16,12 +16,6 @@ dispositions:
   routed: 1
   discarded: 0
   undispositioned: 0
-decisions:
-  - key: "other: 058's plan pins the deferred inbox migration to introduced_in = \"0.60.0\" and to sorting after remove-legacy-constitutions-region, and task 2 repeats the 0.60.0 assumption, but the entry waits on 013's precheck task and may land after 0.60.0 ships or after another 0.60.0 entry — `specs/058-findings-route-at-discovery/plan.md`"
-    outcome: routed
-    target: specs/058-findings-route-at-discovery/plan.md
-    decided-at: 2026-10-30T21:38:46Z
-    decided-by: andy@stone.dev
 ---
 
 # Review — 006-bug-workflow

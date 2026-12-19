@@ -121,11 +121,6 @@ decisions:
     reason: The fix lies in 046's criterion AC20, which reopens 046 alone; the claim names a gate ordering and no spec.md placement, and 046 is reported to the owner rather than reopened in this run.
     decided-at: 2026-11-19T22:47:48Z
     decided-by: rule
-  - key: "convention — the 047 scenario analyze-run-durability.md row write-review to the review: block is the original problem statement, unannotated at the row — `specs/047-analyze-findings-durability/scenarios/analyze-run-durability.md`"
-    outcome: waived
-    reason: A scenario edit reopens 047; the file's own 057 reversal note states the move, and the row names the block, not spec.md.
-    decided-at: 2026-11-19T22:47:48Z
-    decided-by: rule
 ---
 
 # Review — 057-analyze-artifact-and-record-relocation

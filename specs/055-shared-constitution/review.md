@@ -58,49 +58,9 @@ dispositions:
   waived: 5
   undispositioned: 0
 decisions:
-  - key: "other: the module doc keeps 'a dangling @import yields a constitution that is simply not loaded' — `runtime/src/primitives/check_orphaned_references.rs`"
-    outcome: waived
-    reason: it recounts the 048 AC10 incident, which was an @import, and 027's migration-chain-reference-integrity scenario keeps the same sentence as its record
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "other: a BOM, or punctuation such as ( or \" before the `@`, keeps an @path import from being read as a reference — `runtime/src/primitives/check_orphaned_references.rs`"
-    outcome: waived
-    reason: "contrived: the template and the bootstrap write each import at the start of a line, and 067's an-at-path-import-is-a-reference records both cases as edge cases"
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "other: --ref=main adopters get the migration before the @path orphan-check fix, which ships only in the runtime — `framework/migrations/claude-md-import-syntax.md`"
-    outcome: waived
-    reason: a runtime change reaches adopters only through a ductus-v tag, and the next release is the owner's to cut; the gap closes there
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "other: a legacy root `@import constitution.md` becomes `@constitution.md`, an orphan no check reports — `framework/migrations/claude-md-import-syntax.md`"
-    outcome: waived
-    reason: the root path is not a managed root, the line was equally silent before, and `@import constitution.md` never loaded anything
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
   - key: "other: a Windows absolute document path already holds backslashes, and the space escaping may misread them — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: resolve-constitutions writes the document path through rel_path, which replaces every backslash with a forward slash, so the block line holds no backslash but the spaces the bootstrap escapes
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "other: 040's spec-root-rule-stated-once rests a rejected option on the CLAUDE.md premise 017 AC16 states — `specs/040-configurable-specs-dir/scenarios/spec-root-rule-stated-once.md`"
-    outcome: deferred
-    target: specs/050-constitution/tasks.md
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "security: the migration turns @import lines that loaded nothing into live imports — `framework/migrations/claude-md-import-syntax.md`"
-    outcome: waived
-    reason: step 6 names every rewritten path for the operator, Claude Code asks before loading an import from outside the working directory, and no loaded security rule fires on a local text rewrite
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "other: the migration's code-span sentence repeats what 'begins with @import' already implies — `framework/migrations/claude-md-import-syntax.md`"
-    outcome: waived
-    reason: "harmless: it names the edge case the scenario lists"
-    decided-at: 2026-10-27T01:38:52Z
-    decided-by: andy@stone.dev
-  - key: "other: the adopter runs met pre-existing bootstrap behavior: v0.28.0 cannot be walked at its tag, the Frontmatter Migration's clean-tree precheck refuses after a migration writes under specs/, AGENTS.md placeholders an old release left literal are never repaired, and v0.59.11's dead old-form constitutions region survives — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: observations about the bootstrap's own machinery made while reviewing this change, none caused by it and none blocking it; the dead region is already an inbox item
     decided-at: 2026-10-27T01:38:52Z
     decided-by: andy@stone.dev
   - key: "other: length_on_disk repeats check_artifact_size's open-metadata-len chain — `runtime/src/primitives/resolve_constitutions.rs`"

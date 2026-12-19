@@ -88,24 +88,9 @@ dispositions:
   waived: 26
   undispositioned: 0
 decisions:
-  - key: "contract: prune-tasks' all + apply walk rewrites tasks.md before its status read can fail — `runtime/src/primitives/prune_tasks.rs:177`"
-    outcome: deferred
-    target: specs/041-task-pruning/tasks.md
-    decided-at: 2026-09-30T16:32:54Z
-    decided-by: andy@stone.dev
   - key: "test: the walker prune test's doc says the preview reports a missing plan without asserting it — `runtime/tests/walker.rs:829`"
     outcome: waived
     reason: prune_plan's a_missing_plan_is_reported_not_an_error pins that; the walker test's subject is the walk continuing
-    decided-at: 2026-09-30T16:32:54Z
-    decided-by: andy@stone.dev
-  - key: "dead code: dispatch_primitive's gate-confirm arm is unreachable in production — `runtime/src/interpreter/mod.rs:1083`"
-    outcome: waived
-    reason: the registry-pin test requires every registry primitive to dispatch; removing the arm means exempting gate-confirm from that pin, a design change outside 048
-    decided-at: 2026-09-30T16:32:54Z
-    decided-by: andy@stone.dev
-  - key: "reuse: the exec session report joins feature and scenario by hand beside SessionTarget::display — `runtime/src/interpreter/mod.rs:875`"
-    outcome: waived
-    reason: a SessionPeer is not a SessionTarget, and a shared helper for two three-line joins would be premature
     decided-at: 2026-09-30T16:32:54Z
     decided-by: andy@stone.dev
   - key: "errors: InvalidSlug and InvalidPath print a rejected value raw, a newline included — `runtime/src/primitives/mod.rs:332`"
@@ -118,16 +103,6 @@ decisions:
     reason: /groom re-reads each item when it routes it; the inbox is not a live artifact
     decided-at: 2026-09-30T16:32:54Z
     decided-by: andy@stone.dev
-  - key: "errors: rewrite-spec-links checks the path escape before the name grammar, so a `to` failing both is refused as InvalidPath — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: waived
-    reason: contrived input; refused before any write either way, and the error names the more serious defect, the escape
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "concurrency: the read-all-then-write phase widens the window in which another session's edit between read and write is overwritten — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: waived
-    reason: "contrived timing: reading the 656 spec-root markdown files takes about 0.02 s; BE-TXN-002 concerns a service's persisted state, and §concurrent-features says sessions in one tree are not isolated from each other's edits"
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
   - key: "ci: lint-release-ordering.sh accepts a tag-check step with `if: false` or `continue-on-error: true` and a publish with `if: always()`, and refuses a check inside publish — `scripts/lint-release-ordering.sh`"
     outcome: waived
     reason: "contrived: each accepted form is a deliberate disabling edit, not the reasonable-looking edit the lint exists for, and a condition it cannot evaluate would still pass an extended lint"
@@ -136,36 +111,6 @@ decisions:
   - key: "robustness: check-release-tag.sh strips all whitespace from `version`, so a two-line file collapses — `scripts/check-release-tag.sh`"
     outcome: waived
     reason: the collapsed value refuses every real tag, and Family 20 names the extra line in the same audit job publish needs, so nothing publishes and the cause is reported
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "bug: since ced8c7ca a linked spec root is listed in `skipped` as not followed while its files are rewritten (walkdir reports the followed root entry as a link), so examined-and-nothing-pointed-here can never be reported — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: deferred
-    target: specs/051-branch-scoped-spec-numbering/tasks.md
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "doc: the reason a spec-root link is not rewritten, that the write would turn it into a copy, holds for a file link only, not a directory link — `runtime/src/primitives/rewrite_spec_links.rs`"
-    outcome: deferred
-    target: specs/051-branch-scoped-spec-numbering/tasks.md
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "doc: the fold reference's stop clause after the new symlink sentence reads as being about a symbolic link — `framework/reference/fold.md`"
-    outcome: deferred
-    target: specs/051-branch-scoped-spec-numbering/tasks.md
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "bug: check-orphaned-references reads a trailing-star glob as a missing path — `runtime/src/primitives/check_orphaned_references.rs`"
-    outcome: waived
-    reason: predates the window; a loud false finding, not a miss; no instance exists; the fix is not mechanical because bold-wrapped paths rely on the trim
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "robustness: check-orphaned-references would block on a FIFO at a referrer path — `runtime/src/primitives/check_orphaned_references.rs`"
-    outcome: waived
-    reason: contrived input
-    decided-at: 2026-10-29T23:33:22Z
-    decided-by: andy@stone.dev
-  - key: "robustness: is_path_char is ASCII-only — `runtime/src/primitives/check_orphaned_references.rs`"
-    outcome: waived
-    reason: the names the check matches are ASCII by grammar; predates the window
     decided-at: 2026-10-29T23:33:22Z
     decided-by: andy@stone.dev
   - key: "claim: 021 AC7(d) and spec.md:94 still say a graceful-fallback pattern — `specs/021-runtime-boundary/spec.md`"
@@ -313,11 +258,6 @@ decisions:
   - key: "other: the pinned certutil -hashfile .ductus/bin/ductus.exe SHA256, a Git Bash relative path, is unmeasured on Windows, where the measurement harness passes a cygpath -w path — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: the procedure passed Git Bash paths to certutil before this change too, and no Windows runner exists since 048's AC25 (owner, 2026-11-19)
-    decided-at: 2026-11-22T04:36:06Z
-    decided-by: rule
-  - key: "other: Family 29's seed parse is a third copy of the Agent Registry row read that Families 32c and 14 also carry — `scripts/audit/permission-wildcard-position.sh`"
-    outcome: waived
-    reason: each family is a standalone script by the audit contract and lib.sh holds bash helpers only, so a shared reader is a new surface rather than a mechanical fix; a broken parse reports findings, never a pass
     decided-at: 2026-11-22T04:36:06Z
     decided-by: rule
   - key: convention — tasks.md task 28's handoff prose dates from 2026-10-30 and names tasks, a scratch file and a blocking count the tree no longer holds — `specs/048-govern-acquired-runtime/tasks.md`

@@ -69,11 +69,6 @@ dispositions:
   waived: 1
   undispositioned: 0
 decisions:
-  - key: "other — b1d319f1's comment edits left uneven wraps: the MergePermissionsArgs doc in runtime/src/schema/primitives.rs breaks after \"Host-supplied from the\" with a short line, the WriteSessionArgs cli_config_dir doc runs past 100 columns, and check_artifacts.rs's registry doc comment lines are uneven. Cosmetic only, no behavior or claim affected. — `runtime/src/schema/primitives.rs`"
-    outcome: waived
-    reason: Doc comments in schema/primitives.rs render as clap --help and MCP tool descriptions, which parity goldens pin; a rewrap is an unasked change to a shared surface for no behavioral gain. Pipeline-machinery-adjacent cosmetic, no loaded rule maps to it.
-    decided-at: 2026-11-14T03:18:40Z
-    decided-by: rule
   - key: perf — check-artifacts reads and parses framework/bootstrap/ductus.md twice per run, once in check_criterion_path_existence and once in check_body_path_existence, though the comment says it is read once (predates the window) — `runtime/src/primitives/check_artifacts.rs:1790`
     outcome: waived
     reason: Two reads of one local file per run, no input bound at stake, and the fix touches the done spec 067's checks for no behavior change; no loaded performance rule fires against a local stdio process.

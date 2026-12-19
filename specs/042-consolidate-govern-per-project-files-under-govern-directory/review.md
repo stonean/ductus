@@ -108,146 +108,146 @@ decisions:
 
 ## Excluded from scope
 
-- `.claude/commands/ductus/analyze.md` — 067-analyze-and-audit-checks
-- `.claude/commands/ductus/target.md` — 009-scenario-targeting
-- `.ductus/reference/analyze.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `.ductus/reference/audit.md` — 064-pi-host-support
-- `.githooks/pre-commit` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `.github/workflows/framework-checks.yml` — 022-deterministic-runtime
-- `.pi/prompts/ductus-analyze.md` — 067-analyze-and-audit-checks
-- `.pi/prompts/ductus-configure.md` — 064-pi-host-support
-- `.pi/prompts/ductus-target.md` — 009-scenario-targeting
-- `AGENTS.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `README.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `.ductus/docs/agents/developing-ductus.md` — 071-command-reference-split
-- `framework/bootstrap/configure/pi.md` — 064-pi-host-support
-- `framework/bootstrap/ductus-procedure.md` — 015-tarball-fetch, 067-analyze-and-audit-checks, 071-command-reference-split
-- `framework/bootstrap/hooks/ductus-pre-commit` — 012-multi-agent-govern, 067-analyze-and-audit-checks
-- `framework/commands/analyze.md` — 067-analyze-and-audit-checks
-- `framework/commands/target.md` — 009-scenario-targeting
-- `framework/reference/analyze.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `framework/reference/audit.md` — 064-pi-host-support
-- `runtime/CHANGELOG.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `runtime/src/host.rs` — 064-pi-host-support
-- `runtime/src/primitives/apply_manifest.rs` — 064-pi-host-support
-- `runtime/src/primitives/check_artifacts.rs` — 064-pi-host-support
-- `runtime/src/primitives/enforce_manifest.rs` — 064-pi-host-support
-- `runtime/src/primitives/host_config.rs` — 064-pi-host-support
-- `runtime/src/primitives/merge_managed_block.rs` — 064-pi-host-support
-- `runtime/src/primitives/merge_permissions.rs` — 064-pi-host-support
-- `runtime/src/schema/descriptions.rs` — 064-pi-host-support
-- `runtime/src/schema/primitives.rs` — 064-pi-host-support
-- `scripts/audit/README.md` — 064-pi-host-support
-- `scripts/audit/done-spec-criteria.sh` — 026-framework-self-audit
-- `scripts/audit/host-namespace-parity.sh` — 022-deterministic-runtime, 064-pi-host-support
-- `scripts/audit/installer-registry-parity.sh` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `scripts/audit/manifest-parity.sh` — 064-pi-host-support
-- `scripts/audit/permission-entry-shape.sh` — 064-pi-host-support
-- `scripts/audit/permission-wildcard-position.sh` — 064-pi-host-support
-- `scripts/audit/runtime-probe-parity.sh` — 064-pi-host-support
-- `scripts/gen-configure-mcp.sh` — 064-pi-host-support, 067-analyze-and-audit-checks, 071-command-reference-split
-- `scripts/tests/test-host-namespace-parity.sh` — 022-deterministic-runtime
-- `scripts/tests/test-install.sh` — 064-pi-host-support
-- `specs/002-project-scaffolding/analysis.md` — 002-project-scaffolding
-- `specs/002-project-scaffolding/plan.md` — 002-project-scaffolding
-- `specs/002-project-scaffolding/review.md` — 002-project-scaffolding
-- `specs/002-project-scaffolding/spec.md` — 002-project-scaffolding
-- `specs/003-bootstrap-automation/tasks.md` — 003-bootstrap-automation
-- `specs/009-scenario-targeting/analysis.md` — 009-scenario-targeting
-- `specs/009-scenario-targeting/plan.md` — 009-scenario-targeting
-- `specs/009-scenario-targeting/review.md` — 009-scenario-targeting
-- `specs/009-scenario-targeting/spec.md` — 009-scenario-targeting
-- `specs/009-scenario-targeting/tasks.md` — 009-scenario-targeting
-- `specs/012-multi-agent-govern/tasks.md` — 012-multi-agent-govern, 067-analyze-and-audit-checks
-- `specs/015-tarball-fetch/analysis.md` — 015-tarball-fetch
-- `specs/015-tarball-fetch/plan.md` — 015-tarball-fetch
-- `specs/015-tarball-fetch/review.md` — 015-tarball-fetch
-- `specs/015-tarball-fetch/spec.md` — 015-tarball-fetch
-- `specs/015-tarball-fetch/tasks.md` — 015-tarball-fetch
-- `specs/022-deterministic-runtime/scenarios/govern-bootstrap.md` — 022-deterministic-runtime
-- `specs/022-deterministic-runtime/scenarios/the-constitutions-registry-validates-its-values.md` — 022-deterministic-runtime
-- `specs/022-deterministic-runtime/tasks.md` — 022-deterministic-runtime
-- `specs/029-bootstrap-runtime-autowire/tasks.md` — 029-bootstrap-runtime-autowire
-- `specs/043-workflows-sunset/analysis.md` — 043-workflows-sunset
-- `specs/043-workflows-sunset/plan.md` — 043-workflows-sunset
-- `specs/043-workflows-sunset/review.md` — 043-workflows-sunset
-- `specs/043-workflows-sunset/spec.md` — 043-workflows-sunset
-- `specs/043-workflows-sunset/tasks.md` — 043-workflows-sunset
-- `specs/045-decision-state-drift-detection/data-model.md` — 045-decision-state-drift-detection
-- `specs/045-decision-state-drift-detection/spec.md` — 045-decision-state-drift-detection
-- `specs/046-scenario-open-question-visibility/analysis.md` — 046-scenario-open-question-visibility
-- `specs/046-scenario-open-question-visibility/plan.md` — 046-scenario-open-question-visibility
-- `specs/046-scenario-open-question-visibility/review.md` — 046-scenario-open-question-visibility
-- `specs/046-scenario-open-question-visibility/spec.md` — 046-scenario-open-question-visibility
-- `specs/048-govern-acquired-runtime/data-model.md` — 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/plan.md` — 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/scenarios/retired-namespace-tools-are-off-limits.md` — 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/scenarios/state-b-continues-in-session.md` — 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/spec.md` — 048-govern-acquired-runtime
-- `specs/048-govern-acquired-runtime/tasks.md` — 048-govern-acquired-runtime
-- `specs/049-rename-govern-to-ductus/plan.md` — 049-rename-govern-to-ductus
-- `specs/049-rename-govern-to-ductus/spec.md` — 049-rename-govern-to-ductus
-- `specs/049-rename-govern-to-ductus/tasks.md` — 049-rename-govern-to-ductus
-- `specs/050-constitution/plan.md` — 050-constitution
-- `specs/050-constitution/scenarios/memory-routing-lives-in-agents-md.md` — 050-constitution
-- `specs/050-constitution/scenarios/the-constitution-fits-one-read.md` — 050-constitution
-- `specs/054-remove-supersession/plan.md` — 054-remove-supersession
-- `specs/054-remove-supersession/spec.md` — 054-remove-supersession
-- `specs/054-remove-supersession/tasks.md` — 054-remove-supersession
-- `specs/055-shared-constitution/plan.md` — 055-shared-constitution
-- `specs/055-shared-constitution/tasks.md` — 055-shared-constitution
-- `specs/056-bootstrap-archive-boundary-split/spec.md` — 056-bootstrap-archive-boundary-split
-- `specs/058-findings-route-at-discovery/plan.md` — 058-findings-route-at-discovery
-- `specs/058-findings-route-at-discovery/spec.md` — 058-findings-route-at-discovery
-- `specs/058-findings-route-at-discovery/tasks.md` — 058-findings-route-at-discovery
-- `specs/061-updates-track-the-latest-release-tag/plan.md` — 061-updates-track-the-latest-release-tag
-- `specs/061-updates-track-the-latest-release-tag/spec.md` — 061-updates-track-the-latest-release-tag
-- `specs/061-updates-track-the-latest-release-tag/tasks.md` — 061-updates-track-the-latest-release-tag
-- `specs/062-concurrent-session-targets/plan.md` — 062-concurrent-session-targets
-- `specs/062-concurrent-session-targets/tasks.md` — 062-concurrent-session-targets
-- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md` — 063-oversized-artifacts-warn-with-a-fix
-- `specs/063-oversized-artifacts-warn-with-a-fix/tasks.md` — 063-oversized-artifacts-warn-with-a-fix
-- `specs/064-pi-host-support/analysis.md` — 064-pi-host-support
-- `specs/064-pi-host-support/plan.md` — 064-pi-host-support
-- `specs/064-pi-host-support/review.md` — 064-pi-host-support
-- `specs/064-pi-host-support/spec.md` — 064-pi-host-support
-- `specs/064-pi-host-support/tasks.md` — 064-pi-host-support
-- `specs/066-audit-records-and-the-completion-gate/tasks.md` — 066-audit-records-and-the-completion-gate
-- `specs/067-analyze-and-audit-checks/data-model.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/scenarios/a-scenario-file-is-checked-against-the-scenario-schema.md` — 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/adopter-generator-promotion.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/scenarios/body-path-existence-family.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/scenarios/criterion-adopter-scope-destinations.md` — 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/derive-references-unstaged-drift-is-reported.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/scenarios/derive-unparseable-frontmatter-is-reported.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/scenarios/every-agents-generated-copies-are-excluded.md` — 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/frontmatter-severity-tiers-on-both-sides.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/scenarios/per-agent-scaffold-paths-ship-to-adopter.md` — 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/status-gated-families-are-not-silent.md` — 067-analyze-and-audit-checks
-- `specs/067-analyze-and-audit-checks/scenarios/traverse-deps-cycle-check.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/067-analyze-and-audit-checks/tasks.md` — 012-multi-agent-govern, 067-analyze-and-audit-checks
-- `specs/069-accessibility-frontend-rules/plan.md` — 069-accessibility-frontend-rules
-- `specs/071-command-reference-split/analysis.md` — 071-command-reference-split
-- `specs/071-command-reference-split/plan.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/071-command-reference-split/review.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/071-command-reference-split/spec.md` — 071-command-reference-split
-- `specs/071-command-reference-split/tasks.md` — 067-analyze-and-audit-checks, 071-command-reference-split
-- `specs/072-governing-documents-stay-within-one-read/plan.md` — 072-governing-documents-stay-within-one-read
-- `specs/075-agents-md-holds-what-every-session-needs/plan.md` — 075-agents-md-holds-what-every-session-needs
-- `specs/075-agents-md-holds-what-every-session-needs/spec.md` — 075-agents-md-holds-what-every-session-needs
-- `specs/075-agents-md-holds-what-every-session-needs/tasks.md` — 075-agents-md-holds-what-every-session-needs
-- `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md` — 078-review-fix-rounds-are-re-read-within-a-bound
-- `specs/079-review-and-analysis-work-converges/plan.md` — 079-review-and-analysis-work-converges
-- `specs/079-review-and-analysis-work-converges/tasks.md` — 079-review-and-analysis-work-converges
-- `specs/080-deterministic-runtime-efficiency/analysis.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/data-model.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/plan.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/research.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/review.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/scenarios/configure-types-no-permission-entries.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/scenarios/help-answers-with-no-model-turn.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/spec.md` — 080-deterministic-runtime-efficiency
-- `specs/080-deterministic-runtime-efficiency/tasks.md` — 080-deterministic-runtime-efficiency
+- `.claude/commands/ductus/analyze.md`
+- `.claude/commands/ductus/target.md`
+- `.ductus/reference/analyze.md`
+- `.ductus/reference/audit.md`
+- `.githooks/pre-commit`
+- `.github/workflows/framework-checks.yml`
+- `.pi/prompts/ductus-analyze.md`
+- `.pi/prompts/ductus-configure.md`
+- `.pi/prompts/ductus-target.md`
+- `AGENTS.md`
+- `README.md`
+- `.ductus/docs/agents/developing-ductus.md`
+- `framework/bootstrap/configure/pi.md`
+- `framework/bootstrap/ductus-procedure.md`
+- `framework/bootstrap/hooks/ductus-pre-commit`
+- `framework/commands/analyze.md`
+- `framework/commands/target.md`
+- `framework/reference/analyze.md`
+- `framework/reference/audit.md`
+- `runtime/CHANGELOG.md`
+- `runtime/src/host.rs`
+- `runtime/src/primitives/apply_manifest.rs`
+- `runtime/src/primitives/check_artifacts.rs`
+- `runtime/src/primitives/enforce_manifest.rs`
+- `runtime/src/primitives/host_config.rs`
+- `runtime/src/primitives/merge_managed_block.rs`
+- `runtime/src/primitives/merge_permissions.rs`
+- `runtime/src/schema/descriptions.rs`
+- `runtime/src/schema/primitives.rs`
+- `scripts/audit/README.md`
+- `scripts/audit/done-spec-criteria.sh`
+- `scripts/audit/host-namespace-parity.sh`
+- `scripts/audit/installer-registry-parity.sh`
+- `scripts/audit/manifest-parity.sh`
+- `scripts/audit/permission-entry-shape.sh`
+- `scripts/audit/permission-wildcard-position.sh`
+- `scripts/audit/runtime-probe-parity.sh`
+- `scripts/gen-configure-mcp.sh`
+- `scripts/tests/test-host-namespace-parity.sh`
+- `scripts/tests/test-install.sh`
+- `specs/002-project-scaffolding/analysis.md`
+- `specs/002-project-scaffolding/plan.md`
+- `specs/002-project-scaffolding/review.md`
+- `specs/002-project-scaffolding/spec.md`
+- `specs/003-bootstrap-automation/tasks.md`
+- `specs/009-scenario-targeting/analysis.md`
+- `specs/009-scenario-targeting/plan.md`
+- `specs/009-scenario-targeting/review.md`
+- `specs/009-scenario-targeting/spec.md`
+- `specs/009-scenario-targeting/tasks.md`
+- `specs/012-multi-agent-govern/tasks.md`
+- `specs/015-tarball-fetch/analysis.md`
+- `specs/015-tarball-fetch/plan.md`
+- `specs/015-tarball-fetch/review.md`
+- `specs/015-tarball-fetch/spec.md`
+- `specs/015-tarball-fetch/tasks.md`
+- `specs/022-deterministic-runtime/scenarios/govern-bootstrap.md`
+- `specs/022-deterministic-runtime/scenarios/the-constitutions-registry-validates-its-values.md`
+- `specs/022-deterministic-runtime/tasks.md`
+- `specs/029-bootstrap-runtime-autowire/tasks.md`
+- `specs/043-workflows-sunset/analysis.md`
+- `specs/043-workflows-sunset/plan.md`
+- `specs/043-workflows-sunset/review.md`
+- `specs/043-workflows-sunset/spec.md`
+- `specs/043-workflows-sunset/tasks.md`
+- `specs/045-decision-state-drift-detection/data-model.md`
+- `specs/045-decision-state-drift-detection/spec.md`
+- `specs/046-scenario-open-question-visibility/analysis.md`
+- `specs/046-scenario-open-question-visibility/plan.md`
+- `specs/046-scenario-open-question-visibility/review.md`
+- `specs/046-scenario-open-question-visibility/spec.md`
+- `specs/048-govern-acquired-runtime/data-model.md`
+- `specs/048-govern-acquired-runtime/plan.md`
+- `specs/048-govern-acquired-runtime/scenarios/retired-namespace-tools-are-off-limits.md`
+- `specs/048-govern-acquired-runtime/scenarios/state-b-continues-in-session.md`
+- `specs/048-govern-acquired-runtime/spec.md`
+- `specs/048-govern-acquired-runtime/tasks.md`
+- `specs/049-rename-govern-to-ductus/plan.md`
+- `specs/049-rename-govern-to-ductus/spec.md`
+- `specs/049-rename-govern-to-ductus/tasks.md`
+- `specs/050-constitution/plan.md`
+- `specs/050-constitution/scenarios/memory-routing-lives-in-agents-md.md`
+- `specs/050-constitution/scenarios/the-constitution-fits-one-read.md`
+- `specs/054-remove-supersession/plan.md`
+- `specs/054-remove-supersession/spec.md`
+- `specs/054-remove-supersession/tasks.md`
+- `specs/055-shared-constitution/plan.md`
+- `specs/055-shared-constitution/tasks.md`
+- `specs/056-bootstrap-archive-boundary-split/spec.md`
+- `specs/058-findings-route-at-discovery/plan.md`
+- `specs/058-findings-route-at-discovery/spec.md`
+- `specs/058-findings-route-at-discovery/tasks.md`
+- `specs/061-updates-track-the-latest-release-tag/plan.md`
+- `specs/061-updates-track-the-latest-release-tag/spec.md`
+- `specs/061-updates-track-the-latest-release-tag/tasks.md`
+- `specs/062-concurrent-session-targets/plan.md`
+- `specs/062-concurrent-session-targets/tasks.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/plan.md`
+- `specs/063-oversized-artifacts-warn-with-a-fix/tasks.md`
+- `specs/064-pi-host-support/analysis.md`
+- `specs/064-pi-host-support/plan.md`
+- `specs/064-pi-host-support/review.md`
+- `specs/064-pi-host-support/spec.md`
+- `specs/064-pi-host-support/tasks.md`
+- `specs/066-audit-records-and-the-completion-gate/tasks.md`
+- `specs/067-analyze-and-audit-checks/data-model.md`
+- `specs/067-analyze-and-audit-checks/scenarios/a-scenario-file-is-checked-against-the-scenario-schema.md`
+- `specs/067-analyze-and-audit-checks/scenarios/adopter-generator-promotion.md`
+- `specs/067-analyze-and-audit-checks/scenarios/body-path-existence-family.md`
+- `specs/067-analyze-and-audit-checks/scenarios/criterion-adopter-scope-destinations.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-references-unstaged-drift-is-reported.md`
+- `specs/067-analyze-and-audit-checks/scenarios/derive-unparseable-frontmatter-is-reported.md`
+- `specs/067-analyze-and-audit-checks/scenarios/every-agents-generated-copies-are-excluded.md`
+- `specs/067-analyze-and-audit-checks/scenarios/frontmatter-severity-tiers-on-both-sides.md`
+- `specs/067-analyze-and-audit-checks/scenarios/per-agent-scaffold-paths-ship-to-adopter.md`
+- `specs/067-analyze-and-audit-checks/scenarios/status-gated-families-are-not-silent.md`
+- `specs/067-analyze-and-audit-checks/scenarios/traverse-deps-cycle-check.md`
+- `specs/067-analyze-and-audit-checks/tasks.md`
+- `specs/069-accessibility-frontend-rules/plan.md`
+- `specs/071-command-reference-split/analysis.md`
+- `specs/071-command-reference-split/plan.md`
+- `specs/071-command-reference-split/review.md`
+- `specs/071-command-reference-split/spec.md`
+- `specs/071-command-reference-split/tasks.md`
+- `specs/072-governing-documents-stay-within-one-read/plan.md`
+- `specs/075-agents-md-holds-what-every-session-needs/plan.md`
+- `specs/075-agents-md-holds-what-every-session-needs/spec.md`
+- `specs/075-agents-md-holds-what-every-session-needs/tasks.md`
+- `specs/078-review-fix-rounds-are-re-read-within-a-bound/plan.md`
+- `specs/079-review-and-analysis-work-converges/plan.md`
+- `specs/079-review-and-analysis-work-converges/tasks.md`
+- `specs/080-deterministic-runtime-efficiency/analysis.md`
+- `specs/080-deterministic-runtime-efficiency/data-model.md`
+- `specs/080-deterministic-runtime-efficiency/plan.md`
+- `specs/080-deterministic-runtime-efficiency/research.md`
+- `specs/080-deterministic-runtime-efficiency/review.md`
+- `specs/080-deterministic-runtime-efficiency/scenarios/configure-types-no-permission-entries.md`
+- `specs/080-deterministic-runtime-efficiency/scenarios/help-answers-with-no-model-turn.md`
+- `specs/080-deterministic-runtime-efficiency/spec.md`
+- `specs/080-deterministic-runtime-efficiency/tasks.md`
 
 ## Unexamined governance
 

@@ -224,19 +224,9 @@ decisions:
     target: specs/051-branch-scoped-spec-numbering/tasks.md
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "edge: an archive entry whose only mode bits are group or other write lands at the umask default — `runtime/src/primitives/extract_archive.rs`"
-    outcome: waived
-    reason: "a contrived entry: no archive the framework ships carries a file with neither owner read nor owner write"
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "stale: 062 task 23's checked item still gives the fixed-interval rationale for the lock poll — `specs/062-concurrent-session-targets/tasks.md`"
     outcome: waived
     reason: a ticked task records the decision as it was taken, task 28 records its reversal, and tasks.md is ephemeral work tracking that prune may drop
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "test: installed-file-modes M5's kill depends on ctime resolution finer than 50 ms — `scripts/mutation/installed-file-modes.py`"
-    outcome: waived
-    reason: disclosed in the list's docstring; APFS and ext4 stamp ctime in nanoseconds, and the test itself passes on any file system
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "edge: an @/specs/x import in CLAUDE.md is read as project-relative, where Claude Code reads an absolute path — `runtime/src/primitives/check_orphaned_references.rs`"

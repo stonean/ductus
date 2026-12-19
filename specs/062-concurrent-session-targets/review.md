@@ -105,11 +105,6 @@ decisions:
     reason: a future stamp still expires seven days after it, so nothing accumulates; a clock set ahead is outside the design
     decided-at: 2026-09-29T20:47:19Z
     decided-by: andy@stone.dev
-  - key: "reuse: inbox_standing keeps its own civil-from-days copy — `runtime/src/primitives/inbox_standing.rs:208`"
-    outcome: waived
-    reason: it predates 062 in spec 058's file, which 062 did not touch; consolidating date helpers is a refactor outside this spec
-    decided-at: 2026-09-29T20:47:19Z
-    decided-by: andy@stone.dev
   - key: "exec-path: fold's and consolidate's session step dispatches nothing under exec, and §concurrent-features states no exec carve-out — `framework/commands/fold.md:76`"
     outcome: waived
     reason: the reduction is documented in each step, the convention the two-paths guarantee sets for exec reductions, as clarify.md's scope note does
@@ -140,34 +135,9 @@ decisions:
     reason: each command stating its own procedure in full is the command files' self-contained convention
     decided-at: 2026-09-29T22:31:00Z
     decided-by: andy@stone.dev
-  - key: "accuracy: 048's new scenario says REQUEST_METHOD makes the matcher ignore HTTP_PROXY; it ignores every proxy variable — task 25 — `specs/048-govern-acquired-runtime/scenarios/fetch-archive-reads-its-proxy-once.md:21`"
-    outcome: deferred
-    target: specs/062-concurrent-session-targets/tasks.md
-    decided-at: 2026-09-29T23:13:22Z
-    decided-by: andy@stone.dev
-  - key: "convention: a-status-commit-holds-only-the-transition's Behavior reads as requiring the bullet to say a transition staged alone is lost — `specs/050-constitution/scenarios/a-status-commit-holds-only-the-transition.md`"
-    outcome: waived
-    reason: the Behavior requires the bullet to state its condition, that the spec file holds nothing but the transition, and its reason, that the pre-commit hook restages the file whole; the bullet states both, and the loss of a transition staged alone is the scenario's own account of the incident
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: claude-md-import-syntax's shared-import bullet contrasts its rewrite with a removal the procedure no longer performs — `framework/migrations/claude-md-import-syntax.md`"
-    outcome: waived
-    reason: the bullet still guards against de-duplicating an import the adopter added by hand, which removal would drop if the registration were withdrawn; its sense does not depend on the constitution line
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: 017's plan and 072's Affected Files still name the old import form — `specs/017-derive-dont-ask/plan.md`"
-    outcome: waived
-    reason: each records that spec's own edit at the time, a decision record, not a claim about the tree today
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
   - key: "other: a CLAUDE.md symlinked to AGENTS.md becomes a copy when constitution-import writes it by temporary file and rename — `framework/migrations/constitution-import.md`"
     outcome: waived
     reason: every bootstrap write of CLAUDE.md already does this, merge-managed-block's managed-block render on every run included, so the migration adds no new case; a symlinked CLAUDE.md is not a layout the framework supports
-    decided-at: 2026-10-27T15:08:29Z
-    decided-by: andy@stone.dev
-  - key: "other: 022's constitution-excerpts-as-skill-resources says every CLAUDE.md carries the constitution import — `specs/022-deterministic-runtime/scenarios/constitution-excerpts-as-skill-resources.md`"
-    outcome: waived
-    reason: this change makes the premise true again, the template's third line being @.ductus/constitution.md; 022 is another session's and owes no edit
     decided-at: 2026-10-27T15:08:29Z
     decided-by: andy@stone.dev
   - key: "other: constitution-import accepts a four-space-indented line, misses a match behind a leading byte-order mark, and reports the @import form on a file unpinned after claude-md-import-syntax was skipped — `framework/migrations/constitution-import.md`"
@@ -185,29 +155,9 @@ decisions:
     reason: Instructions step 4 lists what apply-manifest replaces, not every Shared Files step, and two real adopter bootstraps on this text wrote both blocks from Shared Files
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "convention: whether Auggie resolves CLAUDE.md's @AGENTS.md import, and so reads the routing block, is unverified — `framework/templates/project/claude-md.md`"
-    outcome: waived
-    reason: the rule's canonical statement is the constitution's drift-prevention section, which target step 4 loads whenever an import did not, so an Auggie session holds it either way
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "bug: a run the Frontmatter Migration precheck halts after generator-primitives leaves a pre-0.30 hook calling the scripts that migration deleted, so the commit the refusal asks for fails — `framework/bootstrap/ductus-procedure.md`"
-    outcome: deferred
-    target: specs/013-text-first-artifacts/scenarios/the-precheck-ignores-what-the-same-run-wrote.md
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "convention: a language with no github/gitignore template, such as markdown, prints a fetch failure on every run — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: the run names the failed URL and writes nothing for it, which is the procedure's stated outcome; the subject's markdown language is an input no project has a template for
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: generator-primitives and audit-record-relocate state no report line for their no-op cases — `framework/migrations/generator-primitives.md`"
-    outcome: waived
-    reason: an observation about the migration machinery outside this window; the host's own wording reported each outcome truthfully
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: the Closing restart gives no single form for Pi wired in the run beside Claude already registered — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: the per-agent forms compose into an accurate notice, as the subject's run shows, so no host reads it wrong
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "convention: the Pi Bridge step says verbatim while the per-agent apply-manifest call carries a substitutions map — `framework/bootstrap/ductus.md`"
@@ -218,11 +168,6 @@ decisions:
   - key: "convention: the detection step counts deferred mcp__ductus__ tool names as State A — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: an artifact of the test harness, whose tool list belonged to another project's session; a real adopter session lists only its own
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "convention: the Frontmatter Migration's specs/**/spec.md walk reports specs/templates/spec.md as already frontmatter on every run — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: the template has frontmatter, so the walk skips it with a report line and writes nothing
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "convention: fetch-archive sends no User-Agent — `runtime/src/primitives/fetch_archive.rs`"
@@ -245,19 +190,9 @@ decisions:
     target: specs/051-branch-scoped-spec-numbering/tasks.md
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "edge: an archive entry whose only mode bits are group or other write lands at the umask default — `runtime/src/primitives/extract_archive.rs`"
-    outcome: waived
-    reason: "a contrived entry: no archive the framework ships carries a file with neither owner read nor owner write"
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "stale: 062 task 23's checked item still gives the fixed-interval rationale for the lock poll — `specs/062-concurrent-session-targets/tasks.md`"
     outcome: waived
     reason: a ticked task records the decision as it was taken, task 28 records its reversal, and tasks.md is ephemeral work tracking that prune may drop
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "test: installed-file-modes M5's kill depends on ctime resolution finer than 50 ms — `scripts/mutation/installed-file-modes.py`"
-    outcome: waived
-    reason: disclosed in the list's docstring; APFS and ext4 stamp ctime in nanoseconds, and the test itself passes on any file system
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "edge: an @/specs/x import in CLAUDE.md is read as project-relative, where Claude Code reads an absolute path — `runtime/src/primitives/check_orphaned_references.rs`"
@@ -270,16 +205,6 @@ decisions:
     reason: its path and line locate the reference, and the check reports the same span from the root
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
-  - key: "edge: a ./ prefix in the hook or a root markdown file assumes the project root is the work-tree root, which a project in a repository subdirectory breaks — `specs/067-analyze-and-audit-checks/data-model.md`"
-    outcome: waived
-    reason: a ./ resolves as the bare paths in those files already do, the assumption every bare reference carries, not one task 30 adds
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "test: the Family 19 parity tests run git in their fixtures under a hook's inherited GIT_DIR, so a commit from a linked worktree fails four of them — `runtime/tests/mechanical_sweep_parity.rs`"
-    outcome: deferred
-    target: specs/066-audit-records-and-the-completion-gate/tasks.md
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
   - key: "edge: a leading / was read from the project root in a project below its repository's root, where a host resolves it from the repository's root — `runtime/src/primitives/check_orphaned_references.rs`"
     outcome: waived
     reason: the framework reads a root-absolute path from the project root, as check-corpus-links reads a root-absolute link (spec 059); reading it from the repository's root here alone split the fold's link and token passes, so 3fc5755a's gate was reverted
@@ -288,11 +213,6 @@ decisions:
   - key: "edge: in a project below its repository's root, /proj/specs/x, the project's own path spelled from the repository's root, is neither checked nor re-pointed — `runtime/src/primitives/check_orphaned_references.rs`"
     outcome: waived
     reason: a project's README spelling its own spec from the repository's root is a contrived input, and the project-root reading names it nothing
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "edge: in a project below its repository's root the hook runs from the repository's root, so its ./ and bare paths resolve there — `specs/067-analyze-and-audit-checks/data-model.md`"
-    outcome: waived
-    reason: the same assumption every bare reference in the hook carries, which task 30 does not add; prefixed and bare agree
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "edge: bare-rule cases outside task 30 — ~/\".ductus/x\", \"$X\"specs/x and ${X}specs/x in the hook, ${X:-./specs/x}, *specs/x*, and @/specs/x in CLAUDE.md — `runtime/src/primitives/check_orphaned_references.rs`"
@@ -313,11 +233,6 @@ decisions:
   - key: "test gap: the subdirectory test asserts that a spec only the repository's root holds is reported, not that one only the project holds is not — `runtime/src/primitives/check_orphaned_references.rs`"
     outcome: waived
     reason: the realistic regression, reading existence from the repository's root, is killed by M46; skipping only a path present at both roots is contrived, and the binary does not report the project-only spec
-    decided-at: 2026-10-28T20:13:41Z
-    decided-by: andy@stone.dev
-  - key: "stale: two ticked items in 017's tasks.md name a rule's Rationale, which 70bb4af5 removed from the format — `specs/017-derive-dont-ask/tasks.md`"
-    outcome: waived
-    reason: tasks.md is ephemeral work tracking whose ticked items record what was built then (§tasks-phase); the format's canonical statement, 017's data-model.md, is current
     decided-at: 2026-10-28T20:13:41Z
     decided-by: andy@stone.dev
   - key: "security: a peer session's record fields (`source`, `used-at`, `feature`, `scenario`, and the file stem used as its key) are rendered into another session's co-target, fold and consolidation notices as read from disk, with no re-check on read, so a hand-edited or planted file under `.ductus/sessions/` can put control, bidi or forged text into what another agent reads, while the data model says names are held to an allowlist because they are rendered into those notices; the allowlist runs at write time only. — `runtime/src/session.rs`"

@@ -56,16 +56,6 @@ decisions:
     reason: each read is a small local file the OS caches, beside an LLM round trip per request; reading it once would thread a second value through the walker context for a gain nobody has measured
     decided-at: 2026-09-27T19:20:13Z
     decided-by: andy@stone.dev
-  - key: "other: configuration-cross.md's header names only analyze as enforcing it; which review pass applies the file is open — `framework/rules/configuration-cross.md`"
-    outcome: deferred
-    target: specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md
-    decided-at: 2026-10-20T01:01:34Z
-    decided-by: andy@stone.dev
-  - key: "other: FE-STORAGE-006 confines its Cache API MUST to service-worker code — `framework/rules/security-frontend.md`"
-    outcome: waived
-    reason: the rule is accurate as scoped; widening a MUST to page scripts is a new requirement for the owner, not an accuracy defect
-    decided-at: 2026-10-20T01:01:34Z
-    decided-by: andy@stone.dev
   - key: "other: BE-REPR-001's Verification names specs/system.md for the API-wide representation — `framework/rules/api-backend.md`"
     outcome: waived
     reason: the Statement's one representation across the API needs a declared one to be checkable; the Verification names where it is declared
@@ -74,16 +64,6 @@ decisions:
   - key: "other: BE-SCHEMA-001's SDL-versus-introspection split and BE-ERRENV-001's overlap with BE-ERR-002 — `framework/rules/api-backend.md`"
     outcome: waived
     reason: both splits are recorded as intended in 068; low
-    decided-at: 2026-10-20T01:01:34Z
-    decided-by: andy@stone.dev
-  - key: "other: BE-AUTHN-010's factor list reads as closed — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: the sentence carries no obligation keyword and the Verification enforces MFA presence, the SMS-sole ban and no skip path, consistent with BE-AUTHN-021; whether push is acceptable is a substantive owner change
-    decided-at: 2026-10-20T01:01:34Z
-    decided-by: andy@stone.dev
-  - key: "other: security-backend.md's header lists its categories in a different order from its sections — `framework/rules/security-backend.md`"
-    outcome: waived
-    reason: the category set matches; no artifact specifies the order, and the header matches 008's data-model table order
     decided-at: 2026-10-20T01:01:34Z
     decided-by: andy@stone.dev
   - key: "other: fix-round 3 re-read: tree_state ignores git's exit status, so a failing git diff digests as empty, and text mode folds CRLF, so a line-ending-only edit is invisible — `scripts/analyze/analyze_lib.py`"

@@ -146,12 +146,6 @@ decisions:
     reason: the plan's Data Model section points at the data model for the writer refusals, and the data model states both
     decided-at: 2026-11-03T14:02:54Z
     decided-by: andy@stone.dev
-  - key: "security: process-waivers' duplicate, retained and expired notices print a stored waiver's rule, file and reason as written — `runtime/src/primitives/process_waivers.rs`"
-    outcome: deferred
-    target: specs/066-audit-records-and-the-completion-gate/tasks.md
-    task: "13"
-    decided-at: 2026-11-03T14:02:54Z
-    decided-by: andy@stone.dev
 ---
 
 # Review — 076-waived-and-deferred-findings-are-distinct-dispositions

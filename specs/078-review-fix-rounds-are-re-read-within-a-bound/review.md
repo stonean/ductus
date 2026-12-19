@@ -68,12 +68,6 @@ dispositions:
   waived: 7
   undispositioned: 0
 decisions:
-  - key: "bug: 066's data-model example lists two `modified-since` paths with a count of 1 — `specs/066-audit-records-and-the-completion-gate/data-model.md`"
-    outcome: deferred
-    target: specs/066-audit-records-and-the-completion-gate/tasks.md
-    task: "19"
-    decided-at: 2026-11-04T13:33:22Z
-    decided-by: andy@stone.dev
   - key: "convention: `compute-review-scope`'s file-form test asserts `deleted` on a fixture that deletes nothing, so three mutations survive — `runtime/src/primitives/compute_review_scope.rs`"
     outcome: deferred
     target: specs/066-audit-records-and-the-completion-gate/tasks.md
@@ -95,35 +89,9 @@ decisions:
     reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
     decided-at: 2026-11-04T20:51:31Z
     decided-by: andy@stone.dev
-  - key: "bug: check-review-freshness emits last_run and analyzed_against where 066's data-model example shows kebab-case — `specs/066-audit-records-and-the-completion-gate/data-model.md`"
-    outcome: waived
-    reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-04T20:51:31Z
-    decided-by: andy@stone.dev
-  - key: "convention: 066's review-staleness-on-done-specs says review-freshness.sh has always carried the exemption — `specs/066-audit-records-and-the-completion-gate/scenarios/review-staleness-on-done-specs.md`"
-    outcome: waived
-    reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-04T20:51:31Z
-    decided-by: andy@stone.dev
-  - key: "convention: mechanical_sweep.rs and its parity test carry doc comments the window made stale — `runtime/src/primitives/mechanical_sweep.rs`"
-    outcome: waived
-    reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-04T20:51:31Z
-    decided-by: andy@stone.dev
   - key: "convention: the Family 19 parity test spawns bash without ductus_command, so session identities reach the runtime — `runtime/tests/mechanical_sweep_parity.rs`"
     outcome: waived
     reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-04T20:51:31Z
-    decided-by: andy@stone.dev
-  - key: "other: 066's plan states counts of audit scripts and done specs with no method, and they re-derive differently — `specs/066-audit-records-and-the-completion-gate/plan.md`"
-    outcome: waived
-    reason: "Option B (owner, 2026-11-04): an observation about 066's and 026's Family 19 machinery from 02bda11a, outside 078's code, waived per AGENTS.md's rule for such observations; 066's own review reads that commit in its window."
-    decided-at: 2026-11-04T20:51:31Z
-    decided-by: andy@stone.dev
-  - key: rule BE-PAYLOAD-001 at specs/066-audit-records-and-the-completion-gate/data-model.md
-    outcome: deferred
-    target: specs/066-audit-records-and-the-completion-gate/tasks.md
-    task: "20"
     decided-at: 2026-11-04T20:51:31Z
     decided-by: andy@stone.dev
   - key: "bug: check-prescriptions does not normalize an edit's path, so ./a, a//b or a/./b fails the call or differs — `runtime/src/primitives/check_prescriptions.rs`"
@@ -146,12 +114,6 @@ decisions:
     reason: "/review's step 2, discover-rule-files, reports an unknown [review] key (CFG-ENV-012), verified on a fixture: 'unknown config key: [review] re-read-off'."
     decided-at: 2026-11-09T18:37:37Z
     decided-by: rule
-  - key: "security: with --allow-sequential, retire-feature screens the feature name by validate_feature_argument's denylist alone, and --feature . deleted every file under specs/ on a fixture — `runtime/src/primitives/retire_feature.rs`"
-    outcome: deferred
-    target: specs/052-spec-supersession-and-consolidation/tasks.md
-    task: "4"
-    decided-at: 2026-11-09T18:37:37Z
-    decided-by: andy@stone.dev
   - key: "bug: a record's current digest clears review-owed for its contracts even when that run stopped early — `runtime/src/primitives/compute_review_scope.rs`"
     outcome: waived
     reason: It matches compute-review-scope's description and 079's window design, in the narrow case of a contract-only reopening after a restricted run; not 078's loop.
@@ -170,11 +132,6 @@ decisions:
   - key: "other: fix rounds driven by mechanical NOTEs have no length bound — `framework/reference/review.md`"
     outcome: waived
     reason: The Behavior permits NOTE rounds and AC6's budget counts re-reads with a MUST or SHOULD; a bound on NOTE rounds is a requirement decision.
-    decided-at: 2026-11-09T18:37:37Z
-    decided-by: rule
-  - key: "other: 066's task 19 items 2 and 4 prescribe old text that no longer occurs — `specs/066-audit-records-and-the-completion-gate/tasks.md`"
-    outcome: waived
-    reason: 066's own task list, outside 078's code; the stored deferrals that pointed there expired this run, their issues gone.
     decided-at: 2026-11-09T18:37:37Z
     decided-by: rule
   - key: "convention: AC14's 'a switch without a valid reason halts the run', read alone, covers an empty re-reads-off, which now counts as absent — `specs/078-review-fix-rounds-are-re-read-within-a-bound/spec.md`"

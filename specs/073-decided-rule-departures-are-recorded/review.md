@@ -138,11 +138,6 @@ decisions:
     reason: Routing a rule to the constitution and cutting an owner-directed bullet's text is the owner's call (the commits record the owner's 2026-11-13 decisions), and the constitution has 21 bytes of room, so a move needs a cut of its own. Surfaced for the owner; nothing in the window breaks a loaded rule.
     decided-at: 2026-11-13T18:30:11Z
     decided-by: rule
-  - key: "convention — `specs/066-audit-records-and-the-completion-gate/scenarios/process-waivers-file-lists.md` line 13 says `applied`, `expired` and `retained` \"still carry one WaiverRef per anchor and the result shape does not change\". Read now, the shape did change (form, four counts, lists-file, lists absent in the file form). The sentence compares against the pre-multi-path shape, which is how it was true when written; 066's data model carries the bound under **Size**. — `specs/066-audit-records-and-the-completion-gate/scenarios/process-waivers-file-lists.md:13`"
-    outcome: waived
-    reason: The sentence describes the multi-path change, not the present result; the present shape is stated in 066's data model Size paragraph and 073's data model. Editing a scenario is a meaningful edit under the spec lifecycle, which costs a reopen for no change in what the scenario requires.
-    decided-at: 2026-11-13T19:38:08Z
-    decided-by: rule
   - key: "other — a malformed `[artifacts] read-size-bytes` now halts `process-waivers` (review step 8) whenever the result holds any list, where before the bound it returned. The empty result still reads no setting, so the halt depends on the record's content. Driven on the built binary: size \"big\" with waivers exits 1 with the InvalidReadSize message; the same config with no waivers exits 0 with the inline empty result. — `runtime/src/primitives/process_waivers.rs:83`"
     outcome: waived
     reason: Documented in PROCESS_WAIVERS, 073's data model and the CHANGELOG, as QUAL-DELEG-001's enumeration of the shared predicate; every bounded sibling (process-decisions, compute-review-scope) halts on a malformed read size the same way, and the unit test pins both directions.

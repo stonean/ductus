@@ -65,16 +65,6 @@ decisions:
     target: specs/008-security-rules/scenarios/independent-review-findings-await-the-owner.md
     decided-at: 2026-10-20T00:46:32Z
     decided-by: andy@stone.dev
-  - key: "other: QUAL-GROUND-001 cedes configuration to CFG rules that do not cover a required key missing from a file or flag — `framework/rules/quality-cross.md`"
-    outcome: deferred
-    target: specs/017-derive-dont-ask/scenarios/required-config-values-from-any-source.md
-    decided-at: 2026-10-20T00:46:32Z
-    decided-by: andy@stone.dev
-  - key: "other: configuration-cross.md's header names only analyze as enforcing it; which review pass applies the file is open — `framework/rules/configuration-cross.md`"
-    outcome: deferred
-    target: specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md
-    decided-at: 2026-10-20T00:46:32Z
-    decided-by: andy@stone.dev
   - key: "other: FE-SEMHTML-001 and FE-ARIA-001 both forbid a div with role=button — `framework/rules/accessibility-frontend.md`"
     outcome: waived
     reason: consistent overlap of two MUSTs with no contradiction; consolidating them changes rule ownership, which 069's clarify owns
@@ -120,19 +110,9 @@ decisions:
     reason: the category set matches; no artifact specifies the order, and the header matches 008's data-model table order
     decided-at: 2026-10-20T00:46:32Z
     decided-by: andy@stone.dev
-  - key: "other: BE-COORD-001's Verification asks a plan to say whether a lock guards correctness or efficiency — `framework/rules/concurrency-backend.md`"
-    outcome: waived
-    reason: the Statement's MAY turns on that classification; the Verification asks for exactly the fact it needs
-    decided-at: 2026-10-20T00:46:32Z
-    decided-by: andy@stone.dev
   - key: "other: BE-QUERY-004, BE-POOL-005 and BE-TXN-004 repeat PostgreSQL background sentences — `framework/rules/performance-backend.md`"
     outcome: waived
     reason: the repeated sentences are accurate and not contradictory; each rule stands alone
-    decided-at: 2026-10-20T00:46:32Z
-    decided-by: andy@stone.dev
-  - key: "other: concurrency, observability, reliability, quality and configuration section titles are sentence case — `framework/rules/concurrency-backend.md`"
-    outcome: waived
-    reason: 017's and 036's data models record their files' category names in sentence case (017 task 38, an owner decision); 008's title-case bullet describes the security files
     decided-at: 2026-10-20T00:46:32Z
     decided-by: andy@stone.dev
   - key: plan.md's BE-TRACE-002 row embeds the decision's attribution and date ('AC8; the agent's recommendation, adopted by the operator, 2026-12-01') in the design record, which records the design as it stands, not how it was decided — `specs/037-observability-backend-rules/plan.md`

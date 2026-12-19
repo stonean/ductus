@@ -92,21 +92,6 @@ decisions:
     target: specs/022-deterministic-runtime/tasks.md
     decided-at: 2026-10-21T22:55:56Z
     decided-by: andy@stone.dev
-  - key: "reuse: Family 2's generated-block extraction repeats the marker literals that `scripts/tests/test-gen-configure-mcp.sh` and the generator use — `scripts/audit/manifest-parity.sh`"
-    outcome: waived
-    reason: scripts/tests has no lib.sh to share a helper through, and check-zero's gen-configure-mcp.sh --dry-run already fails when the markers drift
-    decided-at: 2026-10-21T22:55:56Z
-    decided-by: andy@stone.dev
-  - key: "other: the analyze walker's seed derivation leaves paths unbound for a refused feature rather than raising InvalidPath — `runtime/src/interpreter/mod.rs`"
-    outcome: waived
-    reason: it opens nothing, and the walk's first step, read-spec on the same feature, raises the InvalidPath before any step reads paths
-    decided-at: 2026-10-21T22:55:56Z
-    decided-by: andy@stone.dev
-  - key: "other: the interpreter test table's length assertion cannot catch a call site missing from the table — `runtime/src/interpreter/mod.rs`"
-    outcome: waived
-    reason: it pins the table against an accidental deletion; completeness against the call sites is the count the scenario records, and keying the table to the registry would need each primitive's arguments, which the registry does not hold
-    decided-at: 2026-10-21T22:55:56Z
-    decided-by: andy@stone.dev
   - key: "convention: a language with no github/gitignore template, such as markdown, prints a fetch failure on every run — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: the run names the failed URL and writes nothing for it, which is the procedure's stated outcome; the subject's markdown language is an input no project has a template for
@@ -150,16 +135,6 @@ decisions:
   - key: "other: spec.md's Resolved Questions entry Version compatibility still says a too-old wired ductus degrades to the markdown fallback — `specs/029-bootstrap-runtime-autowire/spec.md`"
     outcome: waived
     reason: a resolved decision recorded as it was taken, already marked superseded in part by 048; AC20 and the MCP Wiring section state the current rule
-    decided-at: 2026-11-19T00:18:57Z
-    decided-by: rule
-  - key: "security: the Frontmatter Migration rewrites each globbed spec.md and scenario file in place with no symbolic-link screen, and walks the literal specs/ rather than the configured spec root — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: ductus-procedure.md is outside this window, and 017's and 018's open reviews hold it in scope; the migration serves pre-017 projects, which predate [paths] specs-root (040), so the literal specs/ is their root
-    decided-at: 2026-11-19T00:18:57Z
-    decided-by: rule
-  - key: "security: Pre-run Migrations step 7.1 reads framework/migrations/{id}.md with an id taken from the archive's registry and no containment check — `framework/bootstrap/ductus-procedure.md`"
-    outcome: waived
-    reason: a read, not a write, of procedure text the framework's own registry selects and the agent already executes; ductus-procedure.md is outside this window, and 017's and 018's open reviews hold it in scope
     decided-at: 2026-11-19T00:18:57Z
     decided-by: rule
   - key: "security: step 6 and Failure halt naming the listing, so a hostile archive's whole entry list reaches the host's context and the halt reason — `framework/bootstrap/ductus.md`"
@@ -302,81 +277,81 @@ Not examined here: the two workflows' checks under Linux GNU tar and Windows tar
 
 ## Excluded from scope
 
-- `.claude/commands/ductus/implement.md` — 066-audit-records-and-the-completion-gate
-- `.claude/commands/ductus/review.md` — 066-audit-records-and-the-completion-gate
-- `.ductus/reference/audit.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `.ductus/reference/implement.md` — 066-audit-records-and-the-completion-gate
-- `.ductus/reference/review.md` — 066-audit-records-and-the-completion-gate
-- `.pi/prompts/ductus-implement.md` — 066-audit-records-and-the-completion-gate
-- `.pi/prompts/ductus-review.md` — 066-audit-records-and-the-completion-gate
-- `AGENTS.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `.ductus/docs/agents/developing-ductus.md` — 062-concurrent-session-targets, 066-audit-records-and-the-completion-gate
-- `docs/slash-commands.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `framework/bootstrap/ductus-procedure.md` — 027-bootstrap-migration-registry
-- `framework/commands/implement.md` — 066-audit-records-and-the-completion-gate
-- `framework/commands/review.md` — 066-audit-records-and-the-completion-gate
-- `framework/constitution.md` — 000-slash-commands, 020-code-review, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `framework/reference/audit.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `framework/reference/implement.md` — 066-audit-records-and-the-completion-gate
-- `framework/reference/review.md` — 066-audit-records-and-the-completion-gate
-- `runtime/src/interpreter/mod.rs` — 066-audit-records-and-the-completion-gate
-- `runtime/src/interpreter/payload.rs` — 066-audit-records-and-the-completion-gate
-- `runtime/src/main.rs` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `runtime/src/primitives/check_review_gate.rs` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/classify_spec_edit.rs` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `runtime/src/primitives/compute_review_scope.rs` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/criterion_verdicts.rs` — 020-code-review, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/primitives/invalidate_review.rs` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `runtime/src/primitives/mod.rs` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `runtime/src/primitives/write_review.rs` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `runtime/src/schema/descriptions.rs` — 020-code-review, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/src/schema/extensions.rs` — 066-audit-records-and-the-completion-gate
-- `runtime/src/schema/primitives.rs` — 020-code-review, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/tests/fixtures/implement-basic/.govern.session.toml` — 066-audit-records-and-the-completion-gate
-- `runtime/tests/fixtures/implement-basic/stdin.jsonl` — 066-audit-records-and-the-completion-gate
-- `runtime/tests/fixtures/review-basic/stdin.jsonl` — 066-audit-records-and-the-completion-gate
-- `runtime/tests/golden/implement-basic.jsonl` — 066-audit-records-and-the-completion-gate
-- `runtime/tests/golden/review-basic.jsonl` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/tests/mcp.rs` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `runtime/tests/review_command.rs` — 066-audit-records-and-the-completion-gate
-- `scripts/audit/migration-coverage.sh` — 027-bootstrap-migration-registry
-- `scripts/mutation/criteria-in-review-066.py` — 020-code-review, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `scripts/mutation/fix-round-record.py` — 066-audit-records-and-the-completion-gate
-- `scripts/mutation/reopen-measure.py` — 066-audit-records-and-the-completion-gate
-- `scripts/mutation/reviews-follow-what-changed.py` — 066-audit-records-and-the-completion-gate
-- `scripts/mutation/scope-attribution.py` — 066-audit-records-and-the-completion-gate
-- `scripts/tests/test-migration-coverage.sh` — 027-bootstrap-migration-registry
-- `specs/000-slash-commands/scenarios/criterion-route-after-draft.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `specs/000-slash-commands/scenarios/validation-gates.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `specs/000-slash-commands/spec.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `specs/007-govern-workflow/analysis.md` — 007-govern-workflow
-- `specs/007-govern-workflow/plan.md` — 007-govern-workflow
-- `specs/007-govern-workflow/spec.md` — 007-govern-workflow
-- `specs/015-tarball-fetch/plan.md` — 015-tarball-fetch
-- `specs/020-code-review/data-model.md` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `specs/020-code-review/spec.md` — 020-code-review, 066-audit-records-and-the-completion-gate
-- `specs/022-deterministic-runtime/data-model.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `specs/022-deterministic-runtime/scenarios/implement-completion-gate.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `specs/026-framework-self-audit/analysis.md` — 026-framework-self-audit
-- `specs/026-framework-self-audit/plan.md` — 026-framework-self-audit
-- `specs/026-framework-self-audit/scenarios/family-10-migration-coverage.md` — 026-framework-self-audit
-- `specs/026-framework-self-audit/spec.md` — 026-framework-self-audit
-- `specs/027-bootstrap-migration-registry/plan.md` — 027-bootstrap-migration-registry
-- `specs/027-bootstrap-migration-registry/scenarios/migrations-apply-once-per-repo.md` — 027-bootstrap-migration-registry
-- `specs/027-bootstrap-migration-registry/spec.md` — 027-bootstrap-migration-registry
-- `specs/027-bootstrap-migration-registry/tasks.md` — 027-bootstrap-migration-registry
-- `specs/056-bootstrap-archive-boundary-split/analysis.md` — 056-bootstrap-archive-boundary-split
-- `specs/056-bootstrap-archive-boundary-split/plan.md` — 056-bootstrap-archive-boundary-split
-- `specs/056-bootstrap-archive-boundary-split/spec.md` — 056-bootstrap-archive-boundary-split
-- `specs/056-bootstrap-archive-boundary-split/tasks.md` — 056-bootstrap-archive-boundary-split
-- `specs/060-exec-analyze-assesses-each-loaded-rule/plan.md` — 000-slash-commands, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate
-- `specs/066-audit-records-and-the-completion-gate/data-model.md` — 020-code-review, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/plan.md` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/scenarios/criteria-are-verified-in-review.md` — 066-audit-records-and-the-completion-gate
-- `specs/066-audit-records-and-the-completion-gate/spec.md` — 000-slash-commands, 020-code-review, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/066-audit-records-and-the-completion-gate/tasks.md` — 000-slash-commands, 020-code-review, 022-deterministic-runtime, 060-exec-analyze-assesses-each-loaded-rule, 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/079-review-and-analysis-work-converges/spec.md` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
-- `specs/081-reviews-and-checks-follow-what-changed/spec.md` — 066-audit-records-and-the-completion-gate, 079-review-and-analysis-work-converges, 081-reviews-and-checks-follow-what-changed
+- `.claude/commands/ductus/implement.md`
+- `.claude/commands/ductus/review.md`
+- `.ductus/reference/audit.md`
+- `.ductus/reference/implement.md`
+- `.ductus/reference/review.md`
+- `.pi/prompts/ductus-implement.md`
+- `.pi/prompts/ductus-review.md`
+- `AGENTS.md`
+- `.ductus/docs/agents/developing-ductus.md`
+- `docs/slash-commands.md`
+- `framework/bootstrap/ductus-procedure.md`
+- `framework/commands/implement.md`
+- `framework/commands/review.md`
+- `framework/constitution.md`
+- `framework/reference/audit.md`
+- `framework/reference/implement.md`
+- `framework/reference/review.md`
+- `runtime/src/interpreter/mod.rs`
+- `runtime/src/interpreter/payload.rs`
+- `runtime/src/main.rs`
+- `runtime/src/primitives/check_review_gate.rs`
+- `runtime/src/primitives/classify_spec_edit.rs`
+- `runtime/src/primitives/compute_review_scope.rs`
+- `runtime/src/primitives/criterion_verdicts.rs`
+- `runtime/src/primitives/invalidate_review.rs`
+- `runtime/src/primitives/mod.rs`
+- `runtime/src/primitives/write_review.rs`
+- `runtime/src/schema/descriptions.rs`
+- `runtime/src/schema/extensions.rs`
+- `runtime/src/schema/primitives.rs`
+- `runtime/tests/fixtures/implement-basic/.govern.session.toml`
+- `runtime/tests/fixtures/implement-basic/stdin.jsonl`
+- `runtime/tests/fixtures/review-basic/stdin.jsonl`
+- `runtime/tests/golden/implement-basic.jsonl`
+- `runtime/tests/golden/review-basic.jsonl`
+- `runtime/tests/mcp.rs`
+- `runtime/tests/review_command.rs`
+- `scripts/audit/migration-coverage.sh`
+- `scripts/mutation/criteria-in-review-066.py`
+- `scripts/mutation/fix-round-record.py`
+- `scripts/mutation/reopen-measure.py`
+- `scripts/mutation/reviews-follow-what-changed.py`
+- `scripts/mutation/scope-attribution.py`
+- `scripts/tests/test-migration-coverage.sh`
+- `specs/000-slash-commands/scenarios/criterion-route-after-draft.md`
+- `specs/000-slash-commands/scenarios/validation-gates.md`
+- `specs/000-slash-commands/spec.md`
+- `specs/007-govern-workflow/analysis.md`
+- `specs/007-govern-workflow/plan.md`
+- `specs/007-govern-workflow/spec.md`
+- `specs/015-tarball-fetch/plan.md`
+- `specs/020-code-review/data-model.md`
+- `specs/020-code-review/spec.md`
+- `specs/022-deterministic-runtime/data-model.md`
+- `specs/022-deterministic-runtime/scenarios/implement-completion-gate.md`
+- `specs/026-framework-self-audit/analysis.md`
+- `specs/026-framework-self-audit/plan.md`
+- `specs/026-framework-self-audit/scenarios/family-10-migration-coverage.md`
+- `specs/026-framework-self-audit/spec.md`
+- `specs/027-bootstrap-migration-registry/plan.md`
+- `specs/027-bootstrap-migration-registry/scenarios/migrations-apply-once-per-repo.md`
+- `specs/027-bootstrap-migration-registry/spec.md`
+- `specs/027-bootstrap-migration-registry/tasks.md`
+- `specs/056-bootstrap-archive-boundary-split/analysis.md`
+- `specs/056-bootstrap-archive-boundary-split/plan.md`
+- `specs/056-bootstrap-archive-boundary-split/spec.md`
+- `specs/056-bootstrap-archive-boundary-split/tasks.md`
+- `specs/060-exec-analyze-assesses-each-loaded-rule/plan.md`
+- `specs/066-audit-records-and-the-completion-gate/data-model.md`
+- `specs/066-audit-records-and-the-completion-gate/plan.md`
+- `specs/066-audit-records-and-the-completion-gate/scenarios/criteria-are-verified-in-review.md`
+- `specs/066-audit-records-and-the-completion-gate/spec.md`
+- `specs/066-audit-records-and-the-completion-gate/tasks.md`
+- `specs/079-review-and-analysis-work-converges/spec.md`
+- `specs/081-reviews-and-checks-follow-what-changed/spec.md`
 
 ## Unexamined governance
 

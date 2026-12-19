@@ -174,44 +174,9 @@ decisions:
     reason: Predates 059; both are contracts of `check-artifacts`' criterion-path and scenario families, and neither is a path conversion.
     decided-at: 2026-11-11T13:40:45Z
     decided-by: andy@stone.dev
-  - key: "security: the review payload ships an in-scope file whatever its name, where the writeCode payload refuses secret-named and ignored files — `runtime/src/interpreter/payload.rs`"
-    outcome: waived
-    reason: Predates 059; the reviewing host reads the same tree with its own tools, and whether review withholds a file it is reviewing is the review payload's contract.
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "perf: `read_repo_file` canonicalizes the project root once per rule file — `runtime/src/interpreter/payload.rs`"
-    outcome: waived
-    reason: N is the rule-file count, so the cost is negligible.
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "perf: build_assess_spec_quality_request re-reads the spec file for every rule request, up to 167 times per step — `runtime/src/interpreter/payload.rs`"
-    outcome: waived
-    reason: each read is a small local file the OS caches, beside an LLM round trip per request; reading it once would thread a second value through the walker context for a gain nobody has measured
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "reuse: runtime_binary, ensure_binary_built and the envelope loop are copied across test files — `runtime/tests/exec_subprocess.rs:18`"
-    outcome: waived
-    reason: predates the window; consolidating test helpers is a refactor outside 048
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
   - key: "efficiency: the prune-plan walk runs inline on the async worker and reads HEAD per done spec, even for specs it then drops — `runtime/src/mcp/server.rs:710`"
     outcome: waived
     reason: one HEAD read per done spec is not the unbounded revwalk the blocking pool is scoped to, and a spec it drops still needs the answer to know it can be dropped
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "tests: the macOS integration test leaks its mktemp directory if building the archive or spawning the binary panics — `runtime/tests/exec_subprocess.rs`"
-    outcome: waived
-    reason: it leaks only on a panic before its assertions, one empty directory under the per-user temp directory, which macOS clears
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "perf: dashboard and the --all prune walks now walk every feature directory — `runtime/src/primitives/dashboard.rs`"
-    outcome: waived
-    reason: measured dashboard 0.23-0.25 s, prune-plan --all 0.04 s and prune-tasks --all 0.01 s on this corpus, the walks' share at most about 6 ms; refusing the whole command is the scenario's stated edge case
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "other: canonicalize-and-contain logic exists in both interpreter/payload.rs and primitives/mod.rs — `runtime/src/interpreter/payload.rs`"
-    outcome: waived
-    reason: "the two differ on purpose: the payload readers skip a missing or outside path and give None for a non-UTF-8 name, where the check refuses with an error and judges a missing path, so one helper would carry both behaviors"
     decided-at: 2026-11-11T13:40:45Z
     decided-by: andy@stone.dev
   - key: "other: the tasks 43 and 44 changelog entry does not name BE-API-013's explicit bar on a credential or PII in a link sent to a person — `runtime/CHANGELOG.md`"
@@ -224,19 +189,9 @@ decisions:
     reason: "A contrived input: both windows are unreleased main, the second about an hour long, and a project pinning such a copy re-syncs it as the changelog's pinned-copy sentence already says."
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
-  - key: "other: under ductus exec a malformed shared session default halts as config-unreadable, since Host::load reads it first, so main.rs's session-unreadable branch is reached only by the process's own record — `runtime/src/main.rs`"
-    outcome: waived
-    reason: The branch is still reached by a malformed own record, the exec test pins the code the default halts with, and either code labels a halt that names the file.
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
   - key: "other: with a pinned `target.md`, a tool can load from neither side when the session's `cli-config-dir` names another agent — `runtime/src/primitives/apply_manifest.rs`"
     outcome: waived
     reason: "Inside the two-agent-CLI bound the constitution's §concurrent-features names: the runtime reads command files from the agent `/ductus` last recorded. Within one agent's layout every case agrees."
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
-  - key: "other: no test holds each bounded member's top-level `-count` keys to the lists its file holds, which the walker's halt reads — `runtime/tests/mcp.rs`"
-    outcome: waived
-    reason: Every member's counts name a list its file holds today, checked struct by struct; a guard for a future member is new test design, not a chore.
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
   - key: "other: past the bound the MCP response carries the result twice, as text (49,965 bytes for render-status on 700 specs) and as `structuredContent` (53,614) — `runtime/src/mcp/server.rs`"
@@ -244,24 +199,9 @@ decisions:
     reason: Claude Code hands the model one copy, as every `mcp__ductus__` result in this run shows; the bound measures the result, and changing how the server's JSON wrapper serializes is 022's surface and not a mechanical edit.
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
-  - key: "other: fix round 1's re-read found that the dashboard test drives only `session-unreadable` past the bound, so removing the `session-notices` move fails no test — `runtime/src/primitives/dashboard.rs`"
-    outcome: waived
-    reason: Both lists move by the same branch, which the test drives for one of them; a fixture that puts a session notice past the bound needs co-targeting session records, which is new test design, not a chore.
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
-  - key: "other: for a namespace holding a tab or a line break, Pi's bridge respells the status view with render-help's unflattened namespace, so the view's flattened hints keep their colon form — `runtime/src/primitives/dashboard.rs`"
-    outcome: waived
-    reason: Such a namespace names no command on any host, since Pi registers `{project}-status` from it and every installed command file is named by it, so no respelled hint could run; aligning the bridge would change 064's verbatim bridge, not a mechanical edit.
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
   - key: "test: the check_artifacts REGISTRY fixture carries a scope column the parser does not read — `runtime/src/primitives/check_artifacts.rs`"
     outcome: waived
     reason: the fixture mirrors the real file's table shapes, and the real MCP registration table carries the column
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
-  - key: "edge: a session or config naming a dropped host is not diagnosed: .augment still resolves through the claude-style candidate, and .opencode or .agents ends in command-not-found naming the paths tried — `runtime/src/host.rs`"
-    outcome: waived
-    reason: Host::load documents that a config-dir mismatch surfaces as the command-file-not-found error, which names every path tried; the resolver is generic in cli-config-dir by design, so a custom directory keeps working, and the CHANGELOG's Removed entry announces the removal
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
   - key: "other: this repository's .pi/prompts/ductus-configure.md names .pi/prompts/ductus.md, which this repository does not track — `.pi/prompts/ductus-configure.md`"
@@ -349,11 +289,6 @@ decisions:
     reason: the owner dropped the three hosts as a breaking change; the CHANGELOG's Removed entry tells such an adopter to remove the tree by hand, the runtime refuses writes there by the owner's exception, and detecting a dropped host's tree would be new bootstrap behavior rather than a fix to this change
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
-  - key: "other: the swept migrations narrow three procedures to Claude, so a dropped-host adopter far enough behind loses their rewrites silently — `framework/migrations/runtime-store-path.md`"
-    outcome: waived
-    reason: no entry was removed or renumbered, so no last_applied names a missing id; claude and pi adopters run the same steps as before, and the hosts were dropped
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
   - key: "other: with surface-instruction gone, the MCP registration table's mechanism column holds one value — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: the column is the extension point the Adding a new agent steps cite; dropping it is a design change, not removal residue
@@ -429,31 +364,6 @@ decisions:
     reason: §spec-requirements is the nearest statement and the verbatim lead carries the rule; Family 38 matches by lead, not target
     decided-at: 2026-11-11T13:40:45Z
     decided-by: andy@stone.dev
-  - key: "reuse: Family 2's generated-block extraction repeats the marker literals that `scripts/tests/test-gen-configure-mcp.sh` and the generator use — `scripts/audit/manifest-parity.sh`"
-    outcome: waived
-    reason: scripts/tests has no lib.sh to share a helper through, and check-zero's gen-configure-mcp.sh --dry-run already fails when the markers drift
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "note: a ceiling over 19 digits passes the digit guard and makes `[ -gt ]` error — `scripts/lint-governing-size.sh`"
-    outcome: waived
-    reason: "contrived: a ceiling that large admits any file, so the silent pass it allows cannot hide an oversized one"
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "other: verify-installer ignores a Retry-After of 2^63 or more and reads a redirect hop's Retry-After when the final hop sends none — `.github/workflows/runtime-release.yml`"
-    outcome: waived
-    reason: an out-of-range value falls back to the jittered wait, and GitHub's release-asset redirect sends no Retry-After, so neither changes a run
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: andy@stone.dev
-  - key: "reuse: Family 15 adds another hand-rolled scan of the §Agent Registry table beside those of installer-registry-parity.sh, host-namespace-parity.sh, placeholder-roundtrip.sh and permission-entry-shape.sh, while lib.sh's agent_config_dirs reads one column of it — `scripts/audit/runtime-probe-parity.sh`"
-    outcome: waived
-    reason: Each family reads a different part of the table and lib.sh's helper returns one column, so a shared row reader is a refactor of four other families' code, not a mechanical fix.
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
-  - key: "perf: install.sh validates the agent key only after the latest-release lookup and the bootstrap download — `install.sh`"
-    outcome: waived
-    reason: the order predates the removal, the arm still halts before writing anything, and moving the check is a behavior change with its own test
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
   - key: "edge: a ./ prefix in the hook or a root markdown file assumes the project root is the work-tree root, which a project in a repository subdirectory breaks — `specs/067-analyze-and-audit-checks/data-model.md`"
     outcome: waived
     reason: a ./ resolves as the bare paths in those files already do, the assumption every bare reference carries, not one task 30 adds
@@ -464,11 +374,6 @@ decisions:
     reason: the same assumption every bare reference in the hook carries, which task 30 does not add; prefixed and bare agree
     decided-at: 2026-11-11T13:40:45Z
     decided-by: andy@stone.dev
-  - key: "test: ductus exec resolution of a claude-style commands/{project}/ copy lost its only subprocess fixture with exec-auggie, so both exec fixtures are Pi-shaped — `runtime/tests/exec_subprocess.rs`"
-    outcome: waived
-    reason: the exec call site shares Host::command_file_candidates with the unit-covered callers, the reviewer drove ductus exec on a claude-shaped fixture to completion, and a third fixture is new test design, not a chore
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
   - key: "dead: ductus-procedure's edge case for a first run with only one supported agent cannot arise while the registry holds two — `framework/bootstrap/ductus-procedure.md`"
     outcome: waived
     reason: a conditional that holds again whenever the registry has one agent, and 012's spec states the same edge case, so removing it would sweep 012's contract for no behavior change
@@ -477,11 +382,6 @@ decisions:
   - key: "claim: Per-file resolution and the markdown-only fallback never mention tool-search-line, so a claude command copy made by that fallback lacks the ToolSearch line every claude entry carries — `framework/bootstrap/ductus.md`"
     outcome: waived
     reason: spec 080's surface and a rare fallback; stating the fallback for the preamble line is design work, not a mechanical edit
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
-  - key: "bug: install.sh writes the bootstrap with cp from a mktemp file, so .claude/commands/ductus.md and .pi/prompts/ductus.md land at mode 0600 while the settings seed lands at 0644 — `install.sh`"
-    outcome: waived
-    reason: pre-existing, and cosmetic since git records only the exec bit and the file holds no secret; changing the installer's write path is an acquisition change, not a chore
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
   - key: "test: Family 17's pi branch, the flat prompts/<ns>-<name>.md scan, has no case in test-host-namespace-parity.sh, which drives only the claude layout — `scripts/audit/host-namespace-parity.sh`"
@@ -507,11 +407,6 @@ decisions:
   - key: "claim: shared-constitution-references-are-judged's Behavior is unimplemented: markers_identifiers still pushes the basename, and a test locks it — `specs/067-analyze-and-audit-checks/scenarios/shared-constitution-references-are-judged.md`"
     outcome: waived
     reason: the scenario is pending, with three open questions and 067 in-progress; code that has not yet met a requirement under open questions breaks no contract, and 067's task and Open Questions hold that work
-    decided-at: 2026-11-11T13:40:45Z
-    decided-by: rule
-  - key: "reuse: main.rs and the interpreter keep separate hand-maintained per-primitive lists — `runtime/src/main.rs`"
-    outcome: waived
-    reason: flat registries pinned by set-equality tests, a design .ductus/docs/agents/developing-ductus.md records
     decided-at: 2026-11-11T13:40:45Z
     decided-by: rule
   - key: "contract: the two flattened Option result halves allow neither or both; an untagged enum would keep exactly one — `runtime/src/schema/primitives.rs`"

@@ -96,80 +96,15 @@ decisions:
     reason: it pins the table against an accidental deletion; completeness against the call sites is the count the scenario records, and keying the table to the registry would need each primitive's arguments, which the registry does not hold
     decided-at: 2026-10-21T00:27:35Z
     decided-by: andy@stone.dev
-  - key: "other: CFG-ENV-001 does not say whether an empty value on an optional value with a default is absent or malformed — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: predates the widening for environment variables and is unchanged by it; which way an empty optional value falls is a new decision, and CFG-ENV-008 already fails a present malformed value
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: \"at startup\" in CFG-ENV-003, CFG-ENV-005 and CFG-ENV-008 does not cover a configuration file a running process reads again — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: a value first read later is validated when it is read, the reading 063 applies on every call, and no spec here reloads a file mid-process
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: CFG-ENV-008's error names the setting and the value but not the file, which CFG-ENV-003 and CFG-ENV-005 now name for a file key — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: naming the file is a new requirement on a rule today's answers did not widen; the setting and the value already locate the defect
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: CFG-ENV-005's error names the offending value with no redaction exception like CFG-ENV-008's — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: CFG-ENV-006's MUST redaction at the config-loading layer still applies, so both rules are met together
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: CFG-CONST-004 places a value's range bounds alongside its default constant, which a required value has none of — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: predates the widening for required environment variables; where a required value's bounds live is a new decision, and the bounds must still be named constants
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: CFG-ENV-011's Source pairs IEC 80000-13 with a NIST page that credits the binary prefixes to IEC 60027-2 — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: BIPM's VIM attributes the binary prefixes to IEC 80000-13 and NIST to its predecessor IEC 60027-2; together the two citations are accurate
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: CFG-ENV-005, widened to every source, does not say whether a value read from several sources is range-checked as resolved or at each source — `framework/rules/configuration-cross.md`"
-    outcome: waived
-    reason: the value validated at startup is the one CFG-ENV-007's resolution yields, the reading CFG-ENV-003 states for presence, and no spec here reads a ranged value from two sources
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: configuration-cross.md's header names only analyze as enforcing it; which review pass applies the file is open — `framework/rules/configuration-cross.md`"
-    outcome: deferred
-    target: specs/020-code-review/scenarios/every-loaded-rule-file-has-a-pass.md
-    decided-at: 2026-10-21T00:27:35Z
-    decided-by: andy@stone.dev
-  - key: "other: the plan.md and tasks.md filename literals are repeated with no shared constant (CFG-CONST-001 note) — `runtime/src/primitives/analyze_subjects.rs`"
-    outcome: waived
-    reason: a pre-existing pattern across 14 and 15 modules with no shared constant; introducing one is its own change
-    decided-at: 2026-10-27T04:19:28Z
-    decided-by: andy@stone.dev
   - key: "other: §spec-lifecycle resolves the plan rule against the shared test only by sentence order — `framework/constitution.md`"
     outcome: waived
     reason: coherent as read, the rule sitting between the three cases and Anything else, and the section is held at its byte ceiling
-    decided-at: 2026-10-27T04:19:28Z
-    decided-by: andy@stone.dev
-  - key: "perf: analyze_freshness re-reads spec.md its callers already parsed — `runtime/src/primitives/analyze_subjects.rs`"
-    outcome: waived
-    reason: one small file read per call, negligible
     decided-at: 2026-10-27T04:19:28Z
     decided-by: andy@stone.dev
   - key: "other: 063's Resolved Question says /prune reopens a spec only when it adds owed work — `specs/063-oversized-artifacts-warn-with-a-fix/spec.md`"
     outcome: waived
     reason: "loose, not false, in that Resolved Question: prune reopens when the diff adds owed work"
     decided-at: 2026-10-27T04:19:28Z
-    decided-by: andy@stone.dev
-  - key: "edge: an unreadable plan.md or tasks.md on a done spec is dropped like an edit in place and reads current — `runtime/src/primitives/analyze_subjects.rs`"
-    outcome: waived
-    reason: "contrived: no command writes an unreadable plan or task list"
-    decided-at: 2026-10-27T04:19:28Z
-    decided-by: andy@stone.dev
-  - key: "edge: an in-place plan or tasks edit that could produce a blocking analyze finding is still ignored on a done spec — `runtime/src/primitives/analyze_subjects.rs`"
-    outcome: waived
-    reason: "the chosen design: only a deletion is kept, and the one consumer is the advisory review row"
-    decided-at: 2026-10-27T04:19:28Z
-    decided-by: andy@stone.dev
-  - key: "edge: an expired waiver on a low-confidence finding re-counts toward low-confidence, not its severity's count — `framework/reference/review.md`"
-    outcome: waived
-    reason: "contrived: waiving a finding that counts toward no gate has no effect worth documenting, and step 1's exclusion stays true"
-    decided-at: 2026-10-27T06:47:44Z
     decided-by: andy@stone.dev
   - key: other — runtime/src/schema/primitives.rs keeps a non-Claude example after the removal that no flow produces. MergePermissionsArgs is exercised with `.pi/settings.json` under the comment 'A non-Claude host supplies its own settings path' (and its doc comment still justifies `path` as guarding a 'non-Claude host'), but the bootstrap registry makes Permission Setup a no-op for Pi, so no merge-permissions call names a Pi path. MigrateSessionFileArgs is exercised with `.pi/acme-session.json`, a legacy session JSON no Pi adopter ever had, since Pi support (2026-10) post-dates the session.toml consolidation. Both tests are serde round-trips whose subject is the field shape, so they still fail if the field is renamed; only the examples read as supported flows. — `runtime/src/schema/primitives.rs:9026`
     outcome: waived

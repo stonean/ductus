@@ -114,11 +114,6 @@ dispositions:
   waived: 1
   undispositioned: 0
 decisions:
-  - key: "convention: 016's AC8 names its spec, template and validate changes by the command's old name — `specs/016-cross-cutting-rules/spec.md`"
-    outcome: waived
-    reason: the phrase records the changes 016 made under the command's name at the time, outside AC21's four-form claim, and editing the criterion would reopen 016 for one token
-    decided-at: 2026-11-22T04:14:13Z
-    decided-by: rule
   - key: "convention: the Context sections of the dedup, inert-write, retires and pattern-safety scenarios state their problem in the present tense as it stood when each was written — `specs/023-govern-refinement/scenarios/configure-dedup-permissions.md`"
     outcome: waived
     reason: a scenario's Context is the problem it was written against; each Behavior, its superseded annotations and the criteria state the current shape
